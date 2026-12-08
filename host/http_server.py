@@ -31,7 +31,7 @@ CONTENT_TYPES = {
 # Explicit allowlist of served shell files; there is no directory serving.
 SHELL_FILES = (
     'css/tokens.css', 'css/base.css', 'css/components.css', 'css/views.css',
-    'js/main.js', 'js/api.js', 'js/dom.js', 'js/store.js', 'js/pwa.js',
+    'js/theme.js', 'js/main.js', 'js/api.js', 'js/dom.js', 'js/store.js', 'js/pwa.js',
     'js/views/attach.js', 'js/views/auth.js', 'js/views/create.js', 'js/views/devices.js',
     'js/views/files.js', 'js/views/terminal.js', 'js/views/workspace.js',
     'vendor/xterm.js', 'vendor/xterm.css', 'vendor/xterm-LICENSE.txt', 'vendor/NOTICE.txt',

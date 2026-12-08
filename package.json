@@ -6,7 +6,7 @@
     "start": "node backend/server.cjs",
     "build": "node check.cjs",
     "test": "node check.cjs && node tests/pwa.cjs && node --test tests/backend.cjs && npm run test:host",
-    "test:host": "node host/tests/test_browser_glue.cjs && node host/tests/test_pwa.cjs && node host/tests/test_connect_phone.cjs && node host/tests/test_sw_contract.cjs && node host/tests/test_dom_ids.cjs && node host/tests/test_views.cjs",
+    "test:host": "node host/tests/test_browser_glue.cjs && node host/tests/test_pwa.cjs && node host/tests/test_connect_phone.cjs && node host/tests/test_sw_contract.cjs && node host/tests/test_dom_ids.cjs && node host/tests/test_views.cjs && node host/tests/test_tokens.cjs",
     "test:security": "bash scripts/check-security.sh"
   },
   "engines": {"node": ">=22"}
