@@ -1,7 +1,7 @@
 // Attach-existing dialog (owner only): live OpenCode servers or read-only Terminal views.
 import {api} from '../api.js';
 import {$, option, protect} from '../dom.js';
-import {openTerminal} from './terminal.js';
+import {showSession} from './terminal.js';
 import {refresh} from './workspace.js';
 
 let liveSource = null;
@@ -61,7 +61,7 @@ async function attach(event) {
       : await api('/api/external/attach', {source: liveSource, native: $('attach-session').value});
     $('attach-dialog').close();
     await refresh();
-    await openTerminal(session);
+    await showSession(session);
   } finally {
     $('attach-submit').disabled = false;
   }

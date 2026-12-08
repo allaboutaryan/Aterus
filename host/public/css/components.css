@@ -202,6 +202,12 @@ dialog h2 {
   .two-fields {
     grid-template-columns: 1fr;
   }
+
+  /* Sit above the bottom tab bar. */
+  #toast {
+    bottom: calc(76px + env(safe-area-inset-bottom));
+    max-width: calc(100vw - 32px);
+  }
 }
 
 /* In-flow notices: connection, update and install. Never float over content. */

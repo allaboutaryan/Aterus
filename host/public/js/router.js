@@ -5,6 +5,7 @@ import {$} from './dom.js';
 const PAGES = {sessions: 'Sessions', devices: 'Devices', help: 'Help', settings: 'Settings'};
 const SECRET = /(^#|&)(owner|pair)=/;
 const handlers = {};
+const watchers = [];
 let started = false;
 let lastHash = null;
 
@@ -17,6 +18,11 @@ export function parse(hash) {
 
 export function onRoute(name, handler) {
   handlers[name] = handler;
+}
+
+// Runs before the route's own handler on every render, e.g. to close a session view.
+export function onEveryRoute(watcher) {
+  watchers.push(watcher);
 }
 
 // Show one top-level page, mark its nav link and, after a navigation, move focus to its heading.
@@ -37,6 +43,7 @@ export function render(navigation = false) {
   lastHash = location.hash;
   const page = route.name === 'session' ? 'sessions' : route.name;
   showPage(page, navigation && route.name !== 'session');
+  watchers.forEach(watcher => watcher(route));
   handlers[route.name]?.(route.params);
 }
 
@@ -51,6 +58,10 @@ export function startRouter() {
     window.addEventListener('popstate', onNavigate);
   }
   render();
+}
+
+export function currentHash() {
+  return typeof location === 'undefined' ? '' : location.hash;
 }
 
 // Record the current view in the address bar without running its handler again,

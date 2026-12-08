@@ -1,7 +1,7 @@
 // Settings page: theme choice and terminal text size, both stored on this device only.
 import {$, protect} from '../dom.js';
 import {setTerminalFontSize, terminalFontSize} from '../preferences.js';
-import {terminalState} from './terminal.js';
+import {setTerminalFontSize as applyTerminalFontSize} from './terminal.js';
 
 export function bindSettings() {
   const theme = globalThis.AterusTheme;
@@ -16,7 +16,6 @@ export function bindSettings() {
   const size = $('terminal-font-size');
   size.value = String(terminalFontSize());
   size.onchange = protect(() => {
-    const value = setTerminalFontSize(size.value);
-    if (terminalState.terminal) terminalState.terminal.options.fontSize = value;
+    applyTerminalFontSize(setTerminalFontSize(size.value));
   });
 }

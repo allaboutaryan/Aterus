@@ -2,7 +2,7 @@
 import {api} from '../api.js';
 import {$, option, protect} from '../dom.js';
 import {agentById, readinessText, store} from '../store.js';
-import {openTerminal} from './terminal.js';
+import {showSession} from './terminal.js';
 import {refresh} from './workspace.js';
 
 const newSessionOption = () => option('Start a new session', '');
@@ -95,7 +95,7 @@ async function launch(kind) {
     });
     $('create-dialog').close();
     await refresh();
-    await openTerminal(session);
+    await showSession(session);
   } finally {
     $('launch-button').disabled = false;
     configureAgentControls();

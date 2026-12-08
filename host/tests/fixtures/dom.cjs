@@ -34,7 +34,8 @@ class Element {
   addEventListener(type, fn) { (this.listeners[type] ||= []).push(fn); }
   dispatch(type, event = {}) { (this.listeners[type] || []).forEach(fn => fn(event)); }
   showModal() { this.open = true; }
-  close() { if (!this.open) return; this.open = false; this.dispatch('close'); }
+  // Browsers fire 'close' as a separate task, not inside close().
+  close() { if (!this.open) return; this.open = false; queueMicrotask(() => this.dispatch('close')); }
   focus() { globalThis.document.activeElement = this; }
   querySelector() { return null; }
   // All text under this element, the way a screen reader or user would read it.
