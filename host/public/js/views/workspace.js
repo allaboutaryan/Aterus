@@ -2,6 +2,7 @@
 import {api} from '../api.js';
 import {$, element, option, protect, toast} from '../dom.js';
 import {agentById, readinessText, store} from '../store.js';
+import {reflect} from '../router.js';
 import {openTerminal} from './terminal.js';
 
 function agentRow(agent) {
@@ -28,7 +29,10 @@ function sessionCard(session) {
   const created = new Date(session.created * 1000).toLocaleDateString(undefined, {month: 'short', day: 'numeric'});
   footer.append(element('span', '', created), element('span', '', 'Open terminal ↗'));
   card.append(top, element('h3', '', session.title), element('span', 'card-path', session.cwd), footer);
-  card.onclick = protect(() => openTerminal(session));
+  card.onclick = protect(() => {
+    reflect('#/sessions/' + session.id);
+    return openTerminal(session);
+  });
   return card;
 }
 
@@ -61,13 +65,4 @@ export async function refresh() {
   $('sessions').replaceChildren(...state.sessions.map(sessionCard));
   $('empty').classList.toggle('hidden', state.sessions.length > 0);
   $('attach-existing').disabled = !state.owner;
-}
-
-export function showPage(page) {
-  const devices = page === 'devices';
-  $('workspace-page').classList.toggle('hidden', devices);
-  $('devices-page').classList.toggle('hidden', !devices);
-  $('workspace-nav').classList.toggle('active', !devices);
-  $('devices-nav').classList.toggle('active', devices);
-  $('page-name').textContent = devices ? 'Devices' : 'Workspace';
 }

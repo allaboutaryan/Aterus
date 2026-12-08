@@ -1,6 +1,8 @@
 // Terminal view: xterm rendering, ordered input, output polling and session controls.
 import {api} from '../api.js';
 import {$, option, protect, toast} from '../dom.js';
+import {terminalFontSize} from '../preferences.js';
+import {onRoute, reflect} from '../router.js';
 import {agentById, store} from '../store.js';
 
 // Mutable view state. `generation` increases whenever the open terminal changes,
@@ -156,7 +158,7 @@ export async function openTerminal(session) {
   showTab('output');
   if (typeof globalThis.Terminal === 'undefined') throw new Error('Terminal library could not load. Reload the app.');
   const terminal = new globalThis.Terminal({
-    cols: 100, rows: 30, scrollback: 10000, fontSize: 13, fontFamily: 'Menlo, monospace', lineHeight: 1.2,
+    cols: 100, rows: 30, scrollback: 10000, fontSize: terminalFontSize(), fontFamily: 'Menlo, monospace', lineHeight: 1.2,
     convertEol: false, disableStdin: session.state !== 'running',
     theme: {background: '#111b16', foreground: '#cfd9bf', cursor: '#d7f477'},
   });
@@ -195,7 +197,21 @@ export function bindTerminal({refresh, loadFiles}) {
   $('close-terminal').onclick = () => $('terminal-dialog').close();
   $('terminal-dialog').addEventListener('close', () => {
     if (view.selected && !$('terminal-dialog').open) closeTerminal();
+    if (location.hash.startsWith('#/sessions/')) reflect('#/sessions');
   });
+  // Deep links and Back/Forward: #/sessions/:id opens that session, #/sessions closes it.
+  // Closing the view never stops the agent.
+  onRoute('session', protect(async ({id}) => {
+    if (view.selected?.id === id) return;
+    const session = store.state?.sessions.find(item => item.id === id);
+    if (!session) {
+      closeTerminal();
+      reflect('#/sessions', {replace: true});
+      throw new Error('That session is no longer available.');
+    }
+    await openTerminal(session);
+  }));
+  onRoute('sessions', () => { if (view.selected) closeTerminal(); });
   $('input-form').onsubmit = protect(async event => {
     event.preventDefault();
     const field = $('terminal-input');

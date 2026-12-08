@@ -204,89 +204,62 @@ dialog h2 {
   }
 }
 
-.pwa-tools {
-  position: fixed;
-  right: 18px;
-  bottom: 16px;
-  z-index: 8;
-  display: flex;
-  align-items: flex-end;
-  flex-direction: column;
+/* In-flow notices: connection, update and install. Never float over content. */
+.app-notices:not(:has(> :not([hidden]))) {
+  display: none;
+}
+
+.app-notices {
+  display: grid;
   gap: 8px;
-  max-width: min(390px,calc(100vw - 32px));
-  font: var(--text-xs)/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
-  color: var(--text);
+  padding: 10px 16px 0;
 }
 
-.pwa-tools [hidden] {
-  display: none!important;
+.app-notices > * {
+  margin: 0;
 }
 
-.pwa-tools button {
-  font: inherit;
-  cursor: pointer;
-  border: 1px solid var(--border-control);
-  border-radius: 9px;
-  padding: 9px 13px;
-  background: var(--bg);
-  color: var(--text);
-  box-shadow: var(--shadow-sm);
-}
-
-.pwa-tools button:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 3px;
-}
-
-.pwa-tools button:disabled {
-  opacity: .6;
-  cursor: wait;
-}
-
-.pwa-tools p {
-  margin: 0 0 10px;
-}
-
-.pwa-tools .pwa-connection,
-.pwa-guidance,
-.pwa-update {
-  padding: 15px;
+.pwa-connection,
+.notice {
+  padding: 12px 15px;
   border: 1px solid var(--border-control);
   border-radius: 12px;
-  background: var(--bg);
-  box-shadow: var(--shadow-md);
+  background: var(--surface);
+  font-size: var(--text-sm);
 }
 
-.pwa-tools .pwa-connection {
+.notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+}
+
+.notice p {
   margin: 0;
+  flex: 1 1 260px;
+}
+
+.notice-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.pwa-connection {
   background: var(--warn-bg);
   border-color: var(--warn-border);
 }
 
-.pwa-install {
-  font-size: var(--text-xs)!important;
+.pwa-guidance {
+  margin-top: 12px;
+  padding: 15px;
+  border: 1px solid var(--border-control);
+  border-radius: 12px;
+  background: var(--surface);
 }
 
-.pwa-update button {
-  background: var(--primary-bg);
-  color: var(--primary-text);
-}
-
-.pwa-guidance,
-.pwa-update {
-  text-align: left;
-}
-
-@media (max-width: 640px) {
-  .pwa-tools {
-    right: 12px;
-    bottom: calc(12px + env(safe-area-inset-bottom));
-    max-width: calc(100vw - 24px);
-  }
-
-  body:has(dialog[open]) .pwa-tools {
-    display: none;
-  }
+.pwa-guidance p {
+  margin: 0 0 10px;
 }
 
 .phone-setup {

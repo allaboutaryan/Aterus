@@ -1,0 +1,76 @@
+// App shell markup and layout rules: landmarks, navigation, Help/Settings and no
+// floating controls over content. Static checks of index.html and the stylesheets.
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const PUBLIC = path.join(__dirname, '../public');
+const html = fs.readFileSync(path.join(PUBLIC, 'index.html'), 'utf8');
+const css = ['base.css', 'components.css', 'views.css']
+  .map(file => [file, fs.readFileSync(path.join(PUBLIC, 'css', file), 'utf8')]);
+const count = pattern => (html.match(pattern) || []).length;
+
+// Landmarks: one main, one labelled primary navigation, a banner header.
+assert.equal(count(/<main[\s>]/g), 1, 'exactly one <main>');
+assert.equal(count(/<nav [^>]*aria-label="Main"/g), 1, 'one labelled main navigation');
+assert.match(html, /<header[\s>]/);
+
+// Navigation: real links to every top-level route, with an icon hidden from screen readers.
+for (const route of ['sessions', 'devices', 'help', 'settings']) {
+  const link = html.match(new RegExp(`<a [^>]*id="nav-${route}"[^>]*>([\\s\\S]*?)</a>`));
+  assert(link, 'nav link for ' + route);
+  assert.match(link[0], new RegExp(`href="#/${route}"`));
+  assert.match(link[0], new RegExp(`data-route="${route}"`));
+  assert.match(link[1], /<span aria-hidden="true">[^<]+<\/span>/, route + ' icon is decorative');
+  assert.match(link[1], /<span>[A-Z][a-z]+<\/span>/, route + ' has a visible text label');
+}
+assert.doesNotMatch(html, /id="(workspace|devices)-nav"/, 'buttons are replaced by links');
+
+// Every page has a focusable heading for focus management.
+for (const page of ['sessions', 'devices', 'help', 'settings']) {
+  assert.match(html, new RegExp(`<section id="${page}-page"`), page + ' page');
+  assert.match(html, new RegExp(`<h1 id="${page}-title" tabindex="-1"`), page + ' heading can take focus');
+}
+
+// Help: where things run, and where to get help.
+const help = html.slice(html.indexOf('<section id="help-page"'), html.indexOf('</section>', html.indexOf('<section id="help-page"')));
+// Public addresses are shown as copyable text: the shell has no remote href/src at all.
+assert.match(help, />https:\/\/github\.com\/allaboutaryan\/Aterus\/issues</);
+assert.match(help, />https:\/\/aterus\.onrender\.com\/</);
+assert.match(help, /run on this computer/i);
+
+// Settings: theme, terminal text size (12-16), install guidance and sign out.
+const settings = html.slice(html.indexOf('<section id="settings-page"'));
+for (const value of ['system', 'light', 'dark']) assert.match(settings, new RegExp(`<input type="radio" name="theme" value="${value}"`));
+const sizes = [...settings.matchAll(/<option value="(\d+)"/g)].map(m => Number(m[1]));
+assert.deepEqual(sizes, [12, 13, 14, 15, 16], 'terminal sizes 12 to 16');
+assert.match(settings, /id="pwa-install"/, 'install guidance lives in Settings');
+assert.match(settings, /id="logout"/);
+
+// Notices sit in the page flow, before the app, never as a floating control.
+assert.doesNotMatch(html, /pwa-tools/, 'the floating install control is gone');
+const notices = html.indexOf('id="app-notices"');
+assert(notices > 0 && notices < html.indexOf('id="auth"') && notices < html.indexOf('id="shell"'));
+for (const id of ['pwa-connection', 'pwa-update', 'install-banner']) {
+  const at = html.indexOf(`id="${id}"`);
+  assert(at > notices && at < html.indexOf('id="auth"'), id + ' is inside the notices region');
+}
+assert.match(html, /id="install-banner"[^>]*hidden/, 'the install banner starts hidden');
+assert.match(html, /id="install-dismiss"/, 'the install banner can be dismissed');
+
+// Only these may leave the page flow: the phone tab bar, the toast and the full-screen
+// terminal dialog (fixed), and the desktop sidebar (sticky in its own grid column).
+const ALLOWED = {'.app-nav': 'fixed', '#toast': 'fixed', '#terminal-dialog[open]': 'fixed', 'aside': 'sticky'};
+for (const [file, source] of css) {
+  const rules = source.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g);
+  for (const [, selector, body] of rules) {
+    const position = body.match(/position:\s*(fixed|sticky)/);
+    if (!position) continue;
+    for (const one of selector.split(',').map(s => s.trim())) {
+      assert.equal(ALLOWED[one], position[1], `${file}: ${one} must not float over content`);
+    }
+  }
+  assert.doesNotMatch(source, /\.pwa-tools/, file + ' has no floating install styles');
+}
+
+console.log('PASS: shell landmarks, nav links with aria-hidden icons, focusable page headings, Help and Settings content, in-flow notices, no floating controls');

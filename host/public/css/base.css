@@ -72,7 +72,8 @@ a {
   color: inherit;
 }
 
-.hidden {
+.hidden,
+[hidden] {
   display: none!important;
 }
 

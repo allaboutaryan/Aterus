@@ -2,8 +2,8 @@
 // approval of pending phones, and the list of paired devices.
 import {api} from '../api.js';
 import {$, element, protect} from '../dom.js';
+import {onRoute} from '../router.js';
 import {store} from '../store.js';
-import {showPage} from './workspace.js';
 
 const READY_STATES = ['connected', 'running', 'ready', 'configured'];
 const RUNNING_STATES = ['connected', 'running', 'ready', 'starting'];
@@ -247,7 +247,7 @@ export function createPhoneSetup() {
   function tick() {
     const owner = !!store.state?.owner;
     panel.hidden = !owner;
-    if (owner && !$('devices-page').classList.contains('hidden')) refreshOwner();
+    if (owner && !$('devices-page').hidden) refreshOwner();
     if (expiresAt && Date.now() >= expiresAt) clearPairing('QR code expired. Create a new one.');
   }
 
@@ -257,12 +257,11 @@ export function createPhoneSetup() {
 
 export function bindDevices() {
   const phone = createPhoneSetup();
-  $('devices-nav').onclick = protect(async () => {
-    showPage('devices');
+  const show = protect(async () => {
     phone.refreshOwner();
     await loadDevices();
   });
-  $('workspace-nav').onclick = () => showPage('workspace');
+  onRoute('devices', show);
   setInterval(phone.tick, 3000);
-  return phone;
+  return {phone, show};
 }

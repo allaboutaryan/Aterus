@@ -10,9 +10,10 @@ aside {
   background: var(--strong);
   color: var(--on-strong);
   padding: 35px 23px;
-  position: fixed;
-  inset: 0 auto 0 0;
-  width: 245px;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow-y: auto;
   display: flex;
   flex-direction: column;
 }
@@ -35,17 +36,25 @@ aside {
   color: var(--on-strong-muted);
   border-radius: 9px;
   width: 100%;
+  min-height: var(--touch);
   font-size: var(--text-sm);
+  text-decoration: none;
   margin: 3px 0;
 }
 
-.nav.active {
+.nav:hover {
+  color: var(--on-strong);
+}
+
+.nav[aria-current="page"] {
   background: var(--strong-raised);
   color: var(--accent);
 }
 
-.nav span {
+.nav span[aria-hidden] {
   font-size: var(--text-lg);
+  width: 1.2em;
+  text-align: center;
 }
 
 .agents-label {
@@ -94,7 +103,79 @@ aside {
 
 main {
   grid-column: 2;
+  min-width: 0;
   padding: 0 48px;
+}
+
+.prose {
+  max-width: 720px;
+  line-height: 1.6;
+}
+
+.prose h2,
+.setting h2 {
+  font-size: var(--text-lg);
+  font-weight: 500;
+  margin: 28px 0 8px;
+}
+
+.prose h2:first-child {
+  margin-top: 0;
+}
+
+.link-list {
+  padding-left: 20px;
+}
+
+.link-list li {
+  margin: 8px 0;
+}
+
+.url {
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+.settings {
+  display: grid;
+  gap: 18px;
+  max-width: 720px;
+  padding-bottom: 40px;
+}
+
+.setting {
+  margin: 0;
+  padding: 22px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+.setting h2 {
+  margin-top: 0;
+}
+
+.setting legend {
+  font-size: var(--text-lg);
+  font-weight: 500;
+  padding: 0 6px;
+}
+
+.setting label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.setting .choice {
+  min-height: var(--touch);
+}
+
+.setting .muted {
+  color: var(--text-muted);
+  margin: 0 0 14px;
 }
 
 header {
@@ -493,7 +574,6 @@ h1 span {
   }
 
   aside {
-    width: 190px;
     padding: 30px 16px;
   }
 
@@ -521,8 +601,9 @@ h1 span {
 
   aside {
     position: relative;
-    width: auto;
-    padding: 17px 20px;
+    height: auto;
+    overflow: visible;
+    padding: 14px 20px;
     flex-direction: row;
     align-items: center;
     gap: 14px;
@@ -534,19 +615,34 @@ h1 span {
     display: none;
   }
 
-  .nav {
-    width: auto;
-    font-size: var(--text-xs);
-    margin: 0;
-    padding: 9px;
+  .app-nav {
+    position: fixed;
+    inset: auto 0 0 0;
+    z-index: 5;
+    display: grid;
+    grid-template-columns: repeat(4,1fr);
+    background: var(--strong);
+    border-top: 1px solid var(--border-on-strong);
+    padding: 4px 4px env(safe-area-inset-bottom);
   }
 
-  .nav span {
-    display: none;
+  .nav {
+    flex-direction: column;
+    justify-content: center;
+    gap: 2px;
+    width: auto;
+    min-height: 56px;
+    font-size: var(--text-xs);
+    margin: 0;
+    padding: 6px 2px;
+  }
+
+  .nav span[aria-hidden] {
+    font-size: var(--text-lg);
   }
 
   main {
-    padding: 0 20px;
+    padding: 0 20px calc(80px + env(safe-area-inset-bottom));
   }
 
   header {
