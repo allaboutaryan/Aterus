@@ -25,6 +25,7 @@ from unittest.mock import Mock, patch
 import agents
 import aterus
 import connectivity
+import http_server
 
 PUBLIC_HOST = 'phone.example'
 PUBLIC_ORIGIN = 'https://' + PUBLIC_HOST
@@ -223,6 +224,19 @@ class OwnerBootstrapContract(ContractCase):
         token = self.hub.rotate_bootstrap()
         self.assertEqual(self.bootstrap(token, cookie=self.owner, host=PUBLIC_HOST).status, 403)
         self.assertEqual(self.hub.bootstrap, token)
+
+    def test_token_is_compared_under_the_hub_lock(self):
+        # Rotation and consumption share hub.lock, so a superseded token can never win a race.
+        held, original = [], hmac.compare_digest
+
+        def compare(a, b):
+            probe = threading.Thread(target=lambda: held.append(not self.hub.lock.acquire(blocking=False) or self.hub.lock.release()))
+            probe.start()
+            probe.join()
+            return original(a, b)
+        with patch('hmac.compare_digest', side_effect=compare):
+            self.assertEqual(self.bootstrap(self.hub.rotate_bootstrap()).status, 200)
+        self.assertEqual(held, [True])
 
     def test_non_loopback_client_is_rejected(self):
         body = json.dumps({'token': self.hub.bootstrap}).encode()
@@ -544,6 +558,51 @@ class ErrorCodeContract(ContractCase):
         finally:
             self.server.upload_slot.release()
         self.assertEqual(self.code(response), (503, 'BUSY'))
+
+
+class TunnelRouteContract(ContractCase):
+    """Invariant 8: the tunnel starts only on an explicit start request."""
+
+    def test_query_string_cannot_turn_stop_into_start(self):
+        self.tunnel.stop.return_value = {'state': 'stopped'}
+        self.server.manual_origin = ''  # let the route reach the tunnel manager
+        for path in ('/api/connect/stop?x=/start', '/api/connect/stop?/start'):
+            with self.subTest(path):
+                self.assertEqual(self.request('POST', path, {}, cookie=self.owner).status, 200)
+        self.tunnel.start.assert_not_called()
+        self.assertEqual(self.tunnel.stop.call_count, 2)
+
+    def test_query_string_cannot_turn_reject_into_approve(self):
+        decide = Mock(return_value={'state': 'rejected'})
+        with patch.object(self.hub.pair_gate, 'decide', decide):
+            self.request('POST', '/api/pair-reject?/api/pair-approve', {'id': 'x'}, cookie=self.owner)
+            self.request('POST', '/api/pair-approve?x=1', {'id': 'y'}, cookie=self.owner)
+        self.assertEqual([call.args for call in decide.call_args_list], [('x', False), ('y', True)])
+
+
+class BindContract(unittest.TestCase):
+    """A predictable port must not be shareable with another listener on Windows."""
+
+    def bind(self, name):
+        server = aterus.Server(('127.0.0.1', 0), aterus.Handler, bind_and_activate=False)
+        server.socket.close()
+        server.socket = Mock()
+        with patch.object(http_server.os, 'name', name), \
+                patch.object(http_server.socket, 'SO_EXCLUSIVEADDRUSE', 0x7fff, create=True), \
+                patch.object(aterus.ThreadingHTTPServer, 'server_bind') as parent:
+            server.server_bind()
+        parent.assert_called_once_with()
+        return server
+
+    def test_windows_binds_exclusively(self):
+        server = self.bind('nt')
+        self.assertFalse(server.allow_reuse_address)
+        server.socket.setsockopt.assert_called_once_with(http_server.socket.SOL_SOCKET, 0x7fff, 1)
+
+    def test_posix_keeps_address_reuse(self):
+        server = self.bind('posix')
+        self.assertTrue(server.allow_reuse_address)
+        server.socket.setsockopt.assert_not_called()
 
 
 class FileContract(ContractCase):

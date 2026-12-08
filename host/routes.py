@@ -19,12 +19,12 @@ import sys
 import threading
 import time
 
-from errors import ApiError
 from hub import AGENTS
 
 ACCESS = ('public', 'device', 'owner')
 Route = collections.namedtuple('Route', 'method path access handler denied')
-Request = collections.namedtuple('Request', 'query body device')
+# path is the parsed request path, never including the query string.
+Request = collections.namedtuple('Request', 'query body device path')
 ROUTES = {}
 
 PHONE_SETUP_OWNER_ONLY = 'Phone setup is available on the owner computer'
@@ -61,20 +61,23 @@ def bootstrap(h, request):
     if h.client_address[0] not in ('127.0.0.1', '::1'):
         return h.reply(403, {'error': 'Owner bootstrap requires loopback access', 'code': 'LOOPBACK_ONLY'})
     local_hosts = getattr(h.server, 'local_hosts', h.server.hosts - {h.server.public_host})
-    if (host not in local_hosts or h.headers.get('X-Forwarded-For') or h.headers.get('CF-Connecting-IP')
-            or not h.hub.bootstrap or not hmac.compare_digest(str(request.body.get('token', '')), h.hub.bootstrap)):
-        return h.reply(403, {'error': 'Invalid owner token. Use the startup URL printed on the Mac.',
-                            'code': 'BOOTSTRAP_REJECTED'})
+    rejected = {'error': 'Invalid owner token. Use the startup URL printed on the Mac.', 'code': 'BOOTSTRAP_REJECTED'}
+    if host not in local_hosts or h.headers.get('X-Forwarded-For') or h.headers.get('CF-Connecting-IP'):
+        return h.reply(403, rejected)
     current = h.identity()
+    token = str(request.body.get('token', ''))
+    # Compare and consume under hub.lock, so a token superseded by rotate_bootstrap() never wins a race.
     with h.hub.lock:
-        if not h.hub.bootstrap:
-            raise ApiError('Owner token has already been used', 'BOOTSTRAP_REJECTED')
-        h.hub.bootstrap = ''
-        if current and current['owner']:
-            # Already signed in as owner: consume the token, keep the existing device.
-            return h.reply(200, {'ok': True})
-        token = h.hub.issue_device('This computer', True)
-    return h.reply(200, {'ok': True}, cookie=token)
+        if not h.hub.bootstrap or not hmac.compare_digest(token, h.hub.bootstrap):
+            accepted = False
+        else:
+            accepted = True
+            h.hub.bootstrap = ''
+            # A browser already signed in as owner keeps its device; others get a new one.
+            cookie = None if current and current['owner'] else h.hub.issue_device('This computer', True)
+    if not accepted:
+        return h.reply(403, rejected)
+    return h.reply(200, {'ok': True}, cookie=cookie)
 
 
 @route('POST', '/api/pair', 'public')
@@ -127,7 +130,7 @@ def connect_change(h, request):
         raise ValueError('Connection manager unavailable')
     if getattr(h.server, 'manual_origin', '') and not getattr(h.server, 'managed_origin', ''):
         raise ValueError('This HTTPS connection is managed outside Aterus. Use it for pairing, or manage its proxy separately.')
-    result = h.hub.connection.start() if h.path.endswith('/start') else h.hub.connection.stop()
+    result = h.hub.connection.start() if request.path == '/api/connect/start' else h.hub.connection.stop()
     result['error'] = result.get('message', '')
     return h.reply(200, {'connection': result, 'public_origin': getattr(h.server, 'managed_origin', ''), 'owner': True})
 
@@ -135,7 +138,7 @@ def connect_change(h, request):
 @route('POST', '/api/pair-approve', 'owner', CONNECTION_OWNER_ONLY)
 @route('POST', '/api/pair-reject', 'owner', CONNECTION_OWNER_ONLY)
 def pair_decide(h, request):
-    return h.reply(200, h.hub.pair_gate.decide(str(request.body.get('id', '')), h.path == '/api/pair-approve'))
+    return h.reply(200, h.hub.pair_gate.decide(str(request.body.get('id', '')), request.path == '/api/pair-approve'))
 
 
 @route('POST', '/api/pairing', 'owner')

@@ -5,6 +5,7 @@ headers, Host, cross-site, Origin, size and type limits, then authentication,
 and only then is a POST body read. Routes live in routes.py.
 """
 import json
+import os
 import socket
 import threading
 from http import HTTPStatus
@@ -50,6 +51,16 @@ class Server(ThreadingHTTPServer):
     max_workers = 32
     max_client_workers = 16
     request_timeout = 30
+
+    def server_bind(self):
+        # The desktop host binds a predictable port (4380). On Windows SO_REUSEADDR would let
+        # another process share a port that is already listening, so bind exclusively there.
+        if os.name == 'nt':
+            self.allow_reuse_address = False
+            exclusive = getattr(socket, 'SO_EXCLUSIVEADDRUSE', None)
+            if exclusive is not None:
+                self.socket.setsockopt(socket.SOL_SOCKET, exclusive, 1)
+        super().server_bind()
 
     def __init__(self, *args, **kwargs):
         self.worker_lock = threading.Lock()
@@ -214,7 +225,7 @@ class Handler(BaseHTTPRequestHandler):
             if hasattr(self.server, 'finish_reading'):
                 self.server.finish_reading(self.request)
             if self.command == 'POST' and path in PUBLIC_POST:
-                return ROUTES[('POST', path)].handler(self, Request({}, body, None))
+                return ROUTES[('POST', path)].handler(self, Request({}, body, None, path))
             if not path.startswith('/api/'):
                 return self.asset(path)
             device = device or self.identity()
@@ -245,7 +256,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(404, {'error': 'Not found', 'code': 'NOT_FOUND'})
         if entry.access == 'owner' and not device['owner']:
             return self.reply(403, {'error': entry.denied, 'code': 'OWNER_ONLY'})
-        return entry.handler(self, Request(parse_qs(urlparse(self.path).query), body, device))
+        return entry.handler(self, Request(parse_qs(urlparse(self.path).query), body, device, path))
 
     def get_api(self, path, device):
         return self.route('GET', path, {}, device)
