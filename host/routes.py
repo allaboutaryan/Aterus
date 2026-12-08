@@ -63,10 +63,14 @@ def bootstrap(h, request):
     if (host not in local_hosts or h.headers.get('X-Forwarded-For') or h.headers.get('CF-Connecting-IP')
             or not h.hub.bootstrap or not hmac.compare_digest(str(request.body.get('token', '')), h.hub.bootstrap)):
         return h.reply(403, {'error': 'Invalid owner token. Use the startup URL printed on the Mac.'})
+    current = h.identity()
     with h.hub.lock:
         if not h.hub.bootstrap:
             raise ValueError('Owner token has already been used')
         h.hub.bootstrap = ''
+        if current and current['owner']:
+            # Already signed in as owner: consume the token, keep the existing device.
+            return h.reply(200, {'ok': True})
         token = h.hub.issue_device('This computer', True)
     return h.reply(200, {'ok': True}, cookie=token)
 

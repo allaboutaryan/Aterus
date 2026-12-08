@@ -153,6 +153,12 @@ class Hub:
         self.execute('UPDATE devices SET seen=? WHERE hash=?', (time.time(), digest))
         return rows[0]
 
+    def rotate_bootstrap(self):
+        """Issue a fresh one-use owner token; any unused earlier token stops working."""
+        with self.lock:
+            self.bootstrap = secrets.token_urlsafe(32)
+            return self.bootstrap
+
     def issue_device(self, name, owner=False):
         token = secrets.token_urlsafe(32)
         self.execute('INSERT INTO devices VALUES(?,?,?,?)',

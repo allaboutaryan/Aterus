@@ -179,6 +179,39 @@ class OwnerBootstrapContract(ContractCase):
             self.bootstrap('not-the-token')
         compare.assert_called()
 
+    def test_rotation_issues_a_fresh_token_and_invalidates_the_unused_one(self):
+        old = self.hub.bootstrap
+        new = self.hub.rotate_bootstrap()
+        self.assertNotEqual(new, old)
+        self.assertGreaterEqual(len(new), 32)
+        self.assertEqual(self.bootstrap(old).status, 403)
+        self.assertEqual(self.bootstrap(new).status, 200)
+        self.assertEqual(self.bootstrap(new).status, 403, 'a rotated token is still one-use')
+        self.assertEqual(self.bootstrap(self.hub.rotate_bootstrap()).status, 200, 'each Open gets its own token')
+
+    def test_signed_in_owner_reuses_its_device(self):
+        devices = lambda: self.hub.rows('SELECT hash FROM devices')
+        before = devices()
+        token = self.hub.rotate_bootstrap()
+        response = self.bootstrap(token, cookie=self.owner)
+        self.assertEqual(response.status, 200)
+        self.assertNotIn('Set-Cookie', response.headers, 'an existing owner cookie is kept')
+        self.assertEqual(devices(), before, 'no new owner device for an already signed-in browser')
+        self.assertEqual(self.bootstrap(token, cookie=self.owner).status, 403, 'the token is still consumed')
+        self.assertEqual(self.request('GET', '/api/state', cookie=self.owner).status, 200)
+
+    def test_non_owner_cookie_still_signs_in_as_a_new_owner_device(self):
+        count = len(self.hub.rows('SELECT hash FROM devices'))
+        response = self.bootstrap(self.hub.rotate_bootstrap(), cookie=self.phone)
+        self.assertEqual(response.status, 200)
+        self.assertIn('Set-Cookie', response.headers)
+        self.assertEqual(len(self.hub.rows('SELECT hash FROM devices')), count + 1)
+
+    def test_rejected_bootstrap_with_owner_cookie_leaves_token_unused(self):
+        token = self.hub.rotate_bootstrap()
+        self.assertEqual(self.bootstrap(token, cookie=self.owner, host=PUBLIC_HOST).status, 403)
+        self.assertEqual(self.hub.bootstrap, token)
+
     def test_non_loopback_client_is_rejected(self):
         body = json.dumps({'token': self.hub.bootstrap}).encode()
         handler = aterus.Handler.__new__(aterus.Handler)
