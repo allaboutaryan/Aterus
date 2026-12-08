@@ -1,0 +1,285 @@
+// View tests for New session, Files and Attach, against a fake DOM and fake host.
+// Fixtures only: no browser, network, tunnel or real agent.
+const assert = require('node:assert/strict');
+const {createHost, deferred, fail, load, tick} = require('./fixtures/dom.cjs');
+
+const SESSION = {id: 's9', agent: 'claude', title: 'Fix the build', cwd: '/w', state: 'running', created: 1767225600};
+const state = (sessions = []) => ({
+  owner: true, device: 'This computer', workspace: '/w', sessions,
+  agents: [
+    {id: 'kiro', name: 'Kiro', installed: false, executable: 'kiro-cli', readiness: 'not_installed'},
+    {id: 'claude', name: 'Claude Code', installed: true, version: '2.1.0', readiness: 'unverified'},
+    {id: 'opencode', name: 'OpenCode', installed: true, version: '0.0.55', readiness: 'unverified'},
+  ],
+});
+
+// The routes every view needs: state, agent controls and terminal output.
+function host(sessions) {
+  const h = createHost();
+  h.route({
+    'GET /api/state': () => state(sessions),
+    'GET /api/agent-controls': ({query}) => query.get('agent') === 'opencode'
+      ? {login: false, variant: 'legacy-go', submit: '\x13'} : {login: true, variant: 'standard'},
+    'GET /api/output': () => ({data: '', offset: 0, state: 'running'}),
+  });
+  return h;
+}
+
+const submit = form => form.onsubmit({preventDefault() {}});
+
+(async () => {
+  const {refresh} = await load('views/workspace.js');
+  const {bindCreate} = await load('views/create.js');
+  const {bindFiles, loadFiles} = await load('views/files.js');
+  const {bindAttach} = await load('views/attach.js');
+  const {terminalState} = await load('views/terminal.js');
+
+  async function openCreate(h) {
+    bindCreate();
+    await refresh();
+    h.$('new-session').onclick();
+    await tick();
+  }
+
+  // ---- New session ----
+  {
+    const h = host();
+    await openCreate(h);
+    const options = h.$('agent-select').children;
+    assert.deepEqual(options.map(o => [o.value, o.disabled]), [['kiro', true], ['claude', false], ['opencode', false]],
+      'agents that are not installed cannot be chosen');
+    assert.equal(h.$('agent-select').value, 'claude', 'the first installed agent is preselected');
+    assert.equal(h.$('create-dialog').open, true);
+    assert.equal(h.$('cwd').value, '/w', 'the workspace root is the default folder');
+    assert.match(h.$('agent-health').textContent, /2\.1\.0 · Authentication unknown/);
+    assert.equal(h.$('login-agent').disabled, false, 'sign-in is offered when the agent supports it');
+
+    // Native session discovery fills the picker, and choosing one fills the resume field.
+    h.route({'GET /api/native-sessions': () => ({sessions: [{id: 'n1', title: 'Yesterday'}]})});
+    await h.$('discover-sessions').onclick();
+    const discovery = h.requests('GET /api/native-sessions')[0];
+    assert.match(discovery.url, /agent=claude&cwd=%2Fw$/);
+    assert.deepEqual(h.$('native-session').children.map(o => o.value), ['', 'n1']);
+    assert.match(h.$('native-status').textContent, /^1 native sessions found/);
+    h.$('native-session').value = 'n1';
+    h.$('native-session').onchange();
+    assert.equal(h.$('resume').value, 'n1');
+
+    // Model discovery, supported and unsupported.
+    h.route({'GET /api/models': () => ({supported: true, items: ['m1', {id: 'm2', name: 'Model two'}]})});
+    await h.$('discover-models').onclick();
+    assert.deepEqual(h.$('available-models').children.map(o => [o.textContent, o.value]), [['m1', 'm1'], ['Model two', 'm2']]);
+    assert.equal(h.$('model-status').textContent, '2 models discovered');
+    h.route({'GET /api/models': () => ({supported: false, items: []})});
+    await h.$('discover-models').onclick();
+    assert.match(h.$('model-status').textContent, /Automatic discovery is unavailable/);
+
+    // Launch sends exactly the chosen fields, closes the sheet and opens the terminal.
+    const created = deferred();
+    h.route({'POST /api/sessions': () => created.promise, 'GET /api/state': () => state([SESSION])});
+    h.$('session-title').value = 'Fix the build';
+    h.$('model').value = 'm1';
+    const launching = submit(h.$('create-form'));
+    await tick();
+    assert.equal(h.$('launch-button').disabled, true, 'launch is disabled while the request is in flight');
+    created.resolve(SESSION);
+    await launching;
+    assert.deepEqual(h.requests('POST /api/sessions')[0].body,
+      {agent: 'claude', cwd: '/w', title: 'Fix the build', model: 'm1', resume: 'n1', kind: 'chat'});
+    assert.equal(h.$('create-dialog').open, false);
+    assert.equal(h.$('terminal-dialog').open, true);
+    assert.equal(h.$('terminal-title').textContent, 'Fix the build');
+    assert.equal(h.$('launch-button').disabled, false);
+  }
+
+  {
+    // A host error stays in the sheet, in its alert region; the sheet stays open.
+    const h = host();
+    await openCreate(h);
+    h.route({'POST /api/sessions': () => fail(400, 'That file or folder was not found.', 'FILE_NOT_FOUND')});
+    await submit(h.$('create-form'));
+    assert.equal(h.$('create-error').textContent, 'That file or folder was not found.');
+    assert.equal(h.$('create-dialog').open, true);
+    assert.equal(h.$('launch-button').disabled, false);
+
+    // Sign in launches a login session for the same agent.
+    h.route({'POST /api/sessions': () => SESSION});
+    await h.$('login-agent').onclick();
+    assert.equal(h.requests('POST /api/sessions').at(-1).body.kind, 'login');
+  }
+
+  {
+    // Legacy OpenCode cannot take a model or resume ID; the fields are cleared and disabled.
+    const h = host();
+    await openCreate(h);
+    h.$('model').value = 'stale';
+    h.$('agent-select').value = 'opencode';
+    h.$('agent-select').onchange();
+    await tick();
+    assert.equal(h.$('model').disabled, true);
+    assert.equal(h.$('resume').disabled, true);
+    assert.equal(h.$('model').value, '');
+    assert.equal(h.$('login-agent').disabled, true);
+  }
+
+  {
+    // A discovery answer for a different agent or folder is ignored.
+    const h = host();
+    await openCreate(h);
+    const late = deferred();
+    h.route({'GET /api/native-sessions': () => late.promise});
+    const discovering = h.$('discover-sessions').onclick();
+    await tick();
+    h.$('agent-select').value = 'opencode';
+    late.resolve({sessions: [{id: 'other', title: 'Wrong agent'}]});
+    await discovering;
+    assert.deepEqual(h.$('native-session').children.map(o => o.value), [''], 'stale discovery results are dropped');
+    assert.equal(h.$('discover-sessions').disabled, false);
+  }
+
+  // ---- Files ----
+  {
+    const h = host();
+    bindFiles();
+    terminalState.selected = {id: 's1'};
+    const hostile = '<img src=x onerror=alert(1)>.txt';
+    h.route({'GET /api/files': () => [
+      {path: hostile, size: 10, modified: 2},
+      {path: 'dir/a b&c#d.txt', size: 2048, modified: 1},
+    ]});
+    await loadFiles();
+    const rows = h.$('file-list').children;
+    assert.equal(rows.length, 2);
+    assert.equal(rows[0].children[0].textContent, hostile + ' · 1 KB', 'file names are rendered as text');
+    const download = rows[1].children[1];
+    assert.equal(download.href, '/api/file?id=s1&path=dir%2Fa%20b%26c%23d.txt', 'paths are URL-encoded');
+    assert.equal(download.download, 'a b&c#d.txt');
+
+    // Preview shows text and marks truncation.
+    h.route({'GET /api/preview': () => ({text: 'hello', truncated: true})});
+    await rows[0].children[0].onclick();
+    assert.equal(h.requests('GET /api/preview')[0].url, '/api/preview?id=s1&path=' + encodeURIComponent(hostile));
+    assert.equal(h.$('file-preview').textContent, 'hello\n[Preview truncated]');
+    assert.equal(h.$('file-preview').classList.contains('hidden'), false);
+
+    // A preview that arrives after switching sessions is not shown.
+    const late = deferred();
+    h.route({'GET /api/preview': () => late.promise});
+    h.$('file-preview').textContent = '';
+    const previewing = rows[1].children[0].onclick();
+    await tick();
+    terminalState.selected = {id: 's2'};
+    late.resolve({text: 'from the old session', truncated: false});
+    await previewing;
+    assert.equal(h.$('file-preview').textContent, '');
+
+    // A preview error appears in the terminal alert region.
+    terminalState.selected = {id: 's1'};
+    h.route({'GET /api/preview': () => fail(400, 'Only regular files are supported.', 'NOT_A_FILE')});
+    await rows[0].children[0].onclick();
+    assert.equal(h.$('terminal-error').textContent, 'Only regular files are supported.');
+
+    h.route({'GET /api/files': () => []});
+    await loadFiles();
+    assert.equal(h.$('file-list').textContent, 'No visible project files.');
+  }
+
+  {
+    // Uploads: the size limit is checked before anything is sent.
+    const h = host();
+    bindFiles();
+    terminalState.selected = {id: 's1'};
+    const input = h.$('upload-file');
+    input.files = [{name: 'big.bin', size: 4 * 1024 * 1024 + 1}];
+    await input.onchange();
+    assert.equal(h.$('upload-status').textContent, 'Upload limit is 4 MiB');
+    assert.equal(h.requests('POST /api/upload').length, 0);
+
+    h.route({'POST /api/upload': () => ({path: 'uploads/a.txt', size: 3}), 'GET /api/files': () => []});
+    input.files = [{name: 'a.txt', size: 3, arrayBuffer: async () => new TextEncoder().encode('hi!').buffer}];
+    input.value = 'C:\\fakepath\\a.txt';
+    await input.onchange();
+    assert.deepEqual(h.requests('POST /api/upload')[0].body, {id: 's1', name: 'a.txt', data: 'aGkh'});
+    assert.equal(h.$('upload-status').textContent, 'Uploaded uploads/a.txt');
+    assert.equal(h.requests('GET /api/files').length, 1, 'the list reloads after an upload');
+    assert.equal(input.disabled, false);
+    assert.equal(input.value, '', 'the chosen file is cleared');
+
+    h.route({'POST /api/upload': () => fail(400, 'A file with that name already exists.', 'FILE_EXISTS')});
+    await input.onchange();
+    assert.equal(h.$('upload-status').textContent, 'A file with that name already exists.');
+    assert.equal(input.disabled, false);
+  }
+
+  // ---- Attach existing ----
+  {
+    const h = host();
+    bindAttach();
+    await refresh();
+    h.$('attach-password').value = 'left over';
+    h.$('attach-existing').onclick();
+    assert.equal(h.$('attach-dialog').open, true);
+    assert.equal(h.$('attach-password').value, '', 'no password survives from a previous attempt');
+    assert.equal(h.$('attach-submit').disabled, true);
+
+    h.route({'GET /api/external/candidates': () => ({origins: ['http://127.0.0.1:4096']})});
+    await h.$('attach-scan').onclick();
+    assert.deepEqual(h.$('attach-origins').children.map(o => o.value), ['http://127.0.0.1:4096']);
+    assert.equal(h.$('attach-origin').value, 'http://127.0.0.1:4096');
+
+    // Live OpenCode: discovery sends the credentials once, then forgets the password.
+    h.$('attach-kind').value = 'opencode-live';
+    h.$('attach-username').value = 'opencode';
+    h.$('attach-password').value = 'pw';
+    h.route({'POST /api/external/discover': () => ({source: 'src1', sessions: [{id: 'n1', title: 'Chat', cwd: '/w'}]})});
+    await h.$('attach-discover').onclick();
+    assert.deepEqual(h.requests('POST /api/external/discover')[0].body, {origin: 'http://127.0.0.1:4096', password: 'pw', username: 'opencode'});
+    assert.equal(h.$('attach-password').value, '');
+    assert.deepEqual(h.$('attach-session').children.map(o => [o.textContent, o.value]), [['Chat · /w', 'n1']]);
+    assert.equal(h.$('attach-submit').disabled, false);
+
+    const attached = {...SESSION, id: 'a1', agent: 'opencode', attachment_kind: 'opencode-live'};
+    h.route({'POST /api/external/attach': () => attached, 'GET /api/state': () => state([attached])});
+    h.$('attach-session').value = 'n1';
+    await submit(h.$('attach-form'));
+    assert.deepEqual(h.requests('POST /api/external/attach')[0].body, {source: 'src1', native: 'n1'});
+    assert.equal(h.$('attach-dialog').open, false);
+    assert.equal(h.$('terminal-dialog').open, true);
+    assert.equal(h.$('stop-session').textContent, 'Detach', 'attached sessions detach instead of ending');
+  }
+
+  {
+    // Read-only Terminal view: no server fields, no credentials, a view request.
+    const h = host();
+    bindAttach();
+    await refresh();
+    h.$('attach-existing').onclick();
+    h.$('attach-kind').value = 'terminal-view';
+    h.$('attach-kind').onchange();
+    assert.equal(h.$('attach-server-fields').classList.contains('hidden'), true);
+    assert.match(h.$('attach-explanation').textContent, /cannot send keys/);
+    h.route({'GET /api/external/terminals': () => ({items: [{id: 'r1', agent: 'claude', cwd: '/w'}]})});
+    await h.$('attach-discover').onclick();
+    assert.equal(h.requests('POST /api/external/discover').length, 0);
+    const viewed = {...SESSION, id: 'v1', state: 'viewing', attachment_kind: 'terminal-view'};
+    h.route({'POST /api/external/view': () => viewed, 'GET /api/state': () => state([viewed])});
+    h.$('attach-session').value = 'r1';
+    await submit(h.$('attach-form'));
+    assert.deepEqual(h.requests('POST /api/external/view')[0].body, {reference: 'r1'});
+
+    // Errors land in the status region, and closing the sheet forgets the password.
+    h.$('attach-existing').onclick();
+    h.$('attach-kind').value = 'opencode-live';
+    h.$('attach-kind').onchange();
+    h.route({'POST /api/external/discover': () => fail(403, 'This action is limited to the computer owner.', 'OWNER_ONLY')});
+    await h.$('attach-discover').onclick();
+    assert.equal(h.$('attach-status').textContent, 'This action is limited to the computer owner.');
+    assert.equal(h.$('attach-discover').disabled, false);
+    h.$('attach-password').value = 'typed';
+    h.$('attach-close').onclick();
+    assert.equal(h.$('attach-password').value, '');
+    assert.equal(h.$('attach-dialog').open, false);
+  }
+
+  console.log('PASS: New session, Files and Attach views (readiness, discovery, launch, errors, safe rendering, uploads, attach flows; fixtures only)');
+})().catch(error => { console.error(error); process.exit(1); });
