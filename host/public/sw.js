@@ -1,8 +1,15 @@
 'use strict';
 // Cache only the public application shell. API responses, credentials, terminal
 // transcripts and project files never enter Cache Storage.
-const CACHE = 'aterus-shell-v4';
-const PUBLIC = ['/', '/app.js', '/style.css', '/pwa.js', '/pwa.css', '/connect-phone.js', '/connect-phone.css', '/manifest.webmanifest', '/icon.svg', '/icon-180.png', '/icon-192.png', '/icon-512.png', '/vendor/xterm.js', '/vendor/xterm.css'];
+const CACHE = 'aterus-shell-v5';
+const PUBLIC = [
+  '/', '/manifest.webmanifest', '/icon.svg', '/icon-180.png', '/icon-192.png', '/icon-512.png',
+  '/css/tokens.css', '/css/base.css', '/css/components.css', '/css/views.css',
+  '/js/main.js', '/js/api.js', '/js/dom.js', '/js/store.js', '/js/pwa.js',
+  '/js/views/attach.js', '/js/views/auth.js', '/js/views/create.js', '/js/views/devices.js',
+  '/js/views/files.js', '/js/views/terminal.js', '/js/views/workspace.js',
+  '/vendor/xterm.js', '/vendor/xterm.css',
+];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(PUBLIC)));
 });

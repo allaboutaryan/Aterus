@@ -1,4 +1,5 @@
 """Aterus desktop host. Importing this module starts no GUI or network service."""
+import errno
 import json
 import os
 from pathlib import Path
@@ -98,6 +99,10 @@ def select_agent_binaries(home=None):
     if agents.controls('opencode')['variant']!='modern':agents.EXECUTABLES['opencode']=current
 
 
+PREFERRED_PORT = 4380
+HELP_URL = 'https://aterus.onrender.com/'
+
+
 class DesktopHost:
     def __init__(self, data, workspace, hub_factory=None, server_factory=None, opener=None):
         self.data = Path(data)
@@ -107,7 +112,6 @@ class DesktopHost:
         self.opener = opener or webbrowser.open
         self.hub = self.server = self.thread = None
         self.url = ''
-        self.bootstrap_opened = False
 
     def start(self):
         if self.server is not None:
@@ -118,7 +122,12 @@ class DesktopHost:
             self.server_factory = self.server_factory or aterus.create_server
         hub = self.hub_factory(self.data, self.workspace)
         try:
-            server = self.server_factory(hub, 0)
+            try:
+                server = self.server_factory(hub, PREFERRED_PORT)
+            except OSError as error:
+                if error.errno != errno.EADDRINUSE:
+                    raise
+                server = self.server_factory(hub, 0)
             self.hub, self.server = hub, server
             self.url = 'http://127.0.0.1:%d/' % server.server_address[1]
             self.thread = threading.Thread(target=server.serve_forever, name='Aterus HTTP', daemon=True)
@@ -134,10 +143,8 @@ class DesktopHost:
     def open_dashboard(self):
         if self.hub is None:
             raise RuntimeError('Aterus is not running.')
-        url = self.url if self.bootstrap_opened else self.url + '#owner=' + self.hub.bootstrap
-        opened = self.opener(url, new=2)
-        if opened:
-            self.bootstrap_opened = True
+        # Each Open carries a fresh one-use token; an unused earlier one stops working.
+        opened = self.opener(self.url + '#owner=' + self.hub.rotate_bootstrap(), new=2)
         return bool(opened)
 
     def stop(self):
@@ -328,7 +335,7 @@ def main():
             messagebox.showerror('Aterus', 'Could not change the Aterus login item. Existing unrelated entries were preserved.', parent=root)
     tk.Checkbutton(body, text='Start Aterus when I sign in', variable=startup_value,
                    command=change_startup, state='normal' if sys.platform in ('darwin','win32') else 'disabled').pack(anchor='w', pady=(12, 0))
-    tk.Button(body, text='Help and updates ↗', command=lambda: webbrowser.open('https://aterus-connect.allaboutaryan2.chatgpt.site', new=2)).pack(fill='x', pady=4)
+    tk.Button(body, text='Help and updates ↗', command=lambda: webbrowser.open(HELP_URL, new=2)).pack(fill='x', pady=4)
     tk.Button(body, text='Quit Aterus', command=quit_app).pack(fill='x', pady=(16, 0))
     tk.Label(body, text='Keep this host open to use your phone. Pair devices inside Aterus.\nRemote access and operating-system permissions stay under your control.',
              wraplength=440, justify='left', anchor='w').pack(fill='x', pady=(16, 0))

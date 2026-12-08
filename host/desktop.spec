@@ -4,10 +4,11 @@ import sys
 from PyInstaller.utils.hooks import collect_dynamic_libs, collect_submodules
 
 root = Path(SPECPATH)
+version = (root / 'VERSION').read_text().strip()  # the single version source
 data = [(str(root / 'public'), 'public'),(str(root/'vendor'), 'vendor')]
 # Optional user-provided tunnel executable must retain its own third-party notices.
 # vendor includes the verified connector, QR encoder and third-party notices.
-imports = ['aterus', 'agents', 'terminal_view', 'live_attach', 'connectivity', 'lifecycle', 'startup']
+imports = ['aterus', 'hub', 'http_server', 'routes', 'errors', 'agents', 'terminal_view', 'live_attach', 'connectivity', 'lifecycle', 'startup']
 imports += ['windows_worker'] if sys.platform == 'win32' else ['pty_worker']
 imports += [p.stem for p in root.glob('*pair*.py')]
 binaries = []
@@ -27,5 +28,5 @@ if sys.platform == 'darwin':
     app = BUNDLE(collection, name='Aterus.app', icon=str(root/'public'/'Aterus.icns'),
                  bundle_identifier='app.aterus.desktop',
                  info_plist={'CFBundleName':'Aterus', 'CFBundleDisplayName':'Aterus',
-                             'CFBundleShortVersionString':'0.1.1', 'CFBundleVersion':'2',
+                             'CFBundleShortVersionString':version, 'CFBundleVersion':'2',
                              'NSHighResolutionCapable':True})

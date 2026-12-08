@@ -1,0 +1,233 @@
+// Terminal view: xterm rendering, ordered input, output polling and session controls.
+import {api} from '../api.js';
+import {$, option, protect, toast} from '../dom.js';
+import {agentById, store} from '../store.js';
+
+// Mutable view state. `generation` increases whenever the open terminal changes,
+// so late responses and queued input for a previous session are discarded.
+export const terminalState = {
+  selected: null,
+  terminal: null,
+  offset: 0,
+  generation: 0,
+  polling: false,
+  outputTimer: 0,
+  outputRequest: null,
+  resizeTimer: 0,
+  observer: null,
+  lastSnapshot: null,
+  inputQueue: Promise.resolve(),
+};
+const view = terminalState;
+
+const HELP = {
+  'terminal-view': 'Read-only Terminal snapshot. Input is unavailable; Detach leaves the original agent running.',
+  'opencode-live': 'Live shared OpenCode session. Detach closes this frontend; the original session remains running.',
+};
+const DEFAULT_HELP = 'Interactive terminal · tap for keyboard input, or use the prompt field. Normal agent approvals remain enabled.';
+
+export function promptInput(text) {
+  const selected = view.selected;
+  if (selected?.agent === 'opencode' && selected.controls?.variant === 'unknown') {
+    throw new Error('Use the OpenCode terminal directly for this unrecognized version');
+  }
+  return text + (selected?.controls?.submit || '\r');
+}
+
+export function closeTerminal() {
+  clearInterval(view.outputTimer);
+  clearTimeout(view.resizeTimer);
+  view.generation++;
+  view.outputRequest?.abort();
+  view.outputRequest = null;
+  view.polling = false;
+  view.selected = null;
+  view.observer?.disconnect();
+  view.observer = null;
+  view.terminal?.dispose();
+  view.terminal = null;
+  if ($('terminal-dialog').open) $('terminal-dialog').close();
+}
+
+function fitTerminal() {
+  const {terminal, selected} = view;
+  if (!terminal || !selected || $('output').classList.contains('hidden')) return;
+  const screen = terminal.element?.querySelector('.xterm-screen');
+  if (!screen || !screen.clientWidth || !screen.clientHeight) return;
+  const container = $('output');
+  const css = getComputedStyle(container);
+  const width = container.clientWidth - parseFloat(css.paddingLeft) - parseFloat(css.paddingRight) - 16;
+  const height = container.clientHeight - parseFloat(css.paddingTop) - parseFloat(css.paddingBottom);
+  const cols = Math.max(30, Math.min(300, Math.floor(width / (screen.clientWidth / terminal.cols))));
+  const rows = Math.max(10, Math.min(150, Math.floor(height / (screen.clientHeight / terminal.rows))));
+  if (cols !== terminal.cols || rows !== terminal.rows) terminal.resize(cols, rows);
+  const sid = selected.id;
+  clearTimeout(view.resizeTimer);
+  view.resizeTimer = setTimeout(() => {
+    if (view.selected?.id === sid && view.selected.state === 'running') {
+      api('/api/resize', {id: sid, cols, rows}).catch(error => { $('terminal-error').textContent = error.message; });
+    }
+  }, 150);
+}
+
+function decode(base64) {
+  const binary = atob(base64);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  return bytes;
+}
+
+function renderState(state, terminal) {
+  const running = state === 'running';
+  $('terminal-status').textContent = state;
+  $('terminal-input').disabled = !running;
+  $('send-input').disabled = !running;
+  $('stop-session').disabled = !['running', 'viewing'].includes(state);
+  document.querySelectorAll('[data-key]').forEach(button => { button.disabled = !running; });
+  terminal.options.disableStdin = !running;
+}
+
+// Fetch output after the last consumed offset. The offset only advances once
+// xterm has consumed the bytes, so a reconnect never skips or repeats output.
+export async function pollOutput() {
+  if (!view.selected || view.polling) return;
+  view.polling = true;
+  const sid = view.selected.id;
+  const current = view.generation;
+  const terminal = view.terminal;
+  const controller = new AbortController();
+  view.outputRequest = controller;
+  try {
+    const result = await api('/api/output?id=' + encodeURIComponent(sid) + '&offset=' + view.offset, undefined,
+      {signal: controller.signal, fallback: 'Output disconnected'});
+    if (view.generation !== current || view.selected?.id !== sid) return;
+    const bytes = decode(result.data);
+    if (result.snapshot && view.lastSnapshot !== result.revision) {
+      terminal.reset();
+      view.lastSnapshot = result.revision;
+    }
+    if (bytes.length && (!result.snapshot || terminal._aterusSnapshot !== result.revision)) {
+      await new Promise(resolve => terminal.write(bytes, resolve));
+      if (result.snapshot) terminal._aterusSnapshot = result.revision;
+    }
+    if (view.generation !== current) return;
+    view.offset = result.offset;
+    view.selected.state = result.state;
+    $('terminal-error').textContent = result.hint || '';
+    renderState(result.state, terminal);
+  } catch (error) {
+    if (error.name !== 'AbortError' && view.generation === current) {
+      $('terminal-error').textContent = error.message + ' · reconnecting…';
+    }
+  } finally {
+    if (view.generation === current) {
+      view.polling = false;
+      view.outputRequest = null;
+    }
+  }
+}
+
+export function showTab(tab) {
+  $('output').classList.toggle('hidden', tab !== 'output');
+  $('file-list').classList.toggle('hidden', tab !== 'files');
+  $('file-tools').classList.toggle('hidden', tab !== 'files');
+  $('show-output').classList.toggle('active', tab === 'output');
+  $('show-files').classList.toggle('active', tab === 'files');
+  if (tab === 'output') requestAnimationFrame(fitTerminal);
+}
+
+export async function openTerminal(session) {
+  closeTerminal();
+  view.selected = {...session};
+  view.offset = 0;
+  view.lastSnapshot = null;
+  const current = view.generation;
+  const controls = await api('/api/agent-controls?agent=' + encodeURIComponent(session.agent));
+  if (view.generation !== current || view.selected?.id !== session.id) return;
+  view.selected.controls = controls;
+  $('opencode-keys').classList.toggle('hidden', controls.variant !== 'legacy-go');
+  $('terminal-help').textContent = HELP[session.attachment_kind] || controls.notice || DEFAULT_HELP;
+  $('stop-session').textContent = session.attachment_kind ? 'Detach' : 'End session';
+  $('output').replaceChildren();
+  $('terminal-error').textContent = '';
+  $('terminal-title').textContent = session.title;
+  $('terminal-agent').textContent = agentById(session.agent).name.toUpperCase();
+  $('terminal-dialog').showModal();
+  showTab('output');
+  if (typeof globalThis.Terminal === 'undefined') throw new Error('Terminal library could not load. Reload the app.');
+  const terminal = new globalThis.Terminal({
+    cols: 100, rows: 30, scrollback: 10000, fontSize: 13, fontFamily: 'Menlo, monospace', lineHeight: 1.2,
+    convertEol: false, disableStdin: session.state !== 'running',
+    theme: {background: '#111b16', foreground: '#cfd9bf', cursor: '#d7f477'},
+  });
+  view.terminal = terminal;
+  terminal.open($('output'));
+  terminal.onData(text => send(text).catch(error => { $('terminal-error').textContent = error.message; }));
+  view.observer = new ResizeObserver(fitTerminal);
+  view.observer.observe($('output'));
+  fitTerminal();
+  await pollOutput();
+  view.outputTimer = setInterval(pollOutput, 500);
+}
+
+// Input is delivered strictly in order, and only to the session it was typed into.
+export function send(text) {
+  const sid = view.selected?.id;
+  const current = view.generation;
+  if (!sid || view.selected.state !== 'running') return Promise.reject(new Error('This terminal is no longer running'));
+  const task = view.inputQueue.catch(() => {}).then(() => {
+    if (view.generation !== current || view.selected?.id !== sid) throw new Error('Terminal changed; input discarded');
+    return api('/api/input', {id: sid, text});
+  });
+  view.inputQueue = task;
+  return task;
+}
+
+function openHandoff() {
+  const installed = store.state.agents.filter(agent => agent.installed);
+  $('handoff-agent').replaceChildren(...installed.map(agent => option(agent.name, agent.id)));
+  $('handoff-error').textContent = '';
+  $('handoff-context').value = '';
+  $('handoff-dialog').showModal();
+}
+
+export function bindTerminal({refresh, loadFiles}) {
+  $('close-terminal').onclick = () => $('terminal-dialog').close();
+  $('terminal-dialog').addEventListener('close', () => {
+    if (view.selected && !$('terminal-dialog').open) closeTerminal();
+  });
+  $('input-form').onsubmit = protect(async event => {
+    event.preventDefault();
+    const field = $('terminal-input');
+    await send(promptInput(field.value));
+    field.value = '';
+  }, 'terminal-error');
+  document.querySelectorAll('[data-key]').forEach(button => {
+    button.onclick = protect(() => send(JSON.parse('"' + button.dataset.key + '"')), 'terminal-error');
+  });
+  $('stop-session').onclick = protect(async () => {
+    await api('/api/stop', {id: view.selected.id});
+    toast(view.selected.attachment_kind ? 'Detaching frontend…' : 'Stopping terminal…');
+  }, 'terminal-error');
+  $('show-output').onclick = () => showTab('output');
+  $('show-files').onclick = protect(loadFiles, 'terminal-error');
+
+  $('handoff-open').onclick = openHandoff;
+  $('handoff-close').onclick = () => $('handoff-dialog').close();
+  $('handoff-form').onsubmit = protect(async event => {
+    event.preventDefault();
+    const sid = view.selected?.id;
+    if (!sid) throw new Error('Open a source session first');
+    $('handoff-submit').disabled = true;
+    try {
+      const session = await api('/api/handoff', {id: sid, agent: $('handoff-agent').value, context: $('handoff-context').value});
+      $('handoff-dialog').close();
+      await refresh();
+      await openTerminal(session);
+      $('terminal-input').value = session.handoff_prompt || '';
+      toast('Review the handoff prompt and send when the target agent is ready.');
+    } finally {
+      $('handoff-submit').disabled = false;
+    }
+  }, 'handoff-error');
+}

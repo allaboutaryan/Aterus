@@ -88,21 +88,25 @@ class DesktopTests(unittest.TestCase):
         self.assertNotIn('.', result)
         self.assertEqual(len(result), len(set(result)))
 
-    def test_service_lifecycle_loopback_and_one_time_browser_secret(self):
-        hub = Mock(bootstrap='private-fixture-secret')
-        server = Mock(server_address=('127.0.0.1', 4321))
+    def test_service_lifecycle_loopback_and_fresh_browser_secret_per_open(self):
+        hub = Mock()
+        hub.rotate_bootstrap.side_effect = ['private-fixture-one', 'private-fixture-two']
+        server = Mock(server_address=('127.0.0.1', 4380))
         thread = Mock()
         opener = Mock(return_value=True)
         with patch.object(desktop.threading, 'Thread', return_value=thread):
             factory, server_factory = Mock(return_value=hub), Mock(return_value=server)
             host = desktop.DesktopHost(self.data, self.project, factory, server_factory, opener)
-            self.assertEqual(host.start(), 'http://127.0.0.1:4321/')
-            server_factory.assert_called_once_with(hub, 0)
+            self.assertEqual(host.start(), 'http://127.0.0.1:4380/')
+            server_factory.assert_called_once_with(hub, desktop.PREFERRED_PORT)
+            self.assertEqual(desktop.PREFERRED_PORT, 4380)
             thread.start.assert_called_once_with()
             self.assertTrue(host.open_dashboard())
             self.assertTrue(host.open_dashboard())
-            self.assertEqual(opener.call_args_list[0].args[0], 'http://127.0.0.1:4321/#owner=private-fixture-secret')
-            self.assertEqual(opener.call_args_list[1].args[0], 'http://127.0.0.1:4321/')
+            self.assertEqual(opener.call_args_list[0].args[0], 'http://127.0.0.1:4380/#owner=private-fixture-one')
+            self.assertEqual(opener.call_args_list[1].args[0], 'http://127.0.0.1:4380/#owner=private-fixture-two',
+                             'every Open issues a fresh one-use token')
+            self.assertEqual(hub.rotate_bootstrap.call_count, 2)
             self.assertFalse((self.data / 'desktop.json').exists(), 'host must not persist any tokens')
             host.stop()
             host.stop()
@@ -111,14 +115,15 @@ class DesktopTests(unittest.TestCase):
             hub.close.assert_called_once_with()
 
     def test_failed_browser_can_retry_bootstrap_and_failed_start_closes_hub(self):
-        hub = Mock(bootstrap='fixture')
+        hub = Mock()
+        hub.rotate_bootstrap.side_effect = ['fixture-one', 'fixture-two']
         server = Mock(server_address=('127.0.0.1', 4321))
         with patch.object(desktop.threading, 'Thread'):
             host = desktop.DesktopHost(self.data, self.project, Mock(return_value=hub), Mock(return_value=server), Mock(side_effect=[False, True]))
             host.start()
             self.assertFalse(host.open_dashboard())
             self.assertTrue(host.open_dashboard())
-            self.assertTrue(all('#owner=fixture' in call.args[0] for call in host.opener.call_args_list))
+            self.assertEqual([call.args[0].split('#owner=')[1] for call in host.opener.call_args_list], ['fixture-one', 'fixture-two'])
             host.stop()
         hub = Mock()
         host = desktop.DesktopHost(self.data, self.project, Mock(return_value=hub), Mock(side_effect=OSError('blocked')))
@@ -126,6 +131,31 @@ class DesktopTests(unittest.TestCase):
             host.start()
         hub.close.assert_called_once_with()
         self.assertIsNone(host.server)
+
+    def test_busy_preferred_port_falls_back_to_a_free_port(self):
+        import errno
+        hub, server = Mock(), Mock(server_address=('127.0.0.1', 50123))
+        server_factory = Mock(side_effect=[OSError(errno.EADDRINUSE, 'in use'), server])
+        with patch.object(desktop.threading, 'Thread'):
+            host = desktop.DesktopHost(self.data, self.project, Mock(return_value=hub), server_factory, Mock())
+            self.assertEqual(host.start(), 'http://127.0.0.1:50123/')
+            self.assertEqual([call.args[1] for call in server_factory.call_args_list], [4380, 0])
+            host.stop()
+
+    def test_other_bind_errors_are_not_hidden_by_the_fallback(self):
+        import errno
+        hub = Mock()
+        server_factory = Mock(side_effect=OSError(errno.EACCES, 'denied'))
+        host = desktop.DesktopHost(self.data, self.project, Mock(return_value=hub), server_factory, Mock())
+        with self.assertRaises(OSError):
+            host.start()
+        server_factory.assert_called_once_with(hub, 4380)
+        hub.close.assert_called_once_with()
+
+    def test_help_opens_the_public_site(self):
+        self.assertEqual(desktop.HELP_URL, 'https://aterus.onrender.com/')
+        source = Path(desktop.__file__).read_text()
+        self.assertIn("webbrowser.open(HELP_URL, new=2)", source)
 
     def test_frozen_worker_dispatch_uses_stdin_and_no_gui(self):
         expected = 'windows' if os.name == 'nt' else 'posix'

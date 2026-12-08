@@ -22,3 +22,12 @@ class ReleaseTests(unittest.TestCase):
                 self.assertFalse(any('secret' in name or '.env' in name or '.aterus-data' in name for name in archive.namelist()))
             (source/'aterus.py').unlink()
             with self.assertRaises(ValueError):release.build(source,output)
+
+    def test_every_host_module_ships_and_is_bundled(self):
+        root=Path(release.__file__).resolve().parent
+        modules={p.name for p in root.glob('*.py')}-{'release.py'}
+        self.assertLessEqual(modules,set(release.FILES))
+        spec=(root/'desktop.spec').read_text()
+        self.assertIn('VERSION',release.FILES,'the version source ships with the host')
+        for name in ('aterus','hub','http_server','routes','errors','agents','connectivity'):
+            self.assertIn("'"+name+"'",spec,name+' must be a PyInstaller hidden import')

@@ -1,0 +1,406 @@
+"""Aterus hub: sessions, devices, workspace-bounded file access and terminal workers.
+
+Importing this module starts no network service. The HTTP layer lives in
+http_server.py and routes.py; aterus.py is the entry point.
+"""
+import base64
+import collections
+import errno
+import hashlib
+import json
+import os
+if os.name != 'nt':
+    import fcntl
+else:
+    import msvcrt
+from pathlib import Path
+import secrets
+import shutil
+import sqlite3
+import stat
+import subprocess
+import sys
+import threading
+import time
+
+ROOT = Path(__file__).resolve().parent
+AGENTS = {
+    'kiro': ('Kiro', 'kiro-cli', ['chat']),
+    'claude': ('Claude Code', 'claude', []),
+    'codex': ('Codex', 'codex', ['--no-alt-screen']),
+    'gemini': ('Gemini', 'gemini', []),
+    'opencode': ('OpenCode', 'opencode', []),
+    'pi': ('Pi', 'pi', []),
+}
+
+
+def agent_command(agent, model='', resume=''):
+    import agents
+    return agents.command(agent, model, resume)
+
+
+def project_file(workspace, relative):
+    path = Path(relative)
+    if path.is_absolute() or any(p.startswith('.') or p == 'node_modules' for p in path.parts):
+        raise ValueError('Hidden and dependency files are excluded')
+    root = Path(workspace).resolve()
+    target = (root / path).resolve()
+    try:
+        target.relative_to(root)
+    except ValueError:
+        raise ValueError('File is outside this workspace')
+    # Reject symlinks, including symlinks inside an otherwise allowed directory.
+    current = root
+    for part in path.parts:
+        current = current / part
+        if current.is_symlink():
+            raise ValueError('Symlinks are excluded')
+    if not target.is_file():
+        raise ValueError('File not found')
+    return target
+
+
+def open_project_file(workspace, relative):
+    # Validate names first, then walk pinned directory descriptors without following
+    # links. Validation alone would race an agent changing a file into a symlink.
+    project_file(workspace, relative)
+    if os.name == 'nt':
+        raise ValueError('File downloads/previews on Windows are not enabled until reparse-point-safe access is verified')
+    parts = Path(relative).parts
+    directory = os.open(Path(workspace).resolve(), os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+    return _open_regular_file(directory, parts)
+
+
+def _open_regular_file(directory, parts):
+    try:
+        for part in parts[:-1]:
+            child = os.open(part, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=directory)
+            os.close(directory)
+            directory = child
+        descriptor = os.open(parts[-1], os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=directory)
+        if not stat.S_ISREG(os.fstat(descriptor).st_mode):
+            os.close(descriptor)
+            raise ValueError('Only regular files are supported')
+        return os.fdopen(descriptor, 'rb')
+    finally:
+        os.close(directory)
+
+
+class Hub:
+    def __init__(self, data, workspace, external_terminal_view=False):
+        self.data = Path(data)
+        self.data.mkdir(parents=True, exist_ok=True, mode=0o700)
+        os.chmod(self.data, 0o700)
+        self.instance_lock = open(self.data / 'service.lock', 'a+')
+        try:
+            if os.name == 'nt':
+                self.instance_lock.seek(0)
+                if self.instance_lock.read(1) == '':
+                    self.instance_lock.write('0'); self.instance_lock.flush()
+                self.instance_lock.seek(0)
+                msvcrt.locking(self.instance_lock.fileno(), msvcrt.LK_NBLCK, 1)
+            else:
+                fcntl.flock(self.instance_lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError as error:
+            self.instance_lock.close()
+            if error.errno in (errno.EACCES, errno.EAGAIN):
+                raise ValueError('Another Aterus service is using this data directory')
+            raise
+        self.workspace = str(Path(workspace).resolve())
+        self.workspace_fd = os.open(self.workspace, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW) if os.name != 'nt' else None
+        self.lock = threading.RLock()
+        self.db = sqlite3.connect(self.data / 'aterus.db', check_same_thread=False)
+        self.db.row_factory = sqlite3.Row
+        self.db.executescript('''
+        CREATE TABLE IF NOT EXISTS sessions(id TEXT PRIMARY KEY, agent TEXT, title TEXT,
+          cwd TEXT, created REAL, state TEXT, exit_code INTEGER, model TEXT, native_id TEXT);
+        CREATE TABLE IF NOT EXISTS attachments(session_id TEXT PRIMARY KEY, kind TEXT, reference TEXT);
+        CREATE TABLE IF NOT EXISTS devices(hash TEXT PRIMARY KEY, name TEXT, owner INTEGER, seen REAL);
+        ''')
+        self.db.execute("UPDATE sessions SET state='interrupted' WHERE state IN ('running','stopping')")
+        self.db.execute("UPDATE sessions SET state='detached' WHERE state='viewing'")
+        self.db.commit()
+        from terminal_view import TerminalView
+        self.terminal_view = TerminalView(enabled=external_terminal_view)
+        self.external_sources = {}
+        self.external_records = {}
+        self.live = {}
+        self.collectors = set()
+        self.activity = {}
+        self.status_cache = (0, [dict(id=key, name=value[0], installed=bool(shutil.which(value[1])), executable=value[1], auth='unknown', readiness='unverified') for key, value in AGENTS.items()])
+        self.status_refreshing = False
+        self.bootstrap = secrets.token_urlsafe(32)
+        self.pairings = {}
+        self.attempts = collections.deque()
+        from pairing import PairingGate
+        self.pair_gate = PairingGate(self.issue_device, self.pairings)
+        self.connection = None
+
+    def rows(self, query, args=()):
+        with self.lock:
+            return [dict(row) for row in self.db.execute(query, args)]
+
+    def execute(self, query, args=()):
+        with self.lock:
+            self.db.execute(query, args)
+            self.db.commit()
+
+    def device(self, token):
+        digest = hashlib.sha256(token.encode()).hexdigest()
+        rows = self.rows('SELECT * FROM devices WHERE hash=?', (digest,))
+        if not rows or time.time() - rows[0]['seen'] > 30 * 86400:
+            return None
+        self.execute('UPDATE devices SET seen=? WHERE hash=?', (time.time(), digest))
+        return rows[0]
+
+    def rotate_bootstrap(self):
+        """Issue a fresh one-use owner token; any unused earlier token stops working."""
+        with self.lock:
+            self.bootstrap = secrets.token_urlsafe(32)
+            return self.bootstrap
+
+    def issue_device(self, name, owner=False):
+        token = secrets.token_urlsafe(32)
+        self.execute('INSERT INTO devices VALUES(?,?,?,?)',
+                     (hashlib.sha256(token.encode()).hexdigest(), name[:80], int(owner), time.time()))
+        return token
+
+    def session(self, sid):
+        rows = self.rows('SELECT sessions.*,attachments.kind AS attachment_kind FROM sessions LEFT JOIN attachments ON sessions.id=attachments.session_id WHERE sessions.id=?', (sid,))
+        if not rows:
+            raise ValueError('Session not found')
+        if not self.session_allowed(rows[0]):
+            raise ValueError('Session is outside the current workspace')
+        return rows[0]
+
+    def session_allowed(self, session):
+        try:
+            Path(session['cwd']).resolve().relative_to(self.workspace)
+            return True
+        except (OSError, RuntimeError, TypeError, ValueError):
+            return False
+
+    def project_directory(self, session):
+        if not self.session_allowed(session):
+            raise ValueError('Session is outside the current workspace')
+        if os.name == 'nt':
+            raise ValueError('Windows project files are disabled until reparse-point-safe access is verified')
+        parts = Path(session['cwd']).relative_to(self.workspace).parts
+        if any(part == '..' for part in parts):
+            raise ValueError('Session is outside the current workspace')
+        directory = os.dup(self.workspace_fd)
+        try:
+            for part in parts:
+                child = os.open(part, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=directory)
+                os.close(directory)
+                directory = child
+            return directory
+        except Exception:
+            os.close(directory)
+            raise
+
+    def open_file(self, session, relative):
+        path = Path(relative)
+        if path.is_absolute() or any(part.startswith('.') or part == 'node_modules' for part in path.parts):
+            raise ValueError('Hidden and dependency files are excluded')
+        if not path.parts:
+            raise ValueError('File not found')
+        return _open_regular_file(self.project_directory(session), path.parts)
+
+    def start(self, request, *, launch=None, environment=None):
+        if len(self.live) >= 12:
+            raise ValueError('Twelve active terminals is the current limit')
+        agent = request.get('agent', '')
+        model = str(request.get('model', ''))[:200]
+        native = str(request.get('resume', ''))[:200]
+        argv = launch if launch is not None else agent_command(agent, model, native)
+        kind = request.get('kind', 'chat')
+        if kind == 'login':
+            import agents
+            argv = agents.login_command(agent)
+        elif kind != 'chat':
+            raise ValueError('Unknown session type')
+        cwd = Path(str(request.get('cwd') or self.workspace)).expanduser().resolve()
+        if not cwd.is_dir():
+            raise ValueError('Workspace directory does not exist')
+        try:
+            cwd.relative_to(self.workspace)
+        except ValueError:
+            raise ValueError('Workspace must be inside the root chosen when launching Aterus')
+        if native:
+            import agents
+            agents.validate_resume(agent, str(cwd), native)
+        title = str(request.get('title') or AGENTS[agent][0] + (' sign-in' if kind == 'login' else ' session'))[:120]
+        sid = secrets.token_hex(12)
+        self.execute('INSERT INTO sessions VALUES(?,?,?,?,?,?,?,?,?)',
+                     (sid, agent, title, str(cwd), time.time(), 'running', None, model, native))
+        try:
+            worker_argv = [sys.executable,'--aterus-worker','windows' if os.name=='nt' else 'posix'] if getattr(sys,'frozen',False) else [sys.executable,str(ROOT / ('windows_worker.py' if os.name=='nt' else 'pty_worker.py'))]
+            worker = subprocess.Popen(worker_argv, stdin=subprocess.PIPE,
+                stdout=subprocess.PIPE, stderr=subprocess.STDOUT, start_new_session=True)
+        except OSError:
+            self.execute("UPDATE sessions SET state='failed' WHERE id=?", (sid,))
+            raise ValueError('Could not start terminal worker')
+        try:
+            worker.stdin.write((json.dumps({'cwd': str(cwd), 'argv': argv, 'environment': environment or {}}) + '\n').encode())
+            worker.stdin.flush()
+        except (BrokenPipeError, OSError):
+            worker.communicate(timeout=5)
+            self.execute("UPDATE sessions SET state='failed' WHERE id=?", (sid,))
+            raise ValueError('Terminal worker failed to initialize; check platform dependencies')
+        self.live[sid] = worker
+        self.activity[sid] = time.monotonic()
+        collector = threading.Thread(target=self.collect, args=(sid, worker), daemon=True)
+        self.collectors.add(collector)
+        collector.start()
+        return self.session(sid)
+
+    def discover_live(self, origin, password='', username='opencode'):
+        import live_attach
+        server = live_attach.OpenCodeServer(origin, self.workspace, password, username)
+        sessions = server.sessions()
+        source = secrets.token_hex(16)
+        now = time.monotonic()
+        self.external_sources = {key: item for key, item in self.external_sources.items() if now - item[1] < 600}
+        if len(self.external_sources) >= 12:
+            raise ValueError('Too many live sources; wait ten minutes before registering more')
+        self.external_sources[source] = (server, now)
+        return {'source': source, 'sessions': sessions, 'version': server.version, 'expires_in': 600}
+
+    def attach_live(self, source, native):
+        item = self.external_sources.get(source)
+        if not item or time.monotonic() - item[1] >= 600:
+            raise ValueError('Live discovery expired; discover the endpoint again')
+        server = item[0]
+        native_session, argv, environment = server.attach(native)
+        session = self.start({'agent': 'opencode', 'cwd': native_session['cwd'], 'title': 'Live: ' + native_session['title']}, launch=argv, environment=environment)
+        self.execute('INSERT INTO attachments VALUES(?,?,?)', (session['id'], 'opencode-live', server.origin))
+        self.execute('UPDATE sessions SET native_id=? WHERE id=?', (native, session['id']))
+        return self.session(session['id'])
+
+    def attach_terminal_view(self, reference):
+        record = self.external_records.get(reference)
+        if not record:
+            raise ValueError('Discover external terminals again before selecting one')
+        self.terminal_view.read(record)
+        sid = secrets.token_hex(12)
+        self.execute('INSERT INTO sessions VALUES(?,?,?,?,?,?,?,?,?)', (sid, 'kiro' if record['agent'] == 'kiro-cli' else record['agent'], 'External Terminal (read only)', record['cwd'], time.time(), 'viewing', None, '', ''))
+        self.execute('INSERT INTO attachments VALUES(?,?,?)', (sid, 'terminal-view', reference))
+        self.external_records[sid] = record
+        return self.session(sid)
+
+    def collect(self, sid, worker):
+        exit_code = -1
+        try:
+            with open(self.data / (sid + '.log'), 'ab') as log:
+                for line in worker.stdout:
+                    try:
+                        event = json.loads(line)
+                        if 'output' in event:
+                            log.write(base64.b64decode(event['output']))
+                            log.flush()
+                            self.activity[sid] = time.monotonic()
+                        if 'exit' in event:
+                            exit_code = event['exit']
+                    except (ValueError, KeyError):
+                        log.write(line)
+                        log.flush()
+        finally:
+            worker.wait()
+            worker.stdout.close()
+            worker.stdin.close()
+            with self.lock:
+                self.live.pop(sid, None)
+                self.collectors.discard(threading.current_thread())
+                # Owned workers still need finalization if their project moved.
+                session = self.rows('SELECT sessions.state,attachments.kind AS attachment_kind FROM sessions LEFT JOIN attachments ON sessions.id=attachments.session_id WHERE sessions.id=?', (sid,))[0]
+                self.execute('UPDATE sessions SET state=?,exit_code=? WHERE id=?',
+                             (('detached' if session.get('attachment_kind') == 'opencode-live' else 'stopped') if session['state'] == 'stopping' else ('exited' if exit_code == 0 else 'failed'), exit_code, sid))
+
+    def control(self, sid, event):
+        with self.lock:
+            session = self.session(sid)
+            if session.get('attachment_kind') == 'terminal-view':
+                if event.get('stop'):
+                    self.execute("UPDATE sessions SET state='detached' WHERE id=?", (sid,))
+                    return
+                raise ValueError('This external Terminal view is read-only; control it in the original terminal')
+            worker = self.live.get(sid)
+            if not worker or worker.poll() is not None:
+                raise ValueError('This terminal is no longer running')
+            if session['state'] == 'stopping' and not event.get('stop'):
+                raise ValueError('This terminal is stopping')
+            try:
+                worker.stdin.write((json.dumps(event) + '\n').encode())
+                worker.stdin.flush()
+                if event.get('stop'):
+                    self.execute("UPDATE sessions SET state='stopping' WHERE id=?", (sid,))
+                self.activity[sid] = time.monotonic()
+            except (BrokenPipeError, OSError):
+                raise ValueError('Terminal has closed')
+
+    def close(self):
+        if self.connection:
+            self.connection.stop()
+        self.stop_all()
+        self.db.close()
+        if self.workspace_fd is not None:
+            os.close(self.workspace_fd)
+            self.workspace_fd = None
+        self.instance_lock.close()
+
+    def workspace_path(self, cwd):
+        target = Path(cwd or self.workspace).expanduser().resolve()
+        try:
+            target.relative_to(self.workspace)
+        except ValueError:
+            raise ValueError('Workspace must be inside the root chosen when launching Aterus')
+        if not target.is_dir():
+            raise ValueError('Workspace directory does not exist')
+        return target
+
+    def upload(self, sid, name, encoded):
+        session = self.session(sid)
+        if os.name == 'nt':
+            raise ValueError('Windows uploads are not enabled until reparse-point-safe writes are verified')
+        if not isinstance(name, str) or not name or len(name) > 120 or Path(name).name != name or name.startswith('.') or any(ord(c) < 32 for c in name):
+            raise ValueError('Use a plain visible filename')
+        try:
+            content = base64.b64decode(encoded, validate=True)
+        except (ValueError, TypeError):
+            raise ValueError('Invalid file encoding')
+        if len(content) > 4 * 1024 * 1024:
+            raise ValueError('Upload limit is 4 MiB')
+        # dir_fd plus O_NOFOLLOW keeps a concurrently swapped uploads symlink out.
+        root_fd = self.project_directory(session)
+        try:
+            try:
+                os.mkdir('uploads', mode=0o700, dir_fd=root_fd)
+            except FileExistsError:
+                pass
+            directory = os.open('uploads', os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=root_fd)
+            try:
+                fd = os.open(name, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600, dir_fd=directory)
+                with os.fdopen(fd, 'wb') as stream:
+                    stream.write(content)
+            finally:
+                os.close(directory)
+        finally:
+            os.close(root_fd)
+        return {'path': 'uploads/' + name, 'size': len(content)}
+
+    def stop_all(self):
+        collectors = list(self.collectors)
+        for sid in list(self.live):
+            try:
+                self.control(sid, {'stop': True})
+            except ValueError:
+                pass
+        for worker in list(self.live.values()):
+            try:
+                worker.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                worker.kill()
+                worker.wait()
+        for collector in collectors:
+            collector.join(timeout=5)

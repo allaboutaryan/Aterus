@@ -1,0 +1,35 @@
+// Small DOM helpers shared by every view. No framework, no runtime dependencies.
+
+export const $ = id => document.getElementById(id);
+
+export function element(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+
+export function option(label, value) {
+  const node = element('option', '', label);
+  node.value = value;
+  return node;
+}
+
+export function toast(text) {
+  const box = $('toast');
+  box.textContent = text;
+  box.classList.remove('hidden');
+  setTimeout(() => box.classList.add('hidden'), 4500);
+}
+
+// Wrap an async handler so failures show in an alert region (or a toast).
+export function protect(handler, errorId) {
+  return async event => {
+    try {
+      await handler(event);
+    } catch (error) {
+      if (errorId) $(errorId).textContent = error.message;
+      else toast(error.message);
+    }
+  };
+}
