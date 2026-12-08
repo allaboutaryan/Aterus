@@ -28,5 +28,6 @@ class ReleaseTests(unittest.TestCase):
         modules={p.name for p in root.glob('*.py')}-{'release.py'}
         self.assertLessEqual(modules,set(release.FILES))
         spec=(root/'desktop.spec').read_text()
-        for name in ('aterus','hub','http_server','routes','agents','connectivity'):
+        self.assertIn('VERSION',release.FILES,'the version source ships with the host')
+        for name in ('aterus','hub','http_server','routes','errors','agents','connectivity'):
             self.assertIn("'"+name+"'",spec,name+' must be a PyInstaller hidden import')

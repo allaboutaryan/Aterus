@@ -4,6 +4,7 @@ import sys
 from PyInstaller.utils.hooks import collect_dynamic_libs, collect_submodules
 
 root = Path(SPECPATH)
+version = (root / 'VERSION').read_text().strip()  # the single version source
 data = [(str(root / 'public'), 'public'),(str(root/'vendor'), 'vendor')]
 # Optional user-provided tunnel executable must retain its own third-party notices.
 # vendor includes the verified connector, QR encoder and third-party notices.
@@ -27,5 +28,5 @@ if sys.platform == 'darwin':
     app = BUNDLE(collection, name='Aterus.app', icon=str(root/'public'/'Aterus.icns'),
                  bundle_identifier='app.aterus.desktop',
                  info_plist={'CFBundleName':'Aterus', 'CFBundleDisplayName':'Aterus',
-                             'CFBundleShortVersionString':'0.1.1', 'CFBundleVersion':'2',
+                             'CFBundleShortVersionString':version, 'CFBundleVersion':'2',
                              'NSHighResolutionCapable':True})
