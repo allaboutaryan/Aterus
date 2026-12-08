@@ -25,6 +25,7 @@ import subprocess
 import sys
 import threading
 import time
+from http import HTTPStatus
 from http.cookies import SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
@@ -480,6 +481,16 @@ class Handler(BaseHTTPRequestHandler):
     def log_message(self, *_):
         pass  # Avoid logging pairing codes, terminal input or device keys.
 
+    def send_error(self, code, message=None, explain=None):
+        # Parser-level rejections (bad headers, unsupported methods) bypass dispatch;
+        # route them through reply() so they carry the same security headers.
+        self.close_connection = True
+        try:
+            phrase = HTTPStatus(code).phrase
+        except ValueError:
+            phrase = 'Error'
+        self.reply(code, {'error': phrase})
+
     @property
     def hub(self):
         return self.server.hub
@@ -663,7 +674,9 @@ class Handler(BaseHTTPRequestHandler):
                     threading.Thread(target=update_health, daemon=True).start()
             return self.reply(200, {'agents': agents, 'sessions': [session for session in self.hub.rows('SELECT sessions.*,attachments.kind AS attachment_kind FROM sessions LEFT JOIN attachments ON sessions.id=attachments.session_id ORDER BY created DESC') if self.hub.session_allowed(session)],
                 'workspace': self.hub.workspace, 'owner': bool(device['owner']), 'device': device['name'], 'platform': sys.platform, 'terminal_view_enabled': self.hub.terminal_view.enabled})
-        if path == '/api/devices' and device['owner']:
+        if path == '/api/devices':
+            if not device['owner']:
+                return self.reply(403, {'error': 'Only the owner can manage devices'})
             return self.reply(200, self.hub.rows('SELECT hash,name,owner,seen FROM devices'))
         sid = query.get('id', [''])[0]
         session = self.hub.session(sid)
@@ -710,7 +723,7 @@ class Handler(BaseHTTPRequestHandler):
                             continue
                         try:
                             info = os.stat(name, dir_fd=directory_fd, follow_symlinks=False)
-                            if not stat.S_ISLNK(info.st_mode):
+                            if stat.S_ISREG(info.st_mode):
                                 files.append({'path': str(Path(directory) / name), 'size': info.st_size, 'modified': info.st_mtime})
                         except OSError:
                             pass
