@@ -14,7 +14,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-from errors import STATUS_CODES, ApiError
+from errors import STATUS_CODES, ApiError, from_os_error, safe_message
 from routes import ROUTES, Request, public_paths
 
 PUBLIC = Path(__file__).resolve().parent / 'public'
@@ -45,6 +45,22 @@ PUBLIC_POST = public_paths('POST')
 SINGLE_HEADERS = ('Host', 'Origin', 'Content-Length', 'Content-Type', 'Cookie')
 MAX_JSON = 32768
 MAX_UPLOAD = 6 * 1024 * 1024
+
+
+def client_error(error):
+    """Map an exception from a handler to a safe {error, code} body."""
+    if isinstance(error, ApiError):
+        return {'error': str(error)[:250], 'code': error.code}
+    if isinstance(error, OSError):
+        mapped = from_os_error(error)
+        return {'error': str(mapped), 'code': mapped.code}
+    if isinstance(error, (json.JSONDecodeError, UnicodeDecodeError)):
+        return {'error': 'The request body is not valid JSON.', 'code': 'INVALID_JSON'}
+    if isinstance(error, KeyError):
+        return {'error': 'A required field is missing.', 'code': 'MISSING_FIELD'}
+    if isinstance(error, TypeError):
+        return {'error': 'A request field has the wrong type.', 'code': 'BAD_REQUEST'}
+    return {'error': str(error)[:250], 'code': 'BAD_REQUEST'}
 
 
 class Server(ThreadingHTTPServer):
@@ -148,7 +164,9 @@ class Handler(BaseHTTPRequestHandler):
     def reply(self, status, data, mime='application/json', cookie=None):
         if status >= 400 and isinstance(data, dict):
             # Every error has exactly this shape; the code is stable, the message is for people.
-            data = {'error': str(data.get('error') or 'Request failed'),
+            # Defense in depth: text that looks like a local path or raw OS error is replaced.
+            private = (str(self.hub.workspace), str(self.hub.data)) if getattr(self.server, 'hub', None) else ()
+            data = {'error': safe_message(data.get('error') or '', private) or 'Request failed',
                     'code': data.get('code') or STATUS_CODES.get(status, 'ERROR')}
         if not isinstance(data, bytes):
             data = json.dumps(data).encode()
@@ -202,7 +220,10 @@ class Handler(BaseHTTPRequestHandler):
         try:
             body = {}
             if self.command == 'POST':
-                length = int(self.headers.get('Content-Length', 0))
+                try:
+                    length = int(self.headers.get('Content-Length', 0))
+                except ValueError:
+                    raise ApiError('Invalid Content-Length header') from None
                 if not 0 < length <= (MAX_UPLOAD if path == '/api/upload' else MAX_JSON):
                     return self.reply(413, {'error': 'Invalid request size', 'code': 'TOO_LARGE' if length > 0 else 'INVALID_SIZE'})
                 if self.headers.get('Transfer-Encoding'):
@@ -235,8 +256,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.get_api(path, device)
             return self.post_api(path, body, device)
         except (ValueError, TypeError, KeyError, OSError) as error:
-            code = error.code if isinstance(error, ApiError) else 'BAD_REQUEST'
-            self.reply(400, {'error': str(error)[:250], 'code': code})
+            self.reply(400, client_error(error))
         except Exception:
             self.reply(500, {'error': 'Internal error. Check the local service.', 'code': 'INTERNAL'})
         finally:

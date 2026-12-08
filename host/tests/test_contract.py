@@ -138,6 +138,14 @@ class ContractCase(unittest.TestCase):
         self.assertIsInstance(data['error'], str)
         self.assertTrue(data['error'])
         self.assertRegex(data['code'], r'^[A-Z][A-Z_]*[A-Z]$')
+        self.assert_no_leak(data['error'])
+
+    def assert_no_leak(self, message):
+        """Error text never carries absolute paths, local roots or raw OS error text."""
+        for secret in (str(self.workspace), self.temp.name, str(Path(self.temp.name).resolve())):
+            self.assertNotIn(secret, message)
+        self.assertNotRegex(message, r'(?<![\w.:/])/[\w.-]+/', 'absolute path in: ' + message)
+        self.assertNotRegex(message, r'\[Errno|Errno \d|No such file|Permission denied|Traceback', message)
 
     def bootstrap(self, token=None, **kwargs):
         return self.request('POST', '/api/bootstrap', {'token': token or self.hub.bootstrap}, **kwargs)
@@ -670,6 +678,74 @@ class FileContract(ContractCase):
                 self.hub.project_directory(session)
             with self.assertRaisesRegex(ValueError, 'Windows'):
                 self.hub.upload(self.sid, 'w.txt', 'aGk=')
+
+
+class SafeErrorContract(ContractCase):
+    """File and OS failures map to stable codes with human text; nothing local leaks."""
+
+    def setUp(self):
+        super().setUp()
+        (self.workspace / 'visible.txt').write_text('visible')
+        (self.workspace / 'folder').mkdir()
+        locked = self.workspace / 'locked.txt'
+        locked.write_text('locked')
+        locked.chmod(0)
+        self.sid = self.add_session()
+
+    def error(self, response):
+        data = response.json()
+        return response.status, data['code']
+
+    def get(self, route, path):
+        return self.request('GET', '%s?id=%s&path=%s' % (route, self.sid, path), cookie=self.owner)
+
+    def test_file_errors_have_stable_codes(self):
+        cases = [
+            ('missing file', 'missing.txt', 'FILE_NOT_FOUND'),
+            ('missing folder', 'nope/missing.txt', 'FILE_NOT_FOUND'),
+            ('folder', 'folder', 'NOT_A_FILE'),
+            ('file used as folder', 'visible.txt/x', 'FILE_NOT_FOUND'),
+            ('unreadable', 'locked.txt', 'FILE_FORBIDDEN'),
+        ]
+        for label, path, code in cases:
+            for route in ('/api/preview', '/api/file'):
+                with self.subTest(label, route=route):
+                    self.assertEqual(self.error(self.get(route, path)), (400, code))
+
+    def test_existing_upload_name(self):
+        upload = lambda: self.request('POST', '/api/upload', {'id': self.sid, 'name': 'a.txt', 'data': 'aGk='}, cookie=self.owner)
+        self.assertEqual(upload().status, 201)
+        response = upload()
+        self.assertEqual(self.error(response), (400, 'FILE_EXISTS'))
+
+    def test_deleted_session_folder(self):
+        gone = self.workspace / 'gone'
+        gone.mkdir()
+        sid = self.add_session('gone', gone)
+        gone.rmdir()
+        for route in ('/api/files', '/api/preview'):
+            with self.subTest(route):
+                response = self.request('GET', '%s?id=%s&path=x.txt' % (route, sid), cookie=self.owner)
+                self.assertEqual(self.error(response), (400, 'FILE_NOT_FOUND'))
+
+    def test_malformed_requests(self):
+        bad_json = self.request('POST', '/api/input', b'{"id": ', cookie=self.owner)
+        self.assertEqual(self.error(bad_json), (400, 'INVALID_JSON'))
+        missing = self.request('POST', '/api/upload', {'name': 'a.txt', 'data': 'aGk='}, cookie=self.owner)
+        self.assertEqual(self.error(missing), (400, 'MISSING_FIELD'))
+        length = self.request('POST', '/api/input', b'{}', cookie=self.owner, headers=[], length='abc')
+        self.assertEqual(self.error(length), (400, 'BAD_REQUEST'))
+
+    def test_unexpected_os_error_is_generic(self):
+        with patch.object(self.hub, 'open_file', side_effect=OSError(5, 'Input/output error', str(self.workspace / 'x'))):
+            response = self.get('/api/preview', 'x')
+        self.assertEqual(self.error(response), (400, 'FILE_UNAVAILABLE'))
+
+    def test_messages_from_our_code_that_name_paths_are_scrubbed(self):
+        with patch.object(self.hub, 'open_file', side_effect=ValueError('cannot open ' + str(self.workspace / 'x'))):
+            response = self.get('/api/preview', 'x')
+        self.assertEqual(response.status, 400)
+        self.assertEqual(response.json()['error'], 'Request failed')
 
 
 class OwnerOnlyContract(ContractCase):
