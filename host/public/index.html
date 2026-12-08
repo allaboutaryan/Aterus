@@ -1,18 +1,227 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#18231c"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/icon-180.png"><title>Aterus · Agent workspace</title><link rel="stylesheet" href="/vendor/xterm.css"><link rel="stylesheet" href="/style.css"><script src="/vendor/xterm.js" defer></script><script src="/app.js" defer></script><link rel="stylesheet" href="/pwa.css"><script src="/pwa.js" defer></script><link rel="stylesheet" href="/connect-phone.css"><script src="/connect-phone.js" defer></script></head>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#18231c">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/icon-180.png">
+  <title>Aterus · Agent workspace</title>
+  <link rel="stylesheet" href="/vendor/xterm.css">
+  <link rel="stylesheet" href="/css/tokens.css">
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/components.css">
+  <link rel="stylesheet" href="/css/views.css">
+  <script src="/vendor/xterm.js" defer></script>
+  <script type="module" src="/js/main.js"></script>
+</head>
 <body>
-<div id="auth" class="auth hidden"><div class="auth-card"><div class="wordmark">aterus<span>↗</span></div><p class="eyebrow">YOUR AGENTS, WITHIN REACH</p><h1>A little closer<br>to your next idea.</h1><p>Pair this device with your computer to access your coding sessions.</p><form id="pair-form"><label>Device name<input id="device-name" value="My phone" maxlength="80" required></label><label>Pairing code<input id="pair-code" placeholder="Code from your Mac" autocomplete="off" required></label><button class="primary">Connect device ↗</button></form><p class="muted">On your computer, open the private startup URL printed by Aterus. Then select Devices to create a pairing code.</p><p id="auth-error" role="alert"></p></div></div>
+
+<div id="auth" class="auth hidden">
+  <div class="auth-card">
+    <div class="wordmark">aterus<span>↗</span></div>
+    <p class="eyebrow">YOUR AGENTS, WITHIN REACH</p>
+    <h1>A little closer<br>to your next idea.</h1>
+    <p>Pair this device with your computer to access your coding sessions.</p>
+    <form id="pair-form">
+      <label>Device name<input id="device-name" value="My phone" maxlength="80" required></label>
+      <label>Pairing code<input id="pair-code" placeholder="Code from your Mac" autocomplete="off" required></label>
+      <button id="pair-submit" type="submit" class="primary">Connect device ↗</button>
+      <div id="phone-waiting" class="phone-waiting" role="status" hidden></div>
+    </form>
+    <p class="muted">On your computer, open the private startup URL printed by Aterus. Then select Devices to create a pairing code.</p>
+    <p id="auth-error" role="alert"></p>
+  </div>
+</div>
+
 <div id="shell" class="hidden">
-<aside><a class="wordmark" href="/">aterus<span>↗</span></a><div class="sidebar-label">YOUR CONTROL ROOM</div><button class="nav active" id="workspace-nav"><span>▦</span> Workspace</button><button class="nav" id="devices-nav"><span>◈</span> Devices</button><div class="sidebar-label agents-label">CONNECTED TO THIS MAC</div><div id="agent-list"></div><div class="sidebar-bottom"><span class="dot"></span> Local-first. Always yours.<small>Agents run on your computer.<br>Your ideas can go anywhere.</small><button id="logout" class="link-button">Sign out ↗</button></div></aside>
-<main><header><div class="breadcrumb">Control room <span>/</span> <b id="page-name">Workspace</b></div><div class="connection"><span class="dot"></span><span id="device-label">This Mac</span></div></header>
-<section id="workspace-page"><div class="page-heading"><div><p class="eyebrow">MAKE ROOM FOR WHAT'S NEXT</p><h1>Your agents.<br><span>Your momentum.</span></h1><p class="subtitle">One place to keep the work moving.</p></div><div class="page-actions"><button id="attach-existing" class="secondary">Attach existing</button><button id="new-session" class="primary">＋ New session</button></div></div>
-<div class="summary"><div><span id="active-count">0</span> live sessions</div><div><span id="agent-count">0</span> agents installed</div><div class="summary-note">COMPUTER WORKSPACE <span id="workspace-path"></span></div></div>
-<div class="section-title"><h2>Sessions <span id="session-count">0</span></h2><span class="muted">Live from your machine</span></div><div id="sessions" class="session-grid"></div>
-<div id="empty" class="empty"><div class="empty-icon">↗</div><h2>Good work starts with a conversation.</h2><p>Pick an agent, open a workspace, and make something.</p><button id="empty-new" class="secondary">Start your first session</button></div>
-<div class="footnote"><span>01 / THE WORKSPACE</span><span>Built for the way you move.</span></div></section>
-<section id="devices-page" class="hidden"><div class="page-heading"><div><p class="eyebrow">YOUR PRIVATE CONNECTION</p><h1>Within reach.</h1><p class="subtitle">Give your phone a seat at the desk.</p></div></div><div class="device-panel"><h2>Pair a device</h2><p>A code works once and expires in ten minutes. Only the owner can create one.</p><button id="create-code" class="primary">Create pairing code ↗</button><output id="pairing-output"></output><p class="muted">Phone access needs an HTTPS tunnel configured with <code>--public-url</code>. This build does not start a tunnel automatically.</p></div><div id="devices-list"></div></section>
-</main></div>
-<dialog id="create-dialog"><form id="create-form"><div class="dialog-header"><span class="eyebrow">A NEW THREAD</span><button type="button" id="close-create" class="icon-button" aria-label="Close">×</button></div><h2>Where do we begin?</h2><label>Agent<select id="agent-select"></select></label><p id="agent-health" class="muted"></p><label>Existing native session<select id="native-session"><option value="">Start a new session</option></select></label><button id="discover-sessions" type="button" class="secondary">Refresh native sessions</button><p id="native-status" class="muted"></p><label>Session name<input id="session-title" placeholder="A name for what you're making" maxlength="120"></label><label>Workspace path<input id="cwd" required placeholder="/Users/you/Projects/my-project"></label><div class="two-fields"><label>Model <span class="muted">optional</span><input id="model" list="available-models" placeholder="Use CLI default"><datalist id="available-models"></datalist></label><label>Native session ID <span class="muted">optional</span><input id="resume" placeholder="Resume an existing session"></label></div><button id="discover-models" type="button" class="secondary">Discover available models</button><p id="model-status" class="muted"></p><p class="muted">Normal CLI permissions apply. New sessions run in Aterus-managed terminals. Existing external terminals are not attached.</p><div class="form-actions"><button id="login-agent" type="button" class="secondary">Sign in to agent</button><button class="primary" id="launch-button">Open session ↗</button></div><p id="create-error" role="alert"></p></form></dialog>
-<dialog id="terminal-dialog"><div class="terminal-header"><div><p class="eyebrow" id="terminal-agent"></p><h2 id="terminal-title"></h2></div><button id="close-terminal" class="icon-button" aria-label="Close terminal">×</button></div><div class="terminal-tabs"><button id="show-output" class="tab active">Terminal</button><button id="show-files" class="tab">Project files</button><span id="terminal-status"></span></div><div id="output" aria-label="Interactive terminal"></div><div id="file-list" class="hidden"></div><div id="file-tools" class="hidden"><label>Upload a project file (up to 4 MiB)<input id="upload-file" type="file"></label><p id="upload-status" role="status"></p><pre id="file-preview" class="hidden" tabindex="0"></pre></div><div id="terminal-help" class="terminal-help">Interactive terminal · tap the terminal for keyboard input, or use the prompt field below. Normal agent approvals remain enabled.</div><form id="input-form"><label class="sr-only" for="terminal-input">Message or terminal response</label><input id="terminal-input" placeholder="Send a prompt or answer an approval…" autocomplete="off"><button id="send-input" class="primary">Send ↵</button></form><div class="terminal-controls"><button data-key="1\r">1 ↵</button><button data-key="2\r">2 ↵</button><button data-key="3\r">3 ↵</button><button data-key="\r">Enter</button><button data-key="\u001b[A">↑</button><button data-key="\u001b[B">↓</button><button data-key="\u0003">Ctrl+C</button><span id="opencode-keys" class="hidden"><button data-key="\u0013">Submit Ctrl+S</button><button data-key="\u000f">Models Ctrl+O</button><button data-key="\u0001">Sessions Ctrl+A</button><button data-key="\u0018">Cancel Ctrl+X</button></span><button data-key="\u001b">Esc</button><button data-key="\u001b[D">←</button><button data-key="\u001b[C">→</button><button data-key="\t">Tab</button><button id="handoff-open">Handoff…</button><button id="stop-session" class="danger">End session</button></div><p id="terminal-error" role="alert"></p></dialog>
-<dialog id="handoff-dialog"><form id="handoff-form"><div class="dialog-header"><h2>Continue with another agent</h2><button id="handoff-close" type="button" class="icon-button" aria-label="Close">×</button></div><label>Target agent<select id="handoff-agent"></select></label><label>Your instructions<textarea id="handoff-context" required maxlength="8000" rows="5" placeholder="Explain what the next agent should do."></textarea></label><p class="muted">Creates a new terminal in the same workspace. Your instructions and up to 6,000 bytes of the current transcript are prepared in the prompt field. Review and send once the target agent is ready. Agent memory, approval state and private native session state are not transferred.</p><button id="handoff-submit" class="primary">Create handoff session ↗</button><p id="handoff-error" role="alert"></p></form></dialog><dialog id="attach-dialog"><form id="attach-form"><div class="dialog-header"><h2>Attach an existing session</h2><button id="attach-close" type="button" class="icon-button" aria-label="Close">×</button></div><label>Connection type<select id="attach-kind"><option value="opencode-live">OpenCode · live shared server</option><option value="terminal-view">macOS Terminal · read-only live view</option></select></label><p id="attach-explanation" class="muted">Connects to the same running OpenCode session through its local server. No shell input is injected. Detach leaves the original session running.</p><div id="attach-server-fields"><button id="attach-scan" type="button" class="secondary">Find owned OpenCode servers</button><select id="attach-origins" aria-label="Discovered servers"><option value="">Select or enter a loopback endpoint</option></select><label>Local server URL<input id="attach-origin" placeholder="http://127.0.0.1:4096" autocomplete="off"></label><div class="two-fields"><label>Server username<input id="attach-username" value="opencode" autocomplete="off"></label><label>Server password (if configured)<input id="attach-password" type="password" autocomplete="off"></label></div></div><button id="attach-discover" type="button" class="secondary">Discover eligible sessions</button><label>Existing session<select id="attach-session"><option value="">Discover first</option></select></label><p id="attach-status" role="alert"></p><button id="attach-submit" type="submit" class="primary" disabled>Attach session</button></form></dialog><div id="toast" role="status" class="hidden"></div>
-</body></html>
+  <aside>
+    <a class="wordmark" href="/">aterus<span>↗</span></a>
+    <div class="sidebar-label">YOUR CONTROL ROOM</div>
+    <button class="nav active" id="workspace-nav"><span>▦</span> Workspace</button>
+    <button class="nav" id="devices-nav"><span>◈</span> Devices</button>
+    <div class="sidebar-label agents-label">CONNECTED TO THIS MAC</div>
+    <div id="agent-list"></div>
+    <div class="sidebar-bottom">
+      <span class="dot"></span> Local-first. Always yours.<small>Agents run on your computer.<br>Your ideas can go anywhere.</small>
+      <button id="logout" class="link-button">Sign out ↗</button>
+    </div>
+  </aside>
+
+  <main>
+    <header>
+      <div class="breadcrumb">Control room <span>/</span> <b id="page-name">Workspace</b></div>
+      <div class="connection"><span class="dot"></span><span id="device-label">This Mac</span></div>
+    </header>
+
+    <section id="workspace-page">
+      <div class="page-heading">
+        <div>
+          <p class="eyebrow">MAKE ROOM FOR WHAT'S NEXT</p>
+          <h1>Your agents.<br><span>Your momentum.</span></h1>
+          <p class="subtitle">One place to keep the work moving.</p>
+        </div>
+        <div class="page-actions">
+          <button id="attach-existing" class="secondary">Attach existing</button>
+          <button id="new-session" class="primary">＋ New session</button>
+        </div>
+      </div>
+      <div class="summary">
+        <div><span id="active-count">0</span> live sessions</div>
+        <div><span id="agent-count">0</span> agents installed</div>
+        <div class="summary-note">COMPUTER WORKSPACE <span id="workspace-path"></span></div>
+      </div>
+      <div class="section-title"><h2>Sessions <span id="session-count">0</span></h2><span class="muted">Live from your machine</span></div>
+      <div id="sessions" class="session-grid"></div>
+      <div id="empty" class="empty">
+        <div class="empty-icon">↗</div>
+        <h2>Good work starts with a conversation.</h2>
+        <p>Pick an agent, open a workspace, and make something.</p>
+        <button id="empty-new" class="secondary">Start your first session</button>
+      </div>
+      <div class="footnote"><span>01 / THE WORKSPACE</span><span>Built for the way you move.</span></div>
+    </section>
+
+    <section id="devices-page" class="hidden">
+      <section id="phone-setup" class="phone-setup" hidden>
+        <h2>Your computer. Now on your phone.</h2>
+        <p class="phone-intro">Create a secure connection, scan the code, then approve your phone here. Your coding agents keep running on this computer.</p>
+        <p id="phone-status" class="phone-status" role="status">Checking connection…</p>
+        <p id="phone-details" class="phone-note"></p>
+        <div class="phone-actions">
+          <button id="phone-start" type="button" class="primary">Enable phone access</button>
+          <button id="phone-stop" type="button" class="secondary" hidden>Turn off tunnel</button>
+        </div>
+        <p class="phone-note">Enabling phone access starts a Cloudflare HTTPS tunnel with a temporary public address. Access still requires pairing and your approval. Keep this computer awake and online.</p>
+        <div class="phone-pairing">
+          <button id="phone-create" type="button" class="primary" disabled>Create phone QR code</button>
+          <img id="phone-qr" alt="Scan to request pairing with this computer" width="224" height="224" hidden>
+          <output id="phone-code" class="phone-code"></output>
+          <a id="phone-address" class="phone-address" rel="noreferrer" hidden></a>
+          <button id="phone-copy" type="button" class="secondary" hidden>Copy phone link</button>
+          <p id="phone-expires" class="phone-note"></p>
+        </div>
+        <div id="phone-requests" class="phone-requests"></div>
+        <p id="phone-error" class="phone-error" role="alert"></p>
+      </section>
+      <div class="page-heading">
+        <div>
+          <p class="eyebrow">YOUR PRIVATE CONNECTION</p>
+          <h1>Within reach.</h1>
+          <p class="subtitle">Give your phone a seat at the desk.</p>
+        </div>
+      </div>
+      <div id="devices-list"></div>
+    </section>
+  </main>
+</div>
+
+<dialog id="create-dialog">
+  <form id="create-form">
+    <div class="dialog-header"><span class="eyebrow">A NEW THREAD</span><button type="button" id="close-create" class="icon-button" aria-label="Close">×</button></div>
+    <h2>Where do we begin?</h2>
+    <label>Agent<select id="agent-select"></select></label>
+    <p id="agent-health" class="muted"></p>
+    <label>Existing native session<select id="native-session"><option value="">Start a new session</option></select></label>
+    <button id="discover-sessions" type="button" class="secondary">Refresh native sessions</button>
+    <p id="native-status" class="muted"></p>
+    <label>Session name<input id="session-title" placeholder="A name for what you're making" maxlength="120"></label>
+    <label>Workspace path<input id="cwd" required placeholder="/Users/you/Projects/my-project"></label>
+    <div class="two-fields">
+      <label>Model <span class="muted">optional</span><input id="model" list="available-models" placeholder="Use CLI default"><datalist id="available-models"></datalist></label>
+      <label>Native session ID <span class="muted">optional</span><input id="resume" placeholder="Resume an existing session"></label>
+    </div>
+    <button id="discover-models" type="button" class="secondary">Discover available models</button>
+    <p id="model-status" class="muted"></p>
+    <p class="muted">Normal CLI permissions apply. New sessions run in Aterus-managed terminals. Existing external terminals are not attached.</p>
+    <div class="form-actions"><button id="login-agent" type="button" class="secondary">Sign in to agent</button><button class="primary" id="launch-button">Open session ↗</button></div>
+    <p id="create-error" role="alert"></p>
+  </form>
+</dialog>
+
+<dialog id="terminal-dialog">
+  <div class="terminal-header">
+    <div><p class="eyebrow" id="terminal-agent"></p><h2 id="terminal-title"></h2></div>
+    <button id="close-terminal" class="icon-button" aria-label="Close terminal">×</button>
+  </div>
+  <div class="terminal-tabs">
+    <button id="show-output" class="tab active">Terminal</button>
+    <button id="show-files" class="tab">Project files</button>
+    <span id="terminal-status"></span>
+  </div>
+  <div id="output" aria-label="Interactive terminal"></div>
+  <div id="file-list" class="hidden"></div>
+  <div id="file-tools" class="hidden">
+    <label>Upload a project file (up to 4 MiB)<input id="upload-file" type="file"></label>
+    <p id="upload-status" role="status"></p>
+    <pre id="file-preview" class="hidden" tabindex="0"></pre>
+  </div>
+  <div id="terminal-help" class="terminal-help">Interactive terminal · tap the terminal for keyboard input, or use the prompt field below. Normal agent approvals remain enabled.</div>
+  <form id="input-form">
+    <label class="sr-only" for="terminal-input">Message or terminal response</label>
+    <input id="terminal-input" placeholder="Send a prompt or answer an approval…" autocomplete="off">
+    <button id="send-input" class="primary">Send ↵</button>
+  </form>
+  <div class="terminal-controls">
+    <button data-key="1\r">1 ↵</button><button data-key="2\r">2 ↵</button><button data-key="3\r">3 ↵</button>
+    <button data-key="\r">Enter</button><button data-key="\u001b[A">↑</button><button data-key="\u001b[B">↓</button>
+    <button data-key="\u0003">Ctrl+C</button>
+    <span id="opencode-keys" class="hidden"><button data-key="\u0013">Submit Ctrl+S</button><button data-key="\u000f">Models Ctrl+O</button><button data-key="\u0001">Sessions Ctrl+A</button><button data-key="\u0018">Cancel Ctrl+X</button></span>
+    <button data-key="\u001b">Esc</button><button data-key="\u001b[D">←</button><button data-key="\u001b[C">→</button><button data-key="\t">Tab</button>
+    <button id="handoff-open">Handoff…</button>
+    <button id="stop-session" class="danger">End session</button>
+  </div>
+  <p id="terminal-error" role="alert"></p>
+</dialog>
+
+<dialog id="handoff-dialog">
+  <form id="handoff-form">
+    <div class="dialog-header"><h2>Continue with another agent</h2><button id="handoff-close" type="button" class="icon-button" aria-label="Close">×</button></div>
+    <label>Target agent<select id="handoff-agent"></select></label>
+    <label>Your instructions<textarea id="handoff-context" required maxlength="8000" rows="5" placeholder="Explain what the next agent should do."></textarea></label>
+    <p class="muted">Creates a new terminal in the same workspace. Your instructions and up to 6,000 bytes of the current transcript are prepared in the prompt field. Review and send once the target agent is ready. Agent memory, approval state and private native session state are not transferred.</p>
+    <button id="handoff-submit" class="primary">Create handoff session ↗</button>
+    <p id="handoff-error" role="alert"></p>
+  </form>
+</dialog>
+
+<dialog id="attach-dialog">
+  <form id="attach-form">
+    <div class="dialog-header"><h2>Attach an existing session</h2><button id="attach-close" type="button" class="icon-button" aria-label="Close">×</button></div>
+    <label>Connection type<select id="attach-kind"><option value="opencode-live">OpenCode · live shared server</option><option value="terminal-view">macOS Terminal · read-only live view</option></select></label>
+    <p id="attach-explanation" class="muted">Connects to the same running OpenCode session through its local server. No shell input is injected. Detach leaves the original session running.</p>
+    <div id="attach-server-fields">
+      <button id="attach-scan" type="button" class="secondary">Find owned OpenCode servers</button>
+      <select id="attach-origins" aria-label="Discovered servers"><option value="">Select or enter a loopback endpoint</option></select>
+      <label>Local server URL<input id="attach-origin" placeholder="http://127.0.0.1:4096" autocomplete="off"></label>
+      <div class="two-fields">
+        <label>Server username<input id="attach-username" value="opencode" autocomplete="off"></label>
+        <label>Server password (if configured)<input id="attach-password" type="password" autocomplete="off"></label>
+      </div>
+    </div>
+    <button id="attach-discover" type="button" class="secondary">Discover eligible sessions</button>
+    <label>Existing session<select id="attach-session"><option value="">Discover first</option></select></label>
+    <p id="attach-status" role="alert"></p>
+    <button id="attach-submit" type="submit" class="primary" disabled>Attach session</button>
+  </form>
+</dialog>
+
+<div id="toast" role="status" class="hidden"></div>
+
+<section id="pwa-tools" class="pwa-tools" aria-label="App installation and connection">
+  <p id="pwa-connection" class="pwa-connection" role="status" aria-live="polite"></p>
+  <button id="pwa-install" type="button" class="pwa-install" aria-expanded="false" aria-controls="pwa-install-guide">Install Aterus</button>
+  <div id="pwa-install-guide" class="pwa-guidance" hidden>
+    <p id="pwa-instructions"></p>
+    <button id="pwa-close-guide" type="button">Close instructions</button>
+  </div>
+  <div id="pwa-update" class="pwa-update" hidden>
+    <p>An Aterus update is ready. Reload after finishing any unsent input. Running agents stay on your Mac.</p>
+    <button id="pwa-reload" type="button">Reload to update</button>
+  </div>
+</section>
+
+</body>
+</html>

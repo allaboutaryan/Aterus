@@ -78,5 +78,23 @@ const settle = promise => new Promise((resolve, reject) => promise.then(resolve,
     const expected = stale.filter(key => key.startsWith(prefix) && key !== upgraded.opened[0]);
     assert.deepEqual(upgraded.deleted.sort(), expected.sort(), label + ' removes only its own stale caches');
   }
-  console.log('PASS: service workers cache only the public shell and remove stale shell caches');
+  // The dashboard worker moved past v4 and must clear it; its shell must be servable.
+  const host = load(WORKERS[0].file, ['aterus-shell-v4']);
+  await settle(new Promise((resolve, reject) => host.handlers.install({waitUntil: p => p.then(resolve, reject)})));
+  await settle(new Promise((resolve, reject) => host.handlers.activate({waitUntil: p => p.then(resolve, reject)})));
+  assert.notEqual(host.opened[0], 'aterus-shell-v4');
+  assert.deepEqual(host.deleted, ['aterus-shell-v4'], 'activation removes the old aterus-shell-v4 cache');
+  const server = fs.readFileSync(path.join(__dirname, '../http_server.py'), 'utf8');
+  const shell = [...server.match(/SHELL_FILES = \(([\s\S]*?)\)/)[1].matchAll(/'([^']+)'/g)].map(match => '/' + match[1]);
+  for (const entry of host.cached) {
+    assert(entry === '/' || shell.includes(entry), 'service worker caches a path the host does not serve: ' + entry);
+  }
+  for (const entry of shell.filter(name => /\.(js|css)$/.test(name) && name !== '/sw.js')) {
+    assert(host.cached.includes(entry), 'offline shell is missing ' + entry);
+  }
+  const html = fs.readFileSync(path.join(__dirname, '../public/index.html'), 'utf8');
+  assert.doesNotMatch(html, /<script(?![^>]*\bsrc=)[^>]*>/, 'no inline scripts');
+  assert.doesNotMatch(html, /\s(src|href)="(https?:)?\/\//, 'no remote assets');
+  assert.doesNotMatch(html, /\son[a-z]+=/, 'no inline event handlers');
+  console.log('PASS: service workers cache only the public shell, remove stale shell caches and match the served shell');
 })().catch(error => { console.error(error); process.exit(1); });

@@ -41,7 +41,7 @@ class SecurityTests(unittest.TestCase):
             handler.rfile = Mock()
             self.assertEqual(handler.dispatch()[0], 401)
             handler.rfile.read.assert_not_called()
-        for path in ('/', '/unknown', '/style.css'):
+        for path in ('/', '/unknown', '/css/base.css'):
             handler = self.handler(path, b'{}')
             handler.rfile = Mock()
             self.assertEqual(handler.dispatch()[0], 404)

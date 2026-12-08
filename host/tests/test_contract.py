@@ -413,7 +413,7 @@ class HeaderContract(ContractCase):
         with patch.object(self.hub.pair_gate, 'requests', side_effect=RuntimeError('secret detail')):
             responses = {
                 'index': (self.request('GET', '/'), False),
-                'script': (self.request('GET', '/app.js'), False),
+                'script': (self.request('GET', '/js/main.js'), False),
                 'api 200': (self.request('GET', '/api/state', cookie=self.owner), True),
                 'api 401': (self.request('GET', '/api/state'), True),
                 'api 403': (self.request('GET', '/api/state', host='evil.example'), True),
@@ -553,14 +553,14 @@ class AssetContract(ContractCase):
                 response = self.request('GET', path)
                 self.assertEqual(response.status, 200)
                 self.assertEqual(response.headers['Content-Type'], http_server.CONTENT_TYPES[Path(name).suffix])
-        self.assertTrue(self.request('GET', '/app.js').headers['Content-Type'].startswith('text/javascript'))
+        self.assertTrue(self.request('GET', '/js/main.js').headers['Content-Type'].startswith('text/javascript'))
 
     def test_no_directory_or_unlisted_file_serving(self):
         for path in ('/vendor/', '/vendor', '/public/app.js', '/index.html', '/../hub.py', '/%2e%2e/hub.py',
-                     '/hub.py', '/tests/test_contract.py', '/sw.js/', '/app.js/x'):
+                     '/hub.py', '/tests/test_contract.py', '/sw.js/', '/js/main.js/x', '/js/', '/js/package.json', '/app.js', '/style.css'):
             with self.subTest(path):
                 self.assertEqual(self.request('GET', path).status, 404)
-        self.assertEqual(self.request('POST', '/app.js', {}).status, 404)
+        self.assertEqual(self.request('POST', '/js/main.js', {}).status, 404)
 
 
 class ExecutionContract(unittest.TestCase):

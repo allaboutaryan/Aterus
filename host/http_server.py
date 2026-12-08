@@ -27,14 +27,15 @@ CONTENT_TYPES = {
     '.txt': 'text/plain; charset=utf-8',
 }
 # Explicit allowlist of served shell files; there is no directory serving.
-ASSETS = {
-    '/': 'index.html', '/app.js': 'app.js', '/style.css': 'style.css',
-    '/vendor/xterm.js': 'vendor/xterm.js', '/vendor/xterm.css': 'vendor/xterm.css',
-    '/vendor/xterm-LICENSE.txt': 'vendor/xterm-LICENSE.txt', '/vendor/NOTICE.txt': 'vendor/NOTICE.txt',
-    '/connect-phone.js': 'connect-phone.js', '/connect-phone.css': 'connect-phone.css',
-    '/pwa.js': 'pwa.js', '/pwa.css': 'pwa.css', '/manifest.webmanifest': 'manifest.webmanifest', '/sw.js': 'sw.js',
-    '/icon.svg': 'icon.svg', '/icon-192.png': 'icon-192.png', '/icon-512.png': 'icon-512.png', '/icon-180.png': 'icon-180.png',
-}
+SHELL_FILES = (
+    'css/tokens.css', 'css/base.css', 'css/components.css', 'css/views.css',
+    'js/main.js', 'js/api.js', 'js/dom.js', 'js/store.js', 'js/pwa.js',
+    'js/views/attach.js', 'js/views/auth.js', 'js/views/create.js', 'js/views/devices.js',
+    'js/views/files.js', 'js/views/terminal.js', 'js/views/workspace.js',
+    'vendor/xterm.js', 'vendor/xterm.css', 'vendor/xterm-LICENSE.txt', 'vendor/NOTICE.txt',
+    'manifest.webmanifest', 'sw.js', 'icon.svg', 'icon-180.png', 'icon-192.png', 'icon-512.png',
+)
+ASSETS = {'/': 'index.html', **{'/' + name: name for name in SHELL_FILES}}
 for _name in ASSETS.values():
     if Path(_name).suffix not in CONTENT_TYPES:
         raise ValueError('Served asset has no explicit content type: ' + _name)

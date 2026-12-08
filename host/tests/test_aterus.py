@@ -202,7 +202,7 @@ class HubTests(unittest.TestCase):
                 self.assertFalse(protocol['login'])
             self.assertEqual(request('/api/agent-controls?agent=shell', cookie=owner)[0], 400)
             self.assertEqual(request('/',extra={'Sec-Fetch-Site':'cross-site'})[0],200)
-            for asset in ('/', '/app.js', '/vendor/xterm.js', '/vendor/xterm.css', '/sw.js', '/manifest.webmanifest', '/icon-180.png', '/icon-192.png', '/icon-512.png'):
+            for asset in ('/', '/js/main.js', '/css/tokens.css', '/vendor/xterm.js', '/vendor/xterm.css', '/sw.js', '/manifest.webmanifest', '/icon-180.png', '/icon-192.png', '/icon-512.png'):
                 self.assertEqual(request(asset)[0], 200, asset)
             self.hub.execute('INSERT INTO sessions VALUES(?,?,?,?,?,?,?,?,?)',
                              ('source', 'kiro', 'Source', str(self.project), time.time(), 'exited', 0, '', ''))

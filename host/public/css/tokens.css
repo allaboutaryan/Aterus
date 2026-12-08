@@ -1,0 +1,12 @@
+/* Design tokens: brand colours, radius. Change values here, not in rules. */
+
+:root {
+  --paper: #f5f5ef;
+  --ink: #18231c;
+  --muted: #7c827a;
+  --line: #dedfd5;
+  --lime: #d7f477;
+  --dark: #131c17;
+  --white: #fff;
+  --radius: 16px;
+}
