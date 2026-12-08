@@ -7,7 +7,7 @@ root = Path(SPECPATH)
 data = [(str(root / 'public'), 'public'),(str(root/'vendor'), 'vendor')]
 # Optional user-provided tunnel executable must retain its own third-party notices.
 # vendor includes the verified connector, QR encoder and third-party notices.
-imports = ['aterus', 'agents', 'terminal_view', 'live_attach', 'connectivity', 'lifecycle', 'startup']
+imports = ['aterus', 'hub', 'http_server', 'routes', 'agents', 'terminal_view', 'live_attach', 'connectivity', 'lifecycle', 'startup']
 imports += ['windows_worker'] if sys.platform == 'win32' else ['pty_worker']
 imports += [p.stem for p in root.glob('*pair*.py')]
 binaries = []

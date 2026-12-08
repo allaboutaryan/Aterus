@@ -520,6 +520,49 @@ class OwnerOnlyContract(ContractCase):
         self.tunnel.stop.assert_not_called()
 
 
+class RouteTableContract(unittest.TestCase):
+    """Every route declares access; owner routes match the contract list exactly."""
+
+    def test_owner_routes_match_contract(self):
+        import routes
+        declared = {(item.method, item.path) for item in routes.ROUTES.values() if item.access == 'owner'}
+        expected = {(method, path.split('?')[0]) for method, path, _ in OWNER_ONLY}
+        self.assertEqual(declared, expected)
+
+    def test_public_routes_are_only_bootstrap_and_pairing(self):
+        import routes
+        public = {(item.method, item.path) for item in routes.ROUTES.values() if item.access == 'public'}
+        self.assertEqual(public, {('POST', '/api/bootstrap'), ('POST', '/api/pair'),
+                                  ('POST', '/api/pair-request'), ('POST', '/api/pair-status')})
+
+    def test_route_requires_declared_access(self):
+        import routes
+        for access in ('', 'admin', None):
+            with self.assertRaises(ValueError):
+                routes.route('GET', '/api/never-registered', access)
+        self.assertNotIn(('GET', '/api/never-registered'), routes.ROUTES)
+
+
+class AssetContract(ContractCase):
+    """Static shell: explicit allowlist and explicit content types; no directory serving."""
+
+    def test_assets_have_explicit_content_types(self):
+        import http_server
+        for path, name in http_server.ASSETS.items():
+            with self.subTest(path):
+                response = self.request('GET', path)
+                self.assertEqual(response.status, 200)
+                self.assertEqual(response.headers['Content-Type'], http_server.CONTENT_TYPES[Path(name).suffix])
+        self.assertTrue(self.request('GET', '/app.js').headers['Content-Type'].startswith('text/javascript'))
+
+    def test_no_directory_or_unlisted_file_serving(self):
+        for path in ('/vendor/', '/vendor', '/public/app.js', '/index.html', '/../hub.py', '/%2e%2e/hub.py',
+                     '/hub.py', '/tests/test_contract.py', '/sw.js/', '/app.js/x'):
+            with self.subTest(path):
+                self.assertEqual(self.request('GET', path).status, 404)
+        self.assertEqual(self.request('POST', '/app.js', {}).status, 404)
+
+
 class ExecutionContract(unittest.TestCase):
     """Invariant 8: direct exec, no shells, agent approvals untouched, tunnel only on request."""
 

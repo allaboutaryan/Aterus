@@ -1,4 +1,5 @@
 import agents
+import hub as hub_module
 import base64
 import http.client
 import importlib.util
@@ -33,7 +34,7 @@ class HubTests(unittest.TestCase):
         self.temp.cleanup()
 
     def test_commands_and_no_permission_bypass(self):
-        with patch.object(aterus.shutil, 'which', side_effect=lambda x:'/bin/'+x), patch.object(agents, 'help_text', return_value='SESSION_ID --resume-id --resume --model --no-alt-screen'):
+        with patch.object(agents.shutil, 'which', side_effect=lambda x:'/bin/'+x), patch.object(agents, 'help_text', return_value='SESSION_ID --resume-id --resume --model --no-alt-screen'):
             self.assertEqual(aterus.agent_command('kiro', 'custom', 'abc'), ['/bin/kiro-cli','chat','--resume-id','abc','--model','custom'])
             self.assertEqual(aterus.agent_command('codex', '', 'abc'), ['/bin/codex','resume','abc','--no-alt-screen'])
             for name in aterus.AGENTS:
@@ -104,7 +105,7 @@ class HubTests(unittest.TestCase):
     def test_real_pty_interactive_input_exit_and_no_shell_fallback(self):
         fake = self.root / 'fake-agent'
         fake.write_text('#!/usr/bin/env python3\nimport os\nprint("TTY="+str(os.isatty(0)), flush=True)\nprint("REPLY="+input(), flush=True)\n')
-        with patch.object(aterus, 'agent_command', return_value=[sys.executable, str(fake)]):
+        with patch.object(hub_module, 'agent_command', return_value=[sys.executable, str(fake)]):
             session = self.hub.start({'agent':'kiro','cwd':str(self.project)})
         sid = session['id']
         deadline = time.time() + 6
@@ -126,7 +127,7 @@ class HubTests(unittest.TestCase):
     def test_stop_kills_running_terminal(self):
         fake = self.root / 'fake-agent'
         fake.write_text('#!/usr/bin/env python3\nimport time\nprint("ready",flush=True)\ntime.sleep(100)\n')
-        with patch.object(aterus, 'agent_command', return_value=[sys.executable, str(fake)]):
+        with patch.object(hub_module, 'agent_command', return_value=[sys.executable, str(fake)]):
             session = self.hub.start({'agent':'kiro','cwd':str(self.project)})
         log = self.hub.data / (session['id'] + '.log')
         deadline = time.time() + 6
@@ -145,7 +146,7 @@ class HubTests(unittest.TestCase):
         self.assertEqual(self.hub.session(session['id'])['state'], 'stopped')
 
     def test_unrequested_agent_failure_stays_failed(self):
-        with patch.object(aterus, 'agent_command', return_value=['/usr/bin/false']):
+        with patch.object(hub_module, 'agent_command', return_value=['/usr/bin/false']):
             session = self.hub.start({'agent': 'kiro'})
         deadline = time.time() + 5
         while session['id'] in self.hub.live and time.time() < deadline:
@@ -242,7 +243,7 @@ class HubTests(unittest.TestCase):
             pass
 
     def test_workspace_upload_and_single_instance_boundaries(self):
-        with patch.object(aterus, 'agent_command', return_value=['/bin/echo']):
+        with patch.object(hub_module, 'agent_command', return_value=['/bin/echo']):
             with self.assertRaisesRegex(ValueError, 'inside the root'):
                 self.hub.start({'agent': 'kiro', 'cwd': str(self.root)})
         with self.assertRaisesRegex(ValueError, 'Another Aterus'):
