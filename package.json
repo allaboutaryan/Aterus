@@ -9,5 +9,10 @@
     "test:host": "node host/tests/test_browser_glue.cjs && node host/tests/test_pwa.cjs && node host/tests/test_connect_phone.cjs && node host/tests/test_sw_contract.cjs && node host/tests/test_dom_ids.cjs && node host/tests/test_views.cjs && node host/tests/test_tokens.cjs && node host/tests/test_router.cjs && node host/tests/test_shell.cjs && node host/tests/test_settings.cjs",
     "test:security": "bash scripts/check-security.sh"
   },
-  "engines": {"node": ">=22"}
+  "engines": {
+    "node": ">=22"
+  },
+  "devDependencies": {
+    "axe-core": "4.14.1"
+  }
 }
