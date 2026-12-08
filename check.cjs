@@ -36,4 +36,8 @@ for(const file of historical){
   for(const line of fs.readFileSync(__dirname+'/'+file,'utf8').split('\n'))
     if(/chatgpt\.site/.test(line))assert.match(line,/https:\/\/aterus\.onrender\.com\/ \(formerly /,file+' must name the current address first');
 }
-console.log('PASS: public links point at allaboutaryan/Aterus and aterus.onrender.com');
+for(const file of tracked){
+  if(file==='check.cjs'||!/\.(md|html|js|cjs|py|json|txt|spec)$/.test(file))continue;
+  assert(!/\/Users\/apple\b|Documents\/Codex\//.test(fs.readFileSync(__dirname+'/'+file,'utf8')),file+' contains a private local path');
+}
+console.log('PASS: public links point at allaboutaryan/Aterus and aterus.onrender.com; no private local paths');

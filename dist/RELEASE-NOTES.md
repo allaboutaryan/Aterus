@@ -122,7 +122,7 @@ Eight independent static security reviews reported three low-severity issues: un
 
 This branch contains a candidate patch: authenticate protected POSTs before body reads; reject non-API POSTs without body reads; cap global/per-connection-client workers with an absolute header/body deadline; serialize large upload parsing; reauthorize saved sessions against the active workspace; pin project directory descriptors for listing, preview, download and upload; and let valid active pairing codes proceed despite invalid-attempt throttling. Session history stays stored and becomes accessible when its workspace is selected again.
 
-Python AST parsing, JavaScript syntax and the unchanged public portal/backend/monitor fixtures pass. Host security regressions have NOT run: Docker API access failed with permission denied at unix:///Users/apple/.docker/run/docker.sock. Applicable AGENTS.md requires vulnerability reproductions in isolated Docker. The security outcome is BLOCKED pending dynamic verification, not verified fixed. Existing published download binaries are not replaced by this candidate.
+Python AST parsing, JavaScript syntax and the unchanged public portal/backend/monitor fixtures pass. Host security regressions have NOT run: Docker API access failed with permission denied at the user Docker socket (~/.docker/run/docker.sock). Applicable AGENTS.md requires vulnerability reproductions in isolated Docker. The security outcome is BLOCKED pending dynamic verification, not verified fixed. Existing published download binaries are not replaced by this candidate.
 
 Run from the repository root with authorized Docker access:
 
