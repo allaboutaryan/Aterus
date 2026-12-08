@@ -68,10 +68,9 @@ First launch manually and pair the owner browser using the same data directory. 
 ## Verification
 
 ```sh
-PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -v
-node tests/test_browser_glue.cjs
-node --check public/app.js
-node --check public/sw.js
+# From the repository root
+npm run test:host           # Node fixtures for the browser modules and service worker
+npm run test:security       # Python host suite, inside the isolated container
 ```
 
 See `VALIDATION.md`. Fixture tests do not consume AI tokens and do not prove real account, browser rendering or phone functionality.
