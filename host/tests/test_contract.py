@@ -122,9 +122,21 @@ class ContractCase(unittest.TestCase):
                 connection.putheader(name, value)
             connection.endheaders(data if (send_body and data) else None)
             response = connection.getresponse()
-            return Response(status=response.status, headers=response.msg, body=response.read())
+            result = Response(status=response.status, headers=response.msg, body=response.read())
+            if result.status >= 400:
+                self.assert_error_shape(result)
+            return result
         finally:
             connection.close()
+
+    def assert_error_shape(self, response):
+        """Every API error is exactly {"error": message, "code": STABLE_CODE}."""
+        self.assertTrue(response.headers['Content-Type'].startswith('application/json'), response.body)
+        data = json.loads(response.body)
+        self.assertEqual(set(data), {'error', 'code'}, data)
+        self.assertIsInstance(data['error'], str)
+        self.assertTrue(data['error'])
+        self.assertRegex(data['code'], r'^[A-Z][A-Z_]*[A-Z]$')
 
     def bootstrap(self, token=None, **kwargs):
         return self.request('POST', '/api/bootstrap', {'token': token or self.hub.bootstrap}, **kwargs)
@@ -470,8 +482,68 @@ class HeaderContract(ContractCase):
             response.begin()
             self.assertEqual(response.status, 431)
             self.assert_security_headers(response.msg)
+            self.assertEqual(json.loads(response.read())['code'], 'HEADERS_TOO_LARGE')
         finally:
             raw.close()
+
+
+class ErrorCodeContract(ContractCase):
+    """API errors carry a stable machine-readable code beside the human message."""
+
+    def code(self, response):
+        return response.status, response.json()['code']
+
+    def test_central_check_codes(self):
+        post = lambda **kwargs: self.request('POST', kwargs.pop('path', '/api/input'),
+                                             kwargs.pop('body', {'id': 'none', 'text': 'x'}),
+                                             cookie=kwargs.pop('cookie', self.owner), **kwargs)
+        cases = [
+            ('unknown host', self.request('GET', '/api/state', host='evil.example'), 403, 'HOST_REJECTED'),
+            ('cross-site', self.request('GET', '/api/state', headers=[('Sec-Fetch-Site', 'cross-site')]), 403, 'CROSS_SITE'),
+            ('origin', post(origin='http://evil.example'), 403, 'ORIGIN_REJECTED'),
+            ('duplicate header', post(headers=[('Cookie', 'aterus=x')]), 400, 'DUPLICATE_HEADER'),
+            ('content type', post(content_type='text/plain'), 400, 'UNSUPPORTED_MEDIA_TYPE'),
+            ('transfer encoding', post(headers=[('Transfer-Encoding', 'chunked')]), 400, 'TRANSFER_ENCODING'),
+            ('empty body', post(body=b'', length=0), 413, 'INVALID_SIZE'),
+            ('oversized', post(body=b'{}', length=32769, send_body=False), 413, 'TOO_LARGE'),
+            ('non-object', post(body=b'[]'), 400, 'BAD_REQUEST'),
+            ('unpaired', self.request('GET', '/api/state'), 401, 'UNPAIRED'),
+            ('revoked cookie', self.request('GET', '/api/state', cookie='not-a-device'), 401, 'UNPAIRED'),
+            ('owner only', self.request('GET', '/api/devices', cookie=self.phone), 403, 'OWNER_ONLY'),
+            ('unknown api', self.request('GET', '/api/nope', cookie=self.owner), 404, 'NOT_FOUND'),
+            ('unknown asset', self.request('GET', '/nope'), 404, 'NOT_FOUND'),
+            ('post to asset', post(path='/js/main.js'), 404, 'NOT_FOUND'),
+            ('bad bootstrap', self.bootstrap('wrong'), 403, 'BOOTSTRAP_REJECTED'),
+            ('handler error', post(body={'id': 'none', 'text': 'x'}), 400, 'BAD_REQUEST'),
+        ]
+        for label, response, status, code in cases:
+            with self.subTest(label):
+                self.assertEqual(self.code(response), (status, code))
+
+    def test_pairing_codes(self):
+        pair = lambda code: self.request('POST', '/api/pair-request', {'code': code, 'name': 'Phone'}, host=PUBLIC_HOST)
+        self.assertEqual(self.code(pair('000000000000')), (400, 'PAIRING_INVALID'))
+        for _ in range(19):
+            pair('000000000000')
+        self.assertEqual(self.code(pair('000000000000')), (400, 'RATE_LIMITED'))
+        self.hub.pair_gate.attempts.clear()
+        self.hub.pair_gate.pending = {str(i): {'expires_at': time.time() + 300, 'state': 'pending'} for i in range(32)}
+        code = self.request('POST', '/api/pairing', {}, cookie=self.owner).json()['code']
+        self.assertEqual(self.code(pair(code)), (400, 'PAIRING_FULL'))
+
+    def test_internal_errors_are_generic(self):
+        with patch.object(self.hub.pair_gate, 'requests', side_effect=RuntimeError('secret detail')):
+            response = self.request('GET', '/api/pair-requests', cookie=self.owner)
+        self.assertEqual(self.code(response), (500, 'INTERNAL'))
+        self.assertNotIn(b'secret detail', response.body)
+
+    def test_upload_busy_code(self):
+        self.server.upload_slot.acquire()
+        try:
+            response = self.request('POST', '/api/upload', {'id': 'x', 'name': 'a.txt', 'data': 'x' * 40000}, cookie=self.owner)
+        finally:
+            self.server.upload_slot.release()
+        self.assertEqual(self.code(response), (503, 'BUSY'))
 
 
 class FileContract(ContractCase):

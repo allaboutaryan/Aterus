@@ -7,6 +7,7 @@ import secrets
 import threading
 import time
 from urllib.parse import urlsplit
+from errors import ApiError
 from vendor.qrcodegen import QrCode
 
 
@@ -39,12 +40,12 @@ class PairingGate:
             code=str(code).strip().upper()
             expiry=self.codes.get(code,0)
             if expiry<=now:
-                if len(self.attempts)>=20:raise ValueError('Too many pairing attempts. Try again in ten minutes.')
+                if len(self.attempts)>=20:raise ApiError('Too many pairing attempts. Try again in ten minutes.','RATE_LIMITED')
                 self.attempts.append(now)
                 self.codes.pop(code,None)
-                raise ValueError('Pairing code is invalid or expired. Generate a new code on the computer.')
+                raise ApiError('Pairing code is invalid or expired. Generate a new code on the computer.','PAIRING_INVALID')
             self.pending={key:r for key,r in self.pending.items() if r['expires_at']>now}
-            if len(self.pending)>=32:raise ValueError('Too many pending devices. Reject unused requests on the computer.')
+            if len(self.pending)>=32:raise ApiError('Too many pending devices. Reject unused requests on the computer.','PAIRING_FULL')
             self.codes.pop(code)
             identity,secret=secrets.token_hex(16),secrets.token_urlsafe(32)
             verification=str(secrets.randbelow(1000000)).zfill(6)
@@ -61,7 +62,7 @@ class PairingGate:
     def decide(self, identity, approve):
         with self.lock:
             record=self.pending.get(identity)
-            if not record or record['expires_at']<=self.clock():raise ValueError('Pair request expired; request a new pairing code')
+            if not record or record['expires_at']<=self.clock():raise ApiError('Pair request expired; request a new pairing code','PAIRING_EXPIRED')
             if record['state'] not in ('pending','approved'):raise ValueError('This request is no longer awaiting a decision')
             record['state']='approved' if approve else 'rejected'
             return {'state':record['state']}
@@ -70,7 +71,7 @@ class PairingGate:
         with self.lock:
             record=self.pending.get(identity)
             digest=hashlib.sha256(str(secret).encode()).hexdigest()
-            if not record or not hmac.compare_digest(record['hash'],digest):raise ValueError('Pairing request could not be verified')
+            if not record or not hmac.compare_digest(record['hash'],digest):raise ApiError('Pairing request could not be verified','PAIRING_INVALID')
             if record['expires_at']<=self.clock():return {'state':'expired'},None
             state=record['state']
             if state=='approved':
@@ -85,7 +86,7 @@ def pairing_url(origin, code):
     parsed=urlsplit(origin)
     if parsed.scheme!='https' or not parsed.hostname or parsed.username is not None or parsed.password is not None or parsed.path not in ('','/') or parsed.query or parsed.fragment:
         raise ValueError('A trusted HTTPS connection is required before QR pairing')
-    if not re.fullmatch(r'[A-F0-9]{12}',code):raise ValueError('Invalid pairing code')
+    if not re.fullmatch(r'[A-F0-9]{12}',code):raise ApiError('Invalid pairing code','PAIRING_INVALID')
     return origin.rstrip('/')+'/#pair='+code
 
 

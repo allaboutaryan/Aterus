@@ -18,7 +18,8 @@ export async function api(path, body, {signal, fallback = 'Request failed'} = {}
   const data = await response.json();
   if (!response.ok) {
     if (response.status === 401) unauthorized();
-    throw new Error(data.error || fallback);
+    // `code` is the host's stable error code; branch on it, not on the message text.
+    throw Object.assign(new Error(data.error || fallback), {code: data.code || 'UNKNOWN', status: response.status});
   }
   return data;
 }

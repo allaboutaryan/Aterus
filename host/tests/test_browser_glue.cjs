@@ -84,8 +84,12 @@ const load = file => import(pathToFileURL(path.join(__dirname, '../public/js', f
   let unauthorized = 0;
   const {api, onUnauthorized} = await load('api.js');
   onUnauthorized(() => unauthorized++);
-  globalThis.fetch = async () => ({ok: false, status: 401, json: async () => ({error: 'Pair this device to continue'})});
-  await assert.rejects(api('/api/state'), /Pair this device/);
+  globalThis.fetch = async () => ({ok: false, status: 401, json: async () => ({error: 'Pair this device to continue', code: 'UNPAIRED'})});
+  await assert.rejects(api('/api/state'), error => error.message === 'Pair this device to continue' && error.code === 'UNPAIRED' && error.status === 401);
   assert.equal(unauthorized, 1, 'a 401 returns the user to sign-in');
-  console.log('PASS: ordered input, stale-session input rejection, raw VT byte delivery, consumed offsets, reconnect offset preservation, 401 sign-in (fixtures only)');
+  globalThis.fetch = async () => ({ok: false, status: 400, json: async () => ({})});
+  await assert.rejects(api('/api/state', undefined, {fallback: 'Output disconnected'}),
+    error => error.message === 'Output disconnected' && error.code === 'UNKNOWN' && error.status === 400);
+  assert.equal(unauthorized, 1, 'only 401 triggers sign-in');
+  console.log('PASS: ordered input, stale-session input rejection, raw VT byte delivery, consumed offsets, reconnect offset preservation, 401 sign-in, stable error codes (fixtures only)');
 })().catch(error => { console.error(error); process.exitCode = 1; });

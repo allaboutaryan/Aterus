@@ -19,6 +19,7 @@ import sys
 import threading
 import time
 
+from errors import ApiError
 from hub import AGENTS
 
 ACCESS = ('public', 'device', 'owner')
@@ -58,15 +59,16 @@ def _first(query, name, default=''):
 def bootstrap(h, request):
     host = h.headers.get('Host', '')
     if h.client_address[0] not in ('127.0.0.1', '::1'):
-        return h.reply(403, {'error': 'Owner bootstrap requires loopback access'})
+        return h.reply(403, {'error': 'Owner bootstrap requires loopback access', 'code': 'LOOPBACK_ONLY'})
     local_hosts = getattr(h.server, 'local_hosts', h.server.hosts - {h.server.public_host})
     if (host not in local_hosts or h.headers.get('X-Forwarded-For') or h.headers.get('CF-Connecting-IP')
             or not h.hub.bootstrap or not hmac.compare_digest(str(request.body.get('token', '')), h.hub.bootstrap)):
-        return h.reply(403, {'error': 'Invalid owner token. Use the startup URL printed on the Mac.'})
+        return h.reply(403, {'error': 'Invalid owner token. Use the startup URL printed on the Mac.',
+                            'code': 'BOOTSTRAP_REJECTED'})
     current = h.identity()
     with h.hub.lock:
         if not h.hub.bootstrap:
-            raise ValueError('Owner token has already been used')
+            raise ApiError('Owner token has already been used', 'BOOTSTRAP_REJECTED')
         h.hub.bootstrap = ''
         if current and current['owner']:
             # Already signed in as owner: consume the token, keep the existing device.

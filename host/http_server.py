@@ -13,6 +13,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
+from errors import STATUS_CODES, ApiError
 from routes import ROUTES, Request, public_paths
 
 PUBLIC = Path(__file__).resolve().parent / 'public'
@@ -127,13 +128,17 @@ class Handler(BaseHTTPRequestHandler):
             phrase = HTTPStatus(code).phrase
         except ValueError:
             phrase = 'Error'
-        self.reply(code, {'error': phrase})
+        self.reply(code, {'error': phrase})  # reply() adds the status code's fallback code
 
     @property
     def hub(self):
         return self.server.hub
 
     def reply(self, status, data, mime='application/json', cookie=None):
+        if status >= 400 and isinstance(data, dict):
+            # Every error has exactly this shape; the code is stable, the message is for people.
+            data = {'error': str(data.get('error') or 'Request failed'),
+                    'code': data.get('code') or STATUS_CODES.get(status, 'ERROR')}
         if not isinstance(data, bytes):
             data = json.dumps(data).encode()
         self.send_response(status)
@@ -170,17 +175,17 @@ class Handler(BaseHTTPRequestHandler):
     def dispatch(self):
         for header in SINGLE_HEADERS:
             if len(self.headers.get_all(header, [])) > 1:
-                return self.reply(400, {'error': 'Duplicate request header'})
+                return self.reply(400, {'error': 'Duplicate request header', 'code': 'DUPLICATE_HEADER'})
         host = self.headers.get('Host', '')
         if host not in self.server.hosts:
-            return self.reply(403, {'error': 'Unrecognized host'})
+            return self.reply(403, {'error': 'Unrecognized host', 'code': 'HOST_REJECTED'})
         path = urlparse(self.path).path
         if self.headers.get('Sec-Fetch-Site') == 'cross-site' and (path.startswith('/api/') or self.command != 'GET'):
-            return self.reply(403, {'error': 'Cross-site requests are not allowed'})
+            return self.reply(403, {'error': 'Cross-site requests are not allowed', 'code': 'CROSS_SITE'})
         if self.command == 'POST' and self.headers.get('Origin') not in self.server.origins:
-            return self.reply(403, {'error': 'Origin check failed'})
+            return self.reply(403, {'error': 'Origin check failed', 'code': 'ORIGIN_REJECTED'})
         if self.command == 'POST' and not path.startswith('/api/'):
-            return self.reply(404, {'error': 'Not found'})
+            return self.reply(404, {'error': 'Not found', 'code': 'NOT_FOUND'})
         device = None
         upload_slot = None
         try:
@@ -188,20 +193,20 @@ class Handler(BaseHTTPRequestHandler):
             if self.command == 'POST':
                 length = int(self.headers.get('Content-Length', 0))
                 if not 0 < length <= (MAX_UPLOAD if path == '/api/upload' else MAX_JSON):
-                    return self.reply(413, {'error': 'Invalid request size'})
+                    return self.reply(413, {'error': 'Invalid request size', 'code': 'TOO_LARGE' if length > 0 else 'INVALID_SIZE'})
                 if self.headers.get('Transfer-Encoding'):
-                    raise ValueError('Transfer encoding is not supported')
+                    raise ApiError('Transfer encoding is not supported', 'TRANSFER_ENCODING')
                 if self.headers.get('Content-Type', '').split(';')[0].strip() != 'application/json':
-                    raise ValueError('Expected application/json')
+                    raise ApiError('Expected application/json', 'UNSUPPORTED_MEDIA_TYPE')
                 # Authenticate before reading the body: strangers cannot make us buffer it.
                 if path not in PUBLIC_POST:
                     device = self.identity()
                     if not device:
-                        return self.reply(401, {'error': 'Pair this device to continue'})
+                        return self.reply(401, {'error': 'Pair this device to continue', 'code': 'UNPAIRED'})
                 if length > MAX_JSON:
                     slot = self.server.upload_slot
                     if not slot.acquire(blocking=False):
-                        return self.reply(503, {'error': 'Another upload is in progress. Try again shortly.'})
+                        return self.reply(503, {'error': 'Another upload is in progress. Try again shortly.', 'code': 'BUSY'})
                     upload_slot = slot
                 body = json.loads(self.rfile.read(length))
                 if not isinstance(body, dict):
@@ -214,14 +219,15 @@ class Handler(BaseHTTPRequestHandler):
                 return self.asset(path)
             device = device or self.identity()
             if not device:
-                return self.reply(401, {'error': 'Pair this device to continue'})
+                return self.reply(401, {'error': 'Pair this device to continue', 'code': 'UNPAIRED'})
             if self.command == 'GET':
                 return self.get_api(path, device)
             return self.post_api(path, body, device)
         except (ValueError, TypeError, KeyError, OSError) as error:
-            self.reply(400, {'error': str(error)[:250]})
+            code = error.code if isinstance(error, ApiError) else 'BAD_REQUEST'
+            self.reply(400, {'error': str(error)[:250], 'code': code})
         except Exception:
-            self.reply(500, {'error': 'Internal error. Check the local service.'})
+            self.reply(500, {'error': 'Internal error. Check the local service.', 'code': 'INTERNAL'})
         finally:
             if upload_slot:
                 upload_slot.release()
@@ -229,16 +235,16 @@ class Handler(BaseHTTPRequestHandler):
     def asset(self, path):
         name = ASSETS.get(path) if self.command == 'GET' else None
         if not name:
-            return self.reply(404, {'error': 'Not found'})
+            return self.reply(404, {'error': 'Not found', 'code': 'NOT_FOUND'})
         file = PUBLIC / name
         return self.reply(200, file.read_bytes(), CONTENT_TYPES[file.suffix])
 
     def route(self, method, path, body, device):
         entry = ROUTES.get((method, path))
         if entry is None or entry.access == 'public':
-            return self.reply(404, {'error': 'Not found'})
+            return self.reply(404, {'error': 'Not found', 'code': 'NOT_FOUND'})
         if entry.access == 'owner' and not device['owner']:
-            return self.reply(403, {'error': entry.denied})
+            return self.reply(403, {'error': entry.denied, 'code': 'OWNER_ONLY'})
         return entry.handler(self, Request(parse_qs(urlparse(self.path).query), body, device))
 
     def get_api(self, path, device):
