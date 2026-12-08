@@ -106,7 +106,7 @@ The PWA includes iPhone/Android/desktop install guidance, offline/reconnect noti
 For Windows, use Setup-Windows.ps1 and Start-Aterus.cmd. No execution-policy change, global CLI replacement, account change or tunnel activation is performed. The public host package is built by `release.py` using source allowlists, excluding databases, transcripts, environment files and owner credentials.
 
 
-Public download/connect page: https://aterus-connect.allaboutaryan2.chatgpt.site . It distributes the desktop host and points users to their own HTTPS origin; it does not expose this Mac or host a central relay. See CONNECT.md before pairing a phone.
+Public download/connect page: https://aterus.onrender.com/ (formerly the aterus-connect page on ChatGPT Sites). It distributes the desktop host and points users to their own HTTPS origin; it does not expose this Mac or host a central relay. See CONNECT.md before pairing a phone.
 
 ## Desktop / phone connection milestone (2026-11-02)
 

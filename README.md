@@ -6,7 +6,7 @@
 
 Run agents on your computer. Pick up the conversation from a paired phone.
 
-[Open Aterus](https://aterus.onrender.com/) · [Download for Mac](https://aterus.onrender.com/Aterus-mac-arm64.zip) · [Usage guide](docs/USAGE.md) · [Report an issue](https://github.com/allaboutaryan2/Aterus/issues)
+[Open Aterus](https://aterus.onrender.com/) · [Download for Mac](https://aterus.onrender.com/Aterus-mac-arm64.zip) · [Usage guide](docs/USAGE.md) · [Report an issue](https://github.com/allaboutaryan/Aterus/issues)
 
 </div>
 
@@ -73,7 +73,7 @@ The website's **Open my workspace** form accepts the HTTPS origin shown in your 
 For the desktop host on macOS with Python 3.9+:
 
 ```bash
-git clone https://github.com/allaboutaryan2/Aterus.git
+git clone https://github.com/allaboutaryan/Aterus.git
 cd Aterus/host
 python3 aterus.py --workspace /absolute/path/to/your/project --data-dir "$HOME/.aterus"
 ```

@@ -100,6 +100,7 @@ def select_agent_binaries(home=None):
 
 
 PREFERRED_PORT = 4380
+HELP_URL = 'https://aterus.onrender.com/'
 
 
 class DesktopHost:
@@ -334,7 +335,7 @@ def main():
             messagebox.showerror('Aterus', 'Could not change the Aterus login item. Existing unrelated entries were preserved.', parent=root)
     tk.Checkbutton(body, text='Start Aterus when I sign in', variable=startup_value,
                    command=change_startup, state='normal' if sys.platform in ('darwin','win32') else 'disabled').pack(anchor='w', pady=(12, 0))
-    tk.Button(body, text='Help and updates ↗', command=lambda: webbrowser.open('https://aterus-connect.allaboutaryan2.chatgpt.site', new=2)).pack(fill='x', pady=4)
+    tk.Button(body, text='Help and updates ↗', command=lambda: webbrowser.open(HELP_URL, new=2)).pack(fill='x', pady=4)
     tk.Button(body, text='Quit Aterus', command=quit_app).pack(fill='x', pady=(16, 0))
     tk.Label(body, text='Keep this host open to use your phone. Pair devices inside Aterus.\nRemote access and operating-system permissions stay under your control.',
              wraplength=440, justify='left', anchor='w').pack(fill='x', pady=(16, 0))

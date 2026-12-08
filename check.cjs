@@ -20,3 +20,20 @@ const spec=fs.readFileSync(__dirname+'/host/desktop.spec','utf8');
 assert.match(spec,/'CFBundleShortVersionString':\s*version\b/,'desktop.spec must take its version from host/VERSION');
 assert.doesNotMatch(spec,/'CFBundleShortVersionString':\s*'/,'desktop.spec must not hardcode a version');
 console.log('PASS: host/VERSION '+version+' matches releases.json, website, README and desktop.spec');
+
+// Public links: the repository is github.com/allaboutaryan/Aterus and the site is aterus.onrender.com.
+// Historical build records may name the former address, next to the current one.
+const {execFileSync}=require('node:child_process');
+const historical=new Set(['dist/RELEASE-NOTES.md','host/VALIDATION.md','check.cjs']);
+const tracked=execFileSync('git',['ls-files','-z'],{cwd:__dirname,encoding:'utf8'}).split('\0').filter(Boolean);
+for(const file of tracked){
+  if(historical.has(file)||!/\.(md|html|js|cjs|py|json|txt|spec|command|cmd|ps1|yaml|yml)$/.test(file))continue;
+  const text=fs.readFileSync(__dirname+'/'+file,'utf8');
+  assert(!/allaboutaryan2|chatgpt\.site/.test(text),file+' links to a retired address');
+}
+for(const file of historical){
+  if(file==='check.cjs')continue;
+  for(const line of fs.readFileSync(__dirname+'/'+file,'utf8').split('\n'))
+    if(/chatgpt\.site/.test(line))assert.match(line,/https:\/\/aterus\.onrender\.com\/ \(formerly /,file+' must name the current address first');
+}
+console.log('PASS: public links point at allaboutaryan/Aterus and aterus.onrender.com');

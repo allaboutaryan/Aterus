@@ -152,6 +152,11 @@ class DesktopTests(unittest.TestCase):
         server_factory.assert_called_once_with(hub, 4380)
         hub.close.assert_called_once_with()
 
+    def test_help_opens_the_public_site(self):
+        self.assertEqual(desktop.HELP_URL, 'https://aterus.onrender.com/')
+        source = Path(desktop.__file__).read_text()
+        self.assertIn("webbrowser.open(HELP_URL, new=2)", source)
+
     def test_frozen_worker_dispatch_uses_stdin_and_no_gui(self):
         expected = 'windows' if os.name == 'nt' else 'posix'
         worker = Mock()

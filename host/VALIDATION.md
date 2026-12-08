@@ -96,7 +96,7 @@ The old PATH-resolved Go binary remains available; no global executable was repl
 
 ### Public distribution
 
-The download/connect portal is published at https://aterus-connect.allaboutaryan2.chatgpt.site . Sites reports successful production deployment and public access. It contains only a source-allowlisted desktop host package, public setup notes and a host-origin navigation form. It neither runs desktop agents nor proxies user messages. Each recipient must run their own desktop host, configure a reachable trusted HTTPS route and pair their own devices. No desktop listener was exposed publicly, no tunnel/provider/account permission was activated, and no owner credential or session database was published.
+The download/connect portal is published at https://aterus.onrender.com/ (formerly https://aterus-connect.allaboutaryan2.chatgpt.site). Sites reports successful production deployment and public access. It contains only a source-allowlisted desktop host package, public setup notes and a host-origin navigation form. It neither runs desktop agents nor proxies user messages. Each recipient must run their own desktop host, configure a reachable trusted HTTPS route and pair their own devices. No desktop listener was exposed publicly, no tunnel/provider/account permission was activated, and no owner credential or session database was published.
 
 ### Remaining gates
 

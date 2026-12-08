@@ -88,7 +88,7 @@ Enter only the HTTPS origin, without credentials, paths, pairing codes, query pa
 Use Python 3.9+ on macOS. Linux source support is present but not runtime-verified here.
 
 ```bash
-git clone https://github.com/allaboutaryan2/Aterus.git
+git clone https://github.com/allaboutaryan/Aterus.git
 cd Aterus/host
 python3 aterus.py --workspace /absolute/path/to/your/project --data-dir "$HOME/.aterus"
 ```
@@ -131,6 +131,6 @@ The setup uses the organization's existing script policy; it does not change it.
 | App icon opens an old tunnel address | Open the current address from Devices. Remove/reinstall the old shortcut if necessary. |
 | Changes are missing after an update | Accept the app's **Update & reload** action when offered. Desktop archive updates are manual. |
 
-Report reproducible problems in [GitHub Issues](https://github.com/allaboutaryan2/Aterus/issues). Include your OS, Aterus/CLI version, steps and the visible error. Omit owner links, pairing codes, access tokens and private project content.
+Report reproducible problems in [GitHub Issues](https://github.com/allaboutaryan/Aterus/issues). Include your OS, Aterus/CLI version, steps and the visible error. Omit owner links, pairing codes, access tokens and private project content.
 
 For current test evidence and remaining limits, see [host/VALIDATION.md](../host/VALIDATION.md).
