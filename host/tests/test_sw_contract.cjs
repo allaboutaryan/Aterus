@@ -1,0 +1,82 @@
+'use strict';
+// Invariant 7: service workers cache only the public shell. Never API responses,
+// credentials, terminals, project files, queries or other origins.
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+
+const ORIGIN = 'https://aterus.example';
+const WORKERS = [
+  {file: path.join(__dirname, '../public/sw.js'), prefix: 'aterus-shell-'},
+  {file: path.join(__dirname, '../../dist/sw.js'), prefix: 'aterus-portal-'},
+];
+
+function load(file, existingKeys = []) {
+  const handlers = {};
+  const opened = [];
+  const cached = [];
+  const deleted = [];
+  const self = {
+    location: {origin: ORIGIN},
+    addEventListener: (type, handler) => { handlers[type] = handler; },
+    clients: {claim: async () => {}},
+    skipWaiting() {},
+  };
+  const caches = {
+    open: async name => { opened.push(name); return {addAll: async paths => cached.push(...paths), put: async () => {}}; },
+    keys: async () => [...existingKeys, ...opened],
+    delete: async key => { deleted.push(key); return true; },
+    match: async () => undefined,
+  };
+  vm.runInNewContext(fs.readFileSync(file, 'utf8'), {self, caches, URL, Response: {error: () => 'error'}, fetch: async () => ({ok: true, clone() { return this; }})});
+  return {handlers, opened, cached, deleted};
+}
+
+const settle = promise => new Promise((resolve, reject) => promise.then(resolve, reject));
+
+(async () => {
+  for (const {file, prefix} of WORKERS) {
+    const label = path.relative(path.join(__dirname, '../..'), file);
+    const worker = load(file);
+    await settle(new Promise((resolve, reject) => worker.handlers.install({waitUntil: p => p.then(resolve, reject)})));
+    const current = worker.opened[0];
+    assert(current.startsWith(prefix), label + ' cache name uses its prefix');
+    assert(worker.cached.length > 0, label + ' precaches its shell');
+    for (const entry of worker.cached) {
+      assert(entry.startsWith('/'), label + ' caches same-origin paths only: ' + entry);
+      assert(!/^\/api(\/|$)/.test(entry), label + ' must not precache API paths: ' + entry);
+      assert(!/[?#]/.test(entry), label + ' must not precache queries or fragments: ' + entry);
+      assert(!/\.zip$/i.test(entry), label + ' must not precache downloads: ' + entry);
+    }
+
+    const refused = [
+      ['GET', ORIGIN + '/api/state'],
+      ['GET', ORIGIN + '/api/output?id=s1&offset=0'],
+      ['GET', ORIGIN + '/api/file?id=s1&path=secret.txt'],
+      ['GET', ORIGIN + '/api/preview?id=s1&path=secret.txt'],
+      ['GET', ORIGIN + '/api/pairing/qr?code=ABCDEF012345'],
+      ['GET', ORIGIN + '/?owner=private'],
+      ['GET', ORIGIN + '/?pair=ABCDEF012345'],
+      ['GET', 'https://other-host.example/'],
+      ['GET', ORIGIN + '/Aterus-mac-arm64.zip'],
+      ['POST', ORIGIN + '/'],
+    ];
+    for (const [method, url] of refused) {
+      let answered = false;
+      worker.handlers.fetch({request: {method, url}, respondWith() { answered = true; }, waitUntil() {}});
+      assert.equal(answered, false, label + ' must not intercept ' + method + ' ' + url);
+    }
+    let shellAnswered = false;
+    worker.handlers.fetch({request: {method: 'GET', url: ORIGIN + '/'}, respondWith() { shellAnswered = true; }, waitUntil() {}});
+    assert(shellAnswered, label + ' serves the public shell');
+
+    const stale = [prefix + 'v0', prefix + 'v4', 'unrelated-cache'];
+    const upgraded = load(file, stale);
+    await settle(new Promise((resolve, reject) => upgraded.handlers.install({waitUntil: p => p.then(resolve, reject)})));
+    await settle(new Promise((resolve, reject) => upgraded.handlers.activate({waitUntil: p => p.then(resolve, reject)})));
+    const expected = stale.filter(key => key.startsWith(prefix) && key !== upgraded.opened[0]);
+    assert.deepEqual(upgraded.deleted.sort(), expected.sort(), label + ' removes only its own stale caches');
+  }
+  console.log('PASS: service workers cache only the public shell and remove stale shell caches');
+})().catch(error => { console.error(error); process.exit(1); });
