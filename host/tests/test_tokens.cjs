@@ -166,4 +166,11 @@ const DARK_META = resolve(dark, '--bg');
   assert.equal(t.root.dataset.theme, 'light', 'the choice still applies for this page');
 }
 
+// Opacity would silently break the contrast checked above; only disabled controls may fade.
+for (const file of ['base.css', 'components.css', 'views.css']) {
+  for (const [, selector, body] of read(file).matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+    if (/opacity\s*:/.test(body)) assert.match(selector.trim(), /:disabled$/, file + ': ' + selector.trim() + ' fades text below AA; use a muted colour token');
+  }
+}
+
 console.log('PASS: tokens meet AA in light and dark; one colour source; 16px body, 12px minimum; focus, reduced motion, 44px targets; theme bootstrap');

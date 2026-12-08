@@ -23,6 +23,12 @@ select {
   font: inherit;
 }
 
+/* Page headings take focus after navigation so screen readers announce them;
+   they are not controls, so they draw no ring. */
+[tabindex="-1"]:focus {
+  outline: none;
+}
+
 /* Keyboard focus is always visible; mouse clicks do not draw a ring. */
 :focus-visible {
   outline: 3px solid var(--focus);

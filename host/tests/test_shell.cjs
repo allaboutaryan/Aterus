@@ -73,4 +73,6 @@ for (const [file, source] of css) {
   assert.doesNotMatch(source, /\.pwa-tools/, file + ' has no floating install styles');
 }
 
+// Each page starts with its heading, so focus after navigation lands at the top.
+assert(html.indexOf('id="devices-title"') < html.indexOf('id="phone-setup"'), 'Devices heading comes before phone setup');
 console.log('PASS: shell landmarks, nav links with aria-hidden icons, focusable page headings, Help and Settings content, in-flow notices, no floating controls');

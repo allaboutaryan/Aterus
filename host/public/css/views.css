@@ -20,6 +20,8 @@ aside {
 
 .sidebar-label {
   font-size: var(--text-xs);
+  font-weight: inherit;
+  text-transform: uppercase;
   letter-spacing: 1.8px;
   color: var(--on-strong-muted);
   margin: 52px 0 17px;
@@ -76,7 +78,7 @@ aside {
 }
 
 .agent-item.offline {
-  opacity: .42;
+  color: var(--on-strong-muted);
 }
 
 .agent-item.offline .dot {
@@ -167,6 +169,21 @@ main {
   display: flex;
   align-items: center;
   gap: 12px;
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--text);
+  white-space: nowrap;
+}
+
+.setting input[type=radio] {
+  flex: none;
+  margin: 0;
+  padding: 0;
+}
+
+.setting select {
+  width: auto;
+  min-width: 120px;
 }
 
 .setting .choice {
@@ -288,6 +305,7 @@ h1 span {
 }
 
 .session-card {
+  min-width: 0;
   text-align: left;
   border: 1px solid var(--border);
   border-radius: 13px;
@@ -675,7 +693,7 @@ h1 span {
   }
 
   .session-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0,1fr);
   }
 
   .session-card {
