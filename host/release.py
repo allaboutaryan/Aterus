@@ -7,6 +7,8 @@ FILES = ('aterus.py','hub.py','http_server.py','routes.py','errors.py','agents.p
          'live_attach.py','lifecycle.py','connectivity.py','pairing.py','desktop.py','startup.py',
          'vendor/qrcodegen.py','vendor/NOTICE.md','download_connector.py','build-desktop.py','desktop.spec','requirements-build.txt','requirements-windows.txt','Start-Aterus.command',
          'Start-Aterus.cmd','Setup-Mac.command','Setup-Windows.ps1','CONNECT.md','Caddyfile.example','VERSION')
+# Project license files live at the repo root (one level above the host source) and ship at the top of the bundle.
+LICENSE_FILES = ('LICENSE','LICENSE-MIT','LICENSE-APACHE','THIRD_PARTY_NOTICES.md')
 
 
 def build(source, destination):
@@ -18,13 +20,16 @@ def build(source, destination):
     selected += [p for p in (source/'public').rglob('*') if p.is_file() and not p.is_symlink()
                  and not any(part.startswith('.') for part in p.relative_to(source/'public').parts)]
     selected = sorted(set(selected))
-    for path in selected:
+    licenses = [source.parent/name for name in LICENSE_FILES]
+    for path in selected+licenses:
         if not path.is_file() or path.is_symlink():
             raise ValueError('Required release source missing or linked: '+path.name)
     with zipfile.ZipFile(destination,'w',zipfile.ZIP_DEFLATED) as archive:
+        for path in licenses:
+            archive.write(path,Path('Aterus')/path.name)
         for path in sorted(selected):
             archive.write(path,Path('Aterus')/path.relative_to(source))
-    return len(selected)
+    return len(selected)+len(licenses)
 
 
 if __name__=='__main__':

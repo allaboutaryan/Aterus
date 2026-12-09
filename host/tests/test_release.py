@@ -9,6 +9,7 @@ class ReleaseTests(unittest.TestCase):
     def test_runtime_secrets_are_excluded_and_required_sources_checked(self):
         with tempfile.TemporaryDirectory() as directory:
             root=Path(directory);source=root/'source';source.mkdir()
+            for name in release.LICENSE_FILES:(root/name).write_text('license')
             for name in release.FILES:
                 (source/name).parent.mkdir(parents=True,exist_ok=True)
                 (source/name).write_text('source')
@@ -31,3 +32,26 @@ class ReleaseTests(unittest.TestCase):
         self.assertIn('VERSION',release.FILES,'the version source ships with the host')
         for name in ('aterus','hub','http_server','routes','errors','agents','connectivity'):
             self.assertIn("'"+name+"'",spec,name+' must be a PyInstaller hidden import')
+
+    def test_release_bundle_carries_the_license_files(self):
+        host=Path(release.__file__).resolve().parent
+        with tempfile.TemporaryDirectory() as directory:
+            output=Path(directory)/'release.zip';release.build(host,output)
+            with zipfile.ZipFile(output) as archive:
+                names=archive.namelist()
+                for name in ('LICENSE','LICENSE-MIT','LICENSE-APACHE','THIRD_PARTY_NOTICES.md'):
+                    self.assertIn('Aterus/'+name,names)
+                    self.assertEqual(archive.read('Aterus/'+name),(host.parent/name).read_bytes())
+                for name in ('vendor/NOTICE.md','vendor/Python-LICENSE.txt','vendor/PyInstaller-COPYING.txt',
+                             'vendor/bin/NOTICE.md','vendor/bin/cloudflared-LICENSE','public/vendor/xterm-LICENSE.txt'):
+                    self.assertIn('Aterus/'+name,names)
+        spec=(host/'desktop.spec').read_text()
+        for name in release.LICENSE_FILES:
+            self.assertIn("'"+name+"'",spec,name+' must ship inside the desktop app')
+        # Missing license files make the build fail rather than ship without them.
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory);source=root/'source';source.mkdir()
+            for name in release.FILES:
+                (source/name).parent.mkdir(parents=True,exist_ok=True);(source/name).write_text('source')
+            (source/'public').mkdir()
+            with self.assertRaises(ValueError):release.build(source,root/'release.zip')

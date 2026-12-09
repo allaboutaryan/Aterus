@@ -107,6 +107,12 @@ Background push, a managed central relay, signed automatic desktop updates and a
 
 Desktop downloads include third-party notices. SHA-256 checksums verify archive integrity; they are not a code-signing or notarization certificate.
 
+## License
+
+Aterus's own code is available under either the [MIT License](LICENSE-MIT) or the [Apache License, Version 2.0](LICENSE-APACHE), at your option (`MIT OR Apache-2.0`). See [LICENSE](LICENSE).
+
+Bundled third-party components (xterm.js, the QR code encoder, Python, PyInstaller, cloudflared and pywinpty) keep their own licenses. They are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Host downloads and the desktop app include these files.
+
 <details>
 <summary>View the full website screenshot</summary>
 

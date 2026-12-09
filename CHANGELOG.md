@@ -2,6 +2,13 @@
 
 Notable changes to Aterus. The host version lives in `host/VERSION`. Earlier entries are kept as they were recorded at the time, so some describe environments or gaps that have since changed.
 
+## Unreleased: licensing
+
+### Added
+- Aterus's own code is dual-licensed `MIT OR Apache-2.0`: `LICENSE`, `LICENSE-MIT` and `LICENSE-APACHE` at the repo root, and `"license"` in `package.json`.
+- `THIRD_PARTY_NOTICES.md` lists each bundled component (xterm.js, QR code generator, Python, PyInstaller, cloudflared, pywinpty) with its version, license and license file. Existing vendor license files are unchanged.
+- The host download (`host/release.py`) and the desktop app (`host/desktop.spec`) include all four files. The build fails if any is missing. The host does not serve them; its static-file allowlist is unchanged.
+
 ## Unreleased: revamp phase 4a (live output and connection states)
 
 ### Security

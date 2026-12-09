@@ -1,6 +1,10 @@
 **
 !host/
 !host/**
+!LICENSE
+!LICENSE-MIT
+!LICENSE-APACHE
+!THIRD_PARTY_NOTICES.md
 host/**/__pycache__/
 host/.aterus-data/
 host/.build-venv/

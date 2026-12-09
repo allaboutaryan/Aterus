@@ -6,6 +6,8 @@ from PyInstaller.utils.hooks import collect_dynamic_libs, collect_submodules
 root = Path(SPECPATH)
 version = (root / 'VERSION').read_text().strip()  # the single version source
 data = [(str(root / 'public'), 'public'),(str(root/'vendor'), 'vendor')]
+# Project license files from the repo root sit at the top of the bundle, next to vendor's notices.
+data += [(str(root.parent / name), '.') for name in ('LICENSE', 'LICENSE-MIT', 'LICENSE-APACHE', 'THIRD_PARTY_NOTICES.md')]
 # Optional user-provided tunnel executable must retain its own third-party notices.
 # vendor includes the verified connector, QR encoder and third-party notices.
 imports = ['aterus', 'hub', 'http_server', 'routes', 'errors', 'agents', 'terminal_view', 'live_attach', 'connectivity', 'lifecycle', 'startup']
