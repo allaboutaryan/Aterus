@@ -54,8 +54,12 @@ function deviceRow(device) {
   const row = element('li', 'device-row');
   const identity = element('div', 'device-identity');
   identity.append(element('strong', 'device-name', device.name));
-  const tags = element('span', 'device-tags', device.owner ? 'This computer' : 'Phone');
+  // One marker after the name: "This device" for this one, otherwise its kind, unless the
+  // name already says it (the computer is named "This computer" by default).
+  const kind = device.owner ? 'This computer' : 'Phone';
+  const tags = element('span', 'device-tags');
   if (device.current) tags.append(element('span', 'device-current', 'This device'));
+  else if (kind !== device.name) tags.textContent = kind;
   identity.append(tags);
   const meta = element('p', 'device-meta', pairedText(device) + ' · ' + lastSeenText(device.seen));
   const actions = element('div', 'device-actions');
@@ -210,10 +214,16 @@ export function createPhoneSetup() {
     setText($('phone-details'), connection.error || (ready ? origin
       : connection.installed === false ? 'Cloudflared is not installed on this computer. Install cloudflared, then try again.'
         : 'Enable a temporary tunnel or configure an HTTPS origin when starting Aterus.'));
+    // Once access is ready (a tunnel or a configured HTTPS address), there is nothing to enable.
+    const enableHadFocus = globalThis.document?.activeElement === start;
+    start.hidden = ready;
+    $('phone-tunnel-note').hidden = ready;
     start.disabled = running || connection.installed === false;
     start.textContent = connection.state === 'starting' ? 'Connecting…' : 'Enable phone access';
     stop.hidden = !running;
     create.disabled = !ready;
+    // The Enable button just went away under the keyboard: continue at the next step.
+    if (ready && enableHadFocus) create.focus();
     if (!ready && pairingUrl) clearPairing('Connect again, then create a fresh QR code.');
   }
 
@@ -233,7 +243,7 @@ export function createPhoneSetup() {
     const input = element('input');
     input.id = 'approve-code-' + item.id;
     input.setAttribute('inputmode', 'numeric');
-    input.setAttribute('autocomplete', 'off');
+    input.setAttribute('autocomplete', 'one-time-code');
     input.setAttribute('maxlength', '6');
     input.setAttribute('pattern', '[0-9]{6}');
     label.append(input);

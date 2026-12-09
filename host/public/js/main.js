@@ -10,18 +10,21 @@ import {bindDevices} from './views/devices.js';
 import {bindFiles, loadFiles} from './views/files.js';
 import {bindSettings} from './views/settings.js';
 import {bindTerminal} from './views/terminal.js';
+import {bindWelcome, firstRun} from './views/welcome.js';
 import {refresh} from './views/workspace.js';
 
 onUnauthorized(signedOut);
 startPwa();
 claimPairCode();
 // Routes render only after sign-in, so a session link can find its session.
-const start = () => boot().then(startRouter);
+// On first run the owner lands on the welcome page instead of Sessions.
+const start = () => boot().then(firstRun).then(startRouter);
 bindAuth({onApproved: start});
 bindCreate();
 bindTerminal({refresh, loadFiles});
 bindFiles();
 bindDevices();
+bindWelcome();
 bindAttach();
 bindSettings();
 

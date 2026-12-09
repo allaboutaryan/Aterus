@@ -61,7 +61,7 @@ for (const route of ['sessions', 'devices', 'help', 'settings']) {
 assert.doesNotMatch(html, /id="(workspace|devices)-nav"/, 'buttons are replaced by links');
 
 // Every page has a focusable heading for focus management.
-for (const page of ['sessions', 'devices', 'help', 'settings']) {
+for (const page of ['sessions', 'devices', 'help', 'settings', 'welcome']) {
   assert.match(html, new RegExp(`<section id="${page}-page"`), page + ' page');
   assert.match(html, new RegExp(`<h1 id="${page}-title" tabindex="-1"`), page + ' heading can take focus');
 }
@@ -72,6 +72,30 @@ const help = html.slice(html.indexOf('<section id="help-page"'), html.indexOf('<
 assert.match(help, /<a href="https:\/\/github\.com\/allaboutaryan\/Aterus\/issues" target="_blank" rel="noopener noreferrer">/);
 assert.match(help, /<a href="https:\/\/aterus\.onrender\.com\/" target="_blank" rel="noopener noreferrer">/);
 assert.match(help, /run on this computer/i);
+// The owner can reopen the welcome; the link starts hidden and the owner check reveals it.
+assert.match(help, /<p id="help-welcome" hidden><a href="#\/welcome">Open the welcome guide<\/a>/);
+// Sign-in guidance is filled from the shared source, never written twice.
+assert.match(help, /<p id="help-credentials"><\/p>\s*<ul id="help-agents" class="guide-list"><\/ul>/);
+// Pairing copy matches the typed-code flow.
+assert.doesNotMatch(html, /compare its verification code/);
+assert.match(help, /type the 6-digit code/);
+
+// Welcome: owner only (no nav link), Skip always available, next steps, guidance slots.
+assert.doesNotMatch(html, /id="nav-welcome"/, 'the welcome page has no nav link');
+const welcome = html.slice(html.indexOf('<section id="welcome-page"'), html.indexOf('</section>', html.indexOf('<section id="welcome-page"')));
+assert.match(welcome, /^<section id="welcome-page" aria-labelledby="welcome-title" hidden>/);
+assert.match(welcome, /<button id="welcome-skip" type="button" class="secondary">Skip for now<\/button>/);
+assert(welcome.indexOf('id="welcome-skip"') < welcome.indexOf('<ol'), 'Skip comes before the steps');
+assert.match(welcome, /<code id="welcome-workspace"><\/code>/);
+assert.match(welcome, /Choose workspace…/);
+assert.match(welcome, /--workspace/);
+assert.match(welcome, /<ul id="welcome-agents" class="guide-list"><\/ul>/);
+assert.match(welcome, /<p id="welcome-error" class="form-error" role="alert"><\/p>/);
+assert.match(welcome, /<button id="welcome-start" type="button" class="primary">Start your first session<\/button>/);
+assert.match(welcome, /<button id="welcome-pair" type="button" class="secondary">Pair your phone<\/button>/);
+assert.match(welcome, /<p id="welcome-next-error" class="form-error" role="alert"><\/p>/);
+// New session: the selected agent's sign-in guidance, next to the Sign in button.
+assert.match(html, /<p id="agent-signin" class="muted"><\/p>/);
 
 // Settings: theme, terminal text size (12-16), install guidance and sign out.
 const settings = html.slice(html.indexOf('<section id="settings-page"'));

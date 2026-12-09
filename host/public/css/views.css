@@ -152,6 +152,137 @@ main {
   margin: 8px 0;
 }
 
+/* Agent sign-in guidance (welcome page and Help), filled from agent-guide.js. */
+.guide-list {
+  display: grid;
+  gap: 10px;
+  padding: 0;
+  margin: 12px 0 0;
+  list-style: none;
+}
+
+.guide-list code,
+.welcome-step code {
+  font-family: var(--font-mono);
+  overflow-wrap: anywhere;
+}
+
+.guide-item {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 4px 16px;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.guide-status {
+  grid-column: 1;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.guide-text {
+  grid-column: 1;
+  margin: 4px 0 0;
+  font-size: var(--text-sm);
+  line-height: 1.6;
+}
+
+.guide-item > button {
+  grid-column: 2;
+  grid-row: 1 / span 3;
+}
+
+.form-error:not(:empty) {
+  margin: 12px 0 0;
+  color: var(--danger);
+  font-size: var(--text-sm);
+}
+
+/* Welcome: three numbered steps, then what to do next. */
+.welcome-steps {
+  counter-reset: welcome;
+  display: grid;
+  gap: 16px;
+  max-width: 760px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.welcome-step {
+  counter-increment: welcome;
+  padding: 22px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+  line-height: 1.6;
+}
+
+.welcome-step h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 8px;
+  font-size: var(--text-lg);
+  font-weight: 500;
+}
+
+.welcome-step h2::before {
+  content: counter(welcome) / "";
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--border-control);
+  border-radius: 50%;
+  font-size: var(--text-xs);
+}
+
+.welcome-step p {
+  margin: 8px 0 0;
+}
+
+.welcome-path {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--surface-accent-subtle);
+}
+
+.welcome-next {
+  max-width: 760px;
+  margin: 28px 0 40px;
+}
+
+.welcome-next .form-actions {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  margin-top: 0;
+}
+
+.welcome-next h2 {
+  margin: 0 0 12px;
+  font-size: var(--text-lg);
+  font-weight: 500;
+}
+
+@media (max-width: 640px) {
+  .guide-item {
+    grid-template-columns: 1fr;
+  }
+
+  .guide-item > button {
+    grid-column: 1;
+    grid-row: auto;
+    justify-self: start;
+    margin-top: 8px;
+  }
+}
+
 .settings {
   display: grid;
   gap: 18px;

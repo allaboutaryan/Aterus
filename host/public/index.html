@@ -128,7 +128,7 @@
               <button id="phone-start" type="button" class="primary">Enable phone access</button>
               <button id="phone-stop" type="button" class="secondary" hidden>Turn off tunnel</button>
             </div>
-            <p class="phone-note">Enabling phone access starts a Cloudflare HTTPS tunnel with a temporary public address. Access still requires pairing and your approval. Keep this computer awake and online.</p>
+            <p id="phone-tunnel-note" class="phone-note">Enabling phone access starts a Cloudflare HTTPS tunnel with a temporary public address. Access still requires pairing and your approval. Keep this computer awake and online.</p>
           </li>
           <li id="pair-step-scan" class="pair-step">
             <h3>Scan the QR code with your phone</h3>
@@ -211,7 +211,11 @@
         <h2>Where your agents run</h2>
         <p>Agents run on this computer, inside the workspace folder chosen when Aterus started. Your phone or browser only shows the terminal and sends your input. Closing a session view never stops the agent; only <strong>End session</strong> does.</p>
         <h2>Using your phone</h2>
-        <p>Open <a href="#/devices">Devices</a> on this computer, enable phone access and scan the QR code. Each phone must be approved here after you compare its verification code. You can revoke a device at any time.</p>
+        <p>Open <a href="#/devices">Devices</a> on this computer, turn on phone access and scan the QR code with your phone. Your phone then shows a code: type the 6-digit code on this computer to approve it. You can revoke a device at any time.</p>
+        <h2>Signing in to agents</h2>
+        <p id="help-credentials"></p>
+        <ul id="help-agents" class="guide-list"></ul>
+        <p id="help-welcome" hidden><a href="#/welcome">Open the welcome guide</a> to see these steps with a Sign in button for each agent.</p>
         <h2>Signing in again</h2>
         <p>The startup link works once. To sign in again on this computer, choose <strong>Open Aterus</strong> in the desktop app; it creates a fresh link each time.</p>
         <h2>More help</h2>
@@ -266,6 +270,45 @@
         </div>
       </div>
     </section>
+
+    <section id="welcome-page" aria-labelledby="welcome-title" hidden>
+      <div class="page-heading">
+        <div>
+          <p class="eyebrow">WELCOME</p>
+          <h1 id="welcome-title" tabindex="-1">Let's get you set up.</h1>
+          <p class="subtitle">Three things to know before your first session. You can reopen this from Help.</p>
+        </div>
+        <div class="page-actions">
+          <button id="welcome-skip" type="button" class="secondary">Skip for now</button>
+        </div>
+      </div>
+      <ol class="welcome-steps">
+        <li class="welcome-step">
+          <h2>Your agents run on this computer</h2>
+          <p>Aterus starts coding agents here, on this computer. A paired phone only shows their terminal and sends what you type. Your code stays on this computer.</p>
+        </li>
+        <li class="welcome-step">
+          <h2>They work in one folder</h2>
+          <p>Agents can only open folders inside this workspace:</p>
+          <p class="welcome-path"><code id="welcome-workspace"></code></p>
+          <p class="muted">To use a different folder, choose <strong>Choose workspace…</strong> in the Aterus desktop app, or start Aterus with <code>--workspace</code> and the folder path. It cannot be changed from this page.</p>
+        </li>
+        <li class="welcome-step">
+          <h2>Sign in to your agents</h2>
+          <p id="welcome-credentials"></p>
+          <ul id="welcome-agents" class="guide-list"></ul>
+          <p id="welcome-error" class="form-error" role="alert"></p>
+        </li>
+      </ol>
+      <div class="welcome-next">
+        <h2>What's next</h2>
+        <div class="form-actions">
+          <button id="welcome-start" type="button" class="primary">Start your first session</button>
+          <button id="welcome-pair" type="button" class="secondary">Pair your phone</button>
+        </div>
+        <p id="welcome-next-error" class="form-error" role="alert"></p>
+      </div>
+    </section>
   </main>
 </div>
 
@@ -308,6 +351,7 @@
     </details>
 
     <p class="muted">Normal CLI permissions apply. New sessions run in Aterus-managed terminals. Existing external terminals are not attached.</p>
+    <p id="agent-signin" class="muted"></p>
     <div class="form-actions"><button id="login-agent" type="button" class="secondary">Sign in to agent</button><button class="primary" id="launch-button">Open session <span aria-hidden="true">↗</span></button></div>
     <p id="create-error" role="alert"></p>
   </form>

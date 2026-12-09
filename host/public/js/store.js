@@ -9,7 +9,7 @@ export const store = {
 
 export const READINESS = {
   not_installed: 'Not installed',
-  unverified: 'Authentication unknown',
+  unverified: 'Sign-in unknown',
   probe_failed: 'Status check failed',
   access_blocked: 'Account access blocked',
   authentication_reported: 'Signed in · response unverified',
@@ -17,7 +17,8 @@ export const READINESS = {
   provider_unverified: 'Provider access unverified',
 };
 
-export const readinessText = agent => READINESS[agent.readiness] || 'Authentication unknown';
+// A missing agent is "Not installed", whatever an older readiness check said.
+export const readinessText = agent => agent.installed === false ? READINESS.not_installed : READINESS[agent.readiness] || 'Sign-in unknown';
 
 // Icon and tone for a readiness card; the words above always accompany them.
 const READINESS_MARK = {

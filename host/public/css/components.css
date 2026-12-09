@@ -519,6 +519,7 @@ dialog h2 {
 /* The phone: the code to type on the computer, large and grouped. */
 .phone-waiting .pair-verification {
   margin: 8px 0 0;
+  color: var(--text);
   font: 600 var(--text-2xl) var(--font-mono);
   letter-spacing: 0.08em;
 }

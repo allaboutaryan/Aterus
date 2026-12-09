@@ -31,6 +31,7 @@ const DAY = 86400;
     {hash: 'a'.repeat(64), name: 'This computer', owner: 1, seen: now, created: now - 40 * DAY, current: true, paired_before: null},
     {hash: 'b'.repeat(64), name: '<img src=x onerror=alert(1)>', owner: 0, seen: now - 2 * 3600, created: null, current: false, paired_before: now - 10 * DAY},
   ];
+  const tags = row => row.children[0].children[1].text;
 
   function owner(extra = {}) {
     const h = createHost();
@@ -61,6 +62,9 @@ const DAY = 86400;
     assert.match(phone.text, /Phone/);
     assert.match(phone.text, /Paired before/);
     assert.match(phone.text, /Last seen 2 hours ago/);
+    // One marker after the name: "This device" for this one, the kind for the others.
+    assert.equal(tags(mine), 'This device', '"This computer" is not repeated');
+    assert.equal(tags(phone), 'Phone');
     const buttons = row => row.children.at(-1).children;
     assert.deepEqual(buttons(mine).map(b => b.textContent), ['Rename']);
     assert.deepEqual(buttons(phone).map(b => b.textContent), ['Rename', 'Revoke access']);
@@ -82,6 +86,19 @@ const DAY = 86400;
     assert.equal(h.$('devices-list').children.length, 1, 'the list reloads');
     assert.equal(globalThis.document.activeElement, h.$('devices-list-title'), 'focus lands on the list heading');
     assert.match(h.$('devices-status').textContent, /signed out/);
+  }
+
+  // ---- Another owner browser that is not this one: kind shown once, never next to the same name.
+  {
+    const h = owner({'GET /api/devices': () => [
+      {hash: 'c'.repeat(64), name: 'This computer', owner: 1, seen: now, created: now, current: false, paired_before: null},
+      {hash: 'd'.repeat(64), name: 'Safari on Mac', owner: 1, seen: now, created: now, current: false, paired_before: null},
+    ]});
+    bindDevices();
+    await loadDevices();
+    const [same, other] = h.$('devices-list').children;
+    assert.equal(tags(same), '', 'the name already says it');
+    assert.equal(tags(other), 'This computer');
   }
 
   // ---- Rename: trimmed, 1 to 40 characters, server errors shown in the dialog.
@@ -124,6 +141,8 @@ const DAY = 86400;
     await show(); await tick();
     const panel = h.$('phone-setup');
     assert.equal(panel.dataset.state, 'ready', 'a ready connection asks for a QR code');
+    assert.equal(h.$('phone-start').hidden, true, 'no disabled Enable button once access is ready');
+    assert.equal(h.$('phone-tunnel-note').hidden, true);
     assert.equal(h.requests('POST /api/connect/start').length, 0, 'the tunnel starts only on explicit action');
     await h.$('phone-create').onclick();
     assert.equal(panel.dataset.state, 'qr');
@@ -144,7 +163,7 @@ const DAY = 86400;
     const [form] = row.children.filter(child => child.tag === 'form');
     const input = form.children[0].children[0];
     assert.equal(input.attributes.inputmode, 'numeric');
-    assert.equal(input.attributes.autocomplete, 'off');
+    assert.equal(input.attributes.autocomplete, 'one-time-code');
     assert.equal(input.attributes.maxlength, '6');
     const approve = () => form.onsubmit({preventDefault() {}});
 
@@ -263,7 +282,16 @@ const DAY = 86400;
     await bindDevices().show(); await tick();
     assert.equal(h.$('phone-setup').dataset.state, 'off');
     assert.equal(h.$('phone-create').disabled, true);
-    assert.equal(h.requests('POST /api/connect/start').length, 0);
+    assert.equal(h.$('phone-start').hidden, false, 'Enable is offered while access is off');
+    assert.equal(h.$('phone-tunnel-note').hidden, false);
+    assert.equal(h.requests('POST /api/connect/start').length, 0, 'nothing starts without a click');
+    // Enabling hides the button: focus moves on to the next step instead of being dropped.
+    h.route({'POST /api/connect/start': () => ({connection: {state: 'ready', installed: true}, public_origin: ORIGIN}),
+      'GET /api/connect': () => ({connection: {state: 'ready', installed: true}, public_origin: ORIGIN})});
+    h.$('phone-start').focus();
+    await h.$('phone-start').onclick();
+    assert.equal(h.$('phone-start').hidden, true);
+    assert.equal(globalThis.document.activeElement, h.$('phone-create'), 'focus follows to Create QR code');
   }
 
   // ---- The pending badge on Devices follows the owner's state.
