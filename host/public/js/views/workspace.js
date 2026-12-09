@@ -16,6 +16,17 @@ function agentRow(agent) {
   return row;
 }
 
+// A session's folder as the user chose it: relative to the workspace, or the full path if outside.
+function workspaceFolder(cwd) {
+  const root = (store.state.workspace || '').replace(/\/+$/, '');
+  if (!root || cwd === undefined) return cwd || '';
+  const folder = cwd.replace(/\/+$/, '');
+  if (folder === root) return 'Workspace root';
+  return folder.startsWith(root + '/') ? folder.slice(root.length + 1) : cwd;
+}
+
+const plural = (count, one, many) => (count === 1 ? one : many);
+
 function sessionCard(session) {
   if (store.lastStates[session.id] === 'running' && session.state !== 'running') toast(session.title + ' · ' + session.state);
   store.lastStates[session.id] = session.state;
@@ -36,7 +47,7 @@ function sessionCard(session) {
   arrow.setAttribute('aria-hidden', 'true');
   action.append(element('span', '', 'Open terminal'), arrow);
   footer.append(element('span', '', created), action);
-  card.append(top, element('span', 'card-title', session.title), element('span', 'card-path', session.cwd), footer);
+  card.append(top, element('span', 'card-title', session.title), element('span', 'card-path', workspaceFolder(session.cwd)), footer);
   card.onclick = protect(() => showSession(session));
   return card;
 }
@@ -96,8 +107,12 @@ export async function refresh() {
   drawn = key;
   $('device-label').textContent = state.device;
   $('workspace-path').textContent = state.workspace;
-  $('active-count').textContent = state.sessions.filter(s => s.state === 'running' || s.state === 'viewing').length;
-  $('agent-count').textContent = state.agents.filter(agent => agent.installed).length;
+  const live = state.sessions.filter(s => s.state === 'running' || s.state === 'viewing').length;
+  const installed = state.agents.filter(agent => agent.installed).length;
+  $('active-count').textContent = String(live);
+  $('active-label').textContent = plural(live, 'live session', 'live sessions');
+  $('agent-count').textContent = String(installed);
+  $('agent-label').textContent = plural(installed, 'agent installed', 'agents installed');
   $('session-count').textContent = state.sessions.length;
   $('agent-list').replaceChildren(...state.agents.map(agentRow));
   const focused = globalThis.document?.activeElement?.id || '';

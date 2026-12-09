@@ -25,6 +25,14 @@ assert.match(html, /<h2 id="handoff-title">/);
 assert.match(css.find(([file]) => file === 'views.css')[1], /#output:focus-within \{\s*outline: 2px solid var\(--focus\);/,
   'the terminal shows where keyboard focus is');
 
+// Counts carry their own labels so the plural can follow the number.
+assert.match(html, /<span id="active-count">0<\/span> <span id="active-label">live sessions<\/span>/);
+assert.match(html, /<span id="agent-count">0<\/span> <span id="agent-label">agents installed<\/span>/);
+assert.doesNotMatch(css.find(([file]) => file === 'views.css')[1], /\.summary>div>span/, 'only the numbers are large, not their labels');
+// The install banner never covers the session page, on any screen size.
+assert.match(css.find(([file]) => file === 'views.css')[1],
+  /body:has\(#session-page:not\(\[hidden\]\)\) #install-banner \{\s*display: none;/);
+
 // Navigation: real links to every top-level route, with an icon hidden from screen readers.
 for (const route of ['sessions', 'devices', 'help', 'settings']) {
   const link = html.match(new RegExp(`<a [^>]*id="nav-${route}"[^>]*>([\\s\\S]*?)</a>`));

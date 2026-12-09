@@ -248,11 +248,12 @@ h1 span {
   color: var(--text-muted);
 }
 
-.summary>div>span:not(#workspace-path) {
+#active-count,
+#agent-count {
   font-size: var(--text-xl);
   color: var(--text);
   margin-right: 7px;
-  letter-spacing: -1px;
+  letter-spacing: -0.01em;
 }
 
 .summary-note {
@@ -336,7 +337,7 @@ h1 span {
   display: block;
   font-weight: 500;
   font-size: var(--text-lg);
-  letter-spacing: -.6px;
+  letter-spacing: -0.01em;
   margin: 0 0 9px;
 }
 
@@ -899,6 +900,11 @@ h1 span {
 
 }
 
+/* The install banner waits until the session page is closed. */
+body:has(#session-page:not([hidden])) #install-banner {
+  display: none;
+}
+
 /* Phone session page: fill the visible screen so the composer stays above the keyboard;
    the tab bar steps aside here and whenever the keyboard is open. */
 @media (max-width: 640px) {
@@ -1170,11 +1176,6 @@ h1 span {
 
 .folder-item:focus-visible {
   outline-offset: -3px;
-}
-
-.folder-picker > button[aria-disabled="true"] {
-  color: var(--text-muted);
-  cursor: default;
 }
 
 .folder-selected:focus {

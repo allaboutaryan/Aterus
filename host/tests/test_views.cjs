@@ -71,11 +71,7 @@ const submit = form => form.onsubmit({preventDefault() {}});
 
     // Folder picker: browse into a folder, then back up; the choice fills the folder path.
     assert.deepEqual(folderButtons(h).map(b => b.textContent), ['app', '<b>odd</b>'], 'folder names are plain text');
-    assert.equal(h.$('folder-up').attributes['aria-disabled'], 'true', 'nothing above the workspace root');
-    assert.equal(h.$('folder-up').disabled, false, 'Up stays focusable so focus is never dropped');
-    const before = h.requests('GET /api/folders').length;
-    await h.$('folder-up').onclick();
-    assert.equal(h.requests('GET /api/folders').length, before, 'Up at the root does nothing');
+    assert.equal(h.$('folder-up').hidden, true, 'no Up one level at the workspace root');
     assert.equal(h.$('folder-current').textContent, 'Workspace root');
     assert.equal(folderButtons(h)[0].attributes['aria-label'], 'Open folder app');
     // The readiness line is a live region: changing folder must not rewrite (re-announce) it.
@@ -92,7 +88,7 @@ const submit = form => form.onsubmit({preventDefault() {}});
     assert.equal(h.$('cwd').value, '/w/app');
     assert.equal(h.$('folder-current').textContent, 'app');
     assert.equal(globalThis.document.activeElement, h.$('folder-selected'), 'focus lands on the new location');
-    assert.equal(h.$('folder-up').attributes['aria-disabled'], 'false');
+    assert.equal(h.$('folder-up').hidden, false, 'Up one level appears inside a folder');
     assert.deepEqual(folderButtons(h).map(b => b.textContent), ['src']);
     await h.$('folder-up').onclick();
     assert.equal(h.$('cwd').value, '/w');
@@ -163,6 +159,41 @@ const submit = form => form.onsubmit({preventDefault() {}});
   }
 
   {
+    // A typed path moves the picker there; a path outside the workspace empties it.
+    const h = host();
+    await openCreate(h);
+    h.$('cwd').value = '/w/app/';
+    await h.$('cwd').onchange();
+    assert.equal(h.requests('GET /api/folders').at(-1).url, '/api/folders?path=app');
+    assert.deepEqual(folderButtons(h).map(b => b.textContent), ['src']);
+    assert.equal(h.$('folder-current').textContent, 'app');
+    h.$('cwd').value = '/elsewhere/project';
+    await h.$('cwd').onchange();
+    assert.deepEqual(folderButtons(h), [], 'no stale list for a path the picker cannot show');
+    assert.equal(h.$('folder-current').textContent, '/elsewhere/project');
+    assert.match(h.$('folder-status').textContent, /only folders inside the workspace/);
+    assert.equal(h.$('folder-up').hidden, true);
+    h.$('cwd').value = '/w';
+    await h.$('cwd').onchange();
+    assert.deepEqual(folderButtons(h).map(b => b.textContent), ['app', '<b>odd</b>'], 'the root lists again');
+    assert.equal(h.$('folder-status').textContent, '');
+  }
+
+  {
+    // Session cards show the folder relative to the workspace; counts use the right plural.
+    const h = host([{...SESSION, cwd: '/w/app/src'}, {...SESSION, id: 's8', cwd: '/w', state: 'stopped'}]);
+    await refresh();
+    assert.deepEqual(h.$('sessions').children.map(card => card.children[2].textContent), ['app/src', 'Workspace root']);
+    assert.equal(h.$('active-count').textContent, '1');
+    assert.equal(h.$('active-label').textContent, 'live session');
+    assert.equal(h.$('agent-label').textContent, 'agents installed', 'two installed agents');
+    h.route({'GET /api/state': () => ({...state([]), agents: state().agents.slice(0, 2)})});
+    await refresh();
+    assert.equal(h.$('active-label').textContent, 'live sessions', 'zero takes the plural');
+    assert.equal(h.$('agent-label').textContent, 'agent installed');
+  }
+
+  {
     // Where folders cannot be browsed (Windows), the sheet falls back to typing a path.
     const h = host();
     h.route({'GET /api/folders': () => fail(400, 'Windows project files are disabled until reparse-point-safe access is verified', 'BAD_REQUEST')});
@@ -223,6 +254,7 @@ const submit = form => form.onsubmit({preventDefault() {}});
     await refresh();
     const card = h.$('sessions').children[0];
     assert.equal(card.id, 'card-s9');
+    assert.equal(card.children[2].textContent, 'Workspace root', 'the root is named, not shown as an absolute path');
     // WCAG 2.5.3: the name is the visible text, so voice control can say what it sees.
     assert.equal(card.attributes['aria-label'], undefined, 'no aria-label that hides the visible text');
     const action = card.children[3].children[1];

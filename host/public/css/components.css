@@ -170,7 +170,7 @@ dialog::backdrop {
 
 dialog h2 {
   font-size: var(--text-xl);
-  letter-spacing: -1px;
+  letter-spacing: -0.01em;
   margin: 20px 0 24px;
 }
 
@@ -321,7 +321,7 @@ dialog h2 {
 
 .phone-setup h2 {
   font-size: var(--text-xl);
-  letter-spacing: -1px;
+  letter-spacing: -0.01em;
 }
 
 .phone-intro {

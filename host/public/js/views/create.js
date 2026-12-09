@@ -85,10 +85,10 @@ async function browse(relative, focus = false) {
   if (request !== folderRequest) return;
   $('folder-picker').hidden = false;
   $('folder-current').textContent = listing.path || 'Workspace root';
-  // aria-disabled keeps Up focusable at the root, so pressing it never drops focus.
-  const atRoot = listing.parent === null;
-  $('folder-up').setAttribute('aria-disabled', String(atRoot));
-  $('folder-up').onclick = protect(async () => { if (!atRoot) await browse(listing.parent, true); }, 'folder-status');
+  // Nothing is above the workspace root. Moving focus to the location below means a hidden
+  // Up button never takes focus with it.
+  $('folder-up').hidden = listing.parent === null;
+  $('folder-up').onclick = protect(() => browse(listing.parent, true), 'folder-status');
   $('folder-list').replaceChildren(...listing.folders.map(folderItem));
   $('folder-status').textContent = listing.folders.length
     ? (listing.truncated ? 'Showing the first ' + listing.folders.length + ' folders.' : '')
@@ -171,12 +171,19 @@ export function bindCreate() {
     $('model').value = '';
     agentHealth();
   };
-  // A typed path takes over from the picker.
-  $('cwd').onchange = () => {
+  // A typed path takes over: the picker follows it inside the workspace and steps back outside it.
+  $('cwd').onchange = protect(() => {
+    const typed = $('cwd').value.trim().replace(/(.)\/+$/, '$1');
+    const root = store.state.workspace.replace(/\/+$/, '');
+    if (!typed || typed === root) return browse('');
+    if (typed.startsWith(root + '/')) return browse(typed.slice(root.length + 1));
     folderRequest++;
-    $('folder-current').textContent = $('cwd').value || 'Workspace root';
+    $('folder-current').textContent = typed || 'Workspace root';
+    $('folder-up').hidden = true;
+    $('folder-list').replaceChildren();
+    $('folder-status').textContent = 'The picker shows only folders inside the workspace.';
     agentHealth();
-  };
+  }, 'folder-status');
   $('discover-sessions').onclick = protect(discoverSessions, 'native-status');
   $('discover-models').onclick = protect(discoverModels, 'model-status');
   $('native-session').onchange = () => { $('resume').value = $('native-session').value; };
