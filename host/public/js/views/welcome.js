@@ -2,7 +2,7 @@
 // how to sign in to each agent. Skip is always there; Help reopens it. Paired devices never
 // see it. Sign-in status is not probed here: the guidance comes from agent-guide.js.
 import {api} from '../api.js';
-import {CREDENTIALS_NOTE, guideNodes, signInGuide} from '../agent-guide.js';
+import {CREDENTIALS_NOTE, guideNodes, installGuide, installNodes, signInGuide} from '../agent-guide.js';
 import {$, element, protect} from '../dom.js';
 import {onRoute, reflect, render, showView} from '../router.js';
 import {readinessText, store} from '../store.js';
@@ -43,7 +43,12 @@ async function signIn(agent, guide, button) {
 function agentItem(agent) {
   const item = element('li', 'guide-item');
   item.append(element('strong', 'guide-name', agent.name), element('span', 'guide-status', readinessText(agent)));
-  if (!agent.installed) return item;
+  if (!agent.installed) {
+    const install = element('p', 'guide-text');
+    install.append(...installNodes(installGuide(agent.id, agent.name)));
+    item.append(install);
+    return item;
+  }
   const guide = signInGuide(agent.id, agent.name);
   const text = element('p', 'guide-text');
   text.append(...guideNodes(guide));
@@ -86,7 +91,8 @@ function showHelp() {
   $('help-credentials').textContent = CREDENTIALS_NOTE;
   $('help-agents').replaceChildren(...(store.state?.agents || []).map(agent => {
     const item = element('li');
-    item.append(element('strong', '', agent.name + ': '), ...guideNodes(signInGuide(agent.id, agent.name)));
+    item.append(element('strong', '', agent.name + ': '), ...(agent.installed
+      ? guideNodes(signInGuide(agent.id, agent.name)) : installNodes(installGuide(agent.id, agent.name))));
     return item;
   }));
 }

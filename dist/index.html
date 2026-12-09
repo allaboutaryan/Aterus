@@ -1,14 +1,160 @@
 <!doctype html>
-<html lang="en"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f5f5ef"><meta name="description" content="Your coding agents, within reach. Pair your computer with your phone and keep working with Aterus."><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Aterus"><title>Aterus — Your desk, untethered.</title><link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="icon-180.png"><link rel="manifest" href="manifest.webmanifest"><link rel="stylesheet" href="style.css"><script src="connect.js" defer></script><script src="install.js" defer></script></head>
-<body><a class="skip" href="#main">Skip to content</a>
-<header class="wrap"><a class="brand" href="./"><img src="icon.svg" width="32" height="32" alt="">aterus</a><nav aria-label="Main"><a href="#how">How it works</a><a href="#install">Get the app</a></nav><a class="button small" href="#connect">Open my workspace ↗</a></header>
-<main id="main"><section class="hero wrap"><div><p class="eyebrow">● &nbsp; BUILT FOR THE WAY YOU BUILD</p><h1>Your desk.<br><span>Untethered.</span></h1><p class="lede">The work stays on your computer.<br>Your coding agents come with you.</p><p class="intro">Open a terminal, send a follow-up, or respond to an approval. From your phone, through a connection you approve.</p><div class="actions"><a class="button" href="#install">Get Aterus ↗</a><a class="text-link" href="#how">A closer look ↓</a></div><p class="micro">MAC HOST · IPHONE & ANDROID CLIENTS · DEVELOPMENT BUILD</p></div>
-<div class="hero-visual" aria-label="Illustration of a computer connected to a phone, not a live session"><p class="visual-label">ONE WORKSPACE. A LITTLE MORE FREEDOM.</p><div class="desktop-preview"><div class="window-bar"><span>● ● ●</span>Aterus / Your computer <span>↗</span></div><div class="desktop-content"><img src="icon.svg" width="42" height="42" alt=""><p class="micro">YOUR PAIRED WORKSPACE</p><p class="preview-title">Good work,<br>within reach.</p><div class="terminal-lines" aria-hidden="true"><i></i><i></i><i></i></div><small>Agents run on your computer</small></div></div><div class="phone-preview"><div class="notch" aria-hidden="true"></div><div class="phone-brand"><img src="icon.svg" width="24" height="24" alt="">aterus <span>↗</span></div><p class="micro">WHEREVER YOU ARE</p><p class="phone-title">Pick up<br>the thread.</p><div class="phone-card"><span aria-hidden="true">↔</span><strong>Your computer</strong><small>Pair once. Stay in control.</small></div><p class="phone-note">Prompts · Terminals · Approvals</p><div class="home-indicator" aria-hidden="true"></div></div><p class="visual-note">Product illustration · not a live session</p></div></section>
-<section class="agents wrap" aria-label="Supported adapters"><p>YOUR AGENTS.<br>YOUR EXISTING ACCOUNTS.</p><div><span>Claude Code</span><span>Codex</span><span>Kiro</span><span>OpenCode</span><span>Gemini</span><span>Pi</span></div><small>Install and sign in on your computer. Availability varies by CLI version.</small></section>
-<section class="section wrap" id="how"><div class="section-heading"><p class="eyebrow">FROM DESK TO POCKET</p><h2>Same computer.<br>A different point of view.</h2></div><div class="steps"><article><b>01 / ON YOUR COMPUTER</b><div class="symbol" aria-hidden="true">⌘</div><h3>Make yourself at home.</h3><p>Open the desktop app. Choose your project folder and use the agents you already have installed.</p></article><article><b>02 / MAKE THE CONNECTION</b><div class="symbol" aria-hidden="true">↗</div><h3>A scan. A match. You’re in.</h3><p>Enable phone access in Devices. Scan the QR, compare the verification code, and approve on your computer.</p></article><article><b>03 / ON YOUR PHONE</b><div class="symbol" aria-hidden="true">↔</div><h3>Keep the conversation going.</h3><p>Send prompts, view terminal output and answer approvals. Add your paired workspace to your Home Screen.</p></article></div></section>
-<section class="connect-section" id="connect"><div class="wrap connect-grid"><div><p class="eyebrow">ALREADY PAIRED?</p><h2>A way back<br>to your workspace.</h2><p>Open the HTTPS address shown in your computer’s Devices panel. Your paired host handles authentication.</p><small>Your prompts and files go to your host, not this website.</small></div><form id="connect-form"><label for="host-url">Your computer’s Aterus address</label><input id="host-url" type="url" placeholder="https://your-host.trycloudflare.com" required autocomplete="url" inputmode="url" autocapitalize="off" spellcheck="false" aria-describedby="host-help connect-error"><p id="host-help">HTTPS address only. Keep owner links and pairing codes private.</p><button class="button lime" type="submit">Open my workspace ↗</button><p id="connect-error" role="alert"></p><p class="micro">KEEP YOUR COMPUTER AWAKE AND ONLINE.</p></form></div></section>
-<section class="section wrap" id="install"><div class="section-heading"><p class="eyebrow">A LITTLE LESS FRICTION</p><h2>At your desk.<br>On your Home Screen.</h2></div><div class="install-grid"><article class="download-card"><p class="eyebrow">THE DESKTOP HOST</p><h3>Start on your Mac.</h3><p>The Apple Silicon app includes its runtime and HTTPS connector. Choose a workspace and you’re ready to pair.</p><a class="button" href="Aterus-mac-arm64.zip" download>Download for Mac ↓</a><p class="caption">Apple Silicon · v0.1.1 · Development build<br>Apple Developer ID signing and notarization pending.</p><a class="text-link" href="Aterus-host.zip" download>Source & Windows setup ↗</a><br><a class="text-link" href="releases.json">Download checksums ↗</a></article><article class="download-card phone-card-install"><p class="eyebrow">THE WEB APP</p><h3>A place on your phone.</h3><p>Install this launcher for setup and quick access. Install your paired host’s PWA for terminal control; it opens on that host’s secure address.</p><button class="button outline" id="install-app" type="button" aria-controls="install-guide" aria-expanded="false">Add Aterus to your device ＋</button><div id="install-guide" hidden><p id="install-instructions"></p><button class="text-button" id="close-install" type="button">Got it</button></div><p class="caption">iPhone & iPad · Android · Desktop browsers<br>No App Store download needed.</p></article></div></section>
-<section class="details-section wrap"><div><p class="eyebrow">CLEAR EXPECTATIONS</p><h2>Yours to run.<br>Yours to approve.</h2><p>Your agent accounts and project files stay on your computer. Pair only devices you trust, and revoke access from Devices.</p><a class="text-link" href="CONNECT.md">Read the setup guide ↗</a></div><div class="faq"><details><summary>Does this website run my agents?</summary><p>No. Each person runs the desktop host on their own computer. This public PWA is a download and connection launcher. A central multi-user relay is not implemented.</p></details><details><summary>Can I use an existing session?</summary><p>Native resume is supported where the CLI provides it. Live attachment is available for supported OpenCode servers. Arbitrary already-open terminal control is not implemented.</p></details><details><summary>What’s still in development?</summary><p>Physical phone access and native Windows execution need verification. Windows file access is disabled. Background push, signed automatic desktop updates and a stable managed relay remain unfinished. Temporary HTTPS addresses change after restart.</p></details><details><summary>What do I need on my phone?</summary><p>Use Safari on iPhone or a supported Android browser. Scan the pairing QR from your computer first. Then install that host’s web app for quick terminal access. Your computer must stay awake and online.</p></details></div></section></main>
-<div class="app-notice" id="connection-notice" role="status" hidden></div><div class="app-notice" id="update-notice" hidden><span>An Aterus update is ready.</span><button id="apply-update" type="button">Update & reload</button></div>
-<footer class="wrap"><a class="brand" href="./"><img src="icon.svg" width="27" height="27" alt="">aterus</a><p>Your agents, within reach.</p><a href="RELEASE-NOTES.md">Build notes ↗</a><a href="https://github.com/allaboutaryan/Aterus">Source ↗</a><span>© 2026 Aterus</span></footer></body></html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#18231c">
+<meta name="description" content="Run your coding agents on your computer and pick up the conversation from your phone.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Aterus">
+<title>Aterus · Your coding agents, within reach</title>
+<script src="theme.js"></script>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<script src="connect.js" defer></script>
+<script src="install.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header wrap">
+<a class="brand" href="./"><img src="icon.svg" width="32" height="32" alt="">aterus</a>
+<nav aria-label="Main"><a href="./" aria-current="page">Home</a><a href="install.html">Install</a><a href="security.html">Security</a></nav>
+<a class="button" href="#connect">Open my workspace</a>
+</header>
+<main id="main">
+<section class="wrap hero" aria-labelledby="hero-title">
+<div>
+<p class="eyebrow">Your coding agents, within reach</p>
+<h1 id="hero-title">Your desk. <span class="muted">Untethered.</span></h1>
+<p class="lede">Aterus runs your coding agents on your own computer and lets you pick up the conversation from your phone.</p>
+<p>Start a session at your desk. Later, send a follow-up, read the terminal or answer an approval from a phone you paired yourself. Your projects and agent sign-ins stay on your computer.</p>
+<div class="actions"><a class="button" href="install.html">Get Aterus</a><a class="button secondary" href="#how">How it works</a></div>
+<p class="small">Mac app v0.1.1 · development build · Windows and Linux from source</p>
+</div>
+<div class="illustration" role="img" aria-label="Illustration: a session running on a computer, continued on a phone. Not a live session.">
+<p class="label">ONE WORKSPACE, TWO SCREENS</p>
+<div class="window">
+<div class="bar"><span>Your computer</span><span>Running</span></div>
+<p class="line"><span class="accent">›</span> fix the failing build</p>
+<p class="line">Reading tests…</p>
+<p class="line">Allow edit to build.yml? <span class="accent">1 ↵</span></p>
+</div>
+<div class="phone">
+<p class="chip">Online</p>
+<p class="line">Fix the build</p>
+<p class="line"><span class="accent">›</span> looks good, ship it</p>
+</div>
+<p class="note">Product illustration, not a live session.</p>
+</div>
+</section>
+
+<section class="wrap" aria-labelledby="agents-title">
+<h2 id="agents-title">Works with the agents you already use</h2>
+<ul class="agents"><li>Claude Code</li><li>Codex</li><li>Gemini</li><li>OpenCode</li><li>Kiro</li><li>Pi</li></ul>
+<p class="small">Each agent is installed and signed in on your computer, with its own account. <a href="install.html#agents">How to install an agent</a>.</p>
+</section>
+
+<section class="wrap" id="how" aria-labelledby="how-title">
+<div class="section-heading">
+<p class="eyebrow">How it works</p>
+<h2 id="how-title">Same computer. A different point of view.</h2>
+</div>
+<div class="grid">
+<article class="card"><p class="step">01 · ON YOUR COMPUTER</p><h3>Open Aterus and choose a folder</h3><p>Aterus runs on your computer and only works inside the workspace folder you choose. Start a session with any agent you have installed.</p></article>
+<article class="card"><p class="step">02 · PAIR YOUR PHONE</p><h3>Scan, then type the code</h3><p>Turn on phone access, scan the QR code with your phone, and type the 6-digit code your phone shows into your computer. Only devices you approve can connect.</p></article>
+<article class="card"><p class="step">03 · ON YOUR PHONE</p><h3>Keep the conversation going</h3><p>Read live terminal output, send prompts and answer approvals. Add your workspace to your Home Screen for one-tap access.</p></article>
+</div>
+</section>
+
+<section class="wrap" id="pairing" aria-labelledby="pairing-title">
+<div class="section-heading">
+<p class="eyebrow">Phone pairing</p>
+<h2 id="pairing-title">You approve every device, on your computer.</h2>
+<p class="muted-text">Pairing happens between your phone and your own computer. This website is never part of it.</p>
+</div>
+<div class="grid two">
+<div class="card">
+<h3>Pair a phone</h3>
+<ol>
+<li>In Aterus on your computer, open <strong>Devices</strong> and choose <strong>Enable phone access</strong>. This starts a secure HTTPS address for your computer. Nothing is reachable from outside until you do this.</li>
+<li>Choose <strong>Create phone QR code</strong> and scan it with your phone’s camera.</li>
+<li>Your phone shows a 6-digit code. Type it into your computer and approve the device.</li>
+</ol>
+<p class="small">The QR code works once and expires after 10 minutes. Three wrong codes turn the request down.</p>
+</div>
+<div class="card">
+<h3>Stay in control</h3>
+<ul>
+<li>See every paired device in <strong>Devices</strong>, rename it, or revoke it. A revoked phone is signed out within about 15 seconds.</li>
+<li>Turn phone access off whenever you like. Sessions keep running on your computer.</li>
+<li>The address changes when phone access restarts. Your computer must be awake and online.</li>
+</ul>
+<p><a href="security.html">How Aterus protects your work</a></p>
+</div>
+</div>
+</section>
+
+<section class="wrap" id="install" aria-labelledby="install-title">
+<div class="section-heading">
+<p class="eyebrow">Get Aterus</p>
+<h2 id="install-title">At your desk. On your Home Screen.</h2>
+</div>
+<div class="grid two">
+<article class="card">
+<h3>The desktop app</h3>
+<p>The Mac app (Apple Silicon) includes everything it needs, including the secure connector for phone access. Windows and Linux run from source.</p>
+<div class="actions"><a class="button" href="Aterus-mac-arm64.zip" download>Download for Mac</a><a class="button secondary" href="install.html">All install steps</a></div>
+<p class="small">v0.1.1 · development build, not yet notarized by Apple. <a href="releases.json">Checksums</a></p>
+</article>
+<article class="card">
+<h3>A place on your phone</h3>
+<p>Add this website to your Home Screen for quick setup help. For terminal control, add your paired computer’s own address after pairing.</p>
+<button class="button secondary" id="install-app" type="button" aria-controls="install-guide" aria-expanded="false">Add Aterus to this device</button>
+<div id="install-guide" hidden><p id="install-instructions"></p><button class="text-button" id="close-install" type="button">Got it</button></div>
+<p class="small">iPhone, iPad, Android and desktop browsers. No app store needed.</p>
+</article>
+</div>
+</section>
+
+<section class="wrap" id="connect" aria-labelledby="connect-title">
+<div class="connect">
+<div>
+<p class="eyebrow">Already paired?</p>
+<h2 id="connect-title">A way back to your workspace.</h2>
+<p class="muted-text">Enter the HTTPS address shown in your computer’s Devices page. Your computer checks who you are; this website only takes you there.</p>
+</div>
+<form id="connect-form">
+<label for="host-url">Your computer’s Aterus address</label>
+<input id="host-url" type="url" placeholder="https://your-host.trycloudflare.com" required autocomplete="url" inputmode="url" autocapitalize="off" spellcheck="false" aria-describedby="host-help connect-error">
+<p id="host-help">HTTPS address only. Never paste owner links or pairing codes here.</p>
+<button class="button" type="submit">Open my workspace</button>
+<p id="connect-error" role="alert"></p>
+</form>
+</div>
+</section>
+
+<section class="wrap" aria-labelledby="faq-title">
+<h2 id="faq-title">Questions</h2>
+<details><summary>Does this website run my agents?</summary><p>No. Aterus runs on your own computer. This website offers downloads, setup help and a shortcut back to your computer. It never sees your prompts, files or sessions.</p></details>
+<details><summary>Which agents work with Aterus?</summary><p>Claude Code, Codex, Gemini, OpenCode, Kiro and Pi. Install each one on your computer and sign in with its own account. Features vary by version.</p></details>
+<details><summary>Can I keep using a session I started earlier?</summary><p>Yes, where the agent supports resuming saved sessions. Aterus can also attach to a running OpenCode server. It cannot take over an arbitrary terminal that is already open.</p></details>
+<details><summary>What is still in development?</summary><p>The Mac app is not yet notarized by Apple. Windows support is experimental. Linux runs from source. Phone access uses a temporary address that changes when it restarts.</p></details>
+</section>
+
+<div class="app-notice" id="connection-notice" role="status" hidden></div>
+<div class="app-notice" id="update-notice" hidden><span>An Aterus update is ready.</span><button id="apply-update" type="button">Update and reload</button></div>
+</main>
+<footer class="site-footer wrap">
+<a class="brand" href="./"><img src="icon.svg" width="24" height="24" alt="">aterus</a>
+<span>Your coding agents, within reach.</span>
+<a class="push" href="RELEASE-NOTES.md">Build notes</a>
+<a href="https://github.com/allaboutaryan/Aterus" target="_blank" rel="noopener noreferrer">Source on GitHub<span class="visually-hidden"> (opens in a new tab)</span></a>
+<a href="https://github.com/allaboutaryan/Aterus/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">License<span class="visually-hidden"> (opens in a new tab)</span></a>
+<span>© 2026 Aterus</span>
+</footer>
+</body>
+</html>

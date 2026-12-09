@@ -16,13 +16,13 @@ You need an Apple Silicon Mac, a project folder, and an installed agent CLI with
 4. Open Aterus and use **Choose workspace…** to select your project folder.
 5. The browser dashboard should open. If it does not, select **Open Aterus** in the app's control window.
 
-The packaged app includes its runtime and HTTPS connector. It does not include your coding agents or their subscriptions. This is an ad-hoc signed development build without Apple notarization. If macOS prevents opening it, review its security message yourself; source setup below is an alternative.
+The packaged app includes its runtime and HTTPS connector. It does not include your coding agents or their subscriptions. This is an ad-hoc signed development build without Apple notarization. If macOS prevents opening it, review its security message yourself; if you trust the download, Control-click the app and choose **Open**. Source setup below is an alternative.
 
 Choose the narrowest useful project folder. Sessions must stay within that folder or its subfolders. Choosing a different workspace restarts the host, so finish active work first.
 
 ## 2. Start a coding session
 
-1. Install and sign in to your chosen CLI on the Mac. Confirm that it works in a normal terminal before using it through Aterus.
+1. Install and sign in to your chosen CLI on the Mac. If Aterus shows it as **Not installed**, the welcome page, Help and the [install page](https://aterus.onrender.com/install.html#agents) list its official install command. Confirm that it works in a normal terminal before using it through Aterus.
 2. In Aterus, select **＋ New session**.
 3. Select an **Agent**: Claude Code, Codex, Kiro, OpenCode, Gemini or Pi.
 4. Enter a **Session name** and a **Workspace path** inside the selected workspace root.
@@ -42,8 +42,8 @@ Keep the Mac and Aterus running throughout this process.
 2. Select **Enable phone access**. This intentionally starts the bundled Cloudflare connector and creates a temporary public HTTPS address. Wait until the connection is ready.
 3. Select **Create phone QR code**.
 4. Scan the QR with the phone camera and open the link in Safari on iPhone, or Chrome on Android.
-5. Complete the device-name/pairing form if shown. Compare the six-digit verification code on the phone with the pending request on the Mac.
-6. Approve the matching device on the Mac. The phone can now open that host's workspace and sessions.
+5. Complete the device-name form if shown. Your phone then shows a 6-digit code.
+6. On the Mac, type that code into the pending request and approve it. The phone can now open that host's workspace and sessions. Three wrong codes turn the request down.
 
 The QR/pairing link is private and temporary. Do not publish it, its code, the startup owner URL or screenshots containing them. Create a fresh QR if it expires. Approve only devices you recognize. Physical phone pairing and cellular access still need verification on real devices.
 
@@ -126,7 +126,7 @@ The setup uses the organization's existing script policy; it does not change it.
 | Workspace path is rejected | Choose a project inside the host's selected workspace root. Restart with the intended root if necessary. |
 | Mac dashboard will not open | Select **Open Aterus** in the control window. Check that another host is not already running on the same port/data directory. |
 | Phone cannot reach the host | Keep the Mac awake and online. Check tunnel status and use its current HTTPS address, not localhost. |
-| QR or pairing request expired | Create a new QR on the owner computer and compare the verification codes again. |
+| QR or pairing request expired | Create a new QR on the owner computer and type the new code shown on the phone. |
 | Public website opens but no sessions appear | Open or pair the desktop host. The public site has no private session dashboard. |
 | App icon opens an old tunnel address | Open the current address from Devices. Remove/reinstall the old shortcut if necessary. |
 | Changes are missing after an update | Accept the app's **Update & reload** action when offered. Desktop archive updates are manual. |

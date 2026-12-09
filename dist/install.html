@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#18231c">
+<meta name="description" content="Install Aterus on Mac, Windows or Linux, install your coding agents, and pair your phone.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Aterus">
+<title>Install Aterus</title>
+<script src="theme.js"></script>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header wrap">
+<a class="brand" href="./"><img src="icon.svg" width="32" height="32" alt="">aterus</a>
+<nav aria-label="Main"><a href="./">Home</a><a href="install.html" aria-current="page">Install</a><a href="security.html">Security</a></nav>
+<a class="button" href="./#connect">Open my workspace</a>
+</header>
+<main id="main">
+<section class="wrap" aria-labelledby="install-title">
+<p class="eyebrow">Install</p>
+<h1 id="install-title">Install Aterus on your computer</h1>
+<p class="lede">Aterus runs on the computer where your projects and coding agents live. Then pair your phone.</p>
+<ul class="toc">
+<li><a class="text-link" href="#mac">Mac</a></li>
+<li><a class="text-link" href="#windows">Windows</a></li>
+<li><a class="text-link" href="#linux">Linux</a></li>
+<li><a class="text-link" href="#agents">Coding agents</a></li>
+<li><a class="text-link" href="#phone">Your phone</a></li>
+</ul>
+</section>
+
+<section class="wrap platform" id="mac" aria-labelledby="mac-title">
+<h2 id="mac-title">Mac (Apple Silicon) <span class="badge ok">Download</span></h2>
+<ol class="steps">
+<li>Download <a href="Aterus-mac-arm64.zip" download>Aterus-mac-arm64.zip</a> (v0.1.1, development build). Compare its SHA-256 with <a href="releases.json">releases.json</a> if you like.</li>
+<li>Open the ZIP and move <strong>Aterus.app</strong> to Applications.</li>
+<li>This build is not yet notarized by Apple, so macOS may block the first launch. Read the message, and if you trust the download, Control-click the app and choose <strong>Open</strong>.</li>
+<li>Choose your workspace folder. Aterus opens in your browser on this computer.</li>
+</ol>
+<p class="small">The app includes its own runtime and the secure connector used for phone access. It does not include coding agents: install those below.</p>
+</section>
+
+<section class="wrap platform" id="windows" aria-labelledby="windows-title">
+<h2 id="windows-title">Windows <span class="badge">Experimental</span></h2>
+<p class="notice">Experimental: run from source. Windows has not been fully tested yet, and project file browsing and uploads are turned off on Windows.</p>
+<ol class="steps">
+<li>Install Python 3.10 or later, with the <code>py</code> launcher.</li>
+<li>Download <a href="Aterus-host.zip" download>Aterus-host.zip</a> and extract it.</li>
+<li>In PowerShell, in the extracted <code>Aterus</code> folder, run:</li>
+</ol>
+<pre><code>.\Setup-Windows.ps1
+.\Start-Aterus.cmd</code></pre>
+<p class="small">Use agents installed as native programs; <code>.cmd</code>, <code>.bat</code> and <code>.ps1</code> wrappers are not supported. The setup script does not change your PowerShell script policy.</p>
+</section>
+
+<section class="wrap platform" id="linux" aria-labelledby="linux-title">
+<h2 id="linux-title">Linux <span class="badge">From source</span></h2>
+<p>Run Aterus from source with Python 3.9 or later.</p>
+<ol class="steps">
+<li>Download <a href="Aterus-host.zip" download>Aterus-host.zip</a> and extract it, or clone the <a href="https://github.com/allaboutaryan/Aterus" target="_blank" rel="noopener noreferrer">repository<span class="visually-hidden"> (opens in a new tab)</span></a>.</li>
+<li>Start Aterus with your project folder, then open the private address it prints, on the same computer:</li>
+</ol>
+<pre><code>python3 aterus.py --workspace /path/to/your/project</code></pre>
+<p>For phone access, install cloudflared yourself from <a href="https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/downloads/" target="_blank" rel="noopener noreferrer">Cloudflare’s download page<span class="visually-hidden"> (opens in a new tab)</span></a> and make sure it is on your <code>PATH</code>. Aterus starts it only when you choose <strong>Enable phone access</strong>.</p>
+</section>
+
+<section class="wrap" id="agents" aria-labelledby="agents-title">
+<h2 id="agents-title">Install a coding agent</h2>
+<p>If Aterus shows an agent as <strong>Not installed</strong>, install it on this computer with its official command, then sign in from Aterus. Commands come from each agent’s official install page.</p>
+<table class="agent-table">
+<thead><tr><th scope="col">Agent</th><th scope="col">Install</th><th scope="col">Source</th></tr></thead>
+<tbody><tr><th scope="row">Claude Code</th><td><code>brew install --cask claude-code</code> or <code>npm install -g @anthropic-ai/claude-code</code></td><td><a href="https://code.claude.com/docs/en/setup" target="_blank" rel="noopener noreferrer">Official install page<span class="visually-hidden"> (opens in a new tab)</span></a></td></tr><tr><th scope="row">Codex</th><td><code>npm install -g @openai/codex</code> or <code>brew install --cask codex</code></td><td><a href="https://github.com/openai/codex" target="_blank" rel="noopener noreferrer">Official install page<span class="visually-hidden"> (opens in a new tab)</span></a></td></tr><tr><th scope="row">Gemini</th><td><code>npm install -g @google/gemini-cli</code> or <code>brew install gemini-cli</code></td><td><a href="https://geminicli.com/docs/get-started/installation/" target="_blank" rel="noopener noreferrer">Official install page<span class="visually-hidden"> (opens in a new tab)</span></a></td></tr><tr><th scope="row">OpenCode</th><td><code>npm install -g @opencode/cli</code> or <code>brew install anomalyco/tap/opencode-v2</code></td><td><a href="https://opencode.ai/docs/" target="_blank" rel="noopener noreferrer">Official install page<span class="visually-hidden"> (opens in a new tab)</span></a></td></tr><tr><th scope="row">Kiro</th><td>Follow the official install page.</td><td><a href="https://kiro.dev/docs/cli/installation/" target="_blank" rel="noopener noreferrer">Official install page<span class="visually-hidden"> (opens in a new tab)</span></a></td></tr><tr><th scope="row">Pi</th><td><code>npm install -g --ignore-scripts @earendil-works/pi-coding-agent</code></td><td><a href="https://github.com/earendil-works/pi" target="_blank" rel="noopener noreferrer">Official install page<span class="visually-hidden"> (opens in a new tab)</span></a></td></tr></tbody>
+</table>
+<p class="small">Checked 2026-12-09. Each agent has its own account and terms. Aterus never reads, stores or sends your agent credentials.</p>
+</section>
+
+<section class="wrap" id="phone" aria-labelledby="phone-title">
+<h2 id="phone-title">Your phone</h2>
+<ol class="steps">
+<li>On your computer, open <strong>Devices</strong>, choose <strong>Enable phone access</strong>, then <strong>Create phone QR code</strong>.</li>
+<li>Scan the code with your phone’s camera and open the link.</li>
+<li>Type the 6-digit code your phone shows into your computer, and approve.</li>
+<li>Add the page to your Home Screen: in Safari, Share then <strong>Add to Home Screen</strong>; in Chrome, the menu then <strong>Install</strong>.</li>
+</ol>
+<p><a href="security.html">How pairing keeps strangers out</a></p>
+</section>
+</main>
+<footer class="site-footer wrap">
+<a class="brand" href="./"><img src="icon.svg" width="24" height="24" alt="">aterus</a>
+<span>Your coding agents, within reach.</span>
+<a class="push" href="RELEASE-NOTES.md">Build notes</a>
+<a href="https://github.com/allaboutaryan/Aterus" target="_blank" rel="noopener noreferrer">Source on GitHub<span class="visually-hidden"> (opens in a new tab)</span></a>
+<a href="https://github.com/allaboutaryan/Aterus/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">License<span class="visually-hidden"> (opens in a new tab)</span></a>
+<span>© 2026 Aterus</span>
+</footer>
+</body>
+</html>

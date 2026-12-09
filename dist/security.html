@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#18231c">
+<meta name="description" content="How Aterus protects your code, your agents and your devices.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Aterus">
+<title>Security · Aterus</title>
+<script src="theme.js"></script>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header wrap">
+<a class="brand" href="./"><img src="icon.svg" width="32" height="32" alt="">aterus</a>
+<nav aria-label="Main"><a href="./">Home</a><a href="install.html">Install</a><a href="security.html" aria-current="page">Security</a></nav>
+<a class="button" href="./#connect">Open my workspace</a>
+</header>
+<main id="main">
+<section class="wrap" aria-labelledby="security-title">
+<p class="eyebrow">Security</p>
+<h1 id="security-title">How Aterus keeps your work yours</h1>
+<p class="lede">Your code, your agents and your accounts stay on your computer. Here is what protects them, in plain words.</p>
+</section>
+
+<section class="wrap" aria-labelledby="computer-title">
+<h2 id="computer-title">On your computer</h2>
+<ul class="protections">
+<li class="card"><h3>Your agents run on your computer</h3><p>Aterus starts each agent directly on your computer, in the workspace folder you choose. Nothing runs on a server of ours. Each agent talks to its own provider, as it would in a normal terminal, and can reach whatever your user account can.</p></li>
+<li class="card"><h3>File browsing stays inside your workspace folder</h3><p>Project files, previews, downloads and uploads in Aterus are limited to the workspace folder you choose, and links that point outside it are not followed. On Windows, file access is turned off.</p></li>
+<li class="card"><h3>Your agent sign-ins stay with the agent</h3><p>Each agent keeps its own sign-in on your computer. Aterus never reads, stores or sends your agent credentials.</p></li>
+<li class="card"><h3>The owner link works only on this computer</h3><p>When Aterus starts, it gives you a private link that works once, and only from this computer itself. Phones must pair instead.</p></li>
+</ul>
+</section>
+
+<section class="wrap" aria-labelledby="devices-title">
+<h2 id="devices-title">Phones and other devices</h2>
+<ul class="protections">
+<li class="card"><h3>Phone access is off until you choose it</h3><p>Nothing on your computer is reachable from outside until you choose <strong>Enable phone access</strong>. It then opens a secure HTTPS address through Cloudflare. Turn it off at any time.</p></li>
+<li class="card"><h3>You approve each phone with a code</h3><p>The QR code works once and expires after 10 minutes. Your phone shows a 6-digit code that you type into your computer. Three wrong codes turn the request down.</p></li>
+<li class="card"><h3>Revoke a device at any time</h3><p>Devices lists every paired phone and browser. Revoke one and its next request is refused; a live session on it closes within about 15 seconds.</p></li>
+<li class="card"><h3>Owner-only settings</h3><p>Only your computer can pair or revoke devices, change the workspace or turn phone access on and off.</p></li>
+</ul>
+</section>
+
+<section class="wrap" aria-labelledby="web-title">
+<h2 id="web-title">In the browser and on this website</h2>
+<ul class="protections">
+<li class="card"><h3>No third-party scripts</h3><p>Aterus pages load only their own files: no trackers, ads, analytics or third-party scripts. A strict Content Security Policy blocks everything else.</p></li>
+<li class="card"><h3>This website does not relay your sessions</h3><p>This website offers downloads and help. It never relays your prompts, terminal output or files. The <strong>Open my workspace</strong> form only sends you to your own computer’s address.</p></li>
+<li class="card"><h3>Errors hide private paths</h3><p>Error messages use fixed text where they can, and every error is checked to remove local file paths before it is shown.</p></li>
+<li class="card"><h3>Offline copies hold no private data</h3><p>The installed web app keeps only public page files for offline use, never your sessions or files.</p></li>
+</ul>
+</section>
+
+<section class="wrap" id="report" aria-labelledby="report-title">
+<h2 id="report-title">Report a security problem</h2>
+<p>Please report it privately through <a href="https://github.com/allaboutaryan/Aterus/security/advisories/new" target="_blank" rel="noopener noreferrer">GitHub private vulnerability reporting<span class="visually-hidden"> (opens in a new tab)</span></a>. Do not open a public issue for security problems. Leave out owner links, pairing codes and private project content.</p>
+<p class="small">Read the full policy in <a href="https://github.com/allaboutaryan/Aterus/blob/main/SECURITY.md" target="_blank" rel="noopener noreferrer">SECURITY.md<span class="visually-hidden"> (opens in a new tab)</span></a>.</p>
+</section>
+</main>
+<footer class="site-footer wrap">
+<a class="brand" href="./"><img src="icon.svg" width="24" height="24" alt="">aterus</a>
+<span>Your coding agents, within reach.</span>
+<a class="push" href="RELEASE-NOTES.md">Build notes</a>
+<a href="https://github.com/allaboutaryan/Aterus" target="_blank" rel="noopener noreferrer">Source on GitHub<span class="visually-hidden"> (opens in a new tab)</span></a>
+<a href="https://github.com/allaboutaryan/Aterus/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">License<span class="visually-hidden"> (opens in a new tab)</span></a>
+<span>© 2026 Aterus</span>
+</footer>
+</body>
+</html>

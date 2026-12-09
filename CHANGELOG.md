@@ -2,6 +2,24 @@
 
 Notable changes to Aterus. The host version lives in `host/VERSION`. Earlier entries are kept as they were recorded at the time, so some describe environments or gaps that have since changed.
 
+## Unreleased: revamp phase 5a (public website and docs)
+
+### Security
+- The public website keeps its Content Security Policy unchanged and still loads only its own files. The new pages (`install.html`, `security.html`) and files (`tokens.css`, `theme.js`) are added to the server's explicit allowlist; every other path stays 404. The "Open my workspace" check in `connect.js` is unchanged.
+- New `SECURITY.md`: report vulnerabilities through GitHub private vulnerability reporting. No email address is published.
+- The host app shows agent install commands as plain text. It adds no new outbound links, so it still links only to the Aterus website and the issue tracker.
+
+### Changed
+- The website uses the host app's design: the same colour tokens, type scale, light and dark themes, focus styles and 44 px targets. `dist/tokens.css` and `dist/theme.js` are exact copies of the host's files, and a test keeps them identical.
+- New pages:
+  - **Install**: Mac download, Windows ("experimental, run from source"), Linux ("run from source, install cloudflared yourself"), coding agents and phone setup.
+  - **Security**: the protections explained in plain words.
+- The home page explains what Aterus is and how phone pairing works. Old links (`#how`, `#install`, `#connect`, the downloads, `CONNECT.md`, `RELEASE-NOTES.md`, `releases.json`, `/healthz`, `/v1/releases`) keep working.
+- Agents shown as "Not installed" now come with install guidance in Welcome, Help and New session. The commands come from one source, `agent-guide.js`, with each agent's official page and the date it was checked. Only official npm and Homebrew commands are printed. Kiro, whose only official install is a piped script, links to its official install page instead. The website and README show the same commands, and a test checks them.
+- README rewritten: quick start, install, pairing, troubleshooting, FAQ, security and license. The usage and connection guides describe the current pairing flow, where you type the phone's 6-digit code on the computer.
+- Removed `vercel.json`, `.openai/hosting.json` and `scripts/connect-backend.cjs` (formerly an optional Vercel frontend). Nothing else referenced them, and Render serves everything. The Render build and start commands are unchanged.
+- The website's offline cache moves to `aterus-portal-v2`, and the host's shell cache to `aterus-shell-v12`.
+
 ## Unreleased: revamp phase 4b (problem codes and sign-in hints)
 
 ### Security

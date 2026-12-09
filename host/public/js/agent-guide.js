@@ -16,6 +16,43 @@ const GUIDE = {
   pi: {steps: 'Sign in opens a Pi session. Type /login there and choose a provider.'},
 };
 
+// How to install each agent, from its official install documentation (checked on the date
+// given). Only npm and Homebrew commands are printed; an agent whose only official install is a
+// piped script (curl | bash) gets its official install page instead. Shown as text, never links:
+// the host links only to the Aterus website and issue tracker. The website and README show the
+// same commands (tests/site.cjs checks them against this table).
+export const INSTALL = {
+  claude: {commands: ['brew install --cask claude-code', 'npm install -g @anthropic-ai/claude-code'],
+    page: 'https://code.claude.com/docs/en/setup', source: 'https://code.claude.com/docs/en/setup', checked: '2026-12-09'},
+  codex: {commands: ['npm install -g @openai/codex', 'brew install --cask codex'],
+    page: 'https://github.com/openai/codex', source: 'https://github.com/openai/codex', checked: '2026-12-09'},
+  gemini: {commands: ['npm install -g @google/gemini-cli', 'brew install gemini-cli'],
+    page: 'https://geminicli.com/docs/get-started/installation/', source: 'https://geminicli.com/docs/get-started/installation/', checked: '2026-12-09'},
+  opencode: {commands: ['npm install -g @opencode/cli', 'brew install anomalyco/tap/opencode-v2'],
+    page: 'https://opencode.ai/docs/', source: 'https://opencode.ai/docs/', checked: '2026-12-09'},
+  kiro: {commands: [],
+    page: 'https://kiro.dev/docs/cli/installation/', source: 'https://kiro.dev/docs/cli/installation/', checked: '2026-12-09'},
+  pi: {commands: ['npm install -g --ignore-scripts @earendil-works/pi-coding-agent'],
+    page: 'https://github.com/earendil-works/pi', source: 'https://github.com/earendil-works/pi/blob/main/packages/coding-agent/README.md', checked: '2026-12-09'},
+};
+
+// What to show for an agent that is not installed: {text, commands, page}.
+export function installGuide(id, name = id) {
+  const entry = INSTALL[id] || {commands: [], page: ''};
+  return {text: name + ' is not installed on this computer.', commands: entry.commands, page: entry.page};
+}
+
+// The install guidance as text nodes, with commands set as code. The page is plain text.
+export function installNodes(guide) {
+  const nodes = [guide.text];
+  guide.commands.forEach((command, index) => {
+    nodes.push(index ? ' or ' : ' Install it with ', element('code', '', command));
+  });
+  if (guide.commands.length) nodes.push('.');
+  if (guide.page) nodes.push(' Official install page: ' + guide.page);
+  return nodes;
+}
+
 // kind: the session type Sign in starts ('login' runs the command; 'chat' opens the agent).
 export function signInGuide(id, name = id) {
   const entry = GUIDE[id];
