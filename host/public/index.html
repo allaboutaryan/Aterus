@@ -242,25 +242,46 @@
   </main>
 </div>
 
-<dialog id="create-dialog">
+<dialog id="create-dialog" class="sheet" aria-labelledby="create-title">
   <form id="create-form">
     <div class="dialog-header"><span class="eyebrow">A NEW THREAD</span><button type="button" id="close-create" class="icon-button" aria-label="Close">×</button></div>
-    <h2>Where do we begin?</h2>
-    <label>Agent<select id="agent-select"></select></label>
-    <p id="agent-health" class="muted"></p>
-    <label>Existing native session<select id="native-session"><option value="">Start a new session</option></select></label>
-    <button id="discover-sessions" type="button" class="secondary">Refresh native sessions</button>
-    <p id="native-status" class="muted"></p>
+    <h2 id="create-title">Start a session</h2>
+
+    <fieldset class="agent-field">
+      <legend>Agent</legend>
+      <div id="agent-cards" class="agent-cards"></div>
+    </fieldset>
+    <input type="hidden" id="agent-select">
+    <p id="agent-health" class="muted" aria-live="polite"></p>
+
+    <fieldset class="folder-field">
+      <legend>Folder</legend>
+      <p class="folder-selected">Runs in <strong id="folder-current">Workspace root</strong></p>
+      <div id="folder-picker" class="folder-picker">
+        <button id="folder-up" type="button" class="secondary"><span aria-hidden="true">↑</span> Up one level</button>
+        <ul id="folder-list" class="folder-list" aria-label="Folders inside this one"></ul>
+      </div>
+      <p id="folder-status" class="muted" role="status"></p>
+    </fieldset>
+
     <label>Session name<input id="session-title" placeholder="A name for what you're making" maxlength="120"></label>
-    <label>Workspace path<input id="cwd" required placeholder="/Users/you/Projects/my-project"></label>
-    <div class="two-fields">
-      <label>Model <span class="muted">optional</span><input id="model" list="available-models" placeholder="Use CLI default"><datalist id="available-models"></datalist></label>
-      <label>Native session ID <span class="muted">optional</span><input id="resume" placeholder="Resume an existing session"></label>
-    </div>
-    <button id="discover-models" type="button" class="secondary">Discover available models</button>
-    <p id="model-status" class="muted"></p>
+
+    <details id="advanced" class="advanced">
+      <summary>Advanced</summary>
+      <label>Folder path<input id="cwd" required placeholder="/Users/you/Projects/my-project" autocomplete="off"></label>
+      <div class="two-fields">
+        <label>Model <span class="muted">optional</span><input id="model" list="available-models" placeholder="Use CLI default"><datalist id="available-models"></datalist></label>
+        <label>Native session ID <span class="muted">optional</span><input id="resume" placeholder="Resume an existing session"></label>
+      </div>
+      <button id="discover-models" type="button" class="secondary">Discover available models</button>
+      <p id="model-status" class="muted" role="status"></p>
+      <label>Existing native session<select id="native-session"><option value="">Start a new session</option></select></label>
+      <button id="discover-sessions" type="button" class="secondary">Refresh native sessions</button>
+      <p id="native-status" class="muted" role="status"></p>
+    </details>
+
     <p class="muted">Normal CLI permissions apply. New sessions run in Aterus-managed terminals. Existing external terminals are not attached.</p>
-    <div class="form-actions"><button id="login-agent" type="button" class="secondary">Sign in to agent</button><button class="primary" id="launch-button">Open session ↗</button></div>
+    <div class="form-actions"><button id="login-agent" type="button" class="secondary">Sign in to agent</button><button class="primary" id="launch-button">Open session <span aria-hidden="true">↗</span></button></div>
     <p id="create-error" role="alert"></p>
   </form>
 </dialog>

@@ -1,6 +1,7 @@
-// New-session dialog: agent readiness, native session discovery, models and launch.
+// New-session sheet: agent readiness cards, a workspace folder picker, and (under Advanced)
+// a typed folder path, models and native session discovery, then launch.
 import {api} from '../api.js';
-import {$, option, protect} from '../dom.js';
+import {$, element, option, protect} from '../dom.js';
 import {agentById, readinessText, store} from '../store.js';
 import {showSession} from './terminal.js';
 import {refresh} from './workspace.js';
@@ -42,11 +43,59 @@ function agentHealth() {
   configureAgentControls();
 }
 
+// ---- Folder picker: browses visible folders inside the workspace; relative paths only.
+let folderRequest = 0;
+
+function folderPath(relative) {
+  const root = store.state.workspace.replace(/\/+$/, '');
+  return relative ? root + '/' + relative : store.state.workspace;
+}
+
+function folderItem(folder) {
+  const button = element('button', 'folder-item', folder.name);
+  button.type = 'button';
+  button.onclick = protect(() => browse(folder.path), 'folder-status');
+  const item = element('li');
+  item.append(button);
+  return item;
+}
+
+async function browse(relative) {
+  const request = ++folderRequest;
+  let listing;
+  try {
+    listing = await api('/api/folders?path=' + encodeURIComponent(relative));
+  } catch (error) {
+    if (request !== folderRequest) return;
+    // Browsing is unavailable (for example on Windows): fall back to typing the path.
+    $('folder-picker').hidden = true;
+    $('advanced').open = true;
+    $('folder-status').textContent = error.message + ' Type the folder path under Advanced.';
+    return;
+  }
+  if (request !== folderRequest) return;
+  $('folder-picker').hidden = false;
+  $('folder-current').textContent = listing.path || 'Workspace root';
+  $('folder-up').disabled = listing.parent === null;
+  $('folder-up').onclick = protect(() => browse(listing.parent), 'folder-status');
+  $('folder-list').replaceChildren(...listing.folders.map(folderItem));
+  $('folder-status').textContent = listing.folders.length
+    ? (listing.truncated ? 'Showing the first ' + listing.folders.length + ' folders.' : '')
+    : 'No folders inside this one.';
+  const cwd = folderPath(listing.path);
+  if ($('cwd').value !== cwd) {
+    $('cwd').value = cwd;
+    agentHealth();
+  }
+}
+
 function openCreate() {
   $('cwd').value = store.state.workspace;
   $('create-error').textContent = '';
+  $('folder-status').textContent = '';
   agentHealth();
   $('create-dialog').showModal();
+  return browse('');
 }
 
 const scope = () => 'agent=' + encodeURIComponent($('agent-select').value) + '&cwd=' + encodeURIComponent($('cwd').value);
@@ -103,14 +152,19 @@ async function launch(kind) {
 }
 
 export function bindCreate() {
-  $('new-session').onclick = openCreate;
-  $('empty-new').onclick = openCreate;
+  $('new-session').onclick = protect(openCreate, 'create-error');
+  $('empty-new').onclick = protect(openCreate, 'create-error');
   $('close-create').onclick = () => $('create-dialog').close();
   $('agent-select').onchange = () => {
     $('model').value = '';
     agentHealth();
   };
-  $('cwd').onchange = agentHealth;
+  // A typed path takes over from the picker.
+  $('cwd').onchange = () => {
+    folderRequest++;
+    $('folder-current').textContent = $('cwd').value || 'Workspace root';
+    agentHealth();
+  };
   $('discover-sessions').onclick = protect(discoverSessions, 'native-status');
   $('discover-models').onclick = protect(discoverModels, 'model-status');
   $('native-session').onchange = () => { $('resume').value = $('native-session').value; };

@@ -1,8 +1,8 @@
 // Workspace view: sidebar agents, session cards and the overview counters.
 import {api} from '../api.js';
-import {$, element, option, protect, toast} from '../dom.js';
+import {$, element, protect, toast} from '../dom.js';
 import {statusChip} from '../status.js';
-import {agentById, readinessText, store} from '../store.js';
+import {agentById, readinessMark, readinessText, store} from '../store.js';
 import {showSession} from './terminal.js';
 
 function agentRow(agent) {
@@ -33,16 +33,36 @@ function sessionCard(session) {
   return card;
 }
 
+// New session readiness cards: one radio per agent. The hidden #agent-select holds the choice.
+function agentCard(agent, selected) {
+  const radio = element('input');
+  radio.type = 'radio';
+  radio.name = 'agent';
+  radio.value = agent.id;
+  radio.disabled = !agent.installed;
+  radio.checked = agent.id === selected;
+  radio.onchange = () => {
+    if (!radio.checked) return;
+    $('agent-select').value = agent.id;
+    $('agent-select').onchange?.();
+  };
+  const [icon, tone] = readinessMark(agent);
+  const mark = element('span', 'status-icon', icon);
+  mark.setAttribute('aria-hidden', 'true');
+  const readiness = element('span', 'status ' + tone);
+  readiness.append(mark, element('span', 'status-label', readinessText(agent)));
+  const card = element('label', 'agent-card');
+  card.append(radio, element('span', 'agent-card-name', agent.name),
+    element('span', 'agent-card-meta', agent.installed ? (agent.version || agent.executable || '') : agent.executable || ''), readiness);
+  return card;
+}
+
 function renderAgentPicker(agents) {
   const picker = $('agent-select');
   const previous = picker.value;
-  picker.replaceChildren(...agents.map(agent => {
-    const choice = option(agent.name + (agent.installed ? '' : ' · not installed'), agent.id);
-    choice.disabled = !agent.installed;
-    return choice;
-  }));
   if (agents.some(agent => agent.id === previous && agent.installed)) picker.value = previous;
   else picker.value = agents.find(agent => agent.installed)?.id || '';
+  $('agent-cards').replaceChildren(...agents.map(agent => agentCard(agent, picker.value)));
   $('new-session').disabled = !picker.value;
   $('empty-new').disabled = !picker.value;
 }

@@ -21,9 +21,21 @@ function host(sessions) {
     'GET /api/agent-controls': ({query}) => query.get('agent') === 'opencode'
       ? {login: false, variant: 'legacy-go', submit: '\x13'} : {login: true, variant: 'standard'},
     'GET /api/output': () => ({data: '', offset: 0, state: 'running'}),
+    'GET /api/folders': ({query}) => FOLDERS[query.get('path') || ''],
   });
   return h;
 }
+
+const FOLDERS = {
+  '': {path: '', parent: null, truncated: false,
+    folders: [{name: 'app', path: 'app'}, {name: '<b>odd</b>', path: '<b>odd</b>'}]},
+  app: {path: 'app', parent: '', truncated: false, folders: [{name: 'src', path: 'app/src'}]},
+};
+const folderButtons = h => h.$('folder-list').children.map(item => item.children[0]);
+const cards = h => h.$('agent-cards').children.map(card => {
+  const [radio, name, meta, readiness] = card.children;
+  return {radio, name: name.textContent, meta: meta.textContent, icon: readiness.children[0], text: readiness.children[1].textContent};
+});
 
 const submit = form => form.onsubmit({preventDefault() {}});
 
@@ -45,12 +57,39 @@ const submit = form => form.onsubmit({preventDefault() {}});
   {
     const h = host();
     await openCreate(h);
-    const options = h.$('agent-select').children;
-    assert.deepEqual(options.map(o => [o.value, o.disabled]), [['kiro', true], ['claude', false], ['opencode', false]],
-      'agents that are not installed cannot be chosen');
-    assert.equal(h.$('agent-select').value, 'claude', 'the first installed agent is preselected');
+    // Readiness cards: one radio per agent, words plus a decorative icon; missing agents disabled.
+    const agentCards = cards(h);
+    assert.deepEqual(agentCards.map(c => [c.radio.value, c.radio.disabled, c.radio.checked]),
+      [['kiro', true, false], ['claude', false, true], ['opencode', false, false]], 'the first installed agent is preselected');
+    assert(agentCards.every(c => c.radio.type === 'radio' && c.radio.name === 'agent'));
+    assert.deepEqual(agentCards.map(c => c.text), ['Not installed', 'Authentication unknown', 'Authentication unknown']);
+    assert(agentCards.every(c => c.icon.attributes['aria-hidden'] === 'true' && c.icon.textContent));
+    assert.equal(agentCards[1].meta, '2.1.0');
+    assert.equal(h.$('agent-select').value, 'claude');
     assert.equal(h.$('create-dialog').open, true);
     assert.equal(h.$('cwd').value, '/w', 'the workspace root is the default folder');
+
+    // Folder picker: browse into a folder, then back up; the choice fills the folder path.
+    assert.deepEqual(folderButtons(h).map(b => b.textContent), ['app', '<b>odd</b>'], 'folder names are plain text');
+    assert.equal(h.$('folder-up').disabled, true, 'nothing above the workspace root');
+    assert.equal(h.$('folder-current').textContent, 'Workspace root');
+    await folderButtons(h)[0].onclick();
+    assert.equal(h.requests('GET /api/folders').at(-1).url, '/api/folders?path=app');
+    assert.equal(h.$('cwd').value, '/w/app');
+    assert.equal(h.$('folder-current').textContent, 'app');
+    assert.equal(h.$('folder-up').disabled, false);
+    assert.deepEqual(folderButtons(h).map(b => b.textContent), ['src']);
+    await h.$('folder-up').onclick();
+    assert.equal(h.$('cwd').value, '/w');
+    await folderButtons(h)[0].onclick();
+
+    // Choosing another agent card updates the selection.
+    agentCards[2].radio.checked = true;
+    agentCards[2].radio.onchange();
+    assert.equal(h.$('agent-select').value, 'opencode');
+    agentCards[1].radio.checked = true;
+    agentCards[1].radio.onchange();
+    await tick();
     assert.match(h.$('agent-health').textContent, /2\.1\.0 · Authentication unknown/);
     assert.equal(h.$('login-agent').disabled, false, 'sign-in is offered when the agent supports it');
 
@@ -58,7 +97,7 @@ const submit = form => form.onsubmit({preventDefault() {}});
     h.route({'GET /api/native-sessions': () => ({sessions: [{id: 'n1', title: 'Yesterday'}]})});
     await h.$('discover-sessions').onclick();
     const discovery = h.requests('GET /api/native-sessions')[0];
-    assert.match(discovery.url, /agent=claude&cwd=%2Fw$/);
+    assert.match(discovery.url, /agent=claude&cwd=%2Fw%2Fapp$/);
     assert.deepEqual(h.$('native-session').children.map(o => o.value), ['', 'n1']);
     assert.match(h.$('native-status').textContent, /^1 native sessions found/);
     h.$('native-session').value = 'n1';
@@ -85,7 +124,7 @@ const submit = form => form.onsubmit({preventDefault() {}});
     created.resolve(SESSION);
     await launching;
     assert.deepEqual(h.requests('POST /api/sessions')[0].body,
-      {agent: 'claude', cwd: '/w', title: 'Fix the build', model: 'm1', resume: 'n1', kind: 'chat'});
+      {agent: 'claude', cwd: '/w/app', title: 'Fix the build', model: 'm1', resume: 'n1', kind: 'chat'});
     assert.equal(h.$('create-dialog').open, false);
     assert.equal(h.$('session-page').hidden, false, 'the session page opens');
     assert.equal(h.$('session-heading').textContent, 'Fix the build');
@@ -106,6 +145,17 @@ const submit = form => form.onsubmit({preventDefault() {}});
     h.route({'POST /api/sessions': () => SESSION});
     await h.$('login-agent').onclick();
     assert.equal(h.requests('POST /api/sessions').at(-1).body.kind, 'login');
+  }
+
+  {
+    // Where folders cannot be browsed (Windows), the sheet falls back to typing a path.
+    const h = host();
+    h.route({'GET /api/folders': () => fail(400, 'Windows project files are disabled until reparse-point-safe access is verified', 'BAD_REQUEST')});
+    await openCreate(h);
+    assert.equal(h.$('folder-picker').hidden, true, 'the picker steps aside');
+    assert.equal(h.$('advanced').open, true, 'the typed path field is shown');
+    assert.match(h.$('folder-status').textContent, /Type the folder path/);
+    assert.equal(h.$('cwd').value, '/w');
   }
 
   {
