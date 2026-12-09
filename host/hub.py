@@ -166,6 +166,11 @@ class Hub:
         self.external_records = {}
         self.live = {}
         self.collectors = set()
+        # Names this host process (public, not a secret): a new value tells clients it restarted.
+        self.instance = secrets.token_hex(8)
+        # Live output streams wait here; collectors and state changes wake them.
+        self.output_signal = threading.Condition()
+        self.closing = False
         self.activity = {}
         self.status_cache = (0, [dict(id=key, name=value[0], installed=bool(shutil.which(value[1])), executable=value[1], auth='unknown', readiness='unverified') for key, value in AGENTS.items()])
         self.status_refreshing = False
@@ -229,12 +234,14 @@ class Hub:
             self.db.execute(query, args)
             self.db.commit()
 
-    def device(self, token):
+    def device(self, token, touch=True):
+        """The signed-in device for a token, or None. touch=False checks without counting as activity."""
         digest = hashlib.sha256(token.encode()).hexdigest()
         rows = self.rows('SELECT * FROM devices WHERE hash=?', (digest,))
         if not rows or time.time() - rows[0]['seen'] > 30 * 86400:
             return None
-        self.execute('UPDATE devices SET seen=? WHERE hash=?', (time.time(), digest))
+        if touch:
+            self.execute('UPDATE devices SET seen=? WHERE hash=?', (time.time(), digest))
         return rows[0]
 
     def rotate_bootstrap(self):
@@ -438,6 +445,7 @@ class Hub:
                             log.write(base64.b64decode(event['output']))
                             log.flush()
                             self.activity[sid] = time.monotonic()
+                            self.output_changed()
                         if 'exit' in event:
                             exit_code = event['exit']
                     except (ValueError, KeyError):
@@ -454,6 +462,7 @@ class Hub:
                 session = self.rows('SELECT sessions.state,attachments.kind AS attachment_kind FROM sessions LEFT JOIN attachments ON sessions.id=attachments.session_id WHERE sessions.id=?', (sid,))[0]
                 self.execute('UPDATE sessions SET state=?,exit_code=? WHERE id=?',
                              (('detached' if session.get('attachment_kind') == 'opencode-live' else 'stopped') if session['state'] == 'stopping' else ('exited' if exit_code == 0 else 'failed'), exit_code, sid))
+            self.output_changed()
 
     def control(self, sid, event):
         with self.lock:
@@ -473,11 +482,20 @@ class Hub:
                 worker.stdin.flush()
                 if event.get('stop'):
                     self.execute("UPDATE sessions SET state='stopping' WHERE id=?", (sid,))
+                    self.output_changed()  # live streams report 'stopping' at once
                 self.activity[sid] = time.monotonic()
             except (BrokenPipeError, OSError):
                 raise ValueError('Terminal has closed')
 
+    def output_changed(self):
+        """Wake live output streams: new output, a state change, or the host closing."""
+        with self.output_signal:
+            self.output_signal.notify_all()
+
     def close(self):
+        # Streams end first, so none outlives this host (for example on a workspace change).
+        self.closing = True
+        self.output_changed()
         if self.connection:
             self.connection.stop()
         self.stop_all()

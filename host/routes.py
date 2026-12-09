@@ -19,7 +19,7 @@ import sys
 import threading
 import time
 
-from errors import safe_message
+from errors import ApiError, safe_message
 from hub import AGENTS, WINDOWS_FILES_DISABLED
 
 ACCESS = ('public', 'device', 'owner')
@@ -292,7 +292,8 @@ def state(h, request):
                 if hub.session_allowed(session)]
     device = request.device
     result = {'agents': agents, 'sessions': sessions, 'workspace': hub.workspace, 'owner': bool(device['owner']),
-              'device': device['name'], 'platform': sys.platform, 'terminal_view_enabled': hub.terminal_view.enabled}
+              'device': device['name'], 'platform': sys.platform, 'terminal_view_enabled': hub.terminal_view.enabled,
+              'instance': hub.instance}
     if device['owner']:
         # Phones waiting for approval, for the badge on Devices. Counts only; no names or codes.
         result['pending_pairs'] = len(hub.pair_gate.requests())
@@ -321,6 +322,29 @@ def output(h, request):
             stream.seek(max(0, log.stat().st_size - 8192))
             hint = integrations.startup_hint('opencode', stream.read(8192))
     return h.reply(200, {'data': base64.b64encode(data).decode(), 'offset': offset + len(data), 'state': session['state'], 'hint': hint})
+
+
+def _stream_offset(value):
+    if not (isinstance(value, str) and value.isascii() and value.isdigit() and len(value) <= 15):
+        raise ApiError('That output position is not valid.', 'INVALID_OFFSET')
+    return int(value)
+
+
+# Live output as Server-Sent Events. The handler holds the connection; the server counts it
+# as a stream (capped per device and in total), not as a request slot.
+@route('GET', '/api/output/stream', 'device')
+def output_stream(h, request):
+    sid = _first(request.query, 'id')
+    session = h.hub.session(sid)
+    if session.get('attachment_kind') == 'terminal-view':
+        raise ApiError('This session shows a Terminal snapshot, which refreshes without a live stream.', 'STREAM_UNSUPPORTED')
+    # A browser reconnecting on its own sends Last-Event-ID: the offset after the last event.
+    resume = h.headers.get('Last-Event-ID')
+    offset = _stream_offset(resume if resume is not None else _first(request.query, 'offset', '0'))
+    log = h.hub.data / (sid + '.log')
+    if offset > (log.stat().st_size if log.exists() else 0):
+        raise ApiError('That output position is not valid.', 'INVALID_OFFSET')  # logs only grow
+    return h.stream_output(sid, offset, request.device)
 
 
 def _terminal_view_output(h, sid, session):

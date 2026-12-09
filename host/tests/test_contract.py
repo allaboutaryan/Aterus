@@ -5,6 +5,7 @@ loopback server (or, where a socket cannot express the condition, to the real
 Handler with a fake client address). Refactors must keep every test green; a
 test may be tightened, never loosened.
 """
+import base64
 import hashlib
 import hmac
 import http.client
@@ -1106,6 +1107,339 @@ class RouteTableContract(unittest.TestCase):
             with self.assertRaises(ValueError):
                 routes.route('GET', '/api/never-registered', access)
         self.assertNotIn(('GET', '/api/never-registered'), routes.ROUTES)
+
+
+class StreamContract(ContractCase):
+    """Live terminal output over Server-Sent Events: central checks, resume, caps, timeouts."""
+
+    def setUp(self):
+        super().setUp()
+        self.server.stream_heartbeat = .2
+        self.server.write_timeout = 1
+
+    def log(self, sid, data, mode='ab'):
+        with open(self.hub.data / (sid + '.log'), mode) as stream:
+            stream.write(data)
+        self.hub.output_changed()
+
+    def running(self, sid='s1', cwd=None):
+        self.add_session(sid, cwd)
+        self.hub.execute("UPDATE sessions SET state='running' WHERE id=?", (sid,))
+        return sid
+
+    def open(self, sid='s1', cookie=DEFAULT, query='', headers=(), host=None, rcvbuf=None):
+        """A raw stream client; returns (socket, status, headers, reader)."""
+        cookie = self.phone if cookie is DEFAULT else cookie
+        sock = socket.socket()
+        if rcvbuf:
+            sock.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, rcvbuf)
+        sock.settimeout(3)
+        sock.connect(('127.0.0.1', self.port))
+        lines = ['GET /api/output/stream?id=%s%s HTTP/1.1' % (sid, query), 'Host: ' + (host or self.local)]
+        if cookie:
+            lines.append('Cookie: aterus=' + cookie)
+        lines += ['%s: %s' % pair for pair in headers]
+        sock.sendall(('\r\n'.join(lines) + '\r\n\r\n').encode())
+        reader = sock.makefile('rb')
+        status = int(reader.readline().split()[1])
+        head = {}
+        while True:
+            line = reader.readline().decode().strip()
+            if not line:
+                break
+            name, _, value = line.partition(':')
+            head[name.strip().lower()] = value.strip()
+        self.addCleanup(sock.close)
+        return sock, status, head, reader
+
+    @staticmethod
+    def events(reader, until=None, limit=50):
+        """Read SSE events as dicts until `until(event)` is true or the stream ends."""
+        found, event = [], {}
+        while len(found) < limit:
+            try:
+                line = reader.readline()
+            except (socket.timeout, OSError):
+                break
+            if not line:
+                break
+            line = line.decode().rstrip('\n')
+            if not line:
+                if event:
+                    found.append(event)
+                    if until and until(event):
+                        break
+                event = {}
+                continue
+            name, _, value = line.partition(':')
+            event[name] = event.get(name, '') + value.lstrip(' ')
+        return found
+
+    def output(self, events):
+        return b''.join(base64.b64decode(e['data']) for e in events if e.get('event') == 'output')
+
+    def test_central_checks_apply(self):
+        self.running()
+        self.assertEqual(self.open(cookie=None)[1], 401, 'unauthenticated')
+        self.assertEqual(self.open(host='evil.example')[1], 403, 'unknown host')
+        self.assertEqual(self.open(headers=[('Sec-Fetch-Site', 'cross-site')])[1], 403, 'cross-site')
+        self.assertEqual(self.open(sid='missing')[1], 400, 'unknown session')
+        outside = Path(self.temp.name) / 'outside'
+        outside.mkdir()
+        self.running('s2', outside)
+        self.assertEqual(self.open(sid='s2')[1], 400, 'session outside the workspace')
+        for bad in ('-1', 'x', '9' * 30, '%C2%B2'):
+            self.assertEqual(self.open(query='&offset=' + bad)[1], 400, bad)
+        for bad in ('-1', 'x', '9' * 30):
+            self.assertEqual(self.open(headers=[('Last-Event-ID', bad)])[1], 400, bad)
+
+    def body(self, reader):
+        return json.loads(reader.read().decode() or '{}')
+
+    def test_offsets_are_ascii_digits_within_the_log(self):
+        self.running()
+        self.log('s1', b'hello')
+        # Non-ASCII digits (superscript two, Arabic-Indic three) are not offsets.
+        _, status, _, reader = self.open(query='&offset=%C2%B2')
+        self.assertEqual((status, self.body(reader).get('code')), (400, 'INVALID_OFFSET'))
+        # A position past the end of the log cannot be resumed from (the log only grows).
+        _, status, _, reader = self.open(query='&offset=6')
+        self.assertEqual((status, self.body(reader).get('code')), (400, 'INVALID_OFFSET'))
+        self.assertEqual(self.open(query='&offset=5')[1], 200, 'the end of the log is a valid position')
+
+    def test_headers_and_events(self):
+        self.running()
+        self.log('s1', b'hello')
+        _, status, head, reader = self.open()
+        self.assertEqual(status, 200)
+        self.assertEqual(head['content-type'], 'text/event-stream')
+        self.assertEqual(head['cache-control'], 'no-store')
+        self.assertEqual(head['x-content-type-options'], 'nosniff')
+        self.assertIn("default-src 'self'", head['content-security-policy'])
+        self.assertEqual(head.get('x-accel-buffering'), 'no')
+        events = self.events(reader, until=lambda e: e.get('event') == 'ping')
+        self.assertEqual(self.output(events), b'hello')
+        first = next(e for e in events if e.get('event') == 'output')
+        self.assertEqual(first['id'], '5', 'the event id is the offset after the chunk')
+        self.assertIn({'event': 'state', 'data': json.dumps({'state': 'running'})}, events)
+        # New output arrives without polling, then heartbeats keep the stream alive.
+        self.log('s1', b' world')
+        events = self.events(reader, until=lambda e: e.get('event') == 'output')
+        self.assertEqual(self.output(events), b' world')
+        self.assertEqual(events[-1]['id'], '11')
+        self.assertTrue(self.events(reader, until=lambda e: e.get('event') == 'ping'), 'heartbeat')
+
+    def test_resume_from_offset_or_last_event_id(self):
+        self.running()
+        self.log('s1', b'0123456789')
+        for spec in (dict(query='&offset=4'), dict(headers=[('Last-Event-ID', '4')]),
+                     dict(query='&offset=1', headers=[('Last-Event-ID', '4')])):
+            with self.subTest(spec):
+                _, status, _, reader = self.open(**spec)
+                self.assertEqual(status, 200)
+                events = self.events(reader, until=lambda e: e.get('event') == 'ping')
+                self.assertEqual(self.output(events), b'456789', 'no gap, no repeat; the header wins')
+
+    def test_events_are_capped(self):
+        self.running()
+        self.log('s1', os.urandom(200 * 1024))
+        _, _, _, reader = self.open()
+        events = self.events(reader, until=lambda e: e.get('event') == 'ping')
+        chunks = [base64.b64decode(e['data']) for e in events if e.get('event') == 'output']
+        self.assertGreaterEqual(len(chunks), 4)
+        self.assertTrue(all(len(chunk) <= 64 * 1024 for chunk in chunks))
+        self.assertEqual(sum(map(len, chunks)), 200 * 1024)
+
+    def test_finished_session_drains_then_ends(self):
+        self.add_session('s1')
+        self.log('s1', b'done')
+        _, _, _, reader = self.open()
+        events = self.events(reader)
+        self.assertEqual(self.output(events), b'done')
+        self.assertEqual(events[-1]['event'], 'end')
+        self.assertEqual(reader.readline(), b'', 'the server closes the stream')
+        self.assertTrue(self.wait_for(lambda: self.server.streams == 0))
+
+    def test_terminal_view_sessions_use_polling(self):
+        self.running()
+        self.hub.execute("INSERT INTO attachments VALUES('s1','terminal-view','x')")
+        _, status, _, reader = self.open()
+        self.assertEqual(status, 400)
+        self.assertEqual(json.loads(reader.read())['code'], 'STREAM_UNSUPPORTED')
+
+    def test_caps_per_device_and_total(self):
+        self.running()
+        open_streams = [self.open() for _ in range(4)]
+        self.assertTrue(all(status == 200 for _, status, _, _ in open_streams))
+        sock, status, _, reader = self.open()
+        self.assertEqual(status, 429)
+        self.assertEqual(json.loads(reader.read())['code'], 'STREAM_LIMIT')
+        self.assertEqual(self.open(cookie=self.owner)[1], 200, 'another device has its own allowance')
+        self.server.max_streams = 5
+        self.assertEqual(self.open(cookie=self.owner)[1], 429, 'the total cap holds too')
+        open_streams[0][0].shutdown(socket.SHUT_RDWR)  # the reader still holds the descriptor
+        self.assertTrue(self.wait_for(lambda: self.server.streams == 4, 3), 'a closed stream frees its slot')
+        self.assertEqual(self.open()[1], 200)
+
+    def test_streams_do_not_use_request_admission(self):
+        self.running()
+        self.server.max_client_workers = 2
+        held = [self.open(cookie=cookie) for cookie in (self.phone, self.phone, self.owner)]
+        self.assertTrue(all(status == 200 for _, status, _, _ in held))
+        self.assertTrue(self.wait_for(lambda: self.server.workers == 0), 'open streams hold no request slot')
+        self.assertEqual(self.request('GET', '/api/state', cookie=self.phone).status, 200)
+        self.assertEqual(self.server.streams, 3)
+
+    def test_max_lifetime_closes_the_stream(self):
+        self.running()
+        self.server.stream_lifetime = .5
+        _, _, _, reader = self.open()
+        start = time.monotonic()
+        events = self.events(reader)
+        self.assertLess(time.monotonic() - start, 2.5)
+        self.assertNotIn('end', [e.get('event') for e in events], 'not finished: the client resumes')
+        self.assertTrue(self.wait_for(lambda: self.server.streams == 0))
+
+    def test_revoked_device_is_cut_off(self):
+        self.running()
+        _, _, _, reader = self.open()
+        self.events(reader, until=lambda e: e.get('event') == 'ping')
+        phone = hashlib.sha256(self.phone.encode()).hexdigest()
+        self.assertEqual(self.request('POST', '/api/revoke', {'hash': phone}, cookie=self.owner).status, 200)
+        events = self.events(reader)
+        self.assertEqual(events[-1].get('event') if events else None, 'signed-out')
+        self.assertTrue(self.wait_for(lambda: self.server.streams == 0))
+
+    def test_revocation_applies_while_a_backlog_drains(self):
+        # A large backlog read slowly must not outlive revocation: the device is checked between chunks.
+        self.running()
+        self.log('s1', os.urandom(8 * 1024 * 1024))
+        _, _, _, reader = self.open(rcvbuf=8192)
+        self.events(reader, until=lambda e: e.get('event') == 'output')
+        phone = hashlib.sha256(self.phone.encode()).hexdigest()
+        self.assertEqual(self.request('POST', '/api/revoke', {'hash': phone}, cookie=self.owner).status, 200)
+        time.sleep(.5)
+        events = self.events(reader, limit=1000)
+        self.assertEqual(events[-1].get('event') if events else None, 'signed-out')
+        self.assertLess(len(self.output(events)), 4 * 1024 * 1024, 'cut off long before the backlog ends')
+        self.assertTrue(self.wait_for(lambda: self.server.streams == 0))
+
+    def test_stopping_applies_while_a_backlog_drains(self):
+        self.running()
+        self.log('s1', os.urandom(8 * 1024 * 1024))
+        _, _, _, reader = self.open(rcvbuf=8192)
+        self.events(reader, until=lambda e: e.get('event') == 'output')
+        self.server.stop_streams()
+        events = self.events(reader, limit=1000)
+        self.assertLess(len(self.output(events)), 4 * 1024 * 1024)
+        self.assertTrue(self.wait_for(lambda: self.server.streams == 0))
+
+    def test_heartbeats_do_not_keep_an_idle_device_alive(self):
+        # Only real requests count as activity; an open stream must not refresh the 30-day window.
+        self.running()
+        _, _, _, reader = self.open()
+        self.events(reader, until=lambda e: e.get('event') == 'ping')
+        phone = hashlib.sha256(self.phone.encode()).hexdigest()
+        old = time.time() - 3600
+        self.hub.execute('UPDATE devices SET seen=? WHERE hash=?', (old, phone))
+        for _ in range(3):
+            self.events(reader, until=lambda e: e.get('event') == 'ping')
+        self.assertEqual(self.hub.rows('SELECT seen FROM devices WHERE hash=?', (phone,))[0]['seen'], old)
+
+    def test_ending_a_session_wakes_its_stream(self):
+        # End session marks it stopping; the stream says so at once, not at the next heartbeat.
+        self.server.stream_heartbeat = 5
+        self.running()
+        writes = []
+
+        class Worker:
+            stdin = type('Pipe', (), {'write': lambda self, data: writes.append(data), 'flush': lambda self: None})()
+
+            def poll(self):
+                return None
+
+        self.hub.live['s1'] = Worker()
+        try:
+            _, _, _, reader = self.open()
+            self.events(reader, until=lambda e: e.get('event') == 'ping')
+            start = time.monotonic()
+            self.hub.control('s1', {'stop': True})
+            events = self.events(reader, until=lambda e: e.get('event') == 'state')
+        finally:
+            self.hub.live.pop('s1', None)
+        self.assertEqual(events[-1], {'event': 'state', 'data': json.dumps({'state': 'stopping'})})
+        self.assertLess(time.monotonic() - start, 1)
+
+    def test_an_unexpected_error_closes_the_stream_cleanly(self):
+        # Headers are already sent: a failure must not write a second HTTP response into the stream.
+        self.running()
+        real = self.hub.session
+        calls = []
+
+        def flaky(sid):
+            calls.append(sid)
+            if len(calls) > 2:
+                raise RuntimeError('database is locked')
+            return real(sid)
+
+        self.hub.session = flaky
+        self.addCleanup(setattr, self.hub, 'session', real)
+        sock, _, _, reader = self.open()
+        self.events(reader, until=lambda e: e.get('event') == 'ping')
+        self.log('s1', b'x')
+        rest = reader.read()
+        self.assertNotIn(b'HTTP/', rest)
+        self.assertNotIn(b'database', rest)
+        self.assertTrue(self.wait_for(lambda: self.server.streams == 0))
+
+    def test_session_leaving_the_workspace_ends_its_stream(self):
+        self.running()
+        _, _, _, reader = self.open()
+        self.events(reader, until=lambda e: e.get('event') == 'ping')
+        outside = Path(self.temp.name) / 'elsewhere'
+        outside.mkdir()
+        self.hub.execute('UPDATE sessions SET cwd=? WHERE id=?', (str(outside), 's1'))
+        self.hub.output_changed()
+        start = time.monotonic()
+        events = self.events(reader)
+        self.assertLess(time.monotonic() - start, 1, 'ends at once, not at the next heartbeat')
+        self.assertEqual(events[-1].get('event') if events else None, 'end', 'says it ended, so the page does not retry')
+        self.assertTrue(self.wait_for(lambda: self.server.streams == 0))
+
+    def test_stopping_the_host_ends_every_stream(self):
+        # A workspace change stops this host and starts a new one: no stream may outlive it.
+        self.running()
+        readers = [self.open()[3] for _ in range(2)]
+        self.server.stop_streams()
+        for reader in readers:
+            self.events(reader)
+        self.assertTrue(self.wait_for(lambda: self.server.streams == 0, 1))
+
+    def test_stalled_client_cannot_hold_a_slot(self):
+        # The client never reads. Once the socket buffers fill, the write deadline frees the slot.
+        self.running()
+        sock, status, _, _ = self.open(rcvbuf=4096)
+        self.assertEqual(status, 200)
+        for _ in range(64):
+            self.log('s1', os.urandom(256 * 1024))
+            if self.server.streams == 0:
+                break
+        self.assertTrue(self.wait_for(lambda: self.server.streams == 0, 6), 'stalled stream released')
+        self.assertEqual(self.server.workers, 0)
+
+
+class InstanceContract(ContractCase):
+    """/api/state names this host process, so a client can tell that it restarted."""
+
+    def test_instance_is_stable_per_process_and_new_after_restart(self):
+        first = self.request('GET', '/api/state', cookie=self.phone).json()['instance']
+        self.assertRegex(first, r'^[0-9a-f]{16}$')
+        self.assertEqual(self.request('GET', '/api/state', cookie=self.owner).json()['instance'], first)
+        other = aterus.Hub(Path(self.temp.name) / 'other-data', self.workspace)
+        try:
+            self.assertNotEqual(other.instance, first)
+        finally:
+            other.close()
 
 
 class AssetContract(ContractCase):

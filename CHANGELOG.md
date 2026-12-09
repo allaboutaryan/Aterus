@@ -2,6 +2,22 @@
 
 Notable changes to Aterus. The host version lives in `host/VERSION`. Earlier entries are kept as they were recorded at the time, so some describe environments or gaps that have since changed.
 
+## Unreleased: revamp phase 4a (live output and connection states)
+
+### Security
+- New `GET /api/output/stream` sends a session's terminal output as Server-Sent Events. It goes through the same central request checks as every other route (allowed Host, same-site, signed-in device, sessions inside the workspace only) and is served under the unchanged CSP (`default-src 'self'`). Read-only Terminal snapshots keep polling.
+- Live streams have their own limits and do not use the 32 total / 16 per-address request slots: at most 4 streams per device (counted by device, since tunnel traffic all comes from 127.0.0.1) and 16 in all. A stream that cannot be written for 15 s is closed. Every stream ends after 30 minutes and reconnects. A revoked or signed-out device gets a `signed-out` event at the next 15 s heartbeat, even while a long backlog is still being sent, and its stream closes. These heartbeat checks only read the device: an open stream does not count as activity and never extends the 30-day idle limit. Changing the workspace or stopping the host ends every stream at once.
+- A resume position (`Last-Event-ID` or `offset`) must be plain ASCII digits and no later than the end of the log; anything else is rejected with `INVALID_OFFSET`. If something fails after a stream has started, the stream just closes; no second response is written into it. A second `Last-Event-ID` header is rejected like other duplicate headers. Each event carries at most 64 KB of output.
+- The service worker never intercepts or caches `/api/output/stream`.
+- `/api/state` includes `instance`, a random id that is new each time the host starts. It identifies nothing else.
+
+### Changed
+- Terminal output arrives as it is written instead of every half second. Output resumes from the last byte the terminal showed after a drop. The page closes a broken stream itself and makes one normal request. If the device was signed out, it shows the sign-in screen and stops. If the network is down, it waits for the connection to come back. Otherwise it reconnects with a short backoff. After three drops in a row, or if nothing at all arrives within 20 s (for example behind a buffering proxy), that session falls back to polling.
+- The header shows the connection state in words: Online, Reconnecting or Offline. When Aterus on the computer can't be reached, one banner says so and counts down to the next try (1, 2, 4, 8, 16, then every 30 s, with jitter). "Retry now" tries at once. There is no more error toast every few seconds. When the device is offline, the banner says so and Aterus retries as soon as the network is back. Screen readers hear each change once.
+- When Aterus restarts on the computer, a banner says that running sessions were interrupted. Open views refresh, and the banner can be dismissed.
+- The old offline notice from the install support code is replaced by the banner above.
+- The service worker cache moves to `aterus-shell-v10`.
+
 ## Unreleased: revamp phase 3b (welcome and agent sign-in)
 
 ### Security

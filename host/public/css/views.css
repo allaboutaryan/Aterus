@@ -371,6 +371,35 @@ header {
   border-radius: 20px;
 }
 
+/* The header chip names the device and the connection state in words; the dot only echoes it. */
+.connection {
+  white-space: nowrap;
+}
+
+.connection-sep {
+  color: var(--text-muted);
+}
+
+.connection.reconnecting .dot {
+  background: var(--warn-border);
+}
+
+.connection.offline .dot {
+  background: var(--offline-dot);
+}
+
+/* Small phones: the chip shows the state; the device name stays for screen readers. */
+@media (max-width: 420px) {
+  .connection #device-label,
+  .connection-sep {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
 .page-heading {
   display: flex;
   align-items: center;

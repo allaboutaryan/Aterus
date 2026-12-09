@@ -76,6 +76,7 @@ function remoteProblems(html, css) {
     for (const entry of worker.cached) {
       assert(entry.startsWith('/'), label + ' caches same-origin paths only: ' + entry);
       assert(!/^\/api(\/|$)/.test(entry), label + ' must not precache API paths: ' + entry);
+      assert(!/stream/.test(entry), label + ' must not precache a live stream: ' + entry);
       assert(!/[?#]/.test(entry), label + ' must not precache queries or fragments: ' + entry);
       assert(!/\.zip$/i.test(entry), label + ' must not precache downloads: ' + entry);
     }
@@ -83,6 +84,9 @@ function remoteProblems(html, css) {
     const refused = [
       ['GET', ORIGIN + '/api/state'],
       ['GET', ORIGIN + '/api/output?id=s1&offset=0'],
+      // Live output streams are never intercepted, so they are never cached either.
+      ['GET', ORIGIN + '/api/output/stream?id=s1&offset=0'],
+      ['GET', ORIGIN + '/api/output/stream'],
       ['GET', ORIGIN + '/api/file?id=s1&path=secret.txt'],
       ['GET', ORIGIN + '/api/preview?id=s1&path=secret.txt'],
       ['GET', ORIGIN + '/api/pairing/qr?code=ABCDEF012345'],
@@ -114,7 +118,7 @@ function remoteProblems(html, css) {
   await settle(new Promise((resolve, reject) => host.handlers.activate({waitUntil: p => p.then(resolve, reject)})));
   assert.notEqual(host.opened[0], 'aterus-shell-v4');
   // Bumped whenever the shell changes, so installed apps fetch the new files.
-  assert.equal(host.opened[0], 'aterus-shell-v9');
+  assert.equal(host.opened[0], 'aterus-shell-v10');
   assert.deepEqual(host.deleted, ['aterus-shell-v4'], 'activation removes the old aterus-shell-v4 cache');
   const server = fs.readFileSync(path.join(__dirname, '../http_server.py'), 'utf8');
   const shell = [...server.match(/SHELL_FILES = \(([\s\S]*?)\)/)[1].matchAll(/'([^']+)'/g)].map(match => '/' + match[1]);

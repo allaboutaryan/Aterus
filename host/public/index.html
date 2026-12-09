@@ -62,7 +62,13 @@
 
   <main id="main">
     <section id="app-notices" class="app-notices" aria-label="Notices">
-      <p id="pwa-connection" class="pwa-connection" role="status" aria-live="polite" hidden></p>
+      <div id="connection-banner" class="notice connection-banner" hidden>
+        <p id="connection-message"></p>
+        <div class="notice-actions">
+          <button id="connection-retry" type="button" class="secondary" hidden>Retry now</button>
+          <button id="connection-dismiss" type="button" class="secondary" hidden>Dismiss</button>
+        </div>
+      </div>
       <div id="pwa-update" class="notice" hidden>
         <p>An Aterus update is ready. Reload after finishing any unsent input. Running agents stay on your computer.</p>
         <button id="pwa-reload" type="button" class="primary">Reload to update</button>
@@ -77,7 +83,8 @@
     </section>
     <header>
       <div class="breadcrumb">Control room <span aria-hidden="true">/</span> <b id="page-name">Sessions</b></div>
-      <div class="connection"><span class="dot" aria-hidden="true"></span><span id="device-label">This computer</span></div>
+      <div id="connection-chip" class="connection online"><span class="dot" aria-hidden="true"></span><span id="device-label">This computer</span><span class="connection-sep" aria-hidden="true">·</span><span id="connection-state">Online</span></div>
+      <p id="connection-announce" class="visually-hidden" role="status"></p>
     </header>
 
     <section id="sessions-page" aria-labelledby="sessions-title">

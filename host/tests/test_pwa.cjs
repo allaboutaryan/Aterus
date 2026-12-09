@@ -13,7 +13,7 @@ class Element extends Events {
   setAttribute(key, value) { this.attributes[key] = value; }
   focus() { this.focused = true; }
 }
-const IDS = ['pwa-connection', 'pwa-install', 'pwa-install-guide', 'pwa-instructions', 'pwa-close-guide', 'pwa-update', 'pwa-reload',
+const IDS = ['pwa-install', 'pwa-install-guide', 'pwa-instructions', 'pwa-close-guide', 'pwa-update', 'pwa-reload',
   'install-banner', 'install-banner-text', 'install-open', 'install-dismiss'];
 
 function setGlobal(name, value) {
@@ -50,7 +50,7 @@ function fixture(startPwa, options = {}) {
   startPwa();
   return {
     window, mode, sw, registration, navigator, viewportValues, root,
-    connection: nodes['pwa-connection'], install: nodes['pwa-install'], guide: nodes['pwa-install-guide'],
+    install: nodes['pwa-install'], guide: nodes['pwa-install-guide'],
     instructions: nodes['pwa-instructions'], closeGuide: nodes['pwa-close-guide'], update: nodes['pwa-update'], reload: nodes['pwa-reload'],
     banner: nodes['install-banner'], bannerText: nodes['install-banner-text'], bannerOpen: nodes['install-open'], dismiss: nodes['install-dismiss'],
     get reloads() { return reloads; }, get registrations() { return registrations; },
@@ -107,13 +107,7 @@ const tick = () => new Promise(resolve => setImmediate(resolve));
   assert.equal(prompted, 1, 'a deferred install event can only be consumed once');
   assert.equal(browser.guide.hidden, false);
 
-  browser.navigator.onLine = false;
-  await browser.window.fire('offline');
-  assert.equal(browser.connection.hidden, false);
-  assert.match(browser.connection.textContent, /cannot be controlled/);
-  browser.navigator.onLine = true;
-  await browser.window.fire('online');
-  assert.match(browser.connection.textContent, /retry the Mac connection/);
+  // Offline and reconnecting are connection.js's job (tests/test_live.cjs), not this module's.
 
   // An accepted prompt closes the banner; a prompt that throws reads as declined.
   for (const [userChoice, hidden] of [[Promise.resolve({outcome: 'accepted'}), true], [Promise.reject(new Error('blocked')), false]]) {
@@ -151,5 +145,5 @@ const tick = () => new Promise(resolve => setImmediate(resolve));
   const firstInstall = fixture(startPwa, {waiting: {postMessage() {}}, controller: false});
   await tick();
   assert.equal(firstInstall.update.hidden, true, 'first install is not an update');
-  console.log('PASS: PWA install guidance in Settings and a dismissible in-flow banner, deferred prompt single-use, standalone detection, offline/reconnect notice, intentional update reload (fixtures only)');
+  console.log('PASS: PWA install guidance in Settings and a dismissible in-flow banner, deferred prompt single-use, standalone detection, intentional update reload (fixtures only)');
 })().catch(error => { console.error(error); process.exitCode = 1; });
