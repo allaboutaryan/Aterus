@@ -61,9 +61,9 @@ for (const id of ['pwa-connection', 'pwa-update', 'install-banner']) {
 assert.match(html, /id="install-banner"[^>]*hidden/, 'the install banner starts hidden');
 assert.match(html, /id="install-dismiss"/, 'the install banner can be dismissed');
 
-// Only these may leave the page flow: the phone tab bar, the toast and the full-screen
-// terminal dialog (fixed), and the desktop sidebar (sticky in its own grid column).
-const ALLOWED = {'.app-nav': 'fixed', '#toast': 'fixed', '#terminal-dialog[open]': 'fixed', 'aside': 'sticky'};
+// Only these may leave the page flow: the phone tab bar, the toast and the phone session
+// page that fills the visible screen (fixed), and the desktop sidebar (sticky).
+const ALLOWED = {'.app-nav': 'fixed', '#toast': 'fixed', '#session-page': 'fixed', 'aside': 'sticky'};
 for (const [file, source] of css) {
   const rules = source.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g);
   for (const [, selector, body] of rules) {
@@ -75,6 +75,27 @@ for (const [file, source] of css) {
   }
   assert.doesNotMatch(source, /\.pwa-tools/, file + ' has no floating install styles');
 }
+
+// Session page: a full page, not a modal. Back says it keeps the agent running; End asks first.
+const session = html.match(/<section id="session-page"[^>]*>([\s\S]*?)<\/section>\s*<section id="help-page"/);
+assert(session, 'the session page sits with the other pages in <main>');
+assert.match(session[0], /^<section id="session-page"[^>]*aria-labelledby="session-heading"[^>]*hidden/);
+assert.match(session[1], /<h1 id="session-heading" tabindex="-1">/);
+assert.match(session[1], /<button id="close-terminal" type="button"[^>]*><span aria-hidden="true">←<\/span> Sessions<\/button>/);
+assert.match(session[1], /keeps the agent running/);
+assert.match(session[1], /id="terminal-status"[^>]*role="status"/);
+assert.match(session[1], /class="terminal-controls" role="group" aria-label="Terminal keys"/);
+assert.doesNotMatch(html, /id="terminal-dialog"/, 'the session is no longer a modal dialog');
+const end = html.match(/<dialog id="end-dialog"[\s\S]*?<\/dialog>/);
+assert(end, 'End session has a confirmation dialog');
+assert.match(end[0], /<button id="end-cancel"[^>]*autofocus>Keep running<\/button>/, 'the safe choice has focus');
+assert.match(end[0], /id="end-confirm"/);
+
+// Phone: the tab bar steps aside on the session page and while the keyboard is open.
+const views = css.find(([file]) => file === 'views.css')[1];
+const phone = [...views.matchAll(/@media \(max-width: 640px\) \{([\s\S]*?)\n\}/g)].map(match => match[1]).join('\n');
+assert.match(phone, /body:has\(#session-page:not\(\[hidden\]\)\) \.app-nav,\s*:root\[data-keyboard="open"\] \.app-nav \{\s*display: none;/,
+  'tab bar hidden on the session page and with the keyboard open');
 
 // Each page starts with its heading, so focus after navigation lands at the top.
 assert(html.indexOf('id="devices-title"') < html.indexOf('id="phone-setup"'), 'Devices heading comes before phone setup');

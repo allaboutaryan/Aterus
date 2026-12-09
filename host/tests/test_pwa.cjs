@@ -43,12 +43,13 @@ function fixture(startPwa, options = {}) {
   window.visualViewport.offsetTop = 0;
   setGlobal('window', window);
   setGlobal('navigator', navigator);
-  setGlobal('document', {getElementById: id => nodes[id], documentElement: {style: {setProperty(k, v) { viewportValues[k] = v; }}}});
+  const root = {dataset: {}, style: {setProperty(k, v) { viewportValues[k] = v; }}};
+  setGlobal('document', {getElementById: id => nodes[id], documentElement: root});
   setGlobal('requestAnimationFrame', fn => { fn(); return 1; });
   setGlobal('cancelAnimationFrame', () => {});
   startPwa();
   return {
-    window, mode, sw, registration, navigator, viewportValues,
+    window, mode, sw, registration, navigator, viewportValues, root,
     connection: nodes['pwa-connection'], install: nodes['pwa-install'], guide: nodes['pwa-install-guide'],
     instructions: nodes['pwa-instructions'], closeGuide: nodes['pwa-close-guide'], update: nodes['pwa-update'], reload: nodes['pwa-reload'],
     banner: nodes['install-banner'], bannerText: nodes['install-banner-text'], bannerOpen: nodes['install-open'], dismiss: nodes['install-dismiss'],
@@ -65,6 +66,11 @@ const tick = () => new Promise(resolve => setImmediate(resolve));
   await ios.window.visualViewport.fire('resize');
   assert.equal(ios.viewportValues['--aterus-visible-height'], '360px');
   assert.equal(ios.viewportValues['--aterus-visible-top'], '20px');
+  // A keyboard taking over 150px of the 800px window is marked, so the tab bar can step aside.
+  assert.equal(ios.root.dataset.keyboard, 'open', 'a shrunken viewport marks the keyboard open');
+  ios.window.visualViewport.height = 700;
+  await ios.window.visualViewport.fire('resize');
+  assert.equal(ios.root.dataset.keyboard, 'closed', 'a small change (browser bars) is not a keyboard');
   assert.equal(ios.banner.hidden, false, 'iPhone Safari is offered installation');
   await ios.bannerOpen.fire('click');
   assert.match(ios.bannerText.textContent, /Safari.*Add to Home Screen/, 'the banner explains how to install in place');

@@ -87,8 +87,8 @@ const submit = form => form.onsubmit({preventDefault() {}});
     assert.deepEqual(h.requests('POST /api/sessions')[0].body,
       {agent: 'claude', cwd: '/w', title: 'Fix the build', model: 'm1', resume: 'n1', kind: 'chat'});
     assert.equal(h.$('create-dialog').open, false);
-    assert.equal(h.$('terminal-dialog').open, true);
-    assert.equal(h.$('terminal-title').textContent, 'Fix the build');
+    assert.equal(h.$('session-page').hidden, false, 'the session page opens');
+    assert.equal(h.$('session-heading').textContent, 'Fix the build');
     assert.equal(h.$('launch-button').disabled, false);
   }
 
@@ -244,7 +244,7 @@ const submit = form => form.onsubmit({preventDefault() {}});
     await submit(h.$('attach-form'));
     assert.deepEqual(h.requests('POST /api/external/attach')[0].body, {source: 'src1', native: 'n1'});
     assert.equal(h.$('attach-dialog').open, false);
-    assert.equal(h.$('terminal-dialog').open, true);
+    assert.equal(h.$('session-page').hidden, false, 'the session page opens');
     assert.equal(h.$('stop-session').textContent, 'Detach', 'attached sessions detach instead of ending');
   }
 

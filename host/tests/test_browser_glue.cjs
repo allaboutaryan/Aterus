@@ -10,6 +10,7 @@ class Element {
   }
   addEventListener() {}
   append(...items) { this.children.push(...items); }
+  setAttribute(key, value) { (this.attributes ||= {})[key] = String(value); }
   replaceChildren(...items) { this.children = items; }
   showModal() { this.open = true; }
   close() { this.open = false; }

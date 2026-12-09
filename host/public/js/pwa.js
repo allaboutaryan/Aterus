@@ -10,9 +10,12 @@ function trackViewport() {
     cancelAnimationFrame(frame);
     frame = requestAnimationFrame(() => {
       const viewport = window.visualViewport;
-      const style = document.documentElement.style;
-      style.setProperty('--aterus-visible-height', `${viewport?.height || window.innerHeight}px`);
-      style.setProperty('--aterus-visible-top', `${viewport?.offsetTop || 0}px`);
+      const root = document.documentElement;
+      const height = viewport?.height || window.innerHeight;
+      root.style.setProperty('--aterus-visible-height', `${height}px`);
+      root.style.setProperty('--aterus-visible-top', `${viewport?.offsetTop || 0}px`);
+      // An on-screen keyboard takes far more than browser bars do; CSS hides the tab bar then.
+      root.dataset.keyboard = window.innerHeight - height > 150 ? 'open' : 'closed';
     });
   };
   window.visualViewport?.addEventListener('resize', update);

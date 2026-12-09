@@ -2,7 +2,8 @@
 import {api} from '../api.js';
 import {$, option, protect, toast} from '../dom.js';
 import {terminalFontSize} from '../preferences.js';
-import {currentHash, onEveryRoute, onRoute, reflect} from '../router.js';
+import {currentHash, onEveryRoute, onRoute, reflect, showView} from '../router.js';
+import {statusChip} from '../status.js';
 import {agentById, store} from '../store.js';
 
 // Mutable view state. `generation` increases whenever the open terminal changes,
@@ -21,10 +22,10 @@ export const terminalState = {
   inputQueue: Promise.resolve(),
 };
 const view = terminalState;
-// Set when code (not the user) closes the dialog; its later 'close' event is ignored.
-let closingInCode = false;
-// True when this view added the #/sessions/:id history entry, so Close can go back to it.
+// True when this view added the #/sessions/:id history entry, so Back can return to it.
 let ownsEntry = false;
+// The control that opened the session page; focus goes back to it when the page closes.
+let returnFocus = null;
 
 const HELP = {
   'terminal-view': 'Read-only Terminal snapshot. Input is unavailable; Detach leaves the original agent running.',
@@ -52,30 +53,45 @@ export function closeTerminal() {
   view.observer = null;
   view.terminal?.dispose();
   view.terminal = null;
-  if ($('terminal-dialog').open) {
-    closingInCode = true;
-    $('terminal-dialog').close();
-  }
+  if ($('end-dialog').open) $('end-dialog').close();
 }
 
-// Open a session from inside the app (card, New session, Attach) and record it in history.
+// Open a session from inside the app (card, New session, Attach, Handoff): show its page,
+// record it in history and move focus to its heading.
 export async function showSession(session) {
   const hash = '#/sessions/' + session.id;
+  if (!view.selected) returnFocus = globalThis.document?.activeElement || null;
   ownsEntry = currentHash() !== hash;
   reflect(hash);
+  $('session-heading').textContent = session.title;
+  showView('session');
+  $('session-heading').focus();
   try {
     await openTerminal(session);
   } catch (error) {
-    if (!$('terminal-dialog').open) leaveSessionRoute();
+    if (!view.selected) leaveSession();
     throw error;
   }
 }
 
-function leaveSessionRoute() {
+function restoreFocus() {
+  const target = returnFocus;
+  returnFocus = null;
+  if (target && target.isConnected !== false && typeof target.focus === 'function') target.focus();
+}
+
+// Back: close the page only. The agent keeps running; nothing is sent to the host.
+function leaveSession() {
+  if (view.selected) closeTerminal();
   if (!currentHash().startsWith('#/sessions/')) return;
-  if (ownsEntry && typeof history !== 'undefined') history.back();
-  else reflect('#/sessions', {replace: true});
-  ownsEntry = false;
+  if (ownsEntry && typeof history !== 'undefined') {
+    ownsEntry = false;
+    history.back();  // the router renders #/sessions, then restores focus
+    return;
+  }
+  reflect('#/sessions', {replace: true});
+  showView('sessions');
+  restoreFocus();
 }
 
 export function setTerminalFontSize(size) {
@@ -114,7 +130,7 @@ function decode(base64) {
 
 function renderState(state, terminal) {
   const running = state === 'running';
-  $('terminal-status').textContent = state;
+  $('terminal-status').replaceChildren(statusChip(state));
   $('terminal-input').disabled = !running;
   $('send-input').disabled = !running;
   $('stop-session').disabled = !['running', 'viewing'].includes(state);
@@ -185,9 +201,9 @@ export async function openTerminal(session) {
   $('stop-session').textContent = session.attachment_kind ? 'Detach' : 'End session';
   $('output').replaceChildren();
   $('terminal-error').textContent = '';
-  $('terminal-title').textContent = session.title;
+  $('session-heading').textContent = session.title;
   $('terminal-agent').textContent = agentById(session.agent).name.toUpperCase();
-  $('terminal-dialog').showModal();
+  $('terminal-status').replaceChildren(statusChip(session.state));
   showTab('output');
   if (typeof globalThis.Terminal === 'undefined') throw new Error('Terminal library could not load. Reload the app.');
   const terminal = new globalThis.Terminal({
@@ -227,16 +243,9 @@ function openHandoff() {
 }
 
 export function bindTerminal({refresh, loadFiles}) {
-  $('close-terminal').onclick = () => $('terminal-dialog').close();
-  // Only a close the user made (Close button, Esc) changes the route; Back goes to the
-  // entry before the session when we added it, so Back afterwards never reopens it.
-  $('terminal-dialog').addEventListener('close', () => {
-    if (closingInCode) { closingInCode = false; return; }
-    if (view.selected) closeTerminal();
-    leaveSessionRoute();
-  });
-  // Deep links and Back/Forward: #/sessions/:id opens that session, #/sessions closes it.
-  // Closing the view never stops the agent.
+  $('close-terminal').onclick = leaveSession;
+  // Deep links and Back/Forward: #/sessions/:id opens that session; any other route closes
+  // the page. Neither ever stops the agent.
   onRoute('session', protect(async ({id}) => {
     if (view.selected?.id === id) return;
     ownsEntry = false;
@@ -244,12 +253,16 @@ export function bindTerminal({refresh, loadFiles}) {
     if (!session) {
       closeTerminal();
       reflect('#/sessions', {replace: true});
-      ownsEntry = false;
+      showView('sessions');
       throw new Error('That session is no longer available.');
     }
     await openTerminal(session);
   }));
-  onEveryRoute(route => { if (route.name !== 'session' && view.selected) closeTerminal(); });
+  onEveryRoute(route => {
+    if (route.name === 'session') return;
+    if (view.selected) closeTerminal();
+    restoreFocus();
+  });
   $('input-form').onsubmit = protect(async event => {
     event.preventDefault();
     const field = $('terminal-input');
@@ -259,9 +272,24 @@ export function bindTerminal({refresh, loadFiles}) {
   document.querySelectorAll('[data-key]').forEach(button => {
     button.onclick = protect(() => send(JSON.parse('"' + button.dataset.key + '"')), 'terminal-error');
   });
+  // Detach leaves the original agent running, so it acts at once. End session asks first.
+  let ending = null;
+  const stop = async id => {
+    await api('/api/stop', {id});
+    toast(view.selected?.attachment_kind ? 'Detaching…' : 'Ending session…');
+  };
   $('stop-session').onclick = protect(async () => {
-    await api('/api/stop', {id: view.selected.id});
-    toast(view.selected.attachment_kind ? 'Detaching frontend…' : 'Stopping terminal…');
+    if (!view.selected) return;
+    if (view.selected.attachment_kind) return stop(view.selected.id);
+    ending = view.selected.id;
+    $('end-dialog').showModal();
+  }, 'terminal-error');
+  $('end-cancel').onclick = () => { ending = null; $('end-dialog').close(); };
+  $('end-confirm').onclick = protect(async () => {
+    const id = ending;
+    ending = null;
+    $('end-dialog').close();
+    if (id && view.selected?.id === id) await stop(id);
   }, 'terminal-error');
   $('show-output').onclick = () => showTab('output');
   $('show-files').onclick = protect(loadFiles, 'terminal-error');

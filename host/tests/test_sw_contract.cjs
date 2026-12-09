@@ -122,6 +122,17 @@ function remoteProblems(html, css) {
   for (const entry of shell.filter(name => /\.(js|css)$/.test(name) && name !== '/sw.js')) {
     assert(host.cached.includes(entry), 'offline shell is missing ' + entry);
   }
+  // Every module the app imports is served and cached, so nothing 404s online or offline.
+  const jsRoot = path.join(__dirname, '../public/js');
+  const walk = dir => fs.readdirSync(dir, {withFileTypes: true}).flatMap(entry =>
+    entry.isDirectory() ? walk(path.join(dir, entry.name)) : entry.name.endsWith('.js') ? [path.join(dir, entry.name)] : []);
+  for (const file of walk(jsRoot)) {
+    for (const [, spec] of fs.readFileSync(file, 'utf8').matchAll(/^import [^;]*? from '(\.[^']+)';/gm)) {
+      const served = '/' + path.relative(path.join(__dirname, '../public'), path.resolve(path.dirname(file), spec)).split(path.sep).join('/');
+      assert(shell.includes(served), path.basename(file) + ' imports ' + served + ', which the host does not serve');
+      assert(host.cached.includes(served), served + ' is missing from the offline shell');
+    }
+  }
   const html = fs.readFileSync(path.join(__dirname, '../public/index.html'), 'utf8');
   assert.doesNotMatch(html, /<script(?![^>]*\bsrc=)[^>]*>/, 'no inline scripts');
   assert.deepEqual(remoteProblems(html, cssFiles()), [], 'no remote assets; only allowlisted outbound links');

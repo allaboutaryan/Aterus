@@ -1,6 +1,7 @@
 // Workspace view: sidebar agents, session cards and the overview counters.
 import {api} from '../api.js';
 import {$, element, option, protect, toast} from '../dom.js';
+import {statusChip} from '../status.js';
 import {agentById, readinessText, store} from '../store.js';
 import {showSession} from './terminal.js';
 
@@ -23,7 +24,7 @@ function sessionCard(session) {
   const top = element('div', 'card-top');
   const identity = element('div', 'card-agent');
   identity.append(element('span', 'agent-avatar', agent.name[0]), element('span', '', agent.name));
-  top.append(identity, element('span', 'status ' + session.state, session.state));
+  top.append(identity, statusChip(session.state));
   const footer = element('div', 'card-footer');
   const created = new Date(session.created * 1000).toLocaleDateString(undefined, {month: 'short', day: 'numeric'});
   footer.append(element('span', '', created), element('span', '', 'Open terminal ↗'));

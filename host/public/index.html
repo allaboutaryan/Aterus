@@ -134,6 +134,45 @@
       <div id="devices-list"></div>
     </section>
 
+    <section id="session-page" class="session-page" aria-labelledby="session-heading" hidden>
+      <div class="session-header">
+        <button id="close-terminal" type="button" class="back-button"><span aria-hidden="true">←</span> Sessions</button>
+        <div class="session-identity">
+          <p class="eyebrow" id="terminal-agent"></p>
+          <h1 id="session-heading" tabindex="-1"></h1>
+        </div>
+        <div id="terminal-status" class="session-status" role="status" aria-live="polite"></div>
+        <button id="stop-session" type="button" class="danger-button">End session</button>
+      </div>
+      <p class="session-note">Going back keeps the agent running on your computer. Only <strong>End session</strong> stops it.</p>
+      <div class="terminal-tabs">
+        <button id="show-output" type="button" class="tab active">Terminal</button>
+        <button id="show-files" type="button" class="tab">Project files</button>
+      </div>
+      <div id="output" aria-label="Interactive terminal"></div>
+      <div id="file-list" class="hidden"></div>
+      <div id="file-tools" class="hidden">
+        <label>Upload a project file (up to 4 MiB)<input id="upload-file" type="file"></label>
+        <p id="upload-status" role="status"></p>
+        <pre id="file-preview" class="hidden" tabindex="0"></pre>
+      </div>
+      <div id="terminal-help" class="terminal-help">Interactive terminal · tap the terminal for keyboard input, or use the prompt field below. Normal agent approvals remain enabled.</div>
+      <form id="input-form" class="composer">
+        <label class="sr-only" for="terminal-input">Message or terminal response</label>
+        <input id="terminal-input" placeholder="Send a prompt or answer an approval…" autocomplete="off" enterkeyhint="send">
+        <button id="send-input" class="primary">Send <span aria-hidden="true">↵</span></button>
+      </form>
+      <div class="terminal-controls" role="group" aria-label="Terminal keys">
+        <button type="button" data-key="1\r" aria-label="1 then Enter">1 ↵</button><button type="button" data-key="2\r" aria-label="2 then Enter">2 ↵</button><button type="button" data-key="3\r" aria-label="3 then Enter">3 ↵</button>
+        <button type="button" data-key="\r">Enter</button><button type="button" data-key="\u001b[A" aria-label="Up arrow">↑</button><button type="button" data-key="\u001b[B" aria-label="Down arrow">↓</button>
+        <button type="button" data-key="\u0003">Ctrl+C</button>
+        <span id="opencode-keys" class="hidden"><button type="button" data-key="\u0013">Submit Ctrl+S</button><button type="button" data-key="\u000f">Models Ctrl+O</button><button type="button" data-key="\u0001">Sessions Ctrl+A</button><button type="button" data-key="\u0018">Cancel Ctrl+X</button></span>
+        <button type="button" data-key="\u001b">Esc</button><button type="button" data-key="\u001b[D" aria-label="Left arrow">←</button><button type="button" data-key="\u001b[C" aria-label="Right arrow">→</button><button type="button" data-key="\t">Tab</button>
+        <button type="button" id="handoff-open">Handoff…</button>
+      </div>
+      <p id="terminal-error" role="alert"></p>
+    </section>
+
     <section id="help-page" aria-labelledby="help-title" hidden>
       <div class="page-heading">
         <div>
@@ -226,39 +265,14 @@
   </form>
 </dialog>
 
-<dialog id="terminal-dialog">
-  <div class="terminal-header">
-    <div><p class="eyebrow" id="terminal-agent"></p><h2 id="terminal-title"></h2></div>
-    <button id="close-terminal" class="icon-button" aria-label="Close terminal">×</button>
+
+<dialog id="end-dialog" aria-labelledby="end-title" aria-describedby="end-text">
+  <h2 id="end-title">End this session?</h2>
+  <p id="end-text">The agent stops on your computer and anything it has not saved is lost. To leave it running, go back to Sessions instead.</p>
+  <div class="dialog-actions">
+    <button id="end-cancel" type="button" class="secondary" autofocus>Keep running</button>
+    <button id="end-confirm" type="button" class="danger-button">End session</button>
   </div>
-  <div class="terminal-tabs">
-    <button id="show-output" class="tab active">Terminal</button>
-    <button id="show-files" class="tab">Project files</button>
-    <span id="terminal-status"></span>
-  </div>
-  <div id="output" aria-label="Interactive terminal"></div>
-  <div id="file-list" class="hidden"></div>
-  <div id="file-tools" class="hidden">
-    <label>Upload a project file (up to 4 MiB)<input id="upload-file" type="file"></label>
-    <p id="upload-status" role="status"></p>
-    <pre id="file-preview" class="hidden" tabindex="0"></pre>
-  </div>
-  <div id="terminal-help" class="terminal-help">Interactive terminal · tap the terminal for keyboard input, or use the prompt field below. Normal agent approvals remain enabled.</div>
-  <form id="input-form">
-    <label class="sr-only" for="terminal-input">Message or terminal response</label>
-    <input id="terminal-input" placeholder="Send a prompt or answer an approval…" autocomplete="off">
-    <button id="send-input" class="primary">Send ↵</button>
-  </form>
-  <div class="terminal-controls">
-    <button data-key="1\r">1 ↵</button><button data-key="2\r">2 ↵</button><button data-key="3\r">3 ↵</button>
-    <button data-key="\r">Enter</button><button data-key="\u001b[A">↑</button><button data-key="\u001b[B">↓</button>
-    <button data-key="\u0003">Ctrl+C</button>
-    <span id="opencode-keys" class="hidden"><button data-key="\u0013">Submit Ctrl+S</button><button data-key="\u000f">Models Ctrl+O</button><button data-key="\u0001">Sessions Ctrl+A</button><button data-key="\u0018">Cancel Ctrl+X</button></span>
-    <button data-key="\u001b">Esc</button><button data-key="\u001b[D">←</button><button data-key="\u001b[C">→</button><button data-key="\t">Tab</button>
-    <button id="handoff-open">Handoff…</button>
-    <button id="stop-session" class="danger">End session</button>
-  </div>
-  <p id="terminal-error" role="alert"></p>
 </dialog>
 
 <dialog id="handoff-dialog">
