@@ -141,6 +141,9 @@ const load = file => import(pathToFileURL(path.join(PUBLIC, 'js', file)).href);
   for (const id of ['phone-setup', 'phone-start', 'phone-create', 'phone-qr', 'phone-link', 'phone-requests', 'pair-result', 'devices-list']) assert.match(devicesPage, new RegExp('id="' + id + '"'));
   // The phone link carries the one-use pairing code: it comes with a warning.
   assert.match(html, /<div id="phone-link"[^>]*hidden>[\s\S]*?Only open this link on your own phone\.[\s\S]*?<\/div>/);
+  // The code on the phone is full-contrast text.
+  const css = fs.readFileSync(path.join(PUBLIC, 'css', 'components.css'), 'utf8');
+  assert.match(css, /\.phone-waiting \.pair-verification \{[^}]*color: var\(--text\);/);
   // Phone names are short.
   assert.match(html, /<input id="device-name"[^>]*maxlength="40"/);
   assert.doesNotMatch(html, /device-panel|create-code|pairing-output/, 'legacy pairing panel removed');

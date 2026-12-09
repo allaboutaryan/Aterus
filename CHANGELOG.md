@@ -2,6 +2,20 @@
 
 Notable changes to Aterus. The host version lives in `host/VERSION`. Earlier entries are kept as they were recorded at the time, so some describe environments or gaps that have since changed.
 
+## Unreleased: revamp phase 3b (welcome and agent sign-in)
+
+### Security
+- The welcome page is for the owner only. Paired devices that open `#/welcome` go to Sessions and never call `/api/onboarding`, which stays owner-only on the host. No new host route is added.
+- Sign in runs the agent's own sign-in in a terminal on this computer, using the fixed command the host already had (`claude auth login`, `codex login`, `kiro-cli login`, `opencode auth login`). Agents without a CLI login command (Gemini, Pi) open a normal session. Aterus does not probe sign-in status for this, and never reads, stores or sends agent credentials.
+
+### Changed
+- First run: the owner lands on a welcome page with three steps: agents run on this computer, the workspace folder (and how to change it from the desktop app or `--workspace`), and signing in to each agent. Next steps are "Start your first session" and "Pair your phone". "Skip for now" is always there. Finishing or skipping is saved once for this install; Help reopens the page.
+- Agent sign-in guidance comes from one source and appears on the welcome page, in Help and in the New session sheet.
+- An agent without a sign-in check reads "Sign-in unknown". A missing agent always reads "Not installed", even before the first status check finishes.
+- Help describes pairing with the typed 6-digit code.
+- Devices: "Enable phone access" and its tunnel note are hidden once phone access is ready. Each device shows its name and one marker ("This device", or its kind). The owner's code field suggests one-time codes. On the phone, the 6-digit code is full-contrast text.
+- The service worker cache moves to `aterus-shell-v9`.
+
 ## Unreleased: revamp phase 3a (pairing and devices)
 
 ### Security

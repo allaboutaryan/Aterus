@@ -62,7 +62,7 @@ const submit = form => form.onsubmit({preventDefault() {}});
     assert.deepEqual(agentCards.map(c => [c.radio.value, c.radio.disabled, c.radio.checked]),
       [['kiro', true, false], ['claude', false, true], ['opencode', false, false]], 'the first installed agent is preselected');
     assert(agentCards.every(c => c.radio.type === 'radio' && c.radio.name === 'agent'));
-    assert.deepEqual(agentCards.map(c => c.text), ['Not installed', 'Authentication unknown', 'Authentication unknown']);
+    assert.deepEqual(agentCards.map(c => c.text), ['Not installed', 'Sign-in unknown', 'Sign-in unknown']);
     assert(agentCards.every(c => c.icon.attributes['aria-hidden'] === 'true' && c.icon.textContent));
     assert.equal(agentCards[1].meta, '2.1.0');
     assert.equal(h.$('agent-select').value, 'claude');
@@ -101,7 +101,7 @@ const submit = form => form.onsubmit({preventDefault() {}});
     agentCards[1].radio.checked = true;
     agentCards[1].radio.onchange();
     await tick();
-    assert.match(h.$('agent-health').textContent, /2\.1\.0 · Authentication unknown/);
+    assert.match(h.$('agent-health').textContent, /2\.1\.0 · Sign-in unknown/);
     assert.equal(h.$('login-agent').disabled, false, 'sign-in is offered when the agent supports it');
 
     // Native session discovery fills the picker, and choosing one fills the resume field.

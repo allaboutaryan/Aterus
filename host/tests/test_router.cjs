@@ -39,6 +39,8 @@ function browser(initial) {
     ['#/devices', {name: 'devices', params: {}}],
     ['#/help', {name: 'help', params: {}}],
     ['#/settings', {name: 'settings', params: {}}],
+    ['#/welcome', {name: 'welcome', params: {}}],
+    ['#/welcome/x', {name: 'sessions', params: {}, redirect: true}],
     ['', {name: 'sessions', params: {}, redirect: true}],
     ['#/', {name: 'sessions', params: {}, redirect: true}],
     ['#/nope', {name: 'sessions', params: {}, redirect: true}],
@@ -78,7 +80,7 @@ function browser(initial) {
   assert.equal(b.location.hash, '#/sessions');
   assert.deepEqual(seen, ['sessions']);
   assert.equal(h.$('sessions-page').hidden, false);
-  for (const page of ['session', 'devices', 'help', 'settings']) assert.equal(h.$(page + '-page').hidden, true);
+  for (const page of ['session', 'devices', 'help', 'settings', 'welcome']) assert.equal(h.$(page + '-page').hidden, true);
   assert.equal(links[0].attributes['aria-current'], 'page');
   assert.equal(links[1].attributes['aria-current'], undefined);
   assert.equal(h.$('page-name').textContent, 'Sessions');
