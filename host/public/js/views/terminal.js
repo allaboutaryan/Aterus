@@ -1,6 +1,8 @@
 // Terminal view: xterm rendering, ordered input, output polling and session controls.
 import {api} from '../api.js';
 import {$, option, protect, toast} from '../dom.js';
+import {terminalFontSize} from '../preferences.js';
+import {currentHash, onEveryRoute, onRoute, reflect} from '../router.js';
 import {agentById, store} from '../store.js';
 
 // Mutable view state. `generation` increases whenever the open terminal changes,
@@ -19,6 +21,10 @@ export const terminalState = {
   inputQueue: Promise.resolve(),
 };
 const view = terminalState;
+// Set when code (not the user) closes the dialog; its later 'close' event is ignored.
+let closingInCode = false;
+// True when this view added the #/sessions/:id history entry, so Close can go back to it.
+let ownsEntry = false;
 
 const HELP = {
   'terminal-view': 'Read-only Terminal snapshot. Input is unavailable; Detach leaves the original agent running.',
@@ -46,7 +52,36 @@ export function closeTerminal() {
   view.observer = null;
   view.terminal?.dispose();
   view.terminal = null;
-  if ($('terminal-dialog').open) $('terminal-dialog').close();
+  if ($('terminal-dialog').open) {
+    closingInCode = true;
+    $('terminal-dialog').close();
+  }
+}
+
+// Open a session from inside the app (card, New session, Attach) and record it in history.
+export async function showSession(session) {
+  const hash = '#/sessions/' + session.id;
+  ownsEntry = currentHash() !== hash;
+  reflect(hash);
+  try {
+    await openTerminal(session);
+  } catch (error) {
+    if (!$('terminal-dialog').open) leaveSessionRoute();
+    throw error;
+  }
+}
+
+function leaveSessionRoute() {
+  if (!currentHash().startsWith('#/sessions/')) return;
+  if (ownsEntry && typeof history !== 'undefined') history.back();
+  else reflect('#/sessions', {replace: true});
+  ownsEntry = false;
+}
+
+export function setTerminalFontSize(size) {
+  if (!view.terminal) return;
+  view.terminal.options.fontSize = size;
+  requestAnimationFrame(fitTerminal);
 }
 
 function fitTerminal() {
@@ -156,7 +191,7 @@ export async function openTerminal(session) {
   showTab('output');
   if (typeof globalThis.Terminal === 'undefined') throw new Error('Terminal library could not load. Reload the app.');
   const terminal = new globalThis.Terminal({
-    cols: 100, rows: 30, scrollback: 10000, fontSize: 13, fontFamily: 'Menlo, monospace', lineHeight: 1.2,
+    cols: 100, rows: 30, scrollback: 10000, fontSize: terminalFontSize(), fontFamily: 'Menlo, monospace', lineHeight: 1.2,
     convertEol: false, disableStdin: session.state !== 'running',
     theme: {background: '#111b16', foreground: '#cfd9bf', cursor: '#d7f477'},
   });
@@ -193,9 +228,28 @@ function openHandoff() {
 
 export function bindTerminal({refresh, loadFiles}) {
   $('close-terminal').onclick = () => $('terminal-dialog').close();
+  // Only a close the user made (Close button, Esc) changes the route; Back goes to the
+  // entry before the session when we added it, so Back afterwards never reopens it.
   $('terminal-dialog').addEventListener('close', () => {
-    if (view.selected && !$('terminal-dialog').open) closeTerminal();
+    if (closingInCode) { closingInCode = false; return; }
+    if (view.selected) closeTerminal();
+    leaveSessionRoute();
   });
+  // Deep links and Back/Forward: #/sessions/:id opens that session, #/sessions closes it.
+  // Closing the view never stops the agent.
+  onRoute('session', protect(async ({id}) => {
+    if (view.selected?.id === id) return;
+    ownsEntry = false;
+    const session = store.state?.sessions.find(item => item.id === id);
+    if (!session) {
+      closeTerminal();
+      reflect('#/sessions', {replace: true});
+      ownsEntry = false;
+      throw new Error('That session is no longer available.');
+    }
+    await openTerminal(session);
+  }));
+  onEveryRoute(route => { if (route.name !== 'session' && view.selected) closeTerminal(); });
   $('input-form').onsubmit = protect(async event => {
     event.preventDefault();
     const field = $('terminal-input');
@@ -223,7 +277,7 @@ export function bindTerminal({refresh, loadFiles}) {
       const session = await api('/api/handoff', {id: sid, agent: $('handoff-agent').value, context: $('handoff-context').value});
       $('handoff-dialog').close();
       await refresh();
-      await openTerminal(session);
+      await showSession(session);
       $('terminal-input').value = session.handoff_prompt || '';
       toast('Review the handoff prompt and send when the target agent is ready.');
     } finally {

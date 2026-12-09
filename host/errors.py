@@ -1,4 +1,6 @@
 """API errors: a human-readable message plus a stable machine-readable code."""
+import errno
+import re
 
 
 class ApiError(ValueError):
@@ -20,3 +22,37 @@ STATUS_CODES = {
     431: 'HEADERS_TOO_LARGE', 500: 'INTERNAL', 501: 'NOT_IMPLEMENTED', 503: 'BUSY',
     505: 'HTTP_VERSION_NOT_SUPPORTED',
 }
+
+
+# OS failures become a stable code and a plain message. The raw OS text, which can
+# carry file names and paths, never reaches the client.
+_OS_ERRORS = {
+    errno.ENOENT: ('FILE_NOT_FOUND', 'That file or folder was not found.'),
+    errno.ENOTDIR: ('FILE_NOT_FOUND', 'That file or folder was not found.'),
+    errno.EACCES: ('FILE_FORBIDDEN', 'Aterus does not have permission to open that file.'),
+    errno.EPERM: ('FILE_FORBIDDEN', 'Aterus does not have permission to open that file.'),
+    errno.ELOOP: ('FILE_FORBIDDEN', 'Links are not followed.'),
+    errno.EISDIR: ('NOT_A_FILE', 'Only regular files are supported.'),
+    errno.EEXIST: ('FILE_EXISTS', 'A file with that name already exists.'),
+    errno.ENOSPC: ('STORAGE_FULL', 'There is not enough free disk space.'),
+    errno.ENAMETOOLONG: ('NAME_TOO_LONG', 'That name is too long.'),
+}
+_EDQUOT = getattr(errno, 'EDQUOT', None)
+if _EDQUOT is not None:
+    _OS_ERRORS[_EDQUOT] = _OS_ERRORS[errno.ENOSPC]
+
+
+def from_os_error(error):
+    code, message = _OS_ERRORS.get(error.errno, ('FILE_UNAVAILABLE', 'That file is unavailable right now.'))
+    return ApiError(message, code)
+
+
+_LEAKS = re.compile(r'(?<![\w.:/])/[\w.-]+/|[A-Za-z]:\\|\[Errno|Errno \d|Traceback')
+
+
+def safe_message(message, private=()):
+    """Return message unless it looks like it carries a local path or raw OS text."""
+    text = str(message)
+    if _LEAKS.search(text) or any(value and value in text for value in private):
+        return None
+    return text

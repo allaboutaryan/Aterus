@@ -1,5 +1,6 @@
 // Installable app support: visible-viewport tracking for phone keyboards, install
-// guidance, offline notice and an update banner that never reloads unasked.
+// guidance (Settings, plus a dismissible in-flow banner), offline notice and an
+// update notice that never reloads unasked. Nothing here floats over content.
 
 // iOS keyboards shrink the visual viewport before layout viewport units.
 // Keep the terminal controls inside the visible area, without forcing focus.
@@ -29,7 +30,6 @@ const GUIDE = {
 export function startPwa() {
   trackViewport();
   const byId = id => document.getElementById(id);
-  const root = byId('pwa-tools');
   const connection = byId('pwa-connection');
   const install = byId('pwa-install');
   const guidance = byId('pwa-install-guide');
@@ -37,19 +37,33 @@ export function startPwa() {
   const closeGuide = byId('pwa-close-guide');
   const update = byId('pwa-update');
   const reload = byId('pwa-reload');
+  const banner = byId('install-banner');
+  const bannerText = byId('install-banner-text');
+  const bannerOpen = byId('install-open');
+  const dismiss = byId('install-dismiss');
 
   let installPrompt = null;
   let registration = null;
   let reloadRequested = false;
+  // Dismissal lasts for this page session only; nothing is stored.
+  let bannerDismissed = false;
   const displayMode = window.matchMedia('(display-mode: standalone)');
   const isStandalone = () => displayMode.matches || navigator.standalone === true;
   const isAppleMobile = () => /iPhone|iPad|iPod/.test(navigator.userAgent || '')
     || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
+  const guideText = () => (!window.isSecureContext ? GUIDE.insecure : isAppleMobile() ? GUIDE.apple : GUIDE.other);
+
   function showGuide() {
-    instructions.textContent = !window.isSecureContext ? GUIDE.insecure : isAppleMobile() ? GUIDE.apple : GUIDE.other;
+    instructions.textContent = guideText();
     guidance.hidden = false;
     install.setAttribute('aria-expanded', 'true');
+  }
+
+  // Offer the banner only where installing is possible and not done yet.
+  function bannerState() {
+    const possible = window.isSecureContext && !isStandalone() && (installPrompt !== null || isAppleMobile());
+    banner.hidden = bannerDismissed || !possible;
   }
 
   function installedState() {
@@ -58,22 +72,43 @@ export function startPwa() {
       guidance.hidden = true;
       install.setAttribute('aria-expanded', 'false');
     }
+    bannerState();
   }
 
-  install.addEventListener('click', async () => {
-    if (!installPrompt) return showGuide();
+  // The browser's install prompt can be used once; afterwards show written guidance.
+  async function usePrompt(onFallback) {
+    if (!installPrompt) return onFallback();
     const prompt = installPrompt;
     installPrompt = null;
-    install.disabled = true;
     try {
       await prompt.prompt();
       const result = await prompt.userChoice;
-      if (result.outcome !== 'accepted') showGuide();
+      if (result.outcome !== 'accepted') onFallback();
     } catch (_) {
-      showGuide();
+      onFallback();
+    }
+  }
+
+  install.addEventListener('click', async () => {
+    install.disabled = true;
+    try {
+      await usePrompt(showGuide);
     } finally {
       install.disabled = false;
     }
+  });
+  bannerOpen.addEventListener('click', async () => {
+    if (!installPrompt) {
+      bannerText.textContent = guideText();
+      bannerOpen.hidden = true;
+      return;
+    }
+    await usePrompt(() => {});
+    banner.hidden = true;
+  });
+  dismiss.addEventListener('click', () => {
+    bannerDismissed = true;
+    banner.hidden = true;
   });
   closeGuide.addEventListener('click', () => {
     guidance.hidden = true;
@@ -89,6 +124,7 @@ export function startPwa() {
     installPrompt = null;
     install.hidden = true;
     guidance.hidden = true;
+    banner.hidden = true;
   });
   if (displayMode.addEventListener) displayMode.addEventListener('change', installedState);
   installedState();
@@ -98,7 +134,7 @@ export function startPwa() {
     connection.textContent = navigator.onLine === false
       ? 'Offline. Your Mac sessions cannot be controlled until this device reconnects.'
       : 'Network connection restored. Open sessions will retry the Mac connection.';
-    root.classList.toggle('pwa-offline', navigator.onLine === false);
+    connection.classList.toggle('offline', navigator.onLine === false);
   }
   window.addEventListener('offline', () => connectionState());
   window.addEventListener('online', () => connectionState(true));

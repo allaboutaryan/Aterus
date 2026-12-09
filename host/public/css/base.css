@@ -1,9 +1,9 @@
 /* Base: element defaults, form controls, utilities. */
 
 :root {
-  font-family: Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
-  color: var(--ink);
-  background: var(--paper);
+  font-family: var(--font-sans);
+  color: var(--text);
+  background: var(--bg);
   font-synthesis: none;
 }
 
@@ -13,6 +13,8 @@
 
 body {
   margin: 0;
+  font-size: var(--text-md);
+  line-height: 1.5;
 }
 
 button,
@@ -21,11 +23,46 @@ select {
   font: inherit;
 }
 
+/* Page headings take focus after navigation so screen readers announce them;
+   they are not controls, so they draw no ring. */
+[tabindex="-1"]:focus {
+  outline: none;
+}
+
+/* Keyboard focus is always visible; mouse clicks do not draw a ring. */
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+
+aside :focus-visible {
+  outline-color: var(--focus-on-strong);
+}
+
+/* Touch targets: every control is at least 44px tall. */
 button,
-a,
-input,
-select {
-  outline-offset: 4px;
+select,
+input:not([type=checkbox]):not([type=radio]),
+textarea {
+  min-height: var(--touch);
+}
+
+input[type=checkbox],
+input[type=radio] {
+  width: 24px;
+  height: 24px;
+  accent-color: var(--accent-strong);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 button {
@@ -41,13 +78,14 @@ a {
   color: inherit;
 }
 
-.hidden {
+.hidden,
+[hidden] {
   display: none!important;
 }
 
 h1 {
   font-weight: 450;
-  font-size: 57px;
+  font-size: var(--text-3xl);
   letter-spacing: -3px;
   line-height: 1.03;
   margin: 0;
@@ -56,14 +94,14 @@ h1 {
 h2 {
   font-weight: 500;
   letter-spacing: -.5px;
-  font-size: 20px;
+  font-size: var(--text-lg);
   margin: 0;
 }
 
 label {
   display: block;
-  font-size: 11px;
-  color: #5a6653;
+  font-size: var(--text-xs);
+  color: var(--text-muted);
   margin: 18px 0 0;
 }
 
@@ -71,24 +109,24 @@ input,
 select {
   display: block;
   width: 100%;
-  border: 1px solid #ccd2c1;
-  background: #fcfdf9;
+  border: 1px solid var(--border-control);
+  background: var(--surface);
   border-radius: 8px;
   padding: 12px;
-  color: var(--ink);
-  font-size: 12px;
+  color: var(--text);
+  font-size: var(--text-xs);
   margin-top: 8px;
   min-width: 0;
 }
 
 input:focus,
 select:focus {
-  border-color: #6c7d4f;
+  border-color: var(--focus);
 }
 
 [role=alert] {
-  font-size: 12px;
-  color: #b34735;
+  font-size: var(--text-xs);
+  color: var(--danger);
 }
 
 .sr-only {
@@ -101,13 +139,13 @@ select:focus {
 
 @media (max-width: 900px) {
   h1 {
-    font-size: 45px;
+    font-size: var(--text-2xl);
   }
 }
 
 @media (max-width: 640px) {
   h1 {
-    font-size: 39px;
+    font-size: var(--text-2xl);
     letter-spacing: -2px;
   }
 }
@@ -116,8 +154,8 @@ textarea {
   font: inherit;
   width: 100%;
   margin-top: 8px;
-  border: 1px solid #ccd2c1;
-  background: #fcfdf9;
+  border: 1px solid var(--border-control);
+  background: var(--surface);
   border-radius: 8px;
   padding: 12px;
   resize: vertical;
@@ -125,7 +163,7 @@ textarea {
 
 @media (max-width: 640px) {
   textarea {
-    font-size: 16px;
+    font-size: var(--text-md);
   }
 }
 
@@ -145,6 +183,6 @@ textarea {
   input,
   select,
   textarea {
-    font-size: 16px;
+    font-size: var(--text-md);
   }
 }

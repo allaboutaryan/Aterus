@@ -13,7 +13,8 @@ class Element extends Events {
   setAttribute(key, value) { this.attributes[key] = value; }
   focus() { this.focused = true; }
 }
-const IDS = ['pwa-tools', 'pwa-connection', 'pwa-install', 'pwa-install-guide', 'pwa-instructions', 'pwa-close-guide', 'pwa-update', 'pwa-reload'];
+const IDS = ['pwa-connection', 'pwa-install', 'pwa-install-guide', 'pwa-instructions', 'pwa-close-guide', 'pwa-update', 'pwa-reload',
+  'install-banner', 'install-banner-text', 'install-open', 'install-dismiss'];
 
 function setGlobal(name, value) {
   Object.defineProperty(globalThis, name, {value, configurable: true, writable: true});
@@ -24,6 +25,7 @@ function fixture(startPwa, options = {}) {
   // Markup defaults from index.html.
   nodes['pwa-install-guide'].hidden = true;
   nodes['pwa-update'].hidden = true;
+  nodes['install-banner'].hidden = true;
   const window = new Events(), mode = new Events(), sw = new Events(), registration = new Events();
   let reloads = 0, registrations = 0;
   mode.matches = !!options.standalone;
@@ -49,6 +51,7 @@ function fixture(startPwa, options = {}) {
     window, mode, sw, registration, navigator, viewportValues,
     connection: nodes['pwa-connection'], install: nodes['pwa-install'], guide: nodes['pwa-install-guide'],
     instructions: nodes['pwa-instructions'], closeGuide: nodes['pwa-close-guide'], update: nodes['pwa-update'], reload: nodes['pwa-reload'],
+    banner: nodes['install-banner'], bannerText: nodes['install-banner-text'], bannerOpen: nodes['install-open'], dismiss: nodes['install-dismiss'],
     get reloads() { return reloads; }, get registrations() { return registrations; },
   };
 }
@@ -62,6 +65,9 @@ const tick = () => new Promise(resolve => setImmediate(resolve));
   await ios.window.visualViewport.fire('resize');
   assert.equal(ios.viewportValues['--aterus-visible-height'], '360px');
   assert.equal(ios.viewportValues['--aterus-visible-top'], '20px');
+  assert.equal(ios.banner.hidden, false, 'iPhone Safari is offered installation');
+  await ios.bannerOpen.fire('click');
+  assert.match(ios.bannerText.textContent, /Safari.*Add to Home Screen/, 'the banner explains how to install in place');
   await ios.install.fire('click');
   assert.equal(ios.guide.hidden, false);
   assert.match(ios.instructions.textContent, /Safari.*Add to Home Screen/);
@@ -71,20 +77,27 @@ const tick = () => new Promise(resolve => setImmediate(resolve));
   assert.equal(ios.install.focused, true);
   const installed = fixture(startPwa, {standalone: true});
   assert.equal(installed.install.hidden, true);
+  assert.equal(installed.banner.hidden, true, 'no banner once installed');
   const insecure = fixture(startPwa, {secure: false});
   await insecure.install.fire('click');
   assert.match(insecure.instructions.textContent, /HTTPS/);
   assert.equal(insecure.registrations, 0);
+  assert.equal(insecure.banner.hidden, true, 'no banner where installation is impossible');
 
   const browser = fixture(startPwa);
+  assert.equal(browser.banner.hidden, true, 'no banner until the browser offers installation');
   let prevented = false, prompted = 0;
-  await browser.window.fire('beforeinstallprompt', {preventDefault() { prevented = true; }, prompt: async () => { prompted++; }, userChoice: Promise.resolve({outcome: 'dismissed'})});
+  const offer = () => ({preventDefault() { prevented = true; }, prompt: async () => { prompted++; }, userChoice: Promise.resolve({outcome: 'dismissed'})});
+  await browser.window.fire('beforeinstallprompt', offer());
   assert.equal(prevented, true);
-  await browser.install.fire('click');
-  assert.equal(prompted, 1);
+  assert.equal(browser.banner.hidden, false);
+  await browser.bannerOpen.fire('click');
+  assert.equal(prompted, 1, 'the banner uses the browser prompt');
+  assert.equal(browser.banner.hidden, true, 'the banner closes after the prompt');
   await browser.install.fire('click');
   assert.equal(prompted, 1, 'a deferred install event can only be consumed once');
   assert.equal(browser.guide.hidden, false);
+
   browser.navigator.onLine = false;
   await browser.window.fire('offline');
   assert.equal(browser.connection.hidden, false);
@@ -93,6 +106,17 @@ const tick = () => new Promise(resolve => setImmediate(resolve));
   await browser.window.fire('online');
   assert.match(browser.connection.textContent, /retry the Mac connection/);
 
+  // Dismissal lasts for this page session, even if the browser offers again.
+  const dismissed = fixture(startPwa);
+  await dismissed.window.fire('beforeinstallprompt', offer());
+  await dismissed.dismiss.fire('click');
+  assert.equal(dismissed.banner.hidden, true);
+  await dismissed.window.fire('beforeinstallprompt', offer());
+  assert.equal(dismissed.banner.hidden, true, 'a dismissed banner stays dismissed');
+  await dismissed.install.fire('click');
+  assert.equal(prompted, 2, 'Settings can still install after the banner is dismissed');
+  await dismissed.window.fire('appinstalled');
+  assert.equal(dismissed.install.hidden, true);
   const messages = [];
   const upgrade = fixture(startPwa, {waiting: {postMessage: message => messages.push(message)}});
   await tick();
@@ -108,5 +132,5 @@ const tick = () => new Promise(resolve => setImmediate(resolve));
   const firstInstall = fixture(startPwa, {waiting: {postMessage() {}}, controller: false});
   await tick();
   assert.equal(firstInstall.update.hidden, true, 'first install is not an update');
-  console.log('PASS: PWA install guidance, deferred prompt single-use, standalone detection, offline/reconnect notice, intentional update reload (fixtures only)');
+  console.log('PASS: PWA install guidance in Settings and a dismissible in-flow banner, deferred prompt single-use, standalone detection, offline/reconnect notice, intentional update reload (fixtures only)');
 })().catch(error => { console.error(error); process.exitCode = 1; });

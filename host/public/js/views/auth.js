@@ -118,8 +118,8 @@ export function createPhonePairing({onApproved = boot} = {}) {
   };
 }
 
-export function bindAuth() {
-  createPhonePairing();
+export function bindAuth({onApproved = boot} = {}) {
+  createPhonePairing({onApproved});
   $('logout').onclick = protect(async () => {
     await api('/api/logout', {});
     showAuth();

@@ -23,6 +23,8 @@ import sys
 import threading
 import time
 
+from errors import ApiError
+
 ROOT = Path(__file__).resolve().parent
 AGENTS = {
     'kiro': ('Kiro', 'kiro-cli', ['chat']),
@@ -80,7 +82,7 @@ def _open_regular_file(directory, parts):
         descriptor = os.open(parts[-1], os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=directory)
         if not stat.S_ISREG(os.fstat(descriptor).st_mode):
             os.close(descriptor)
-            raise ValueError('Only regular files are supported')
+            raise ApiError('Only regular files are supported.', 'NOT_A_FILE')
         return os.fdopen(descriptor, 'rb')
     finally:
         os.close(directory)

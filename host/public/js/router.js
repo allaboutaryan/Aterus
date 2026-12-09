@@ -1,0 +1,74 @@
+// Hash routes for the app shell: #/sessions, #/sessions/:id, #/devices, #/help, #/settings.
+// Secret fragments (#owner=…, #pair=…) are never routes: auth.js strips them first.
+import {$} from './dom.js';
+
+const PAGES = {sessions: 'Sessions', devices: 'Devices', help: 'Help', settings: 'Settings'};
+const SECRET = /(^#|&)(owner|pair)=/;
+const handlers = {};
+const watchers = [];
+let started = false;
+let lastHash = null;
+
+export function parse(hash) {
+  if (SECRET.test(hash)) return null;
+  const match = /^#\/(sessions|devices|help|settings)(?:\/([A-Za-z0-9_-]{1,64}))?\/?$/.exec(hash);
+  if (!match || (match[2] && match[1] !== 'sessions')) return {name: 'sessions', params: {}, redirect: true};
+  return match[2] ? {name: 'session', params: {id: match[2]}} : {name: match[1], params: {}};
+}
+
+export function onRoute(name, handler) {
+  handlers[name] = handler;
+}
+
+// Runs before the route's own handler on every render, e.g. to close a session view.
+export function onEveryRoute(watcher) {
+  watchers.push(watcher);
+}
+
+// Show one top-level page, mark its nav link and, after a navigation, move focus to its heading.
+function showPage(page, focus) {
+  for (const name of Object.keys(PAGES)) $(name + '-page').hidden = name !== page;
+  document.querySelectorAll('[data-route]').forEach(link => {
+    if (link.dataset.route === page) link.setAttribute('aria-current', 'page');
+    else link.removeAttribute('aria-current');
+  });
+  $('page-name').textContent = PAGES[page];
+  if (focus) $(page + '-title').focus();
+}
+
+export function render(navigation = false) {
+  const route = parse(location.hash);
+  if (!route) return;
+  if (route.redirect) history.replaceState(null, '', location.pathname + location.search + '#/sessions');
+  lastHash = location.hash;
+  const page = route.name === 'session' ? 'sessions' : route.name;
+  showPage(page, navigation && route.name !== 'session');
+  watchers.forEach(watcher => watcher(route));
+  handlers[route.name]?.(route.params);
+}
+
+function onNavigate() {
+  if (location.hash !== lastHash) render(true);
+}
+
+export function startRouter() {
+  if (!started) {
+    started = true;
+    window.addEventListener('hashchange', onNavigate);
+    window.addEventListener('popstate', onNavigate);
+  }
+  render();
+}
+
+export function currentHash() {
+  return typeof location === 'undefined' ? '' : location.hash;
+}
+
+// Record the current view in the address bar without running its handler again,
+// for example when a session opens from a card or closes from its own button.
+export function reflect(hash, {replace = false} = {}) {
+  if (typeof history === 'undefined' || location.hash === hash) return;
+  if (replace) history.replaceState(null, '', location.pathname + location.search + hash);
+  else history.pushState(null, '', location.pathname + location.search + hash);
+  lastHash = location.hash;
+}
