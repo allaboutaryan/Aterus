@@ -1,4 +1,5 @@
 // Small DOM helpers shared by every view. No framework, no runtime dependencies.
+import {problemText} from './problems.js';
 
 export const $ = id => document.getElementById(id);
 
@@ -35,8 +36,9 @@ export function protect(handler, errorId) {
     } catch (error) {
       // A 401 already took the user to the sign-in screen, which explains it.
       if (error.status === 401) return;
-      if (errorId) $(errorId).textContent = error.message;
-      else toast(error.message);
+      const text = problemText(error);
+      if (errorId) $(errorId).textContent = text;
+      else toast(text);
     }
   };
 }

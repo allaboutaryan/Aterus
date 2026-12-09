@@ -37,7 +37,7 @@ CONTENT_TYPES = {
 SHELL_FILES = (
     'css/tokens.css', 'css/base.css', 'css/components.css', 'css/views.css',
     'js/theme.js', 'js/main.js', 'js/api.js', 'js/dom.js', 'js/store.js', 'js/pwa.js',
-    'js/router.js', 'js/preferences.js', 'js/status.js', 'js/agent-guide.js', 'js/connection.js', 'js/views/attach.js', 'js/views/auth.js', 'js/views/create.js', 'js/views/devices.js',
+    'js/router.js', 'js/preferences.js', 'js/status.js', 'js/agent-guide.js', 'js/connection.js', 'js/problems.js', 'js/views/attach.js', 'js/views/auth.js', 'js/views/create.js', 'js/views/devices.js',
     'js/views/files.js', 'js/views/settings.js', 'js/views/terminal.js', 'js/views/welcome.js', 'js/views/workspace.js',
     'vendor/xterm.js', 'vendor/xterm.css', 'vendor/xterm-LICENSE.txt', 'vendor/NOTICE.txt',
     'manifest.webmanifest', 'sw.js', 'icon.svg', 'icon-180.png', 'icon-192.png', 'icon-512.png',
@@ -246,14 +246,22 @@ class Handler(BaseHTTPRequestHandler):
 
     def stream_output(self, sid, offset, device):
         server = self.server
-        if not server.open_stream(self.request, self.client_address[0], device['hash']):
-            return self.reply(429, {'error': 'Too many live views are open. This one refreshes instead.', 'code': 'STREAM_LIMIT'})
+        opened = server.open_stream(self.request, self.client_address[0], device['hash'])
         self.close_connection = True
         self.send_response(200)
         self.send_header('Content-Type', 'text/event-stream')
         self.send_header('X-Accel-Buffering', 'no')
         self.security_headers()
         self.end_headers()
+        if not opened:
+            # Too many live views: say so inside the stream (EventSource cannot read a status code),
+            # then close. This request never held a stream slot; the page polls instead.
+            try:
+                self.wfile.write(b'event: limit\ndata: {"code": "STREAM_LIMIT"}\n\n')
+                self.wfile.flush()
+            except OSError:
+                pass
+            return
         try:
             # A client that stops reading fills these buffers; then a write times out and the
             # stream ends. Heartbeats make sure there is always something to write.
@@ -274,6 +282,8 @@ class Handler(BaseHTTPRequestHandler):
         started = time.monotonic()
         beat = started
         state = None
+        problem = None   # the first check is always sent, so a reconnected page clears an old notice
+        checked = None   # (log size, state) at the last problem check: read the log only on change
 
         def send(text):
             self.wfile.write(text.encode())
@@ -329,6 +339,16 @@ class Handler(BaseHTTPRequestHandler):
             if session['state'] != state:
                 state = session['state']
                 send('event: state\ndata: %s\n\n' % json.dumps({'state': state}))
+            if (end, state) != checked:
+                checked = (end, state)
+                try:
+                    found = hub.problem(sid)  # a fixed code, or '' once the problem is gone
+                except ValueError:
+                    send('event: end\ndata: {}\n\n')
+                    return
+                if found != problem:
+                    problem = found
+                    send('event: problem\ndata: %s\n\n' % json.dumps({'code': problem}))
             if state not in ('running', 'stopping'):
                 if offset >= size():
                     send('event: end\ndata: {}\n\n')

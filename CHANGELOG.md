@@ -2,6 +2,21 @@
 
 Notable changes to Aterus. The host version lives in `host/VERSION`. Earlier entries are kept as they were recorded at the time, so some describe environments or gaps that have since changed.
 
+## Unreleased: revamp phase 4b (problem codes and sign-in hints)
+
+### Security
+- Session start failures now carry stable codes: `AGENT_NOT_INSTALLED`, `WORKSPACE_MISSING`, `SESSION_LIMIT` and `AGENT_START_FAILED`. Their messages are fixed text and never include a local path or raw OS error. The tunnel status adds a `code` (`TUNNEL_TIMEOUT`, `TUNNEL_ENDED`, `TUNNEL_CONNECTOR_MISSING` and so on) beside its existing message.
+- Known agent problems are found by fixed text patterns in the last 8 KB of a session's output. Every pattern names its source file and pinned commit in a code comment and has its own match and near-miss test. Only a code is sent (`problem` in `/api/output`, `event: problem` on the stream); no agent output is turned into a hint, and the old free-text `hint` is gone for normal sessions. Kiro has no patterns. Sign-in sessions are never flagged.
+- Text typed into a session is not read as the agent's own output. To skip its echo, the host keeps the last 20 typed lines of each running session (up to 400 characters each) in memory only. They are never written to disk or logs. Each line hides only its own echo, so a question about an error does not hide the agent printing that error later. Nothing typed into a sign-in session is kept, and a session's lines are freed when it ends; it then keeps only its final problem code. Sessions from before a restart report no problem.
+- When a device already has 4 open streams (or 16 are open in all), the stream is accepted, gets one `event: limit` and closes at once. It holds no stream slot. The caps are unchanged. Before, the browser got a 429 that EventSource cannot read.
+
+### Changed
+- Errors with a known code show fixed, plain text ("That folder no longer exists on this computer. Choose another folder.").
+- When an agent prints that it needs a sign-in (for example Claude Code's "Please run /login"), the session page shows "Claude Code needs you to sign in." with a "Sign in to Claude Code" button, which opens the agent's own sign-in in the workspace. Gemini and Pi are told what to type in the session (`/auth`, `/login`). OpenCode's missing coder agent has its own notice. The notice clears once the line scrolls out of the last 8 KB.
+- A stream turned away by the limit switches that session to polling at once, without retries.
+- After Aterus restarts on the computer, the banner reads "Aterus restarted on your computer. Sessions that were running have stopped." This is true for both a clean stop and a crash. Each session card shows its real state (Stopped or Interrupted).
+- The service worker cache moves to `aterus-shell-v11`.
+
 ## Unreleased: licensing
 
 ### Added

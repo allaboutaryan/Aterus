@@ -3,10 +3,12 @@
 import {api} from '../api.js';
 import {connectionTrouble, onReconnect, retryDelay} from '../connection.js';
 import {$, option, protect, setText, toast} from '../dom.js';
+import {sessionProblem} from '../problems.js';
 import {terminalFontSize, terminalScreenReader} from '../preferences.js';
 import {currentHash, onEveryRoute, onRoute, reflect, showView} from '../router.js';
 import {statusChip} from '../status.js';
 import {agentById, store} from '../store.js';
+import {refresh} from './workspace.js';
 
 // Mutable view state. `generation` increases whenever the open terminal changes,
 // so late responses and queued input for a previous session are discarded.
@@ -66,6 +68,7 @@ export function closeTerminal() {
   view.outputRequest = null;
   view.polling = false;
   view.selected = null;
+  clearProblem();
   view.observer?.disconnect();
   view.observer = null;
   view.terminal?.dispose();
@@ -211,6 +214,7 @@ export async function pollOutput() {
     view.offset = result.offset;
     view.selected.state = result.state;
     setText($('terminal-error'), result.hint || '');
+    renderProblem(result.problem || '');
     renderState(result.state, terminal);
   } catch (error) {
     if (error.name !== 'AbortError' && view.generation === current) {
@@ -222,6 +226,43 @@ export async function pollOutput() {
       view.outputRequest = null;
     }
   }
+}
+
+// The session's problem notice (a code the host matched in the agent's own output). Fixed
+// text only, and the DOM changes only when the code does, so the live region speaks once.
+let problemShown = null;  // null: nothing drawn yet, so the first call always draws
+function renderProblem(code) {
+  if (code === problemShown) return;
+  problemShown = code;
+  const agent = view.selected && (agentById(view.selected.agent) || {id: view.selected.agent, name: view.selected.agent});
+  const problem = code && agent ? sessionProblem(code, agent) : null;
+  const action = $('session-problem-action');
+  setText($('session-problem-text'), problem ? problem.text : '');
+  // The box is hidden while empty, so a region outside it speaks the change.
+  setText($('session-problem-announce'), problem ? problem.text : '');
+  $('session-problem').hidden = !problem;
+  action.hidden = !problem?.action;
+  if (!problem?.action) { action.onclick = null; return; }
+  const {kind} = problem.action;
+  action.textContent = problem.action.label;
+  action.onclick = protect(async () => {
+    const current = view.generation;
+    action.disabled = true;
+    try {
+      const session = await api('/api/sessions', {agent: agent.id, cwd: store.state.workspace, title: agent.name + ' sign-in', kind});
+      await refresh();
+      // Moved on meanwhile: the sign-in session is on the Sessions page; do not pull them into it.
+      if (view.generation === current) await showSession(session);
+    } finally {
+      action.disabled = false;
+    }
+  }, 'terminal-error');
+}
+
+// Always redraws, so a closed session never leaves its notice behind.
+function clearProblem() {
+  problemShown = null;
+  renderProblem('');
 }
 
 function stopStream() {
@@ -297,12 +338,26 @@ function openStream() {
       renderState(state, terminal);
     });
   });
-  // Finished: everything was delivered. One last read picks up the final state and any hint.
+  // Finished: everything was delivered. One last read picks up the final state and problem.
   source.addEventListener('end', () => {
     if (!live()) return;
     hear();
     stopStream();
     queue(current, () => pollOutput());
+  });
+  // The host's problem check: a code, or '' once the agent no longer shows it.
+  source.addEventListener('problem', event => {
+    if (!live()) return;
+    let code;
+    try { ({code} = JSON.parse(event.data)); } catch (_) { return lost(); }
+    hear();
+    queue(current, () => renderProblem(typeof code === 'string' ? code : ''));
+  });
+  // Too many open streams: the host said so and closed this one. Poll at once; nothing to probe.
+  source.addEventListener('limit', () => {
+    if (!live()) return;
+    hear();
+    startPolling();
   });
   source.addEventListener('signed-out', lost);
   source.onerror = lost;

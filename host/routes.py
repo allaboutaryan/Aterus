@@ -315,13 +315,9 @@ def output(h, request):
         with open(log, 'rb') as stream:
             stream.seek(offset)
             data = stream.read(131072)
-    hint = ''
-    if session['state'] == 'failed' and session['agent'] == 'opencode' and log.exists():
-        import agents as integrations
-        with open(log, 'rb') as stream:
-            stream.seek(max(0, log.stat().st_size - 8192))
-            hint = integrations.startup_hint('opencode', stream.read(8192))
-    return h.reply(200, {'data': base64.b64encode(data).decode(), 'offset': offset + len(data), 'state': session['state'], 'hint': hint})
+    # A known problem is sent as its code only; the page words it from fixed text.
+    return h.reply(200, {'data': base64.b64encode(data).decode(), 'offset': offset + len(data), 'state': session['state'],
+                         'problem': h.hub.problem(sid)})
 
 
 def _stream_offset(value):
@@ -399,7 +395,10 @@ def terminal_input(h, request):
     text = str(request.body.get('text', ''))
     if len(text.encode()) > 16384:
         raise ValueError('Input is too long')
-    h.hub.control(str(request.body['id']), {'input': base64.b64encode(text.encode()).decode()})
+    sid = str(request.body['id'])
+    # Remembered first, with the log size before its echo can arrive (running sessions only).
+    h.hub.remember_input(sid, text)
+    h.hub.control(sid, {'input': base64.b64encode(text.encode()).decode()})
     return h.reply(200, {'ok': True})
 
 

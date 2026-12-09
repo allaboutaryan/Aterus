@@ -1,0 +1,37 @@
+// Stable problem codes from the host, as fixed friendly text. Nothing the agent printed and
+// no raw host text is shown for a known code; unknown codes keep the host's own (already
+// scrubbed) message. Session problems come from patterns the host matched in agent output.
+import {signInGuide} from './agent-guide.js';
+
+export const PROBLEMS = {
+  AGENT_NOT_INSTALLED: 'This agent is not installed on this computer, or Aterus cannot find it. Install it, then try again.',
+  WORKSPACE_MISSING: 'That folder no longer exists on this computer. Choose another folder.',
+  SESSION_LIMIT: 'Twelve sessions are running, the most Aterus allows. End one to start another.',
+  AGENT_START_FAILED: 'The agent could not be started on this computer. Try again, or check the agent in a terminal on the computer.',
+};
+
+const OPENCODE_CODER = 'OpenCode could not find its coder agent. Check OpenCode\'s provider and coder-model configuration on the computer. Claude Code sign-in does not configure OpenCode.';
+
+// Agents that sign in inside a session say what to type there.
+const IN_SESSION = {
+  gemini: 'Type /auth in this session to choose how to sign in.',
+  pi: 'Type /login in this session and choose a provider.',
+};
+
+// The text for an API error: fixed text for a known code, else the host's message.
+export function problemText(error) {
+  if (!error) return '';
+  return Object.hasOwn(PROBLEMS, error.code) ? PROBLEMS[error.code] : error.message || '';
+}
+
+// What a session's problem notice shows: {text, action} or null for nothing.
+// action is a sign-in session to start ({label, agent, kind}), or null.
+export function sessionProblem(code, agent) {
+  if (code === 'OPENCODE_CODER_MISSING') return {text: OPENCODE_CODER, action: null};
+  if (code !== 'AGENT_SIGN_IN_REQUIRED') return null;
+  const guide = signInGuide(agent.id, agent.name);
+  if (guide.kind === 'login') {
+    return {text: agent.name + ' needs you to sign in.', action: {label: 'Sign in to ' + agent.name, agent: agent.id, kind: 'login'}};
+  }
+  return {text: agent.name + ' needs you to sign in. ' + (IN_SESSION[agent.id] || 'Follow its sign-in prompts in this session.'), action: null};
+}
