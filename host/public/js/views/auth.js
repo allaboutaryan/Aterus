@@ -1,17 +1,16 @@
 // Sign-in: owner bootstrap from the startup URL, and phone pairing that waits for
 // approval on the computer. Pairing secrets stay in memory, never in storage.
 import {api} from '../api.js';
+import {startConnection, stopConnection} from '../connection.js';
 import {$, protect} from '../dom.js';
 import {store} from '../store.js';
 import {closeTerminal} from './terminal.js';
 import {forgetDrawn, refresh} from './workspace.js';
 
-let stateTimer = 0;
-
 export function showAuth() {
   $('shell').classList.add('hidden');
   $('auth').classList.remove('hidden');
-  clearInterval(stateTimer);
+  stopConnection();
   closeTerminal();
 }
 
@@ -40,16 +39,17 @@ export function signedOut() {
 }
 
 // Read a one-time owner token from #owner=…, remove it from the address bar
-// before the network request, then keep the workspace state fresh.
+// before the network request, then keep the workspace state fresh (connection.js
+// refreshes every 4 s and handles reconnecting, offline and restarts).
 export async function boot() {
-  clearInterval(stateTimer);
+  stopConnection();
   const token = new URLSearchParams(location.hash.slice(1)).get('owner');
   if (token) {
     history.replaceState(null, '', location.pathname);
     await api('/api/bootstrap', {token});
   }
   await refresh();
-  stateTimer = setInterval(protect(refresh), 4000);
+  startConnection(refresh);
 }
 
 // Move a #pair=CODE fragment into the form and strip it from the address bar.

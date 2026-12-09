@@ -1,5 +1,7 @@
-// Terminal view: xterm rendering, ordered input, output polling and session controls.
+// Terminal view: xterm rendering, ordered input, live output and session controls.
+// Output streams over Server-Sent Events; polling is the fallback.
 import {api} from '../api.js';
+import {connectionTrouble, onReconnect, retryDelay} from '../connection.js';
 import {$, option, protect, setText, toast} from '../dom.js';
 import {terminalFontSize, terminalScreenReader} from '../preferences.js';
 import {currentHash, onEveryRoute, onRoute, reflect, showView} from '../router.js';
@@ -16,6 +18,11 @@ export const terminalState = {
   polling: false,
   outputTimer: 0,
   outputRequest: null,
+  source: null,          // the live output EventSource, while streaming
+  streamTimer: 0,        // the 20 s first-event check, or the reconnect backoff
+  streamFailures: 0,     // drops in a row with the host reachable; 3 means poll instead
+  streamWaiting: false,  // dropped while the host was unreachable; resume on reconnect
+  writes: Promise.resolve(),  // stream writes, applied strictly in order
   resizeTimer: 0,
   observer: null,
   lastSnapshot: null,
@@ -31,6 +38,13 @@ const HELP = {
   'terminal-view': 'Read-only Terminal snapshot. Input is unavailable; Detach leaves the original agent running.',
   'opencode-live': 'Live shared OpenCode session. Detach closes this frontend; the original session remains running.',
 };
+// No event at all (not even a ping) this long after opening: something buffers the stream.
+const FIRST_EVENT_MS = 20_000;
+const STREAM_DROPS = 3;
+// A stream counts as healthy once it delivered output or stayed open this long.
+const HEALTHY_MS = 30_000;
+const STREAM_NOTICE = 'Live output paused · reconnecting…';
+
 const DEFAULT_HELP = 'Interactive terminal · tap for keyboard input, or use the prompt field. F6 leaves the terminal. Normal agent approvals remain enabled.';
 
 export function promptInput(text) {
@@ -42,6 +56,9 @@ export function promptInput(text) {
 }
 
 export function closeTerminal() {
+  stopStream();
+  view.streamFailures = 0;
+  view.writes = Promise.resolve();
   clearInterval(view.outputTimer);
   clearTimeout(view.resizeTimer);
   view.generation++;
@@ -207,6 +224,126 @@ export async function pollOutput() {
   }
 }
 
+function stopStream() {
+  view.source?.close();
+  view.source = null;
+  clearTimeout(view.streamTimer);
+  view.streamTimer = 0;
+  view.streamWaiting = false;
+}
+
+// Poll instead, once queued stream output is written, so polling starts from the consumed offset.
+function startPolling() {
+  stopStream();
+  clearInterval(view.outputTimer);
+  const current = view.generation;
+  view.writes.then(() => {
+    if (view.generation !== current || !view.selected) return;
+    clearInterval(view.outputTimer);
+    pollOutput();
+    view.outputTimer = setInterval(pollOutput, 500);
+  });
+}
+
+// Run stream work in order, and only while the same terminal is open.
+function queue(current, task) {
+  view.writes = view.writes.then(() => (view.generation === current ? task() : undefined)).catch(() => {});
+  return view.writes;
+}
+
+// Live output for the open session, from the last consumed offset. The page closes the
+// EventSource on any error itself, so the browser never retries on its own (not even on 401).
+function openStream() {
+  stopStream();
+  const sid = view.selected.id;
+  const current = view.generation;
+  const terminal = view.terminal;
+  const source = new globalThis.EventSource('/api/output/stream?id=' + encodeURIComponent(sid) + '&offset=' + view.offset);
+  view.source = source;
+  const live = () => view.generation === current && view.source === source;
+  const opened = Date.now();
+  let heard = false;
+  let delivered = false;
+  const hear = () => {
+    if (heard) return;
+    heard = true;
+    clearTimeout(view.streamTimer);
+    if ($('terminal-error').textContent === STREAM_NOTICE) setText($('terminal-error'), '');
+  };
+  // Nothing at all within 20 s: a proxy is holding the stream back. Poll this session instead.
+  view.streamTimer = setTimeout(() => { if (live() && !heard) startPolling(); }, FIRST_EVENT_MS);
+  source.addEventListener('ping', () => { if (live()) hear(); });
+  // A malformed event is handled like a dropped stream.
+  const lost = () => { if (live()) streamLost(current, delivered || Date.now() - opened >= HEALTHY_MS); };
+  source.addEventListener('output', event => {
+    if (!live()) return;
+    let bytes;
+    try { bytes = decode(event.data); } catch (_) { return lost(); }
+    hear();
+    delivered = true;
+    const offset = Number(event.lastEventId);
+    // The offset advances only once xterm has consumed the bytes.
+    queue(current, () => new Promise(resolve => terminal.write(bytes, resolve)).then(() => {
+      if (view.generation === current && Number.isSafeInteger(offset)) view.offset = offset;
+    }));
+  });
+  source.addEventListener('state', event => {
+    if (!live()) return;
+    let state;
+    try { ({state} = JSON.parse(event.data)); } catch (_) { return lost(); }
+    hear();
+    queue(current, () => {
+      view.selected.state = state;
+      renderState(state, terminal);
+    });
+  });
+  // Finished: everything was delivered. One last read picks up the final state and any hint.
+  source.addEventListener('end', () => {
+    if (!live()) return;
+    hear();
+    stopStream();
+    queue(current, () => pollOutput());
+  });
+  source.addEventListener('signed-out', lost);
+  source.onerror = lost;
+}
+
+// The stream dropped. One normal request tells a signed-out device (401: the sign-in screen
+// takes over, nothing retries) from network trouble (wait for the connection to come back)
+// from a stream that keeps failing while the host answers (3 in a row: poll instead). Only a
+// stream that delivered output or lasted 30 s resets the count, so a proxy that lets the first
+// ping through and then cuts the connection cannot cause endless one-second reconnects.
+async function streamLost(current, healthy) {
+  stopStream();
+  if (healthy) view.streamFailures = 0;
+  setText($('terminal-error'), STREAM_NOTICE);
+  try {
+    await api('/api/state');
+  } catch (error) {
+    if (view.generation !== current || error.status === 401) return;
+    view.streamWaiting = true;
+    connectionTrouble();
+    return;
+  }
+  if (view.generation !== current) return;
+  if (++view.streamFailures >= STREAM_DROPS) return startPolling();
+  view.streamTimer = setTimeout(() => reopen(current), retryDelay(view.streamFailures - 1));
+}
+
+// Reopen after every queued write, so the offset is the last byte xterm consumed.
+async function reopen(current) {
+  await view.writes;
+  if (view.generation === current && view.selected && !view.source) openStream();
+}
+
+// The connection is back (or the host restarted): resume a stream that was waiting for it.
+onReconnect(() => {
+  if (view.selected && view.streamWaiting) {
+    view.streamWaiting = false;
+    reopen(view.generation);
+  }
+});
+
 export function showTab(tab) {
   $('output').classList.toggle('hidden', tab !== 'output');
   $('file-list').classList.toggle('hidden', tab !== 'files');
@@ -259,8 +396,13 @@ export async function openTerminal(session) {
   view.observer = new ResizeObserver(fitTerminal);
   view.observer.observe($('output'));
   fitTerminal();
-  await pollOutput();
-  view.outputTimer = setInterval(pollOutput, 500);
+  // Terminal snapshots refresh by polling; everything else streams, with polling as the fallback.
+  if (session.attachment_kind === 'terminal-view' || typeof globalThis.EventSource !== 'function') {
+    await pollOutput();
+    view.outputTimer = setInterval(pollOutput, 500);
+    return;
+  }
+  openStream();
 }
 
 // Input is delivered strictly in order, and only to the session it was typed into.

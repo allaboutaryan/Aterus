@@ -1,6 +1,7 @@
 // Installable app support: visible-viewport tracking for phone keyboards, install
-// guidance (Settings, plus a dismissible in-flow banner), offline notice and an
-// update notice that never reloads unasked. Nothing here floats over content.
+// guidance (Settings, plus a dismissible in-flow banner) and an update notice that
+// never reloads unasked. Nothing here floats over content. Offline and reconnecting
+// notices live in connection.js.
 
 // iOS keyboards shrink the visual viewport before layout viewport units.
 // Keep the terminal controls inside the visible area, without forcing focus.
@@ -33,7 +34,6 @@ const GUIDE = {
 export function startPwa() {
   trackViewport();
   const byId = id => document.getElementById(id);
-  const connection = byId('pwa-connection');
   const install = byId('pwa-install');
   const guidance = byId('pwa-install-guide');
   const instructions = byId('pwa-instructions');
@@ -137,17 +137,6 @@ export function startPwa() {
   });
   if (displayMode.addEventListener) displayMode.addEventListener('change', installedState);
   installedState();
-
-  function connectionState(restored = false) {
-    connection.hidden = navigator.onLine !== false && !restored;
-    connection.textContent = navigator.onLine === false
-      ? 'Offline. Your Mac sessions cannot be controlled until this device reconnects.'
-      : 'Network connection restored. Open sessions will retry the Mac connection.';
-    connection.classList.toggle('offline', navigator.onLine === false);
-  }
-  window.addEventListener('offline', () => connectionState());
-  window.addEventListener('online', () => connectionState(true));
-  connectionState();
 
   function updateReady() {
     if (registration && registration.waiting && navigator.serviceWorker.controller) update.hidden = false;

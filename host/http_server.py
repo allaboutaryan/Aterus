@@ -4,10 +4,12 @@ Every request passes Handler.dispatch before any route runs. Order matters:
 headers, Host, cross-site, Origin, size and type limits, then authentication,
 and only then is a POST body read. Routes live in routes.py.
 """
+import base64
 import json
 import os
 import socket
 import threading
+import time
 from http import HTTPStatus
 from http.cookies import SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -35,7 +37,7 @@ CONTENT_TYPES = {
 SHELL_FILES = (
     'css/tokens.css', 'css/base.css', 'css/components.css', 'css/views.css',
     'js/theme.js', 'js/main.js', 'js/api.js', 'js/dom.js', 'js/store.js', 'js/pwa.js',
-    'js/router.js', 'js/preferences.js', 'js/status.js', 'js/agent-guide.js', 'js/views/attach.js', 'js/views/auth.js', 'js/views/create.js', 'js/views/devices.js',
+    'js/router.js', 'js/preferences.js', 'js/status.js', 'js/agent-guide.js', 'js/connection.js', 'js/views/attach.js', 'js/views/auth.js', 'js/views/create.js', 'js/views/devices.js',
     'js/views/files.js', 'js/views/settings.js', 'js/views/terminal.js', 'js/views/welcome.js', 'js/views/workspace.js',
     'vendor/xterm.js', 'vendor/xterm.css', 'vendor/xterm-LICENSE.txt', 'vendor/NOTICE.txt',
     'manifest.webmanifest', 'sw.js', 'icon.svg', 'icon-180.png', 'icon-192.png', 'icon-512.png',
@@ -45,7 +47,7 @@ for _name in ASSETS.values():
     if Path(_name).suffix not in CONTENT_TYPES:
         raise ValueError('Served asset has no explicit content type: ' + _name)
 PUBLIC_POST = public_paths('POST')
-SINGLE_HEADERS = ('Host', 'Origin', 'Content-Length', 'Content-Type', 'Cookie')
+SINGLE_HEADERS = ('Host', 'Origin', 'Content-Length', 'Content-Type', 'Cookie', 'Last-Event-ID')
 MAX_JSON = 32768
 MAX_UPLOAD = 6 * 1024 * 1024
 
@@ -70,6 +72,15 @@ class Server(ThreadingHTTPServer):
     max_workers = 32
     max_client_workers = 16
     request_timeout = 30
+    # Live output streams are counted apart from request admission: at most 32 request
+    # threads plus 16 stream threads. Per device, not per address: tunnel traffic all
+    # arrives from 127.0.0.1.
+    max_streams = 16
+    max_device_streams = 4
+    stream_heartbeat = 15
+    stream_lifetime = 1800
+    write_timeout = 15
+    stream_chunk = 65536
 
     def server_bind(self):
         # The desktop host binds a predictable port (4380). On Windows SO_REUSEADDR would let
@@ -87,6 +98,10 @@ class Server(ThreadingHTTPServer):
         self.client_workers = {}
         self.deadlines = {}
         self.upload_slot = threading.BoundedSemaphore(1)
+        self.streams = 0
+        self.device_streams = {}
+        self.stream_devices = {}
+        self.streams_stopped = threading.Event()
         super().__init__(*args, **kwargs)
 
     def process_request(self, request, client_address):
@@ -122,9 +137,45 @@ class Server(ThreadingHTTPServer):
         if timer:
             timer.cancel()
 
+    def open_stream(self, request, client, device):
+        """Turn an admitted request into a stream, within the stream caps; False when full."""
+        with self.worker_lock:
+            if self.streams >= self.max_streams or self.device_streams.get(device, 0) >= self.max_device_streams:
+                return False
+            self.streams += 1
+            self.device_streams[device] = self.device_streams.get(device, 0) + 1
+            self.stream_devices[request] = device
+            # It no longer holds a request slot, so open streams never block API calls.
+            self.workers -= 1
+            count = self.client_workers[client] - 1
+            if count:
+                self.client_workers[client] = count
+            else:
+                del self.client_workers[client]
+        return True
+
+    def stop_streams(self):
+        self.streams_stopped.set()
+        hub = getattr(self, 'hub', None)
+        if hub is not None:
+            hub.output_changed()
+
+    def server_close(self):
+        self.stop_streams()
+        super().server_close()
+
     def release_request(self, request, client):
         self.finish_reading(request)
         with self.worker_lock:
+            device = self.stream_devices.pop(request, None)
+            if device is not None:
+                self.streams -= 1
+                count = self.device_streams[device] - 1
+                if count:
+                    self.device_streams[device] = count
+                else:
+                    del self.device_streams[device]
+                return
             self.workers -= 1
             count = self.client_workers[client] - 1
             if count:
@@ -176,11 +227,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_response(status)
         self.send_header('Content-Type', mime)
         self.send_header('Content-Length', str(len(data)))
-        self.send_header('Cache-Control', 'no-store')
-        self.send_header('X-Content-Type-Options', 'nosniff')
-        self.send_header('X-Frame-Options', 'DENY')
-        self.send_header('Referrer-Policy', 'no-referrer')
-        self.send_header('Content-Security-Policy', CSP)
+        self.security_headers()
         if cookie:
             secure = '; Secure' if self.headers.get('Host') in getattr(self.server, 'secure_hosts', {self.server.public_host}) else ''
             self.send_header('Set-Cookie', 'aterus=' + cookie + '; HttpOnly; SameSite=Strict; Path=/; Max-Age=2592000' + secure)
@@ -190,11 +237,118 @@ class Handler(BaseHTTPRequestHandler):
         except (BrokenPipeError, ConnectionResetError):
             pass
 
-    def identity(self):
+    def security_headers(self):
+        self.send_header('Cache-Control', 'no-store')
+        self.send_header('X-Content-Type-Options', 'nosniff')
+        self.send_header('X-Frame-Options', 'DENY')
+        self.send_header('Referrer-Policy', 'no-referrer')
+        self.send_header('Content-Security-Policy', CSP)
+
+    def stream_output(self, sid, offset, device):
+        server = self.server
+        if not server.open_stream(self.request, self.client_address[0], device['hash']):
+            return self.reply(429, {'error': 'Too many live views are open. This one refreshes instead.', 'code': 'STREAM_LIMIT'})
+        self.close_connection = True
+        self.send_response(200)
+        self.send_header('Content-Type', 'text/event-stream')
+        self.send_header('X-Accel-Buffering', 'no')
+        self.security_headers()
+        self.end_headers()
+        try:
+            # A client that stops reading fills these buffers; then a write times out and the
+            # stream ends. Heartbeats make sure there is always something to write.
+            self.request.settimeout(server.write_timeout)
+            try:
+                self.request.setsockopt(socket.SOL_SOCKET, socket.SO_SNDBUF, server.stream_chunk)
+            except OSError:
+                pass
+            self.send_events(sid, offset)
+        except OSError:
+            pass  # The client left, stalled or was cut off.
+        except Exception as error:  # noqa: BLE001 - headers are sent: close, never write a second response
+            self.log_error('live output stream closed after %s', type(error).__name__)
+
+    def send_events(self, sid, offset):
+        server, hub = self.server, self.hub
+        log = hub.data / (sid + '.log')
+        started = time.monotonic()
+        beat = started
+        state = None
+
+        def send(text):
+            self.wfile.write(text.encode())
+            self.wfile.flush()
+
+        def size():
+            try:
+                return log.stat().st_size
+            except FileNotFoundError:
+                return 0
+
+        def stopped():
+            return server.streams_stopped.is_set() or hub.closing
+
+        def over():
+            return stopped() or time.monotonic() - started >= server.stream_lifetime
+
+        def signed_out():
+            # Read-only check: an open stream is not activity and never extends the device's life.
+            if self.identity(touch=False):
+                return False
+            send('event: signed-out\ndata: {}\n\n')
+            return True
+
+        send('retry: 3000\n\n')
+        while not over():
+            try:
+                session = hub.session(sid)
+            except ValueError:
+                # Gone or outside the workspace: say it ended, so the page does not keep retrying.
+                send('event: end\ndata: {}\n\n')
+                return
+            end = size()
+            if end < offset:
+                send('event: end\ndata: {}\n\n')  # logs only grow; never spin on a shorter one
+                return
+            while offset < end:
+                # A long backlog still honours stop, lifetime and revocation between chunks.
+                if over():
+                    return
+                if time.monotonic() >= beat:
+                    if signed_out():
+                        return
+                    beat = time.monotonic() + server.stream_heartbeat
+                with open(log, 'rb') as stream:
+                    stream.seek(offset)
+                    chunk = stream.read(min(server.stream_chunk, end - offset))
+                if not chunk:
+                    send('event: end\ndata: {}\n\n')
+                    return
+                offset += len(chunk)
+                send('id: %d\nevent: output\ndata: %s\n\n' % (offset, base64.b64encode(chunk).decode()))
+            if session['state'] != state:
+                state = session['state']
+                send('event: state\ndata: %s\n\n' % json.dumps({'state': state}))
+            if state not in ('running', 'stopping'):
+                if offset >= size():
+                    send('event: end\ndata: {}\n\n')
+                    return
+                continue
+            now = time.monotonic()
+            if now >= beat:
+                if signed_out():
+                    return
+                send('event: ping\ndata: {}\n\n')
+                beat = now + server.stream_heartbeat
+            with hub.output_signal:
+                if not stopped() and size() <= offset:
+                    hub.output_signal.wait(max(.01, min(beat, started + server.stream_lifetime) - time.monotonic()))
+
+    def identity(self, touch=True):
         cookie = SimpleCookie()
         try:
             cookie.load(self.headers.get('Cookie', ''))
-            return self.hub.device(cookie['aterus'].value) if 'aterus' in cookie else None
+            return self.hub.device(cookie['aterus'].value, touch=touch) if 'aterus' in cookie else None
         except Exception:
             return None
 

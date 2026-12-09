@@ -112,7 +112,7 @@ const notices = html.indexOf('id="app-notices"');
 // full-height sidebar (and its bottom text) below the screen.
 const mainStart = html.indexOf('<main id="main">'), headerStart = html.indexOf('<header>', mainStart);
 assert(notices > mainStart && notices < headerStart, 'notices are the first thing in <main>');
-for (const id of ['pwa-connection', 'pwa-update', 'install-banner']) {
+for (const id of ['connection-banner', 'pwa-update', 'install-banner']) {
   const at = html.indexOf(`id="${id}"`);
   assert(at > notices && at < headerStart, id + ' is inside the notices region');
 }

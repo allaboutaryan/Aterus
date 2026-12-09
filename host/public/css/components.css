@@ -267,7 +267,6 @@ dialog h2 {
   margin: 0;
 }
 
-.pwa-connection,
 .notice {
   padding: 12px 15px;
   border: 1px solid var(--border-control);
@@ -293,9 +292,11 @@ dialog h2 {
   gap: 8px;
 }
 
-.pwa-connection {
+/* Reconnecting, offline and host-restarted notices. The words carry the state; colour only helps. */
+.connection-banner {
   background: var(--warn-bg);
   border-color: var(--warn-border);
+  color: var(--warn-text);
 }
 
 .pwa-guidance {
