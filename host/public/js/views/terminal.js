@@ -1,7 +1,7 @@
 // Terminal view: xterm rendering, ordered input, output polling and session controls.
 import {api} from '../api.js';
 import {$, option, protect, toast} from '../dom.js';
-import {terminalFontSize} from '../preferences.js';
+import {terminalFontSize, terminalScreenReader} from '../preferences.js';
 import {currentHash, onEveryRoute, onRoute, reflect, showView} from '../router.js';
 import {statusChip} from '../status.js';
 import {agentById, store} from '../store.js';
@@ -92,6 +92,10 @@ function leaveSession() {
   reflect('#/sessions', {replace: true});
   showView('sessions');
   restoreFocus();
+}
+
+export function setTerminalScreenReader(on) {
+  if (view.terminal) view.terminal.options.screenReaderMode = on;
 }
 
 export function setTerminalFontSize(size) {
@@ -207,7 +211,7 @@ export async function openTerminal(session) {
   showTab('output');
   if (typeof globalThis.Terminal === 'undefined') throw new Error('Terminal library could not load. Reload the app.');
   const terminal = new globalThis.Terminal({
-    cols: 100, rows: 30, scrollback: 10000, fontSize: terminalFontSize(), fontFamily: 'Menlo, monospace', lineHeight: 1.2,
+    cols: 100, rows: 30, scrollback: 10000, fontSize: terminalFontSize(), screenReaderMode: terminalScreenReader(), fontFamily: 'Menlo, monospace', lineHeight: 1.2,
     convertEol: false, disableStdin: session.state !== 'running',
     theme: {background: '#111b16', foreground: '#cfd9bf', cursor: '#d7f477'},
   });

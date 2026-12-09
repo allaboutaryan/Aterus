@@ -37,6 +37,21 @@ const phone = matches => () => ({matches});
   assert.equal(preferences.terminalFontSize(), 12, 'storage failures fall back to the default');
   assert.equal(preferences.setTerminalFontSize(14), 14, 'storage failures do not break the setting');
 
+  // ---- Terminal screen reader mode: off unless exactly "on" is stored.
+  setGlobal('localStorage', storage());
+  assert.equal(preferences.terminalScreenReader(), false, 'off by default');
+  for (const bad of ['true', '1', 'ON', 'yes', '']) {
+    setGlobal('localStorage', storage({'aterus-terminal-screen-reader': bad}));
+    assert.equal(preferences.terminalScreenReader(), false, 'only "on" enables it: ' + bad);
+  }
+  const reader = storage();
+  setGlobal('localStorage', reader);
+  preferences.setTerminalScreenReader(true);
+  assert.deepEqual(reader.data, {'aterus-terminal-screen-reader': 'on'});
+  assert.equal(preferences.terminalScreenReader(), true);
+  preferences.setTerminalScreenReader(false);
+  assert.equal(reader.data['aterus-terminal-screen-reader'], 'off');
+
   // ---- Settings view: theme radios drive AterusTheme; size applies to an open terminal.
   const host = createHost();
   const radios = ['system', 'light', 'dark'].map(value => Object.assign(new Element('input'), {value, name: 'theme'}));
@@ -60,6 +75,26 @@ const phone = matches => () => ({matches});
   assert.equal(terminalState.terminal.options.fontSize, 16, 'open terminal updates immediately');
   assert.equal(localStorage.getItem('aterus-terminal-font-size'), '16');
   terminalState.terminal = null;
+
+  // Screen reader mode: the checkbox shows the stored choice and applies to an open terminal.
+  const toggle = host.$('terminal-screen-reader');
+  assert.equal(toggle.checked, false);
+  terminalState.terminal = {options: {screenReaderMode: false}};
+  toggle.checked = true; await toggle.onchange();
+  assert.equal(terminalState.terminal.options.screenReaderMode, true, 'open terminal switches immediately');
+  assert.equal(localStorage.getItem('aterus-terminal-screen-reader'), 'on');
+  terminalState.terminal = null;
+
+  // New terminals start with the stored choice.
+  const {openTerminal} = await load('views/terminal.js');
+  const shared = await load('store.js');
+  shared.store.state = {agents: [{id: 'claude', name: 'Claude Code', installed: true}], sessions: []};
+  host.route({'GET /api/agent-controls': () => ({variant: 'standard'}), 'GET /api/output': () => ({data: '', offset: 0, state: 'running'})});
+  await openTerminal({id: 'x1', title: 'T', agent: 'claude', state: 'running'});
+  assert.equal(terminalState.terminal.options.screenReaderMode, true);
+  assert.equal(terminalState.terminal.options.fontSize, 16);
+  const {closeTerminal} = await load('views/terminal.js');
+  closeTerminal();
 
   // Without the theme script the radios are disabled rather than broken.
   setGlobal('AterusTheme', undefined);

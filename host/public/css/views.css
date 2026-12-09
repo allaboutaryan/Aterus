@@ -181,6 +181,7 @@ main {
 
 .setting .choice {
   min-height: var(--touch);
+  white-space: normal;
 }
 
 .setting .muted {

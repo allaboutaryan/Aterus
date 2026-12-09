@@ -1,5 +1,6 @@
 // Device-local display preferences. Only plain, non-secret values are stored.
 const FONT_KEY = 'aterus-terminal-font-size';
+const READER_KEY = 'aterus-terminal-screen-reader';
 export const FONT_SIZES = [12, 13, 14, 15, 16];
 
 function defaultFontSize() {
@@ -23,4 +24,14 @@ export function setTerminalFontSize(value) {
   if (size === null) throw new Error('Choose a text size from 12 to 16 px.');
   try { localStorage.setItem(FONT_KEY, String(size)); } catch (_) {}
   return size;
+}
+
+// Screen reader mode makes xterm keep an accessible text copy of the terminal. Off by default.
+export function terminalScreenReader() {
+  try { return localStorage.getItem(READER_KEY) === 'on'; } catch (_) { return false; }
+}
+
+export function setTerminalScreenReader(on) {
+  try { localStorage.setItem(READER_KEY, on ? 'on' : 'off'); } catch (_) {}
+  return !!on;
 }
