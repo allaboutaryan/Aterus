@@ -20,21 +20,6 @@
 </head>
 <body>
 
-<section id="app-notices" class="app-notices" aria-label="Notices">
-  <p id="pwa-connection" class="pwa-connection" role="status" aria-live="polite" hidden></p>
-  <div id="pwa-update" class="notice" hidden>
-    <p>An Aterus update is ready. Reload after finishing any unsent input. Running agents stay on your computer.</p>
-    <button id="pwa-reload" type="button" class="primary">Reload to update</button>
-  </div>
-  <div id="install-banner" class="notice" hidden>
-    <p id="install-banner-text">Install Aterus on this device for one-tap access.</p>
-    <div class="notice-actions">
-      <button id="install-open" type="button" class="primary">Install</button>
-      <button id="install-dismiss" type="button" class="secondary">Not now</button>
-    </div>
-  </div>
-</section>
-
 <div id="auth" class="auth hidden">
   <div class="auth-card">
     <div class="wordmark">aterus<span>↗</span></div>
@@ -70,6 +55,20 @@
   </aside>
 
   <main>
+    <section id="app-notices" class="app-notices" aria-label="Notices">
+      <p id="pwa-connection" class="pwa-connection" role="status" aria-live="polite" hidden></p>
+      <div id="pwa-update" class="notice" hidden>
+        <p>An Aterus update is ready. Reload after finishing any unsent input. Running agents stay on your computer.</p>
+        <button id="pwa-reload" type="button" class="primary">Reload to update</button>
+      </div>
+      <div id="install-banner" class="notice" hidden>
+        <p id="install-banner-text" aria-live="polite">Install Aterus on this device for one-tap access.</p>
+        <div class="notice-actions">
+          <button id="install-open" type="button" class="primary">Install</button>
+          <button id="install-dismiss" type="button" class="secondary">Not now</button>
+        </div>
+      </div>
+    </section>
     <header>
       <div class="breadcrumb">Control room <span aria-hidden="true">/</span> <b id="page-name">Sessions</b></div>
       <div class="connection"><span class="dot" aria-hidden="true"></span><span id="device-label">This computer</span></div>
@@ -152,8 +151,8 @@
         <p>The startup link works once. To sign in again on this computer, choose <strong>Open Aterus</strong> in the desktop app; it creates a fresh link each time.</p>
         <h2>More help</h2>
         <ul class="link-list">
-          <li>Website and downloads: <code class="url">https://aterus.onrender.com/</code></li>
-          <li>Report an issue: <code class="url">https://github.com/allaboutaryan/Aterus/issues</code> (never include sign-in links, pairing codes or private project content)</li>
+          <li><a href="https://aterus.onrender.com/" target="_blank" rel="noopener noreferrer">Aterus website and downloads<span class="visually-hidden"> (opens in a new tab)</span></a></li>
+          <li><a href="https://github.com/allaboutaryan/Aterus/issues" target="_blank" rel="noopener noreferrer">Report an issue on GitHub<span class="visually-hidden"> (opens in a new tab)</span></a>. Never include sign-in links, pairing codes or private project content.</li>
         </ul>
       </div>
     </section>
@@ -295,7 +294,6 @@
 </dialog>
 
 <div id="toast" role="status" class="hidden"></div>
-
 
 </body>
 </html>

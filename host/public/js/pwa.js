@@ -103,8 +103,14 @@ export function startPwa() {
       bannerOpen.hidden = true;
       return;
     }
-    await usePrompt(() => {});
-    banner.hidden = true;
+    let declined = false;
+    await usePrompt(() => { declined = true; });
+    if (!declined) {
+      banner.hidden = true;
+      return;
+    }
+    bannerText.textContent = 'Aterus was not installed. You can install it any time from Settings.';
+    bannerOpen.hidden = true;
   });
   dismiss.addEventListener('click', () => {
     bannerDismissed = true;

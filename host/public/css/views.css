@@ -133,13 +133,6 @@ main {
   margin: 8px 0;
 }
 
-.url {
-  font-family: var(--font-mono);
-  font-size: var(--text-sm);
-  overflow-wrap: anywhere;
-  user-select: all;
-}
-
 .settings {
   display: grid;
   gap: 18px;

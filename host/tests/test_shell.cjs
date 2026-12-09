@@ -34,9 +34,9 @@ for (const page of ['sessions', 'devices', 'help', 'settings']) {
 
 // Help: where things run, and where to get help.
 const help = html.slice(html.indexOf('<section id="help-page"'), html.indexOf('</section>', html.indexOf('<section id="help-page"')));
-// Public addresses are shown as copyable text: the shell has no remote href/src at all.
-assert.match(help, />https:\/\/github\.com\/allaboutaryan\/Aterus\/issues</);
-assert.match(help, />https:\/\/aterus\.onrender\.com\/</);
+// Outbound help links open in a new tab without giving the new page a handle back.
+assert.match(help, /<a href="https:\/\/github\.com\/allaboutaryan\/Aterus\/issues" target="_blank" rel="noopener noreferrer">/);
+assert.match(help, /<a href="https:\/\/aterus\.onrender\.com\/" target="_blank" rel="noopener noreferrer">/);
 assert.match(help, /run on this computer/i);
 
 // Settings: theme, terminal text size (12-16), install guidance and sign out.
@@ -50,10 +50,13 @@ assert.match(settings, /id="logout"/);
 // Notices sit in the page flow, before the app, never as a floating control.
 assert.doesNotMatch(html, /pwa-tools/, 'the floating install control is gone');
 const notices = html.indexOf('id="app-notices"');
-assert(notices > 0 && notices < html.indexOf('id="auth"') && notices < html.indexOf('id="shell"'));
+// Notices open the main column, after the sticky sidebar, so they never push the
+// full-height sidebar (and its bottom text) below the screen.
+const mainStart = html.indexOf('<main>'), headerStart = html.indexOf('<header>', mainStart);
+assert(notices > mainStart && notices < headerStart, 'notices are the first thing in <main>');
 for (const id of ['pwa-connection', 'pwa-update', 'install-banner']) {
   const at = html.indexOf(`id="${id}"`);
-  assert(at > notices && at < html.indexOf('id="auth"'), id + ' is inside the notices region');
+  assert(at > notices && at < headerStart, id + ' is inside the notices region');
 }
 assert.match(html, /id="install-banner"[^>]*hidden/, 'the install banner starts hidden');
 assert.match(html, /id="install-dismiss"/, 'the install banner can be dismissed');

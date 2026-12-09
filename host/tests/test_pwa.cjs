@@ -93,7 +93,10 @@ const tick = () => new Promise(resolve => setImmediate(resolve));
   assert.equal(browser.banner.hidden, false);
   await browser.bannerOpen.fire('click');
   assert.equal(prompted, 1, 'the banner uses the browser prompt');
-  assert.equal(browser.banner.hidden, true, 'the banner closes after the prompt');
+  assert.equal(browser.banner.hidden, false, 'a declined prompt keeps the banner to explain');
+  assert.match(browser.bannerText.textContent, /not installed.*Settings/i, 'a declined prompt says so');
+  assert.equal(browser.bannerOpen.hidden, true, 'the used prompt cannot be offered again');
+
   await browser.install.fire('click');
   assert.equal(prompted, 1, 'a deferred install event can only be consumed once');
   assert.equal(browser.guide.hidden, false);
@@ -105,6 +108,16 @@ const tick = () => new Promise(resolve => setImmediate(resolve));
   browser.navigator.onLine = true;
   await browser.window.fire('online');
   assert.match(browser.connection.textContent, /retry the Mac connection/);
+
+  // An accepted prompt closes the banner; a prompt that throws reads as declined.
+  for (const [userChoice, hidden] of [[Promise.resolve({outcome: 'accepted'}), true], [Promise.reject(new Error('blocked')), false]]) {
+    userChoice.catch(() => {});
+    const other = fixture(startPwa);
+    await other.window.fire('beforeinstallprompt', {preventDefault() {}, prompt: async () => {}, userChoice});
+    await other.bannerOpen.fire('click');
+    assert.equal(other.banner.hidden, hidden);
+    if (!hidden) assert.match(other.bannerText.textContent, /not installed/i);
+  }
 
   // Dismissal lasts for this page session, even if the browser offers again.
   const dismissed = fixture(startPwa);

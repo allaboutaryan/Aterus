@@ -22,7 +22,8 @@ const phone = matches => () => ({matches});
   assert.equal(preferences.terminalFontSize(), 13, 'desktop default');
   setGlobal('matchMedia', phone(true));
   assert.equal(preferences.terminalFontSize(), 12, 'phone default');
-  for (const bad of ['11', '17', '13.5', 'big', '']) {
+  // Only an exact integer string from 12 to 16 counts; Number() would accept the rest.
+  for (const bad of ['11', '17', '13.5', 'big', '', '13.0', '1.3e1', '0xD', ' 14', '014', '+15']) {
     setGlobal('localStorage', storage({'aterus-terminal-font-size': bad}));
     assert.equal(preferences.terminalFontSize(), 12, 'invalid stored size ignored: ' + bad);
     assert.throws(() => preferences.setTerminalFontSize(bad), /12 to 16/);
