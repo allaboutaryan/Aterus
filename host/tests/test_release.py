@@ -43,7 +43,7 @@ class ReleaseTests(unittest.TestCase):
                     self.assertIn('Aterus/'+name,names)
                     self.assertEqual(archive.read('Aterus/'+name),(host.parent/name).read_bytes())
                 for name in ('vendor/NOTICE.md','vendor/Python-LICENSE.txt','vendor/PyInstaller-COPYING.txt',
-                             'vendor/bin/NOTICE.md','vendor/bin/cloudflared-LICENSE','public/vendor/xterm-LICENSE.txt'):
+                             'vendor/bin/NOTICE.md','vendor/bin/cloudflared-LICENSE','vendor/pywinpty-LICENSE.txt','public/vendor/xterm-LICENSE.txt'):
                     self.assertIn('Aterus/'+name,names)
         spec=(host/'desktop.spec').read_text()
         for name in release.LICENSE_FILES:

@@ -23,6 +23,11 @@ function fixture(agent='iPhone',standalone=false){
   await f.element('install-app').handlers.click();await f.element('install-app').handlers.click();assert.equal(prompts,1);
   assert.equal(fixture('iPhone',true).element('install-app').hidden,true);
   const android=fixture('Android');await android.element('install-app').handlers.click();assert.match(android.element('install-instructions').textContent,/Chrome or Edge/);
+  // Pages without the install controls (install.html, security.html) still register the service worker.
+  const registered=[];
+  const bare=vm.createContext({document:{getElementById:()=>null},navigator:{userAgent:'Android',onLine:true,serviceWorker:{controller:null,addEventListener(){},register:async url=>{registered.push(url);return {addEventListener(){}}}}},window:{isSecureContext:true,matchMedia:()=>({matches:false,addEventListener(){}}),addEventListener(){}}});
+  vm.runInContext(source,bare);await new Promise(r=>setImmediate(r));
+  assert.deepEqual(registered,['/sw.js'],'install.js registers the service worker on a page without install controls');
   const handlers={},cached=[],self={location:{origin:'https://aterus.example'},addEventListener:(k,v)=>handlers[k]=v};
   vm.runInNewContext(fs.readFileSync(root+'/sw.js','utf8'),{self,URL,caches:{open:async()=>({addAll:async paths=>cached.push(...paths)})}});
   await new Promise((resolve,reject)=>handlers.install({waitUntil:p=>p.then(resolve,reject)}));

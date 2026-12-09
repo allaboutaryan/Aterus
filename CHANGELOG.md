@@ -2,14 +2,31 @@
 
 Notable changes to Aterus. The host version lives in `host/VERSION`. Earlier entries are kept as they were recorded at the time, so some describe environments or gaps that have since changed.
 
-## Unreleased: revamp phase 5a (public website and docs)
+## 0.2.0 (2026-12-09)
 
-### Security
+The revamp: a new design and app layout, guided pairing and devices, welcome and sign-in, live output, problem codes, the dual license, and the new website and docs. The parts are listed below, newest first.
+
+### Release (phase 5b)
+
+#### Security
+- The desktop build inputs are pinned by SHA-256 in `host/requirements-build.txt` (PyInstaller 6.16.0 and its dependencies, and pywinpty 3.1.2 for Windows), so `pip install --require-hashes` refuses anything else. `host/build-desktop.py` refuses to build with any Python other than the one the notices name.
+- The bundled cloudflared executable's SHA-256 is recorded next to the release archive's in `THIRD_PARTY_NOTICES.md` and `host/vendor/bin/NOTICE.md`, and a test checks it against the app inside the download.
+
+#### Changed
+- Version 0.2.0. New `Aterus-mac-arm64.zip` and `Aterus-host.zip`, both carrying `LICENSE`, `LICENSE-MIT`, `LICENSE-APACHE` and `THIRD_PARTY_NOTICES.md`. `releases.json` lists their new sizes and SHA-256, and a test checks them against the files.
+- `THIRD_PARTY_NOTICES.md` now names the bundled Python version, the cloudflared release and executable hashes, and pywinpty's license (copied from its pinned source package; Windows desktop build only). The license texts of the libraries built into the bundled Python (OpenSSL, SQLite, Tcl/Tk, zlib and others) now ship in the app, under `vendor/python-licenses/`, taken from the hash-checked python-build-standalone release.
+- In the Mac app, PyInstaller replaces cloudflared's Cloudflare code signature with an ad-hoc one; the code is unchanged. Both hashes are recorded.
+- The website's Install and Security pages register its offline cache too, not only the home page. The website cache moves to `aterus-portal-v3` and the host's shell cache to `aterus-shell-v13`.
+- Install guidance notes that OpenCode 2 is not yet verified with Aterus, and that Google replaced Gemini CLI with Antigravity CLI for unpaid tier and Google One users. Each note links its official source.
+
+### Revamp phase 5a (public website and docs)
+
+#### Security
 - The public website keeps its Content Security Policy unchanged and still loads only its own files. The new pages (`install.html`, `security.html`) and files (`tokens.css`, `theme.js`) are added to the server's explicit allowlist; every other path stays 404. The "Open my workspace" check in `connect.js` is unchanged.
 - New `SECURITY.md`: report vulnerabilities through GitHub private vulnerability reporting. No email address is published.
 - The host app shows agent install commands as plain text. It adds no new outbound links, so it still links only to the Aterus website and the issue tracker.
 
-### Changed
+#### Changed
 - The website uses the host app's design: the same colour tokens, type scale, light and dark themes, focus styles and 44 px targets. `dist/tokens.css` and `dist/theme.js` are exact copies of the host's files, and a test keeps them identical.
 - New pages:
   - **Install**: Mac download, Windows ("experimental, run from source"), Linux ("run from source, install cloudflared yourself"), coding agents and phone setup.
@@ -20,51 +37,51 @@ Notable changes to Aterus. The host version lives in `host/VERSION`. Earlier ent
 - Removed `vercel.json`, `.openai/hosting.json` and `scripts/connect-backend.cjs` (formerly an optional Vercel frontend). Nothing else referenced them, and Render serves everything. The Render build and start commands are unchanged.
 - The website's offline cache moves to `aterus-portal-v2`, and the host's shell cache to `aterus-shell-v12`.
 
-## Unreleased: revamp phase 4b (problem codes and sign-in hints)
+### Revamp phase 4b (problem codes and sign-in hints)
 
-### Security
+#### Security
 - Session start failures now carry stable codes: `AGENT_NOT_INSTALLED`, `WORKSPACE_MISSING`, `SESSION_LIMIT` and `AGENT_START_FAILED`. Their messages are fixed text and never include a local path or raw OS error. The tunnel status adds a `code` (`TUNNEL_TIMEOUT`, `TUNNEL_ENDED`, `TUNNEL_CONNECTOR_MISSING` and so on) beside its existing message.
 - Known agent problems are found by fixed text patterns in the last 8 KB of a session's output. Every pattern names its source file and pinned commit in a code comment and has its own match and near-miss test. Only a code is sent (`problem` in `/api/output`, `event: problem` on the stream); no agent output is turned into a hint, and the old free-text `hint` is gone for normal sessions. Kiro has no patterns. Sign-in sessions are never flagged.
 - Text typed into a session is not read as the agent's own output. To skip its echo, the host keeps the last 20 typed lines of each running session (up to 400 characters each) in memory only. They are never written to disk or logs. Each line hides only its own echo, so a question about an error does not hide the agent printing that error later. Nothing typed into a sign-in session is kept, and a session's lines are freed when it ends; it then keeps only its final problem code. Sessions from before a restart report no problem.
 - When a device already has 4 open streams (or 16 are open in all), the stream is accepted, gets one `event: limit` and closes at once. It holds no stream slot. The caps are unchanged. Before, the browser got a 429 that EventSource cannot read.
 
-### Changed
+#### Changed
 - Errors with a known code show fixed, plain text ("That folder no longer exists on this computer. Choose another folder.").
 - When an agent prints that it needs a sign-in (for example Claude Code's "Please run /login"), the session page shows "Claude Code needs you to sign in." with a "Sign in to Claude Code" button, which opens the agent's own sign-in in the workspace. Gemini and Pi are told what to type in the session (`/auth`, `/login`). OpenCode's missing coder agent has its own notice. The notice clears once the line scrolls out of the last 8 KB.
 - A stream turned away by the limit switches that session to polling at once, without retries.
 - After Aterus restarts on the computer, the banner reads "Aterus restarted on your computer. Sessions that were running have stopped." This is true for both a clean stop and a crash. Each session card shows its real state (Stopped or Interrupted).
 - The service worker cache moves to `aterus-shell-v11`.
 
-## Unreleased: licensing
+### Licensing
 
-### Added
+#### Added
 - Aterus's own code is dual-licensed `MIT OR Apache-2.0`: `LICENSE`, `LICENSE-MIT` and `LICENSE-APACHE` at the repo root, and `"license"` in `package.json`.
 - `THIRD_PARTY_NOTICES.md` lists each bundled component (xterm.js, QR code generator, Python, PyInstaller, cloudflared, pywinpty) with its version, license and license file. Existing vendor license files are unchanged.
 - The host download (`host/release.py`) and the desktop app (`host/desktop.spec`) include all four files. The build fails if any is missing. The host does not serve them; its static-file allowlist is unchanged.
 
-## Unreleased: revamp phase 4a (live output and connection states)
+### Revamp phase 4a (live output and connection states)
 
-### Security
+#### Security
 - New `GET /api/output/stream` sends a session's terminal output as Server-Sent Events. It goes through the same central request checks as every other route (allowed Host, same-site, signed-in device, sessions inside the workspace only) and is served under the unchanged CSP (`default-src 'self'`). Read-only Terminal snapshots keep polling.
 - Live streams have their own limits and do not use the 32 total / 16 per-address request slots: at most 4 streams per device (counted by device, since tunnel traffic all comes from 127.0.0.1) and 16 in all. A stream that cannot be written for 15 s is closed. Every stream ends after 30 minutes and reconnects. A revoked or signed-out device gets a `signed-out` event at the next 15 s heartbeat, even while a long backlog is still being sent, and its stream closes. These heartbeat checks only read the device: an open stream does not count as activity and never extends the 30-day idle limit. Changing the workspace or stopping the host ends every stream at once.
 - A resume position (`Last-Event-ID` or `offset`) must be plain ASCII digits and no later than the end of the log; anything else is rejected with `INVALID_OFFSET`. If something fails after a stream has started, the stream just closes; no second response is written into it. A second `Last-Event-ID` header is rejected like other duplicate headers. Each event carries at most 64 KB of output.
 - The service worker never intercepts or caches `/api/output/stream`.
 - `/api/state` includes `instance`, a random id that is new each time the host starts. It identifies nothing else.
 
-### Changed
+#### Changed
 - Terminal output arrives as it is written instead of every half second. Output resumes from the last byte the terminal showed after a drop. The page closes a broken stream itself and makes one normal request. If the device was signed out, it shows the sign-in screen and stops. If the network is down, it waits for the connection to come back. Otherwise it reconnects with a short backoff. After three drops in a row, or if nothing at all arrives within 20 s (for example behind a buffering proxy), that session falls back to polling.
 - The header shows the connection state in words: Online, Reconnecting or Offline. When Aterus on the computer can't be reached, one banner says so and counts down to the next try (1, 2, 4, 8, 16, then every 30 s, with jitter). "Retry now" tries at once. There is no more error toast every few seconds. When the device is offline, the banner says so and Aterus retries as soon as the network is back. Screen readers hear each change once.
 - When Aterus restarts on the computer, a banner says that running sessions were interrupted. Open views refresh, and the banner can be dismissed.
 - The old offline notice from the install support code is replaced by the banner above.
 - The service worker cache moves to `aterus-shell-v10`.
 
-## Unreleased: revamp phase 3b (welcome and agent sign-in)
+### Revamp phase 3b (welcome and agent sign-in)
 
-### Security
+#### Security
 - The welcome page is for the owner only. Paired devices that open `#/welcome` go to Sessions and never call `/api/onboarding`, which stays owner-only on the host. No new host route is added.
 - Sign in runs the agent's own sign-in in a terminal on this computer, using the fixed command the host already had (`claude auth login`, `codex login`, `kiro-cli login`, `opencode auth login`). Agents without a CLI login command (Gemini, Pi) open a normal session. Aterus does not probe sign-in status for this, and never reads, stores or sends agent credentials.
 
-### Changed
+#### Changed
 - First run: the owner lands on a welcome page with three steps: agents run on this computer, the workspace folder (and how to change it from the desktop app or `--workspace`), and signing in to each agent. Next steps are "Start your first session" and "Pair your phone". "Skip for now" is always there. Finishing or skipping is saved once for this install; Help reopens the page.
 - Agent sign-in guidance comes from one source and appears on the welcome page, in Help and in the New session sheet.
 - An agent without a sign-in check reads "Sign-in unknown". A missing agent always reads "Not installed", even before the first status check finishes.
@@ -72,15 +89,15 @@ Notable changes to Aterus. The host version lives in `host/VERSION`. Earlier ent
 - Devices: "Enable phone access" and its tunnel note are hidden once phone access is ready. Each device shows its name and one marker ("This device", or its kind). The owner's code field suggests one-time codes. On the phone, the 6-digit code is full-contrast text.
 - The service worker cache moves to `aterus-shell-v9`.
 
-## Unreleased: revamp phase 3a (pairing and devices)
+### Revamp phase 3a (pairing and devices)
 
-### Security
+#### Security
 - Approving a phone now needs the 6-digit code shown on the phone, typed on the computer. The owner screen no longer shows the code; the host compares it in constant time, and three wrong codes reject the request. The one-use QR code, 10-minute expiry, rate limit and pending cap are unchanged.
 - New owner-only `POST /api/device-name` renames a device: 1–40 characters after trimming, no control or format characters. Names are always rendered as text. Requested phone names are capped at 40 characters.
 - New owner-only `GET`/`POST /api/onboarding` stores a plain first-run flag in the data directory (no UI yet). Paired devices get the normal owner-only denial.
 - The phone link carries the one-use pairing code, so it comes with a warning to open it only on your own phone. The phone removes the code from the address bar before using it.
 
-### Changed
+#### Changed
 - The Devices page walks through pairing in three steps (turn on phone access, scan the QR code, type the code) with clear states for ready, waiting, paired, expired and failed.
 - The paired devices list shows each device's name, kind, when it was paired and when it was last active, and marks the current device. Rename and Revoke access open confirmation dialogs.
 - The devices table gains a `created` column through an additive migration. Devices paired before this release keep their data and show "Paired before <date>".
@@ -89,14 +106,14 @@ Notable changes to Aterus. The host version lives in `host/VERSION`. Earlier ent
 - Small fixes from the phase 2 screenshots: no install banner on the session page, no "Up one level" at the workspace root, session cards show the folder relative to the workspace, correct singular labels, looser heading letter-spacing, and a typed path in Advanced refreshes or clears the folder picker.
 - The service worker cache moves to `aterus-shell-v8`.
 
-## Unreleased: revamp phase 2 (design system and app layout)
+### Revamp phase 2 (design system and app layout)
 
-### Security
+#### Security
 - API errors never carry local paths or raw OS text. File and OS failures map to stable codes (`FILE_NOT_FOUND`, `FILE_FORBIDDEN`, `FILE_EXISTS`, `STORAGE_FULL`, …), and every error message is scrubbed for POSIX, home, Windows drive and UNC paths. Tunnel status messages go through the same scrub.
 - New `GET /api/folders` (device access) lists visible, real folders inside the workspace for New session, using the same pinned, no-follow directory walk as file access. It returns relative paths only and is disabled on Windows like file access.
 - The shell may link out only to an allowlist (the website and the issue tracker), with `target="_blank" rel="noopener noreferrer"`; remote scripts, styles, images and CSS URLs stay forbidden. The CSP is unchanged.
 
-### Changed
+#### Changed
 - Design tokens with light and dark themes (WCAG AA contrast checked by tests), a 16px body / 12px minimum type scale, visible keyboard focus, 44px targets and reduced motion.
 - App shell: sidebar on desktop, bottom tab bar on phones, and hash routes `#/sessions`, `#/sessions/:id`, `#/devices`, `#/help`, `#/settings`.
 - Sessions open as a full page with a status header, terminal, composer and key bar. Back only closes the page and never stops the agent; End session asks for confirmation. On phones the tab bar hides on the session page and while the keyboard is open.
@@ -107,15 +124,15 @@ Notable changes to Aterus. The host version lives in `host/VERSION`. Earlier ent
 - Accessibility: page titles and focus follow every route change; live regions are written only when their text changes; on phones the session page takes the sidebar, header and tab bar out of the tab order and carries the notices with it. The terminal keeps Tab for the agent, so F6 moves to the message box and Shift+F6 to the header. Terminal colours are lifted to 4.5:1 contrast. Session cards are named by their visible text. axe-core (a pinned dev dependency, never served) reports no violations across the main views at 1440, 390 and 360px in both themes.
 - The service worker cache moves to `aterus-shell-v7`.
 
-## Unreleased: revamp phase 1 (foundation)
+### Revamp phase 1 (foundation)
 
-### Security
+#### Security
 - HTTP-level contract tests pin every host security invariant: owner bootstrap, pairing, request checks, response headers, workspace and file access, owner-only routes, service worker caching and direct agent execution.
 - Parser-level rejections (for example 431) now carry the same security headers as every other response.
 - Project file listings include only regular files; FIFOs and other special files are excluded.
 - Non-owners receive 403 (not 400) from owner-only device routes.
 
-### Changed
+#### Changed
 - `aterus.py` is split into `hub.py`, `http_server.py` and `routes.py`, with a route table that declares each route's access (public, device or owner). `aterus.py` remains the entry point and compatibility import.
 - The dashboard is split into vanilla ES modules (`public/js`) and layered stylesheets (`public/css`: tokens, base, components, views). No bundler or runtime dependency is added.
 - The phone-setup panel is static markup inside the Devices view instead of DOM injected at runtime.

@@ -14,7 +14,7 @@ LICENSE_FILES = ('LICENSE','LICENSE-MIT','LICENSE-APACHE','THIRD_PARTY_NOTICES.m
 def build(source, destination):
     source, destination = Path(source).resolve(), Path(destination).resolve()
     selected = [source/name for name in FILES]
-    for name in ('vendor/qrcodegen.py','vendor/NOTICE.md','vendor/bin/cloudflared-LICENSE','vendor/bin/NOTICE.md','vendor/PyInstaller-COPYING.txt','vendor/Python-LICENSE.txt'):
+    for name in ('vendor/qrcodegen.py','vendor/NOTICE.md','vendor/bin/cloudflared-LICENSE','vendor/bin/NOTICE.md','vendor/pywinpty-LICENSE.txt','vendor/PyInstaller-COPYING.txt','vendor/Python-LICENSE.txt'):
         path=source/name
         if path.is_file():selected.append(path)
     selected += [p for p in (source/'public').rglob('*') if p.is_file() and not p.is_symlink()

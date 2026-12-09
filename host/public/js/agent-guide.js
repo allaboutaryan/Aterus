@@ -27,19 +27,25 @@ export const INSTALL = {
   codex: {commands: ['npm install -g @openai/codex', 'brew install --cask codex'],
     page: 'https://github.com/openai/codex', source: 'https://github.com/openai/codex', checked: '2026-12-09'},
   gemini: {commands: ['npm install -g @google/gemini-cli', 'brew install gemini-cli'],
-    page: 'https://geminicli.com/docs/get-started/installation/', source: 'https://geminicli.com/docs/get-started/installation/', checked: '2026-12-09'},
+    page: 'https://geminicli.com/docs/get-started/installation/', source: 'https://geminicli.com/docs/get-started/installation/', checked: '2026-12-09',
+    note: 'Google says Gemini CLI was replaced by Antigravity CLI on 18 June 2026 for unpaid tier and Google One users.',
+    noteSource: 'https://geminicli.com/docs/get-started/installation/'},
   opencode: {commands: ['npm install -g @opencode/cli', 'brew install anomalyco/tap/opencode-v2'],
-    page: 'https://opencode.ai/docs/', source: 'https://opencode.ai/docs/', checked: '2026-12-09'},
+    page: 'https://opencode.ai/docs/', source: 'https://opencode.ai/docs/', checked: '2026-12-09',
+    note: 'OpenCode 2 is not yet verified with Aterus. Its documentation does not list the options Aterus uses to resume sessions and choose a model, so those, and sending from the message box, may be unavailable. You can still type in its terminal, and opencode auth login is documented.',
+    noteSource: 'https://opencode.ai/docs/cli/'},
   kiro: {commands: [],
     page: 'https://kiro.dev/docs/cli/installation/', source: 'https://kiro.dev/docs/cli/installation/', checked: '2026-12-09'},
   pi: {commands: ['npm install -g --ignore-scripts @earendil-works/pi-coding-agent'],
     page: 'https://github.com/earendil-works/pi', source: 'https://github.com/earendil-works/pi/blob/main/packages/coding-agent/README.md', checked: '2026-12-09'},
 };
 
-// What to show for an agent that is not installed: {text, commands, page}.
+// What to show for an agent that is not installed: {text, commands, page, note, noteSource}.
+// A note is a caveat from an official source, shown with that source.
 export function installGuide(id, name = id) {
   const entry = INSTALL[id] || {commands: [], page: ''};
-  return {text: name + ' is not installed on this computer.', commands: entry.commands, page: entry.page};
+  return {text: name + ' is not installed on this computer.', commands: entry.commands, page: entry.page,
+    note: entry.note || '', noteSource: entry.noteSource || ''};
 }
 
 // The install guidance as text nodes, with commands set as code. The page is plain text.
@@ -50,6 +56,7 @@ export function installNodes(guide) {
   });
   if (guide.commands.length) nodes.push('.');
   if (guide.page) nodes.push(' Official install page: ' + guide.page);
+  if (guide.note) nodes.push(' ' + guide.note + ' Source: ' + guide.noteSource);
   return nodes;
 }
 

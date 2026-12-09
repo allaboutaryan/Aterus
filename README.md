@@ -16,7 +16,7 @@ Run coding agents on your own computer. Pick up the conversation from your phone
 
 Aterus is a small app that runs on the computer where your projects live. It starts coding agents (Claude Code, Codex, Gemini, OpenCode, Kiro and Pi) in a terminal inside a folder you choose, and shows them in your browser. Pair your phone and you can read live output, send prompts and answer approvals while you are away from your desk. Aterus itself never sends your code anywhere: the agents run on your computer and talk only to their own providers, and your phone reaches your computer through a secure tunnel you turn on.
 
-> **Development build (v0.1.1).** The Mac app is not yet notarized by Apple. Windows support is experimental, and Linux runs from source. See [what is verified](host/VALIDATION.md).
+> **Development build (v0.2.0).** The Mac app is not yet notarized by Apple. Windows support is experimental, and Linux runs from source. See [what is verified](host/VALIDATION.md).
 
 ## Quick start
 
@@ -70,14 +70,14 @@ The same command works on macOS from source. See the [usage guide](docs/USAGE.md
 
 If Aterus shows an agent as **Not installed**, install it on the same computer with its official command, then sign in from Aterus. These commands come from each agent's official install page (checked 2026-12-09). Aterus shows the same guidance in the app.
 
-| Agent | Install | Official install page |
-| --- | --- | --- |
-| Claude Code | `brew install --cask claude-code`<br>`npm install -g @anthropic-ai/claude-code` | [code.claude.com/docs/en/setup](https://code.claude.com/docs/en/setup) |
-| Codex | `npm install -g @openai/codex`<br>`brew install --cask codex` | [github.com/openai/codex](https://github.com/openai/codex) |
-| Gemini | `npm install -g @google/gemini-cli`<br>`brew install gemini-cli` | [geminicli.com/docs/get-started/installation](https://geminicli.com/docs/get-started/installation/) |
-| OpenCode | `npm install -g @opencode/cli`<br>`brew install anomalyco/tap/opencode-v2` | [opencode.ai/docs](https://opencode.ai/docs/) |
-| Kiro | See the official install page | [kiro.dev/docs/cli/installation](https://kiro.dev/docs/cli/installation/) |
-| Pi | `npm install -g --ignore-scripts @earendil-works/pi-coding-agent` | [github.com/earendil-works/pi](https://github.com/earendil-works/pi) |
+| Agent | Install | Official install page | Note |
+| --- | --- | --- | --- |
+| Claude Code | `brew install --cask claude-code`<br>`npm install -g @anthropic-ai/claude-code` | [code.claude.com/docs/en/setup](https://code.claude.com/docs/en/setup) |  |
+| Codex | `npm install -g @openai/codex`<br>`brew install --cask codex` | [github.com/openai/codex](https://github.com/openai/codex) |  |
+| Gemini | `npm install -g @google/gemini-cli`<br>`brew install gemini-cli` | [geminicli.com/docs/get-started/installation](https://geminicli.com/docs/get-started/installation/) | Google says Gemini CLI was replaced by Antigravity CLI on 18 June 2026 for unpaid tier and Google One users. [Source](https://geminicli.com/docs/get-started/installation/) |
+| OpenCode | `npm install -g @opencode/cli`<br>`brew install anomalyco/tap/opencode-v2` | [opencode.ai/docs](https://opencode.ai/docs/) | OpenCode 2 is not yet verified with Aterus. Its documentation does not list the options Aterus uses to resume sessions and choose a model, so those, and sending from the message box, may be unavailable. You can still type in its terminal, and opencode auth login is documented. [Source](https://opencode.ai/docs/cli/) |
+| Kiro | See the official install page | [kiro.dev/docs/cli/installation](https://kiro.dev/docs/cli/installation/) |  |
+| Pi | `npm install -g --ignore-scripts @earendil-works/pi-coding-agent` | [github.com/earendil-works/pi](https://github.com/earendil-works/pi) |  |
 
 Each agent has its own account and terms. Aterus never reads, stores or sends your agent credentials.
 
@@ -136,6 +136,17 @@ npm run test:security   # host test suite in an isolated Docker container
 ```
 
 See [DEPLOY.md](DEPLOY.md) for Render, and [CHANGELOG.md](CHANGELOG.md) for what changed.
+
+### Build the Mac app
+
+The build uses Python 3.13.15 exactly (the version the notices name) in a fresh virtual environment, and installs only the hash-pinned build requirements:
+
+```bash
+python3.13 -m venv /path/to/build-venv
+/path/to/build-venv/bin/python -m pip install --require-hashes --only-binary :all: -r host/requirements-build.txt
+/path/to/build-venv/bin/python host/download_connector.py --install   # checks cloudflared's SHA-256; starts no tunnel
+/path/to/build-venv/bin/python host/build-desktop.py --dist-dir /path/to/output
+```
 
 ## License
 
