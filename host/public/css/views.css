@@ -915,8 +915,16 @@ h1 span {
 
   .session-header {
     flex-shrink: 0;
+    display: grid;
+    grid-template-columns: auto minmax(0,1fr);
+    grid-template-areas: "back title" "status end";
+    align-items: center;
     gap: 8px 10px;
     padding: 8px 10px 0;
+  }
+
+  .session-header .back-button {
+    grid-area: back;
   }
 
   .back-button {
@@ -926,7 +934,7 @@ h1 span {
 
   /* Row one: Back and the title. Row two: status and End session. */
   .session-identity {
-    flex: 1 1 0;
+    grid-area: title;
   }
 
   .session-identity h1 {
@@ -937,12 +945,12 @@ h1 span {
   }
 
   .session-status {
-    order: 3;
-    flex: 1 1 auto;
+    grid-area: status;
   }
 
   .session-header .danger-button {
-    order: 4;
+    grid-area: end;
+    justify-self: end;
     padding: 0 12px;
   }
 
