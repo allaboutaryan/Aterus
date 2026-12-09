@@ -1223,3 +1223,22 @@ h1 span {
 .step-number::before {
   content: counter(step);
 }
+
+/* Desktop session page: line the tabs, help, composer and key bar up with the header. */
+@media (min-width: 641px) {
+  .session-page .terminal-tabs,
+  .session-page .terminal-help,
+  .session-page #file-tools,
+  .session-page #terminal-error {
+    padding-left: 0;
+    padding-right: 0;
+  }
+
+  .session-page #input-form {
+    padding: 4px 0 12px;
+  }
+
+  .session-page .terminal-controls {
+    padding: 0;
+  }
+}

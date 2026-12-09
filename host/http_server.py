@@ -18,6 +18,9 @@ from errors import STATUS_CODES, ApiError, from_os_error, safe_message
 from routes import ROUTES, Request, public_paths
 
 PUBLIC = Path(__file__).resolve().parent / 'public'
+# style-src keeps 'unsafe-inline' because xterm 6 injects <style> elements for its theme and
+# glyph layout (checked in a browser in phase 2b: three <style> nodes under .xterm-screen).
+# Scripts stay 'self' only: no inline scripts, no eval, no remote assets.
 CSP = "default-src 'self'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'; form-action 'self'"
 CONTENT_TYPES = {
     '.html': 'text/html; charset=utf-8',
