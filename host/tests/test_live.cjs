@@ -89,7 +89,13 @@ function setup({eventSource = true} = {}) {
   h.route({
     'GET /api/state': () => state(),
     'GET /api/agent-controls': () => ({login: true, variant: 'standard'}),
-    'GET /api/output': ({query}) => ({data: '', offset: Number(query.get('offset')), state: 'running', hint: ''}),
+    'GET /api/output': ({query}) => ({data: '', offset: Number(query.get('offset')), state: 'running', problem: ''}),
+  });
+  const location = {pathname: '/', search: '', hash: ''};
+  setGlobal('location', location);
+  setGlobal('history', {
+    replaceState(_, __, url) { location.hash = url.includes('#') ? url.slice(url.indexOf('#')) : ''; },
+    pushState(_, __, url) { location.hash = url.slice(url.indexOf('#')); },
   });
   return {h, clock};
 }
@@ -302,10 +308,10 @@ function setup({eventSource = true} = {}) {
     assert.equal(FakeEventSource.opened.length, 1);
   }
 
-  // End: the session finished. Close, read the final state and hint once, never reconnect.
+  // End: the session finished. Close, read the final state and problem once, never reconnect.
   {
     const {h, clock} = setup();
-    h.route({'GET /api/output': () => ({data: '', offset: 4, state: 'failed', hint: 'Install the OpenCode coder.'})});
+    h.route({'GET /api/output': () => ({data: '', offset: 4, state: 'failed', problem: 'AGENT_SIGN_IN_REQUIRED'})});
     await openTerminal(SESSION);
     latest().emit('output', b64('done'), '4');
     latest().emit('state', JSON.stringify({state: 'failed'}));
@@ -314,10 +320,107 @@ function setup({eventSource = true} = {}) {
     assert.equal(latest().closed, true);
     assert.equal(h.requests('GET /api/output').length, 1, 'one final read');
     assert.match(h.requests('GET /api/output')[0].url, /offset=4$/, 'after everything the stream delivered');
-    assert.equal(h.$('terminal-error').textContent, 'Install the OpenCode coder.');
+    assert.equal(h.$('session-problem').hidden, false, 'the final read shows the problem');
+    assert.equal(h.$('session-problem-text').textContent, 'Claude Code needs you to sign in.');
     await clock.advance(60_000);
     assert.equal(FakeEventSource.opened.length, 1, 'a finished session is not reopened');
     assert.equal(h.requests('GET /api/output').length, 1, 'and not polled');
+    closeTerminal();
+  }
+
+  // Too many streams: the host accepts the stream, sends one limit event and closes it.
+  // The page polls at once: no /api/state probe, no backoff and no reopening.
+  {
+    const {h, clock} = setup();
+    await openTerminal(SESSION);
+    latest().emit('limit', JSON.stringify({code: 'STREAM_LIMIT'}));
+    await tick();
+    assert.equal(latest().closed, true, 'the limited stream is closed');
+    assert.equal(h.requests('GET /api/state').length, 0, 'no probe: the host already answered');
+    assert.equal(h.requests('GET /api/output').length, 1, 'polls at once');
+    assert.equal(clock.intervals().length, 1, 'and keeps polling');
+    assert.notEqual(h.$('terminal-error').textContent, 'Live output paused · reconnecting…');
+    latest().fail();  // the browser's own error after the close changes nothing
+    await clock.advance(60_000);
+    assert.equal(FakeEventSource.opened.length, 1, 'never reopened');
+    assert.equal(h.requests('GET /api/state').length, 0);
+    closeTerminal();
+  }
+
+  // A problem event shows a fixed notice; login agents get a Sign in button that opens
+  // the agent's own sign-in in the workspace root. An empty code clears it.
+  {
+    const {h} = setup();
+    const said = spoken(h.$('session-problem-text'));
+    h.route({'POST /api/sessions': () => ({...SESSION, id: 's2', title: 'Claude Code sign-in'})});
+    await openTerminal(SESSION);
+    assert.equal(h.$('session-problem').hidden, true, 'no problem, no notice');
+    latest().emit('problem', JSON.stringify({code: 'AGENT_SIGN_IN_REQUIRED'}));
+    await tick();
+    assert.equal(h.$('session-problem').hidden, false);
+    assert.equal(h.$('session-problem-text').textContent, 'Claude Code needs you to sign in.');
+    const action = h.$('session-problem-action');
+    assert.equal(action.hidden, false);
+    assert.equal(action.textContent, 'Sign in to Claude Code');
+    const handler = action.onclick;
+    latest().emit('problem', JSON.stringify({code: 'AGENT_SIGN_IN_REQUIRED'}));
+    await tick();
+    assert.equal(said.filter(text => text).length, 1, 'the same problem is announced once');
+    assert.equal(action.onclick, handler, 'and the notice is not rebuilt under a focused button');
+    await action.onclick();
+    await tick();
+    assert.deepEqual(h.requests('POST /api/sessions').at(-1).body,
+      {agent: 'claude', cwd: '/w', title: 'Claude Code sign-in', kind: 'login'});
+    assert.equal(view.selected.id, 's2', 'the sign-in terminal opens');
+    assert.equal(h.$('session-problem').hidden, true, 'a new session starts without the old notice');
+    latest().emit('problem', JSON.stringify({code: 'AGENT_SIGN_IN_REQUIRED'}));
+    await tick();
+    latest().emit('problem', JSON.stringify({code: ''}));
+    await tick();
+    assert.equal(h.$('session-problem').hidden, true, 'cleared once the agent no longer shows it');
+    // A malformed or unknown problem never shows raw text.
+    latest().emit('problem', JSON.stringify({code: '<b>/Users/someone</b>'}));
+    await tick();
+    assert.equal(h.$('session-problem').hidden, true);
+    closeTerminal();
+  }
+
+  // Leaving the session while Sign in is starting: the new session is not forced open.
+  {
+    const {h} = setup();
+    let answer;
+    h.route({'POST /api/sessions': () => new Promise(resolve => { answer = resolve; })});
+    await openTerminal(SESSION);
+    latest().emit('problem', JSON.stringify({code: 'AGENT_SIGN_IN_REQUIRED'}));
+    await tick();
+    const clicked = h.$('session-problem-action').onclick();
+    await tick();
+    closeTerminal();
+    answer({...SESSION, id: 's3', title: 'Claude Code sign-in'});
+    await clicked;
+    await tick();
+    assert.equal(view.selected, null, 'no session is opened after leaving');
+  }
+
+  // Chat sign-in agents (Gemini, Pi) are told what to type in the session; no button.
+  {
+    const {h} = setup();
+    store.state.agents.push({id: 'gemini', name: 'Gemini', installed: true, version: '1', readiness: 'unverified'});
+    await openTerminal({...SESSION, agent: 'gemini'});
+    latest().emit('problem', JSON.stringify({code: 'AGENT_SIGN_IN_REQUIRED'}));
+    await tick();
+    assert.match(h.$('session-problem-text').textContent, /Type \/auth in this session/);
+    assert.equal(h.$('session-problem-action').hidden, true);
+    closeTerminal();
+    assert.equal(h.$('session-problem').hidden, true, 'closing the session clears the notice');
+  }
+
+  // Polling reads the problem from /api/output too.
+  {
+    const {h} = setup({eventSource: false});
+    h.route({'GET /api/output': () => ({data: '', offset: 0, state: 'running', problem: 'AGENT_SIGN_IN_REQUIRED'})});
+    await openTerminal(SESSION);
+    assert.equal(h.$('session-problem-text').textContent, 'Claude Code needs you to sign in.');
     closeTerminal();
   }
 
@@ -517,9 +620,14 @@ function setup({eventSource = true} = {}) {
     await clock.advance(8000);
     assert.equal(h.$('connection-banner').hidden, true, 'the same instance is not a restart');
     assert.equal(reconnects, 0);
-    h.route({'GET /api/state': () => state({instance: 'bbbb000000000002', sessions: [{...SESSION, state: 'interrupted'}]})});
+    h.route({'GET /api/state': () => state({instance: 'bbbb000000000002', sessions: [
+      {...SESSION, state: 'interrupted'}, {...SESSION, id: 's2', state: 'stopped'}]})});
     await clock.advance(4000);
-    const text = 'Aterus restarted on your computer. Sessions that were running were interrupted.';
+    // True for a clean stop and for a crash; each card then shows its session's real state.
+    const text = 'Aterus restarted on your computer. Sessions that were running have stopped.';
+    const chips = h.$('sessions').children.map(card => card.text);
+    assert.match(chips[0], /Interrupted/);
+    assert.match(chips[1], /Stopped/);
     assert.equal(h.$('connection-banner').hidden, false);
     assert.equal(h.$('connection-message').textContent, text);
     assert.equal(h.$('connection-retry').hidden, true);

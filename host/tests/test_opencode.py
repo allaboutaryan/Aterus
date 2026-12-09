@@ -61,10 +61,9 @@ class OpenCodeTests(unittest.TestCase):
             self.assertEqual(status['version'], '0.0.55')
             self.assertEqual(status['auth'], 'unknown')
             self.assertEqual(status['readiness'], 'provider_unverified')
-        hint = agents.startup_hint('opencode', b'private-token Error: agent coder not found')
-        self.assertIn('coder', hint)
-        self.assertNotIn('private-token', hint)
-        self.assertEqual(agents.startup_hint('claude', b'agent coder not found'), '')
+        # The problem is a fixed code; nothing from the output (like a token) is passed on.
+        self.assertEqual(agents.problem_code('opencode', b'private-token Error: agent coder not found'), 'OPENCODE_CODER_MISSING')
+        self.assertEqual(agents.problem_code('claude', b'agent coder not found'), '')
 
 
 if __name__ == '__main__':

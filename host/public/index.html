@@ -177,6 +177,11 @@
         <button id="stop-session" type="button" class="danger-button">End session</button>
       </div>
       <p class="session-note">Going back keeps the agent running on your computer. Only <strong>End session</strong> stops it.</p>
+      <p id="session-problem-announce" class="visually-hidden" role="status"></p>
+      <div id="session-problem" class="notice session-problem" hidden>
+        <p id="session-problem-text"></p>
+        <div class="notice-actions"><button id="session-problem-action" type="button" class="secondary" hidden></button></div>
+      </div>
       <div class="terminal-tabs">
         <button id="show-output" type="button" class="tab active" aria-pressed="true">Terminal</button>
         <button id="show-files" type="button" class="tab" aria-pressed="false">Project files</button>

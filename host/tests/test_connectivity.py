@@ -156,6 +156,7 @@ class QuickTunnelTests(unittest.TestCase):
         self.until(lambda: self.tunnel.status()['state'] == 'failed')
         self.until(lambda: self.connector.poll() is not None)
         self.assertEqual(self.tunnel.status()['origin'], '')
+        self.assertEqual(self.tunnel.status()['code'], 'TUNNEL_TIMEOUT')
 
     def test_exit_revokes_origin_and_does_not_leak_logs(self):
         self.ready()
@@ -164,6 +165,8 @@ class QuickTunnelTests(unittest.TestCase):
         self.until(lambda: self.tunnel.status()['state'] == 'failed')
         self.assertEqual(self.origins, [ORIGIN, ''])
         self.assertEqual(self.tunnel.status()['origin'], '')
+        # Whichever the monitor sees first: the process exit, or its output closing.
+        self.assertIn(self.tunnel.status()['code'], ('TUNNEL_ENDED', 'TUNNEL_SILENT'))
         self.assertNotIn('fixture-do-not-show', json.dumps(self.tunnel.status()))
 
     def test_stop_escalates_only_own_process_and_clears_trust(self):
@@ -171,6 +174,7 @@ class QuickTunnelTests(unittest.TestCase):
         self.ready()
         result = self.tunnel.stop()
         self.assertEqual(result['state'], 'stopped')
+        self.assertEqual(result['code'], '')
         self.assertFalse(self.tunnel.enabled)
         self.assertEqual(self.origins, [ORIGIN, ''])
         self.assertEqual(self.connector.terminations, 1)
@@ -196,6 +200,7 @@ class QuickTunnelTests(unittest.TestCase):
         self.assertEqual(status['state'], 'failed')
         self.assertFalse(status['installed'])
         self.assertIn('install cloudflared', status['message'])
+        self.assertEqual(status['code'], 'TUNNEL_CONNECTOR_MISSING')
         self.assertTrue(status['install_url'].startswith('https://developers.cloudflare.com/'))
         self.mocks[2].assert_not_called()
         self.assertEqual(self.origins, [])
@@ -213,6 +218,7 @@ class QuickTunnelTests(unittest.TestCase):
         self.mocks[1].return_value = True
         self.assertEqual(self.tunnel.start()['state'], 'failed')
         self.assertIn('not modify', self.tunnel.status()['message'])
+        self.assertEqual(self.tunnel.status()['code'], 'TUNNEL_CONFIG_CONFLICT')
         self.mocks[2].assert_not_called()
 
     def test_strict_origin_parsing_rejects_suffix_paths_credentials_and_ports(self):
@@ -246,11 +252,13 @@ class QuickTunnelTests(unittest.TestCase):
         self.until(lambda: self.connector.poll() is not None)
         self.assertEqual(self.origins, [ORIGIN, ''])
         self.assertNotIn('private', self.tunnel.status()['message'])
+        self.assertEqual(self.tunnel.status()['code'], 'TUNNEL_ORIGIN_FAILED')
 
     def test_process_launch_failure_is_sanitized(self):
         self.mocks[2].side_effect = OSError('fixture PRIVATE_TOKEN=must-not-appear')
         status = self.tunnel.start()
         self.assertEqual(status['state'], 'failed')
+        self.assertEqual(status['code'], 'TUNNEL_START_FAILED')
         self.assertNotIn('PRIVATE_TOKEN', json.dumps(status))
 
     def test_windows_uses_owned_popen_without_shell_or_pid_commands(self):

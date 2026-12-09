@@ -46,6 +46,8 @@ def agent_command(agent, model='', resume=''):
 WINDOWS_FILES_DISABLED = 'Windows project files are disabled until reparse-point-safe access is verified'
 FOLDER_LIMIT = 300
 FOLDER_SCAN_LIMIT = 5000
+# Keys that are not text: arrow keys and other escape sequences sent by a terminal.
+_INPUT_KEYS = re.compile(r'\x1b(?:\[[0-?]*[ -/]*[@-~]|O.|.)?')
 
 
 def folder_parts(relative):
@@ -166,6 +168,14 @@ class Hub:
         self.external_records = {}
         self.live = {}
         self.collectors = set()
+        # The last lines typed into each session, as (log offset, text), so an echo of them is never
+        # read as the agent's own words; `typing` holds the line still being typed key by key.
+        # Memory only: never written to disk or logs.
+        self.typed = {}
+        self.typing = {}
+        # The problem code each session had when it ended in this process (typed lines are freed then).
+        self.ended_problems = {}
+        self.login_sessions = set()  # sign-in sessions: their talk of signing in is not a problem
         # Names this host process (public, not a secret): a new value tells clients it restarted.
         self.instance = secrets.token_hex(8)
         # Live output streams wait here; collectors and state changes wake them.
@@ -354,7 +364,7 @@ class Hub:
 
     def start(self, request, *, launch=None, environment=None):
         if len(self.live) >= 12:
-            raise ValueError('Twelve active terminals is the current limit')
+            raise ApiError('Twelve sessions are running, the most Aterus allows. End one to start another.', 'SESSION_LIMIT')
         agent = request.get('agent', '')
         model = str(request.get('model', ''))[:200]
         native = str(request.get('resume', ''))[:200]
@@ -367,7 +377,7 @@ class Hub:
             raise ValueError('Unknown session type')
         cwd = Path(str(request.get('cwd') or self.workspace)).expanduser().resolve()
         if not cwd.is_dir():
-            raise ValueError('Workspace directory does not exist')
+            raise ApiError('That folder no longer exists on this computer.', 'WORKSPACE_MISSING')
         try:
             cwd.relative_to(self.workspace)
         except ValueError:
@@ -385,16 +395,18 @@ class Hub:
                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT, start_new_session=True)
         except OSError:
             self.execute("UPDATE sessions SET state='failed' WHERE id=?", (sid,))
-            raise ValueError('Could not start terminal worker')
+            raise ApiError('The agent could not be started on this computer.', 'AGENT_START_FAILED')
         try:
             worker.stdin.write((json.dumps({'cwd': str(cwd), 'argv': argv, 'environment': environment or {}}) + '\n').encode())
             worker.stdin.flush()
         except (BrokenPipeError, OSError):
             worker.communicate(timeout=5)
             self.execute("UPDATE sessions SET state='failed' WHERE id=?", (sid,))
-            raise ValueError('Terminal worker failed to initialize; check platform dependencies')
+            raise ApiError('The agent could not be started on this computer.', 'AGENT_START_FAILED')
         self.live[sid] = worker
         self.activity[sid] = time.monotonic()
+        if kind == 'login':
+            self.login_sessions.add(sid)
         collector = threading.Thread(target=self.collect, args=(sid, worker), daemon=True)
         self.collectors.add(collector)
         collector.start()
@@ -456,12 +468,13 @@ class Hub:
             worker.stdout.close()
             worker.stdin.close()
             with self.lock:
-                self.live.pop(sid, None)
-                self.collectors.discard(threading.current_thread())
                 # Owned workers still need finalization if their project moved.
-                session = self.rows('SELECT sessions.state,attachments.kind AS attachment_kind FROM sessions LEFT JOIN attachments ON sessions.id=attachments.session_id WHERE sessions.id=?', (sid,))[0]
+                session = self.rows('SELECT sessions.state,sessions.agent,attachments.kind AS attachment_kind FROM sessions LEFT JOIN attachments ON sessions.id=attachments.session_id WHERE sessions.id=?', (sid,))[0]
                 self.execute('UPDATE sessions SET state=?,exit_code=? WHERE id=?',
                              (('detached' if session.get('attachment_kind') == 'opencode-live' else 'stopped') if session['state'] == 'stopping' else ('exited' if exit_code == 0 else 'failed'), exit_code, sid))
+                self.session_ended(sid, session['agent'])
+                self.live.pop(sid, None)
+                self.collectors.discard(threading.current_thread())
             self.output_changed()
 
     def control(self, sid, event):
@@ -486,6 +499,77 @@ class Hub:
                 self.activity[sid] = time.monotonic()
             except (BrokenPipeError, OSError):
                 raise ValueError('Terminal has closed')
+
+    def remember_input(self, sid, text):
+        """Keep the last 20 lines typed into a running session, in memory only.
+
+        Keys sent one at a time make one line: Enter ends it, Backspace and Ctrl-U edit it, and
+        escape sequences (arrow keys) are not text. Each line is at most 400 characters and keeps
+        the log size from when its first key was typed. Call before the input is delivered.
+        """
+        with self.lock:
+            # Sign-in prompts may take an API key: nothing typed there is kept.
+            if sid not in self.live or sid in self.login_sessions:
+                return
+            try:
+                size = (self.data / (sid + '.log')).stat().st_size
+            except OSError:
+                size = 0
+            start, line = self.typing.pop(sid, (size, ''))
+            lines = self.typed.setdefault(sid, collections.deque(maxlen=20))
+            for key in _INPUT_KEYS.sub('', str(text)):
+                if key in '\r\n':
+                    if line.strip():
+                        lines.append((start, line.strip()))
+                    line = ''
+                elif key in '\x7f\x08':
+                    line = line[:-1]
+                elif key == '\x15':
+                    line = ''
+                elif key.isprintable() and len(line) < 400:
+                    if not line:
+                        start = size
+                    line += key
+            if line:
+                self.typing[sid] = (start, line)
+
+    def problem(self, sid):
+        """The code of a known problem in the session's recent output, or ''.
+
+        Read only for sessions this process started: an ended one keeps the code it had at the end,
+        and one from before a restart reports nothing (its typed lines and kind are not known).
+        """
+        session = self.session(sid)
+        with self.lock:
+            if sid in self.login_sessions:
+                return ''
+            if sid not in self.live:
+                return self.ended_problems.get(sid, '')
+        return self._problem(sid, session['agent'])
+
+    def _problem(self, sid, agent):
+        import agents
+        log = self.data / (sid + '.log')
+        try:
+            with open(log, 'rb') as stream:
+                stream.seek(max(0, log.stat().st_size - agents.PROBLEM_WINDOW))
+                start = stream.tell()
+                tail = stream.read(agents.PROBLEM_WINDOW)
+        except FileNotFoundError:
+            return ''
+        with self.lock:
+            typed = tuple(self.typed.get(sid, ())) + ((self.typing[sid],) if sid in self.typing else ())
+        return agents.problem_code(agent, tail, typed, start)
+
+    def session_ended(self, sid, agent):
+        """Keep the final problem code and free the session's typed lines. Call before live.pop."""
+        with self.lock:
+            code = '' if sid in self.login_sessions else self._problem(sid, agent)
+            if code:
+                self.ended_problems[sid] = code
+            self.typed.pop(sid, None)
+            self.typing.pop(sid, None)
+            self.login_sessions.discard(sid)
 
     def output_changed(self):
         """Wake live output streams: new output, a state change, or the host closing."""
@@ -512,7 +596,7 @@ class Hub:
         except ValueError:
             raise ValueError('Workspace must be inside the root chosen when launching Aterus')
         if not target.is_dir():
-            raise ValueError('Workspace directory does not exist')
+            raise ApiError('That folder no longer exists on this computer.', 'WORKSPACE_MISSING')
         return target
 
     def upload(self, sid, name, encoded):

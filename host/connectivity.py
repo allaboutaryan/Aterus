@@ -58,6 +58,7 @@ class QuickTunnel:
         self._origin = ''
         self._state = 'stopped'
         self._message = 'Secure phone connection is stopped.'
+        self._code = ''
 
     @property
     def enabled(self):
@@ -67,7 +68,7 @@ class QuickTunnel:
     def status(self):
         with self._lock:
             return {'state': self._state, 'origin': self._origin, 'enabled': self.enabled,
-                    'installed': bool(connector_executable()), 'message': self._message,
+                    'installed': bool(connector_executable()), 'message': self._message, 'code': self._code,
                     'install_url': INSTALL_URL, 'temporary': True,
                     'phone_verified': False}
 
@@ -89,11 +90,13 @@ class QuickTunnel:
             if self._process is not None and self._process.poll() is None:
                 self._state = 'failed'
                 self._message = 'The previous connector is still running. Stop it before retrying.'
+                self._code = 'TUNNEL_ALREADY_RUNNING'
                 return self.status()
             executable = connector_executable()
             if not executable:
                 self._state = 'failed'
                 self._message = 'The bundled connector is missing or not executable. Reinstall the complete Aterus package, or install cloudflared from the official download page and retry.'
+                self._code = 'TUNNEL_CONNECTOR_MISSING'
                 return self.status()
             # Quick Tunnels do not require account config. Preserve existing files
             # rather than renaming/deleting a user's configured tunnels.
@@ -101,10 +104,12 @@ class QuickTunnel:
             if any((root / name).is_file() for root in config_roots for name in ('config.yml', 'config.yaml')):
                 self._state = 'failed'
                 self._message = 'Existing cloudflared configuration detected. Use a separately configured tunnel; Aterus will not modify your configuration.'
+                self._code = 'TUNNEL_CONFIG_CONFLICT'
                 return self.status()
             if not self._clear_origin():
                 self._state = 'failed'
                 self._message = 'Could not revoke the previous origin. Restart Aterus before retrying.'
+                self._code = 'TUNNEL_REVOKE_FAILED'
                 return self.status()
             self._generation += 1
             generation = self._generation
@@ -112,6 +117,7 @@ class QuickTunnel:
             cancel = self._cancel
             self._state = 'starting'
             self._message = 'Requesting a temporary HTTPS address and waiting for Cloudflare to connect.'
+            self._code = ''
             environment = {key: value for key, value in os.environ.items()
                            if not key.startswith(('TUNNEL_', 'CLOUDFLARE_', 'CF_TUNNEL_'))}
             environment['NO_AUTOUPDATE'] = 'true'
@@ -127,6 +133,7 @@ class QuickTunnel:
             except OSError:
                 self._state = 'failed'
                 self._message = 'Could not start cloudflared. Check the installed executable and retry.'
+                self._code = 'TUNNEL_START_FAILED'
                 return self.status()
             self._process = process
             threading.Thread(target=self._monitor, args=(process, generation, cancel), daemon=True).start()
@@ -146,7 +153,7 @@ class QuickTunnel:
         except (OSError, subprocess.TimeoutExpired):
             return process.poll() is not None
 
-    def _fail(self, process, generation, cancel, message):
+    def _fail(self, process, generation, cancel, code, message):
         with self._lock:
             if generation != self._generation:
                 return
@@ -154,6 +161,7 @@ class QuickTunnel:
             revoked = self._clear_origin()
             self._state = 'failed'
             self._message = message if revoked else 'Could not revoke the temporary origin safely. Restart Aterus before retrying.'
+            self._code = code if revoked else 'TUNNEL_REVOKE_FAILED'
         self._terminate(process)
 
     def _monitor(self, process, generation, cancel):
@@ -216,21 +224,21 @@ class QuickTunnel:
         try:
             while not cancel.is_set():
                 if process.poll() is not None:
-                    self._fail(process, generation, cancel, 'Cloudflare connection ended. Start a new connection to get a new address.')
+                    self._fail(process, generation, cancel, 'TUNNEL_ENDED', 'Cloudflare connection ended. Start a new connection to get a new address.')
                     return
                 if time.monotonic() >= deadline and not (candidate and connected):
-                    self._fail(process, generation, cancel, 'Cloudflare did not connect before the timeout. Check network access and retry.')
+                    self._fail(process, generation, cancel, 'TUNNEL_TIMEOUT', 'Cloudflare did not connect before the timeout. Check network access and retry.')
                     return
                 try:
                     kind, value = events.get(timeout=.05)
                 except queue.Empty:
                     if reader_done.is_set():
-                        self._fail(process, generation, cancel, 'Cloudflare stopped reporting its connection. Retry after checking the installed CLI and network.')
+                        self._fail(process, generation, cancel, 'TUNNEL_SILENT', 'Cloudflare stopped reporting its connection. Retry after checking the installed CLI and network.')
                         return
                     continue
                 if kind == 'origin':
                     if candidate and candidate != value:
-                        self._fail(process, generation, cancel, 'Cloudflare reported conflicting addresses. Connection stopped; retry.')
+                        self._fail(process, generation, cancel, 'TUNNEL_CONFLICTING_ADDRESS', 'Cloudflare reported conflicting addresses. Connection stopped; retry.')
                         return
                     candidate = value
                 elif kind == 'connected':
@@ -244,8 +252,9 @@ class QuickTunnel:
                             self.on_origin(candidate)
                         self._state = 'ready'
                         self._message = 'Cloudflare is connected. Open this address on your phone and pair it. Phone access has not been verified.'
+                        self._code = ''
         except Exception:
-            self._fail(process, generation, cancel, 'Could not enable the temporary origin safely. Connection stopped.')
+            self._fail(process, generation, cancel, 'TUNNEL_ORIGIN_FAILED', 'Could not enable the temporary origin safely. Connection stopped.')
         finally:
             reader.join(timeout=.2)
 
@@ -260,8 +269,10 @@ class QuickTunnel:
                 self._state = 'stopped' if revoked else 'failed'
                 self._message = ('Secure phone connection is stopped. Its previous address is no longer trusted.' if revoked
                                  else 'Could not revoke the temporary origin safely. Restart Aterus before retrying.')
+                self._code = '' if revoked else 'TUNNEL_REVOKE_FAILED'
             if process is not None and not self._terminate(process):
                 with self._lock:
                     self._state = 'failed'
                     self._message = 'The temporary origin was revoked, but the connector did not stop. Close this Aterus process before retrying.'
+                    self._code = 'TUNNEL_STOP_FAILED'
             return self.status()

@@ -1109,8 +1109,8 @@ class RouteTableContract(unittest.TestCase):
         self.assertNotIn(('GET', '/api/never-registered'), routes.ROUTES)
 
 
-class StreamContract(ContractCase):
-    """Live terminal output over Server-Sent Events: central checks, resume, caps, timeouts."""
+class StreamCase(ContractCase):
+    """Helpers for live output streams: a session log, a raw SSE client and an event reader."""
 
     def setUp(self):
         super().setUp()
@@ -1174,6 +1174,10 @@ class StreamContract(ContractCase):
             name, _, value = line.partition(':')
             event[name] = event.get(name, '') + value.lstrip(' ')
         return found
+
+
+class StreamContract(StreamCase):
+    """Live terminal output over Server-Sent Events: central checks, resume, caps, timeouts."""
 
     def output(self, events):
         return b''.join(base64.b64decode(e['data']) for e in events if e.get('event') == 'output')
@@ -1271,15 +1275,27 @@ class StreamContract(ContractCase):
         self.running()
         open_streams = [self.open() for _ in range(4)]
         self.assertTrue(all(status == 200 for _, status, _, _ in open_streams))
-        sock, status, _, reader = self.open()
-        self.assertEqual(status, 429)
-        self.assertEqual(json.loads(reader.read())['code'], 'STREAM_LIMIT')
-        self.assertEqual(self.open(cookie=self.owner)[1], 200, 'another device has its own allowance')
+        self.assertTrue(self.limited(), 'a fifth stream for one device is turned away')
+        self.assertEqual(self.server.streams, 4, 'the turned-away stream holds no slot')
+        _, status, _, owner = self.open(cookie=self.owner)
+        self.assertEqual(status, 200)
+        self.assertNotEqual(self.events(owner, limit=2)[-1].get('event'), 'limit', 'another device has its own allowance')
         self.server.max_streams = 5
-        self.assertEqual(self.open(cookie=self.owner)[1], 429, 'the total cap holds too')
+        self.assertTrue(self.limited(cookie=self.owner), 'the total cap holds too')
         open_streams[0][0].shutdown(socket.SHUT_RDWR)  # the reader still holds the descriptor
         self.assertTrue(self.wait_for(lambda: self.server.streams == 4, 3), 'a closed stream frees its slot')
-        self.assertEqual(self.open()[1], 200)
+        self.assertFalse(self.limited())
+
+    def limited(self, cookie=DEFAULT):
+        """Open a stream; True if the host answered with one 'limit' event and closed it."""
+        _, status, head, reader = self.open(cookie=cookie)
+        self.assertEqual(status, 200, 'a limit is said inside the stream, where the page can see it')
+        self.assertEqual(head['content-type'], 'text/event-stream')
+        events = self.events(reader, until=lambda e: e.get('event') in ('limit', 'ping'))
+        if events and events[-1].get('event') == 'limit':
+            self.assertEqual(self.events(reader), [], 'and closed at once')
+            return True
+        return False
 
     def test_streams_do_not_use_request_admission(self):
         self.running()
@@ -1426,6 +1442,88 @@ class StreamContract(ContractCase):
                 break
         self.assertTrue(self.wait_for(lambda: self.server.streams == 0, 6), 'stalled stream released')
         self.assertEqual(self.server.workers, 0)
+
+
+class ProblemContract(StreamCase):
+    """Known agent problems are reported as stable codes, never as raw output."""
+
+    def running(self, sid='s1', cwd=None):
+        # Problems are read for sessions this host started; an exited stand-in worker is enough.
+        class Exited:
+            def poll(self):
+                return 0
+
+            def wait(self, timeout=None):
+                return 0
+
+        sid = super().running(sid, cwd)
+        self.hub.live.setdefault(sid, Exited())
+        self.addCleanup(self.hub.live.pop, sid, None)
+        return sid
+
+    def test_output_reports_a_problem_code_and_clears_it(self):
+        self.running()
+        self.assertEqual(self.request('GET', '/api/output?id=s1&offset=0', cookie=self.phone).json()['problem'], '')
+        self.log('s1', 'secret-fixture Not logged in \u00b7 Please run /login\r\n'.encode())
+        result = self.request('GET', '/api/output?id=s1&offset=0', cookie=self.phone).json()
+        self.assertEqual(result['problem'], 'AGENT_SIGN_IN_REQUIRED')
+        self.assertNotIn('hint', result, 'no free text from the output is sent as a hint')
+        self.log('s1', b'Signed in.\r\n' + b'.' * 8192)
+        self.assertEqual(self.request('GET', '/api/output?id=s1&offset=0', cookie=self.phone).json()['problem'], '')
+
+    def test_typed_input_is_not_mistaken_for_a_problem(self):
+        self.running()
+        writes = []
+
+        class Worker:
+            stdin = type('Pipe', (), {'write': lambda self, data: writes.append(data), 'flush': lambda self: None})()
+
+            def poll(self):
+                return None
+
+        self.hub.live['s1'] = Worker()
+        try:
+            self.assertEqual(self.request('POST', '/api/input', {'id': 's1', 'text': 'what does Please run /login mean?\r'}, cookie=self.phone).status, 200)
+        finally:
+            self.hub.live.pop('s1', None)
+        self.log('s1', b'> what does Please run /login mean?\r\n')
+        self.assertEqual(self.request('GET', '/api/output?id=s1&offset=0', cookie=self.phone).json()['problem'], '')
+
+    def test_stream_reports_problem_changes(self):
+        self.running()
+        _, _, _, reader = self.open()
+        events = self.events(reader, until=lambda e: e.get('event') == 'problem')
+        self.assertEqual(events[-1]['data'], json.dumps({'code': ''}),
+                         'the first check is always sent, so a reconnected page clears an old notice')
+        self.log('s1', 'Not logged in \u00b7 Please run /login\r\n'.encode())
+        events = self.events(reader, until=lambda e: e.get('event') == 'problem')
+        self.assertEqual(events[-1]['data'], json.dumps({'code': 'AGENT_SIGN_IN_REQUIRED'}))
+        self.log('s1', b'Signed in.\r\n' + b'.' * 8192)
+        events = self.events(reader, until=lambda e: e.get('event') == 'problem', limit=200)
+        self.assertEqual(events[-1]['data'], json.dumps({'code': ''}), 'cleared once it scrolls out')
+
+    def start_error(self, body):
+        response = self.request('POST', '/api/sessions', body, cookie=self.owner)
+        self.assertEqual(response.status, 400)
+        return response.json()
+
+    def test_session_start_errors_have_stable_codes(self):
+        with patch.object(agents.shutil, 'which', return_value=None):
+            self.assertEqual(self.start_error({'agent': 'claude'})['code'], 'AGENT_NOT_INSTALLED')
+        with patch.object(agents.shutil, 'which', return_value='/bin/echo'):
+            missing = self.start_error({'agent': 'claude', 'cwd': str(self.workspace / 'gone')})
+            self.assertEqual(missing['code'], 'WORKSPACE_MISSING')
+            self.assertNotIn(str(self.workspace), missing['error'])
+            with patch('subprocess.Popen', side_effect=OSError('fixture private launch failure')):
+                failed = self.start_error({'agent': 'claude'})
+            self.assertEqual(failed['code'], 'AGENT_START_FAILED')
+            self.assertNotIn('private', failed['error'])
+            self.hub.live.update({'busy%d' % i: Mock() for i in range(12)})
+            try:
+                self.assertEqual(self.start_error({'agent': 'claude'})['code'], 'SESSION_LIMIT')
+            finally:
+                for i in range(12):
+                    self.hub.live.pop('busy%d' % i)
 
 
 class InstanceContract(ContractCase):

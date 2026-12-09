@@ -1237,6 +1237,12 @@ body:has(#session-page:not([hidden])) #install-banner {
     font-size: var(--text-xs);
   }
 
+  .session-problem {
+    flex-shrink: 0;
+    margin: 0 10px 6px;
+    padding: 8px 12px;
+  }
+
   .terminal-tabs {
     flex-shrink: 0;
     padding: 0 16px;

@@ -8,7 +8,7 @@ import {store} from './store.js';
 const REFRESH_MS = 4000;
 const BACKOFF_S = [1, 2, 4, 8, 16, 30];
 const MAX_MS = 30_000;
-const RESTARTED = 'Aterus restarted on your computer. Sessions that were running were interrupted.';
+const RESTARTED = 'Aterus restarted on your computer. Sessions that were running have stopped.';
 const OFFLINE = "You're offline. Aterus reconnects when the network is back.";
 const LABELS = {online: 'Online', reconnecting: 'Reconnecting', offline: 'Offline'};
 const ANNOUNCE = {

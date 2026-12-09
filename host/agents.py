@@ -14,6 +14,8 @@ import shutil
 import subprocess
 import time
 
+from errors import ApiError
+
 EXECUTABLES = {'kiro':'kiro-cli', 'claude':'claude', 'codex':'codex',
                'gemini':'gemini', 'opencode':'opencode', 'pi':'pi'}
 MAX_OUTPUT = 1024 * 1024
@@ -89,7 +91,7 @@ def command(agent, model='', resume=''):
         raise ValueError('Unknown agent')
     executable = shutil.which(EXECUTABLES[agent])
     if not executable:
-        raise ValueError('This CLI is not installed or is missing from PATH')
+        raise ApiError('This agent is not installed on this computer, or it is not on PATH.', 'AGENT_NOT_INSTALLED')
     for value in (model, resume):
         if not isinstance(value, str) or len(value) > 200 or any(ord(c) < 32 for c in value) or value.startswith('-'):
             raise ValueError('Invalid model or session ID')
@@ -249,7 +251,7 @@ def login_command(agent):
         raise ValueError('Unknown agent')
     executable = shutil.which(EXECUTABLES[agent])
     if not executable:
-        raise ValueError('Agent is not installed')
+        raise ApiError('This agent is not installed on this computer, or it is not on PATH.', 'AGENT_NOT_INSTALLED')
     if agent == 'opencode':
         if not controls(agent)['login']:
             raise ValueError('This OpenCode version has no CLI login command. Configure its provider in the OpenCode terminal or its own configuration.')
@@ -313,7 +315,123 @@ def opencode_models(cwd):
             'error': '' if ids else 'No model IDs were returned; configure a provider in OpenCode'}
 
 
-def startup_hint(agent, transcript):
-    if agent == 'opencode' and b'agent coder not found' in transcript.lower():
-        return 'OpenCode could not find its coder agent. Check OpenCode\'s provider and coder-model configuration on the Mac. Claude Code login does not configure this OpenCode installation.'
-    return ''
+# Known problems, recognised by fixed text the agent itself prints. Each entry is (code, parts):
+# every part must appear on one output line. Only text verified in the CLI's own source or
+# official documentation is listed, with where it was verified. The page shows a fixed message for
+# the code; nothing from the output is ever passed on. Kiro has no entries: its CLI is closed
+# source and no wording is documented (its status check covers sign-in).
+SIGN_IN_REQUIRED = 'AGENT_SIGN_IN_REQUIRED'
+OPENCODE_CODER_MISSING = 'OPENCODE_CODER_MISSING'
+PROBLEM_PATTERNS = {
+    'claude': [
+        # "Not logged in · Please run /login", "OAuth token revoked · Please run /login", "Login expired ·
+        # Please run /login", "Please run /login · API Error: 401 …": @anthropic-ai/claude-code 2.1.337
+        # bundle; https://code.claude.com/docs/en/errors.md#not-logged-in (also #login-expired,
+        # #oauth-token-revoked-or-expired, #api-error-401-invalid-authentication-credentials)
+        (SIGN_IN_REQUIRED, ('Please run /login',)),
+        # "Authentication required · Sign in again to continue" (inside Claude Desktop): 2.1.337 bundle;
+        # https://code.claude.com/docs/en/errors.md#not-logged-in
+        (SIGN_IN_REQUIRED, ('Sign in again to continue',)),
+        # Non-interactive mode: "Failed to authenticate. API Error: 401 …", "Failed to authenticate: OAuth
+        # token revoked…": 2.1.337 bundle; https://code.claude.com/docs/en/errors.md#login-expired
+        (SIGN_IN_REQUIRED, ('Failed to authenticate',)),
+    ],
+    'codex': [
+        # "Your access token could not be refreshed … Please log out and sign in again." (five variants):
+        # https://github.com/openai/codex/blob/90b9cdaa1fb2c4dc87af6f3924aebf7eed024c1d/codex-rs/login/src/auth/manager.rs#L248-L253
+        (SIGN_IN_REQUIRED, ('could not be refreshed', 'sign in again')),
+        # "Not logged in. Run `codex login` or set CODEX_API_KEY.":
+        # https://github.com/openai/codex/blob/90b9cdaa1fb2c4dc87af6f3924aebf7eed024c1d/codex-rs/exec/src/lib.rs#L1162
+        (SIGN_IN_REQUIRED, ('Not logged in. Run `codex login`',)),
+    ],
+    'gemini': [
+        # https://github.com/google-gemini/gemini-cli/blob/47337ee168e88a99efc7a3f88fefcb539156d9e6/packages/cli/src/ui/auth/useAuth.ts#L103
+        (SIGN_IN_REQUIRED, ('No authentication method selected.',)),
+        # Failed or expired Google sign-in:
+        # https://github.com/google-gemini/gemini-cli/blob/47337ee168e88a99efc7a3f88fefcb539156d9e6/packages/cli/src/ui/auth/useAuth.ts#L166
+        # (also packages/cli/src/core/auth.ts#L67 and docs/resources/troubleshooting.md#L34)
+        (SIGN_IN_REQUIRED, ('Failed to sign in. Message:',)),
+        # https://github.com/google-gemini/gemini-cli/blob/47337ee168e88a99efc7a3f88fefcb539156d9e6/packages/cli/src/config/auth.ts#L25
+        (SIGN_IN_REQUIRED, ('you must specify the GEMINI_API_KEY environment variable',)),
+        # Headless: https://github.com/google-gemini/gemini-cli/blob/47337ee168e88a99efc7a3f88fefcb539156d9e6/packages/cli/src/validateNonInterActiveAuth.ts#L38
+        (SIGN_IN_REQUIRED, ('Please set an Auth method in your',)),
+        # https://github.com/google-gemini/gemini-cli/blob/47337ee168e88a99efc7a3f88fefcb539156d9e6/packages/core/src/code_assist/oauth2.ts#L262-L265
+        (SIGN_IN_REQUIRED, ('Manual authorization is required but the current session is non-interactive',)),
+    ],
+    'opencode': [
+        # 'Failed to initialize provider "<id>". Check credentials and configuration.':
+        # https://github.com/anomalyco/opencode/blob/cd317bfd1b912bbd7d1de3dd6e519ce2f57b6fb9/packages/tui/src/util/error.ts#L34
+        # and https://github.com/anomalyco/opencode/blob/v1.19.6/packages/opencode/src/cli/error.ts#L75
+        (SIGN_IN_REQUIRED, ('Check credentials and configuration.',)),
+        # https://github.com/anomalyco/opencode/blob/v1.19.6/packages/opencode/src/provider/provider.ts#L1223
+        (SIGN_IN_REQUIRED, ('No providers are available',)),
+        # https://github.com/anomalyco/opencode/blob/cd317bfd1b912bbd7d1de3dd6e519ce2f57b6fb9/packages/core/src/session/runner/model.ts#L20
+        (SIGN_IN_REQUIRED, ('No model is available for session',)),
+        # https://github.com/anomalyco/opencode/blob/cd317bfd1b912bbd7d1de3dd6e519ce2f57b6fb9/packages/tui/src/context/local.tsx#L416-L417
+        (SIGN_IN_REQUIRED, ('No provider selected',)),
+        # "… try running `opencode auth login <your provider URL>` to re-authenticate.":
+        # https://github.com/anomalyco/opencode/blob/v1.19.6/packages/opencode/src/provider/error.ts#L61
+        # and https://github.com/anomalyco/opencode/blob/v1.19.6/packages/opencode/src/cli/error.ts#L103-L105
+        (SIGN_IN_REQUIRED, ('to re-authenticate', 'opencode auth login')),
+        # Go OpenCode (opencode-ai/opencode), "agent coder not found":
+        # https://github.com/opencode-ai/opencode/blob/73ee493265acf15fcd8caab2bc8cd3bd375b63cb/internal/llm/agent/agent.go#L710
+        (OPENCODE_CODER_MISSING, ('agent coder not found',)),
+        # https://github.com/opencode-ai/opencode/blob/73ee493265acf15fcd8caab2bc8cd3bd375b63cb/internal/config/config.go#L490
+        (OPENCODE_CODER_MISSING, ('no valid provider available for agent',)),
+    ],
+    'pi': [
+        # Shared by "No API key found…", "No models available…" and "No model selected…":
+        # https://github.com/earendil-works/pi/blob/ff8cfd1f17f2a5362a41597a2d78f39d4ef7eb1a/packages/coding-agent/src/core/auth-guidance.ts#L8
+        (SIGN_IN_REQUIRED, ('Use /login to log into a provider',)),
+        # https://github.com/earendil-works/pi/blob/ff8cfd1f17f2a5362a41597a2d78f39d4ef7eb1a/packages/coding-agent/src/core/auth-guidance.ts#L22-L25
+        (SIGN_IN_REQUIRED, ('No API key found for',)),
+        # https://github.com/earendil-works/pi/blob/ff8cfd1f17f2a5362a41597a2d78f39d4ef7eb1a/packages/coding-agent/src/core/agent-session.ts#L621-L626
+        (SIGN_IN_REQUIRED, ('Credentials may have expired or network is unavailable',)),
+    ],
+}
+PROBLEM_WINDOW = 8192
+_TERMINAL_CODES = re.compile(r'\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)|\x1b\[[0-?]*[ -/]*[@-~]|\x1b[@-_]')
+
+
+def _echo_regions(typed):
+    """Where each typed line can echo: from the log size when its first key was typed until the
+    next line was started (or the end of the log). Entries are (offset, text).
+
+    A trade-off: a full-screen agent that redraws an old message after the next input can show
+    a notice for it. Ending regions there keeps a real error after a question about it visible.
+    """
+    entries = sorted(typed)
+    regions = []
+    for index, (offset, text) in enumerate(entries):
+        later = next((other for other, _ in entries[index + 1:] if other > offset), None)
+        regions.append((offset, later, text))
+    return regions
+
+
+def problem_code(agent, transcript, typed=(), start=0):
+    """The code of a known problem in the last 8 KB of an agent's output, or ''.
+
+    `transcript` is the log from byte `start`. Lines are read without terminal colour codes.
+    Text the user typed never counts as the agent's: a typed line that contains a pattern part is
+    removed from the log lines in its own echo region only, so a question about an error does not
+    hide the agent printing that error later. `typed` holds (log offset, text) pairs.
+    """
+    patterns = PROBLEM_PATTERNS.get(agent)
+    if not patterns:
+        return ''
+    data = transcript[-PROBLEM_WINDOW:]
+    base = start + len(transcript) - len(data)
+    regions = _echo_regions(typed)
+    found = ''
+    for match in re.finditer(rb'[^\r\n]+', data):
+        line = _TERMINAL_CODES.sub('', match.group().decode('utf-8', 'replace'))
+        first, last = base + match.start(), base + match.end()
+        echoes = [text for offset, later, text in regions if offset < last and (later is None or later > first)]
+        for code, parts in patterns:
+            own = line
+            for entry in echoes:
+                if any(part in entry for part in parts):
+                    own = own.replace(entry, '')
+            if all(part in own for part in parts):
+                found = code  # the latest line wins
+    return found
