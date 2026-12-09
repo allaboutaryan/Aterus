@@ -232,6 +232,12 @@ function browser(initial) {
   assert.equal(globalThis.document.title, 'Help · Aterus');
   b.location.hash = '#/sessions'; await settle();
 
+  // The notices travel with the session page, so a phone overlay never hides them.
+  b.location.hash = '#/sessions/s1'; await settle();
+  assert.equal(h.$('session-page').children[0], h.$('app-notices'), 'notices sit at the top of the session page');
+  b.location.hash = '#/sessions'; await settle();
+  assert.equal(h.$('main').children[0], h.$('app-notices'), 'and return to the top of main');
+
   // Focus returns to whatever opened the session.
   b.location.hash = '#/sessions'; await settle();
   const card = h.$('card-s1');

@@ -15,6 +15,16 @@ assert.equal(count(/<main[\s>]/g), 1, 'exactly one <main>');
 assert.equal(count(/<nav [^>]*aria-label="Main"/g), 1, 'one labelled main navigation');
 assert.match(html, /<header[\s>]/);
 
+// Session page: the terminal is a named group with usage help; the view switches say which is on.
+assert.match(html, /<div id="output" role="group" aria-label="Interactive terminal" aria-describedby="output-help">/);
+assert.match(html, /<p id="output-help"[^>]*>[^<]*screen reader mode[^<]*Settings/);
+assert.match(html, /<button id="show-output" type="button" class="tab active" aria-pressed="true">/);
+assert.match(html, /<button id="show-files" type="button" class="tab" aria-pressed="false">/);
+assert.match(html, /<dialog id="handoff-dialog" aria-labelledby="handoff-title">/);
+assert.match(html, /<h2 id="handoff-title">/);
+assert.match(css.find(([file]) => file === 'views.css')[1], /#output:focus-within \{\s*outline: 2px solid var\(--focus\);/,
+  'the terminal shows where keyboard focus is');
+
 // Navigation: real links to every top-level route, with an icon hidden from screen readers.
 for (const route of ['sessions', 'devices', 'help', 'settings']) {
   const link = html.match(new RegExp(`<a [^>]*id="nav-${route}"[^>]*>([\\s\\S]*?)</a>`));
@@ -52,7 +62,7 @@ assert.doesNotMatch(html, /pwa-tools/, 'the floating install control is gone');
 const notices = html.indexOf('id="app-notices"');
 // Notices open the main column, after the sticky sidebar, so they never push the
 // full-height sidebar (and its bottom text) below the screen.
-const mainStart = html.indexOf('<main>'), headerStart = html.indexOf('<header>', mainStart);
+const mainStart = html.indexOf('<main id="main">'), headerStart = html.indexOf('<header>', mainStart);
 assert(notices > mainStart && notices < headerStart, 'notices are the first thing in <main>');
 for (const id of ['pwa-connection', 'pwa-update', 'install-banner']) {
   const at = html.indexOf(`id="${id}"`);
@@ -94,6 +104,8 @@ assert.match(end[0], /id="end-confirm"/);
 // Phone: the tab bar steps aside on the session page and while the keyboard is open.
 const views = css.find(([file]) => file === 'views.css')[1];
 const phone = [...views.matchAll(/@media \(max-width: 640px\) \{([\s\S]*?)\n\}/g)].map(match => match[1]).join('\n');
+assert.match(phone, /body:has\(#session-page:not\(\[hidden\]\)\) aside,\s*body:has\(#session-page:not\(\[hidden\]\)\) main > header \{\s*display: none;/,
+  'the sidebar and header leave the tab order behind the phone session page');
 assert.match(phone, /body:has\(#session-page:not\(\[hidden\]\)\) \.app-nav,\s*:root\[data-keyboard="open"\] \.app-nav \{\s*display: none;/,
   'tab bar hidden on the session page and with the keyboard open');
 

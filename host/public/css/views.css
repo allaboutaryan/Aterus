@@ -778,6 +778,11 @@ h1 span {
   min-height: 230px;
 }
 
+#output:focus-within {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
 #output .xterm {
   height: 100%;
 }
@@ -897,6 +902,11 @@ h1 span {
 /* Phone session page: fill the visible screen so the composer stays above the keyboard;
    the tab bar steps aside here and whenever the keyboard is open. */
 @media (max-width: 640px) {
+  body:has(#session-page:not([hidden])) aside,
+  body:has(#session-page:not([hidden])) main > header {
+    display: none;
+  }
+
   body:has(#session-page:not([hidden])) .app-nav,
   :root[data-keyboard="open"] .app-nav {
     display: none;
@@ -1156,6 +1166,24 @@ h1 span {
   color: var(--text);
   text-align: left;
   overflow-wrap: anywhere;
+}
+
+.folder-item:focus-visible {
+  outline-offset: -3px;
+}
+
+.folder-picker > button[aria-disabled="true"] {
+  color: var(--text-muted);
+  cursor: default;
+}
+
+.folder-selected:focus {
+  outline: none;
+}
+
+.folder-selected:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
 }
 
 .folder-list li:last-child .folder-item {

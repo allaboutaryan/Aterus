@@ -200,6 +200,8 @@ export function showTab(tab) {
   $('file-tools').classList.toggle('hidden', tab !== 'files');
   $('show-output').classList.toggle('active', tab === 'output');
   $('show-files').classList.toggle('active', tab === 'files');
+  $('show-output').setAttribute('aria-pressed', String(tab === 'output'));
+  $('show-files').setAttribute('aria-pressed', String(tab === 'files'));
   if (tab === 'output') requestAnimationFrame(fitTerminal);
 }
 
@@ -223,13 +225,22 @@ export async function openTerminal(session) {
   showTab('output');
   if (typeof globalThis.Terminal === 'undefined') throw new Error('Terminal library could not load. Reload the app.');
   const terminal = new globalThis.Terminal({
-    cols: 100, rows: 30, scrollback: 10000, fontSize: terminalFontSize(), screenReaderMode: terminalScreenReader(), fontFamily: 'Menlo, monospace', lineHeight: 1.2,
+    cols: 100, rows: 30, scrollback: 10000, fontSize: terminalFontSize(), screenReaderMode: terminalScreenReader(), minimumContrastRatio: 4.5, fontFamily: 'Menlo, monospace', lineHeight: 1.2,
     convertEol: false, disableStdin: session.state !== 'running',
     theme: {background: '#111b16', foreground: '#cfd9bf', cursor: '#d7f477'},
   });
   view.terminal = terminal;
   renderState(session.state, terminal);
   terminal.open($('output'));
+  // xterm keeps Tab for the agent, so F6 / Shift+F6 are the way out of the terminal.
+  terminal.attachCustomKeyEventHandler(event => {
+    if (event.key !== 'F6') return true;
+    if (event.type === 'keydown') {
+      event.preventDefault();
+      $(event.shiftKey ? 'close-terminal' : 'terminal-input').focus();
+    }
+    return false;
+  });
   terminal.onData(text => send(text).catch(error => { $('terminal-error').textContent = error.message; }));
   view.observer = new ResizeObserver(fitTerminal);
   view.observer.observe($('output'));
@@ -280,8 +291,13 @@ export function bindTerminal({refresh, loadFiles}) {
     await openTerminal(session);
   }));
   // Leaving the session page closes it. Back to Sessions returns focus to the opener.
+  // The notices ride along with the phone session overlay, which covers main.
   onEveryRoute(route => {
-    if (route.name === 'session') return false;
+    if (route.name === 'session') {
+      $('session-page').prepend($('app-notices'));
+      return false;
+    }
+    $('main').prepend($('app-notices'));
     if (view.selected) closeTerminal();
     if (route.name === 'sessions') return restoreFocus();
     returnFocusId = null;

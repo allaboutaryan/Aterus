@@ -27,6 +27,7 @@ class Element {
   get className() { return [...this.classList.set].join(' '); }
   set innerHTML(_) { throw new Error('views must not assign innerHTML'); }
   append(...items) { this.children.push(...items); }
+  prepend(...items) { this.children.unshift(...items); }
   replaceChildren(...items) { this.children = items; }
   setAttribute(key, value) { this.attributes[key] = String(value); }
   getAttribute(key) { return this.attributes[key] ?? null; }
@@ -50,6 +51,7 @@ class FakeTerminal {
   constructor(options) { this.options = options; this.cols = options.cols; this.rows = options.rows; this.written = []; this.element = null; }
   open(node) { this.parent = node; }
   onData(fn) { this.input = fn; }
+  attachCustomKeyEventHandler(fn) { this.keyHandler = fn; }
   write(bytes, done) { this.written.push(bytes); done(); }
   reset() {}
   resize(cols, rows) { this.cols = cols; this.rows = rows; }

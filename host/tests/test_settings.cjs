@@ -92,7 +92,21 @@ const phone = matches => () => ({matches});
   host.route({'GET /api/agent-controls': () => ({variant: 'standard'}), 'GET /api/output': () => ({data: '', offset: 0, state: 'running'})});
   await openTerminal({id: 'x1', title: 'T', agent: 'claude', state: 'running'});
   assert.equal(terminalState.terminal.options.screenReaderMode, true);
+  assert.equal(terminalState.terminal.options.minimumContrastRatio, 4.5, 'agent colours are lifted to AA contrast');
   assert.equal(terminalState.terminal.options.fontSize, 16);
+  // xterm keeps Tab for the agent, so F6 / Shift+F6 leave the terminal without sending anything.
+  const keys = terminalState.terminal.keyHandler;
+  const press = (key, shiftKey = false, type = 'keydown') => {
+    const event = {key, shiftKey, type, prevented: false, preventDefault() { this.prevented = true; }};
+    return [keys(event), event.prevented];
+  };
+  assert.deepEqual(press('Tab'), [true, false], 'Tab still reaches the agent');
+  assert.deepEqual(press('Escape'), [true, false], 'Escape still reaches the agent');
+  assert.deepEqual(press('F6'), [false, true]);
+  assert.equal(globalThis.document.activeElement, host.$('terminal-input'), 'F6 moves to the message box');
+  assert.deepEqual(press('F6', true), [false, true]);
+  assert.equal(globalThis.document.activeElement, host.$('close-terminal'), 'Shift+F6 moves back to the header');
+  assert.deepEqual(press('F6', false, 'keyup'), [false, false], 'the matching keyup is swallowed too');
   const {closeTerminal} = await load('views/terminal.js');
   closeTerminal();
 

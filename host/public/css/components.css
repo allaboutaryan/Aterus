@@ -159,6 +159,8 @@ dialog::backdrop {
 }
 
 .icon-button {
+  min-width: var(--touch);
+  min-height: var(--touch);
   font-size: var(--text-xl);
   background: none;
   border: 0;

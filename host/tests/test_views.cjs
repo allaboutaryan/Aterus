@@ -71,13 +71,28 @@ const submit = form => form.onsubmit({preventDefault() {}});
 
     // Folder picker: browse into a folder, then back up; the choice fills the folder path.
     assert.deepEqual(folderButtons(h).map(b => b.textContent), ['app', '<b>odd</b>'], 'folder names are plain text');
-    assert.equal(h.$('folder-up').disabled, true, 'nothing above the workspace root');
+    assert.equal(h.$('folder-up').attributes['aria-disabled'], 'true', 'nothing above the workspace root');
+    assert.equal(h.$('folder-up').disabled, false, 'Up stays focusable so focus is never dropped');
+    const before = h.requests('GET /api/folders').length;
+    await h.$('folder-up').onclick();
+    assert.equal(h.requests('GET /api/folders').length, before, 'Up at the root does nothing');
     assert.equal(h.$('folder-current').textContent, 'Workspace root');
+    assert.equal(folderButtons(h)[0].attributes['aria-label'], 'Open folder app');
+    // The readiness line is a live region: changing folder must not rewrite (re-announce) it.
+    const health = h.$('agent-health');
+    let healthWrites = 0, healthText = health.textContent;
+    Object.defineProperty(health, 'textContent', {configurable: true,
+      get: () => healthText, set: value => { healthWrites++; healthText = value; }});
     await folderButtons(h)[0].onclick();
+    await tick();
+    assert.equal(healthWrites, 0, 'the agent readiness line is not re-announced on a folder change');
+    delete health.textContent;
+    health.textContent = healthText;
     assert.equal(h.requests('GET /api/folders').at(-1).url, '/api/folders?path=app');
     assert.equal(h.$('cwd').value, '/w/app');
     assert.equal(h.$('folder-current').textContent, 'app');
-    assert.equal(h.$('folder-up').disabled, false);
+    assert.equal(globalThis.document.activeElement, h.$('folder-selected'), 'focus lands on the new location');
+    assert.equal(h.$('folder-up').attributes['aria-disabled'], 'false');
     assert.deepEqual(folderButtons(h).map(b => b.textContent), ['src']);
     await h.$('folder-up').onclick();
     assert.equal(h.$('cwd').value, '/w');
@@ -225,6 +240,8 @@ const submit = form => form.onsubmit({preventDefault() {}});
       {path: 'dir/a b&c#d.txt', size: 2048, modified: 1},
     ]});
     await loadFiles();
+    assert.equal(h.$('show-files').attributes['aria-pressed'], 'true', 'the selected view is announced');
+    assert.equal(h.$('show-output').attributes['aria-pressed'], 'false');
     const rows = h.$('file-list').children;
     assert.equal(rows.length, 2);
     assert.equal(rows[0].children[0].textContent, hostile + ' · 1 KB', 'file names are rendered as text');

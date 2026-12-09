@@ -54,7 +54,7 @@
     </div>
   </aside>
 
-  <main>
+  <main id="main">
     <section id="app-notices" class="app-notices" aria-label="Notices">
       <p id="pwa-connection" class="pwa-connection" role="status" aria-live="polite" hidden></p>
       <div id="pwa-update" class="notice" hidden>
@@ -146,17 +146,18 @@
       </div>
       <p class="session-note">Going back keeps the agent running on your computer. Only <strong>End session</strong> stops it.</p>
       <div class="terminal-tabs">
-        <button id="show-output" type="button" class="tab active">Terminal</button>
-        <button id="show-files" type="button" class="tab">Project files</button>
+        <button id="show-output" type="button" class="tab active" aria-pressed="true">Terminal</button>
+        <button id="show-files" type="button" class="tab" aria-pressed="false">Project files</button>
       </div>
-      <div id="output" aria-label="Interactive terminal"></div>
+      <p id="output-help" class="visually-hidden">Typing, including Tab, goes straight to the agent. Press F6 to move to the message box, or Shift+F6 to move back to the header. For a screen reader, turn on terminal screen reader mode in Settings.</p>
+      <div id="output" role="group" aria-label="Interactive terminal" aria-describedby="output-help"></div>
       <div id="file-list" class="hidden"></div>
       <div id="file-tools" class="hidden">
         <label>Upload a project file (up to 4 MiB)<input id="upload-file" type="file"></label>
         <p id="upload-status" role="status"></p>
         <pre id="file-preview" class="hidden" tabindex="0"></pre>
       </div>
-      <div id="terminal-help" class="terminal-help">Interactive terminal · tap the terminal for keyboard input, or use the prompt field below. Normal agent approvals remain enabled.</div>
+      <div id="terminal-help" class="terminal-help">Interactive terminal · tap the terminal for keyboard input, or use the prompt field below. F6 leaves the terminal. Normal agent approvals remain enabled.</div>
       <form id="input-form" class="composer">
         <label class="sr-only" for="terminal-input">Message or terminal response</label>
         <input id="terminal-input" placeholder="Send a prompt or answer an approval…" autocomplete="off" enterkeyhint="send">
@@ -257,7 +258,7 @@
 
     <fieldset class="folder-field">
       <legend>Folder</legend>
-      <p class="folder-selected">Runs in <strong id="folder-current">Workspace root</strong></p>
+      <p id="folder-selected" class="folder-selected" tabindex="-1">Runs in <strong id="folder-current">Workspace root</strong></p>
       <div id="folder-picker" class="folder-picker">
         <button id="folder-up" type="button" class="secondary"><span aria-hidden="true">↑</span> Up one level</button>
         <ul id="folder-list" class="folder-list" aria-label="Folders inside this one"></ul>
@@ -297,9 +298,9 @@
   </div>
 </dialog>
 
-<dialog id="handoff-dialog">
+<dialog id="handoff-dialog" aria-labelledby="handoff-title">
   <form id="handoff-form">
-    <div class="dialog-header"><h2>Continue with another agent</h2><button id="handoff-close" type="button" class="icon-button" aria-label="Close">×</button></div>
+    <div class="dialog-header"><h2 id="handoff-title">Continue with another agent</h2><button id="handoff-close" type="button" class="icon-button" aria-label="Close">×</button></div>
     <label>Target agent<select id="handoff-agent"></select></label>
     <label>Your instructions<textarea id="handoff-context" required maxlength="8000" rows="5" placeholder="Explain what the next agent should do."></textarea></label>
     <p class="muted">Creates a new terminal in the same workspace. Your instructions and up to 6,000 bytes of the current transcript are prepared in the prompt field. Review and send once the target agent is ready. Agent memory, approval state and private native session state are not transferred.</p>

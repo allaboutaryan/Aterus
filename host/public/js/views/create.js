@@ -1,14 +1,14 @@
 // New-session sheet: agent readiness cards, a workspace folder picker, and (under Advanced)
 // a typed folder path, models and native session discovery, then launch.
 import {api} from '../api.js';
-import {$, element, option, protect} from '../dom.js';
+import {$, element, option, protect, setText} from '../dom.js';
 import {agentById, readinessText, store} from '../store.js';
 import {showSession} from './terminal.js';
 import {refresh} from './workspace.js';
 
 const newSessionOption = () => option('Start a new session', '');
 
-async function configureAgentControls() {
+async function configureAgentControls(base) {
   const agent = $('agent-select').value;
   $('model').disabled = false;
   $('resume').disabled = false;
@@ -25,22 +25,24 @@ async function configureAgentControls() {
         $('model').value = '';
         $('resume').value = '';
       }
-      $('agent-health').textContent += ' · ' + (controls.notice || 'OpenCode native sessions and provider/model IDs supported');
+      setText($('agent-health'), base + ' · ' + (controls.notice || 'OpenCode native sessions and provider/model IDs supported'));
     }
   } catch (error) {
-    if ($('agent-select').value === agent) $('agent-health').textContent = error.message;
+    if ($('agent-select').value === agent) setText($('agent-health'), error.message);
   }
 }
 
 function agentHealth() {
   const agent = agentById($('agent-select').value);
-  $('agent-health').textContent = agent ? [agent.version || agent.executable, readinessText(agent)].join(' · ') : '';
+  // A live region: write only real changes, so a new folder does not re-announce the agent.
+  const base = agent ? [agent.version || agent.executable, readinessText(agent)].join(' · ') : '';
+  if (!(base && $('agent-health').textContent.startsWith(base))) setText($('agent-health'), base);
   $('native-session').replaceChildren(newSessionOption());
   $('resume').value = '';
   $('native-status').textContent = 'Refresh to discover native sessions in this workspace.';
   $('available-models').replaceChildren();
   $('model-status').textContent = '';
-  configureAgentControls();
+  configureAgentControls(base);
 }
 
 // ---- Folder picker: browses visible folders inside the workspace; relative paths only.
@@ -54,13 +56,15 @@ function folderPath(relative) {
 function folderItem(folder) {
   const button = element('button', 'folder-item', folder.name);
   button.type = 'button';
-  button.onclick = protect(() => browse(folder.path), 'folder-status');
+  button.setAttribute('aria-label', 'Open folder ' + folder.name);
+  button.onclick = protect(() => browse(folder.path, true), 'folder-status');
   const item = element('li');
   item.append(button);
   return item;
 }
 
-async function browse(relative) {
+// focus: after a click, land on the new location so the replaced list never drops focus.
+async function browse(relative, focus = false) {
   const request = ++folderRequest;
   let listing;
   try {
@@ -76,8 +80,10 @@ async function browse(relative) {
   if (request !== folderRequest) return;
   $('folder-picker').hidden = false;
   $('folder-current').textContent = listing.path || 'Workspace root';
-  $('folder-up').disabled = listing.parent === null;
-  $('folder-up').onclick = protect(() => browse(listing.parent), 'folder-status');
+  // aria-disabled keeps Up focusable at the root, so pressing it never drops focus.
+  const atRoot = listing.parent === null;
+  $('folder-up').setAttribute('aria-disabled', String(atRoot));
+  $('folder-up').onclick = protect(async () => { if (!atRoot) await browse(listing.parent, true); }, 'folder-status');
   $('folder-list').replaceChildren(...listing.folders.map(folderItem));
   $('folder-status').textContent = listing.folders.length
     ? (listing.truncated ? 'Showing the first ' + listing.folders.length + ' folders.' : '')
@@ -87,6 +93,7 @@ async function browse(relative) {
     $('cwd').value = cwd;
     agentHealth();
   }
+  if (focus) $('folder-selected').focus();
 }
 
 function openCreate() {
