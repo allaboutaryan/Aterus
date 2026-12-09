@@ -41,6 +41,31 @@ def agent_command(agent, model='', resume=''):
     return agents.command(agent, model, resume)
 
 
+WINDOWS_FILES_DISABLED = 'Windows project files are disabled until reparse-point-safe access is verified'
+FOLDER_LIMIT = 300
+FOLDER_SCAN_LIMIT = 5000
+
+
+def folder_parts(relative):
+    """Split a workspace-relative folder path; refuse anything but plain visible names."""
+    if not isinstance(relative, str) or len(relative) > 1024 or '\0' in relative or '\\' in relative:
+        raise ValueError('Choose a folder inside the workspace')
+    if relative == '':
+        return ()
+    parts = relative.split('/')
+    if len(parts) > 32 or any(not part or part in ('.', '..') or part.startswith(('.', '~')) or part == 'node_modules'
+                              for part in parts):
+        raise ValueError('Choose a visible folder inside the workspace')
+    return tuple(parts)
+
+
+def _is_link(name, directory):
+    try:
+        return stat.S_ISLNK(os.stat(name, dir_fd=directory, follow_symlinks=False).st_mode)
+    except OSError:
+        return False
+
+
 def project_file(workspace, relative):
     path = Path(relative)
     if path.is_absolute() or any(p.startswith('.') or p == 'node_modules' for p in path.parts):
@@ -186,7 +211,7 @@ class Hub:
         if not self.session_allowed(session):
             raise ValueError('Session is outside the current workspace')
         if os.name == 'nt':
-            raise ValueError('Windows project files are disabled until reparse-point-safe access is verified')
+            raise ValueError(WINDOWS_FILES_DISABLED)
         parts = Path(session['cwd']).relative_to(self.workspace).parts
         if any(part == '..' for part in parts):
             raise ValueError('Session is outside the current workspace')
@@ -200,6 +225,57 @@ class Hub:
         except Exception:
             os.close(directory)
             raise
+
+    def list_folders(self, relative):
+        """Visible, real sub-folders of a workspace folder, for the New session folder picker.
+
+        Walks pinned descriptors from the workspace with O_NOFOLLOW, like file access, and
+        returns relative paths only. Hidden folders, node_modules, links and names that are
+        not valid UTF-8 are left out.
+        """
+        if os.name == 'nt':
+            raise ValueError(WINDOWS_FILES_DISABLED)
+        parts = folder_parts(relative)
+        directory = os.dup(self.workspace_fd)
+        try:
+            for part in parts:
+                try:
+                    child = os.open(part, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=directory)
+                except OSError as error:
+                    # The open already refused; this no-follow stat only picks the message.
+                    if error.errno in (errno.ENOTDIR, errno.ELOOP) and _is_link(part, directory):
+                        raise ApiError('Links are not followed.', 'FILE_FORBIDDEN') from None
+                    raise
+                os.close(directory)
+                directory = child
+            found, scanned, truncated = [], 0, False
+            with os.scandir(directory) as entries:
+                for entry in entries:
+                    scanned += 1
+                    if scanned > FOLDER_SCAN_LIMIT:
+                        truncated = True
+                        break
+                    name = entry.name
+                    try:
+                        name.encode('utf-8')
+                    except UnicodeEncodeError:
+                        continue
+                    if name.startswith('.') or name == 'node_modules' or any(ord(c) < 32 or ord(c) == 127 for c in name):
+                        continue
+                    if entry.is_dir(follow_symlinks=False):
+                        found.append(name)
+        finally:
+            os.close(directory)
+        found.sort(key=lambda name: (name.casefold(), name))
+        if len(found) > FOLDER_LIMIT:
+            found, truncated = found[:FOLDER_LIMIT], True
+        path = '/'.join(parts)
+        return {
+            'path': path,
+            'parent': '/'.join(parts[:-1]) if parts else None,
+            'folders': [{'name': name, 'path': path + '/' + name if path else name} for name in found],
+            'truncated': truncated,
+        }
 
     def open_file(self, session, relative):
         path = Path(relative)

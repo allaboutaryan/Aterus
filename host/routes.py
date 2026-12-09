@@ -20,7 +20,7 @@ import threading
 import time
 
 from errors import safe_message
-from hub import AGENTS
+from hub import AGENTS, WINDOWS_FILES_DISABLED
 
 ACCESS = ('public', 'device', 'owner')
 Route = collections.namedtuple('Route', 'method path access handler denied')
@@ -374,7 +374,7 @@ def terminal_resize(h, request):
 def files(h, request):
     session = h.hub.session(_first(request.query, 'id'))
     if os.name == 'nt':
-        raise ValueError('Windows project files are disabled until reparse-point-safe access is verified')
+        raise ValueError(WINDOWS_FILES_DISABLED)
     found = []
     # Bounded walk; never follow symlinks or hidden/dependency trees; regular files only.
     visited = 0
@@ -397,6 +397,12 @@ def files(h, request):
     finally:
         os.close(root)
     return h.reply(200, heapq.nlargest(60, found, key=lambda f: f['modified']))
+
+
+@route('GET', '/api/folders', 'device')
+def folders(h, request):
+    # Folder picker for New session: workspace-relative, visible real folders only.
+    return h.reply(200, h.hub.list_folders(_first(request.query, 'path')))
 
 
 @route('GET', '/api/preview', 'device')

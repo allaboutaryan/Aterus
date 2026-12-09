@@ -18,6 +18,7 @@ import tempfile
 import threading
 import time
 import unittest
+import urllib.parse
 from email.message import Message
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
@@ -680,6 +681,81 @@ class FileContract(ContractCase):
                 self.hub.project_directory(session)
             with self.assertRaisesRegex(ValueError, 'Windows'):
                 self.hub.upload(self.sid, 'w.txt', 'aGk=')
+
+
+class FolderPickerContract(ContractCase):
+    """GET /api/folders lists visible real folders inside the workspace, relative paths only."""
+
+    def setUp(self):
+        super().setUp()
+        for name in ('app', 'docs', 'app/src', 'app/src/deep', '.git', 'node_modules', 'Zeta'):
+            (self.workspace / name).mkdir(parents=True, exist_ok=True)
+        (self.workspace / 'readme.txt').write_text('file, not folder')
+        (self.workspace / 'linked').symlink_to(Path(self.temp.name), target_is_directory=True)
+        (Path(self.temp.name) / 'outside-secret').mkdir()
+
+    def code(self, response):
+        return response.status, response.json()['code']
+
+    def folders(self, path=None, cookie=DEFAULT):
+        query = '' if path is None else '?path=' + urllib.parse.quote(path, safe='')
+        return self.request('GET', '/api/folders' + query, cookie=self.phone if cookie is DEFAULT else cookie)
+
+    def test_lists_visible_folders_only(self):
+        response = self.folders()
+        self.assertEqual(response.status, 200)
+        data = response.json()
+        self.assertEqual(data['path'], '')
+        self.assertIsNone(data['parent'])
+        self.assertEqual([f['name'] for f in data['folders']], ['app', 'docs', 'Zeta'])
+        self.assertEqual([f['path'] for f in data['folders']], ['app', 'docs', 'Zeta'])
+        self.assertFalse(data['truncated'])
+        self.assertNotIn(str(self.workspace).encode(), response.body, 'no absolute paths')
+
+    def test_nested_folders_and_parent(self):
+        data = self.folders('app/src').json()
+        self.assertEqual((data['path'], data['parent']), ('app/src', 'app'))
+        self.assertEqual(data['folders'], [{'name': 'deep', 'path': 'app/src/deep'}])
+        self.assertEqual(self.folders('app').json()['parent'], '')
+
+    def test_escapes_hidden_and_dependency_paths_are_refused(self):
+        for path in ('../', '..', '/etc', 'app/../..', 'app/../../x', '.git', 'node_modules', 'app//src', 'app/', '~',
+                     'C:\\Windows', 'a\x00b', 'x' * 1100):
+            with self.subTest(path=path[:40]):
+                response = self.folders(path)
+                self.assertEqual(response.status, 400)
+                self.assertNotIn(b'outside-secret', response.body)
+
+    def test_symlinked_and_missing_folders(self):
+        self.assertEqual(self.code(self.folders('linked')), (400, 'FILE_FORBIDDEN'), 'links are not followed')
+        self.assertEqual(self.code(self.folders('missing')), (400, 'FILE_NOT_FOUND'))
+        self.assertEqual(self.code(self.folders('readme.txt')), (400, 'FILE_NOT_FOUND'))
+
+    def test_names_that_are_not_utf8_are_skipped(self):
+        os.mkdir(bytes(self.workspace) + b'/bad-\xff-name')
+        names = [f['name'] for f in self.folders().json()['folders']]
+        self.assertEqual(names, ['app', 'docs', 'Zeta'])
+
+    def test_long_listings_are_capped(self):
+        many = self.workspace / 'many'
+        for index in range(305):
+            (many / ('d%03d' % index)).mkdir(parents=True)
+        data = self.folders('many').json()
+        self.assertEqual(len(data['folders']), 300)
+        self.assertTrue(data['truncated'])
+
+    def test_device_access(self):
+        self.assertEqual(self.folders(cookie=self.owner).status, 200)
+        self.assertEqual(self.folders(cookie=None).status, 401)
+
+    def test_windows_uses_the_file_access_error(self):
+        session = self.hub.session(self.add_session('w'))
+        with patch.object(self.hub, 'session_allowed', return_value=True), patch('os.name', 'nt'):
+            with self.assertRaises(ValueError) as files_error:
+                self.hub.project_directory(session)
+            with self.assertRaises(ValueError) as folders_error:
+                self.hub.list_folders('')
+        self.assertEqual(str(folders_error.exception), str(files_error.exception))
 
 
 class SafeErrorContract(ContractCase):
