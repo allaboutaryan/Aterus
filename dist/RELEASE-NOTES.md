@@ -2,7 +2,7 @@
 
 ## 0.2.0 verification (9 December 2026)
 
-The isolated Docker run (`scripts/check-security.sh`: no network, read-only root filesystem, all capabilities dropped, no host mounts) for source revision fef075179cbf43cfc124c795ab49c946a285b651 reports 237 tests, OK (skipped=1): 236 passed, with only native Windows ConPTY execution skipped. `npm test` passes. The Mac app was built with Python 3.13.15 and PyInstaller 6.16.0 installed from hash-pinned requirements; its code signature is ad-hoc and it is not notarized. `releases.json` lists the downloads' sizes and SHA-256. Physical phone and native Windows runs are still not verified.
+The isolated Docker run (`scripts/check-security.sh`: no network, read-only root filesystem, all capabilities dropped, no host mounts) for source revision 9668636081c7c1264f6f536899e26e8f458424b6 reports 237 tests, OK (skipped=1): 236 passed, with only native Windows ConPTY execution skipped. `npm test` passes, and `npm run test:e2e` passes 20 of 20 (five flows at 1440 and 390 px, light and dark, axe-core clean on every page). The Mac app was built with Python 3.13.15 and PyInstaller 6.16.0 installed from hash-pinned requirements; its code signature is ad-hoc and it is not notarized. `releases.json` lists the downloads' sizes and SHA-256. Physical phone and native Windows runs are still not verified.
 
 ## Earlier security verification (1 November 2026): passing isolated Docker run
 
