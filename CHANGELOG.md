@@ -2,6 +2,23 @@
 
 Notable changes to Aterus. The host version lives in `host/VERSION`. Earlier entries are kept as they were recorded at the time, so some describe environments or gaps that have since changed.
 
+## Unreleased: revamp phase 2 (design system and app layout)
+
+### Security
+- API errors never carry local paths or raw OS text. File and OS failures map to stable codes (`FILE_NOT_FOUND`, `FILE_FORBIDDEN`, `FILE_EXISTS`, `STORAGE_FULL`, …), and every error message is scrubbed for POSIX, home, Windows drive and UNC paths. Tunnel status messages go through the same scrub.
+- New `GET /api/folders` (device access) lists visible, real folders inside the workspace for New session, using the same pinned, no-follow directory walk as file access. It returns relative paths only and is disabled on Windows like file access.
+- The shell may link out only to an allowlist (the website and the issue tracker), with `target="_blank" rel="noopener noreferrer"`; remote scripts, styles, images and CSS URLs stay forbidden. The CSP is unchanged.
+
+### Changed
+- Design tokens with light and dark themes (WCAG AA contrast checked by tests), a 16px body / 12px minimum type scale, visible keyboard focus, 44px targets and reduced motion.
+- App shell: sidebar on desktop, bottom tab bar on phones, and hash routes `#/sessions`, `#/sessions/:id`, `#/devices`, `#/help`, `#/settings`.
+- Sessions open as a full page with a status header, terminal, composer and key bar. Back only closes the page and never stops the agent; End session asks for confirmation. On phones the tab bar hides on the session page and while the keyboard is open.
+- Status chips pair an icon with a word for every session state.
+- New session is a sheet with agent readiness cards, a folder picker and an Advanced section (typed path, model, native session). Attach is a stepped sheet.
+- New Help and Settings pages. Settings holds the theme, terminal text size (12–16px) and screen reader mode, install guidance and sign out. Device-local preferences: `aterus-theme`, `aterus-terminal-font-size`, `aterus-terminal-screen-reader` (none are secret).
+- Install guidance moved from a floating button (which covered Revoke) into Settings and a dismissible in-page banner.
+- The service worker cache moves to `aterus-shell-v7`.
+
 ## Unreleased: revamp phase 1 (foundation)
 
 ### Security
