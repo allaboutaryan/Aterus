@@ -6,6 +6,15 @@ Notable changes to Aterus. The host version lives in `host/VERSION`. Earlier ent
 
 The revamp: a new design and app layout, guided pairing and devices, welcome and sign-in, live output, problem codes, the dual license, and the new website and docs. The parts are listed below, newest first.
 
+### End-to-end tests (phase 6)
+
+#### Added
+- `npm run test:e2e` runs the app in a real browser (Playwright 1.65.2, an exact-pinned dev dependency) against a real host on 127.0.0.1 with throwaway data and a fake agent. The tunnel is never started. Covered: first run and welcome, a new session with the folder picker, typing and output, Back keeping the agent running, End session with its confirmation, phone pairing (QR code, 6-digit code, approve, revoke, signed out), reconnecting after the host restarts, and the sign-in hint. Every page is checked with axe-core at 1440 and 390 px in light and dark. `npm run test:e2e:install` downloads Chromium into `node_modules/.cache` only. `npm test` and the Render build are unchanged.
+- `.npmrc` sets `ignore-scripts=true`: npm never runs package install scripts in this repo.
+
+#### Fixed
+- After you approve a phone, the Paired devices list now shows it without leaving the Devices page. The phone becomes a device only when it collects its sign-in a moment after approval, so the page now checks every 3 seconds (for up to a minute) and adds the phone to the list when it appears. It never replaces the list while focus is inside it or a device dialog is open. The host's shell cache moves to `aterus-shell-v14`.
+
 ### Release (phase 5b)
 
 #### Security

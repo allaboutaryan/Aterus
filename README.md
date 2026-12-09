@@ -133,6 +133,8 @@ The public website and its small server need Node.js 22 or later (Render uses No
 npm test      # website, browser and host fixture tests
 npm start     # http://localhost:10000
 npm run test:security   # host test suite in an isolated Docker container
+npm run test:e2e:install   # once: Chromium for the browser tests, into node_modules/.cache only
+npm run test:e2e   # browser tests against a local host (127.0.0.1, fake agent, no tunnel)
 ```
 
 See [DEPLOY.md](DEPLOY.md) for Render, and [CHANGELOG.md](CHANGELOG.md) for what changed.

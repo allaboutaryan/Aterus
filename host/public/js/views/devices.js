@@ -87,9 +87,16 @@ export async function loadDevices() {
     list.replaceChildren(element('li', 'muted', 'Device management is available on the owner computer.'));
     return;
   }
-  const devices = await api('/api/devices');
+  renderDevices(await api('/api/devices'));
+}
+
+// The devices the list shows now, by hash: what "a new device appeared" is measured against.
+let shownHashes = new Set();
+
+function renderDevices(devices) {
+  shownHashes = new Set(devices.map(device => device.hash));
   renameButtons.clear();
-  list.replaceChildren(...devices.map(deviceRow));
+  $('devices-list').replaceChildren(...devices.map(deviceRow));
 }
 
 function openRevoke(device, opener) {
@@ -164,6 +171,11 @@ export function createPhoneSetup() {
   let ownerEpoch = 0;
   let qrGeneration = 0;
   let outcome = null;  // {state, message} once a pairing ends: paired, expired or failed
+  // An approved phone gets its sign-in a moment later, and only then is it a device. Until a
+  // device the list does not show yet appears (or a minute passes), each tick checks for it:
+  // {until, known} or null. The list re-renders only for that new device.
+  let awaitingDevice = null;
+  let checkingDevices = false;
   const rows = new Map();  // request id → row, kept across polls so typing is never wiped
   const names = new Map();  // request id → name, to report a request that expired
   const decided = new Set();
@@ -269,6 +281,7 @@ export function createPhoneSetup() {
       decided.add(item.id);
       try {
         await api('/api/pair-approve', {id: item.id, code: typed});
+        awaitingDevice = {until: Date.now() + 60_000, known: new Set(shownHashes)};
         settle(item.id, 'paired', item.name + ' is approved. It opens Aterus by itself in a moment.');
       } catch (error) {
         if (error.code === 'PAIRING_CODE_MISMATCH' || error.code === 'PAIRING_CODE_FORMAT') {
@@ -282,7 +295,6 @@ export function createPhoneSetup() {
       } finally {
         approve.disabled = false;
       }
-      await loadDevices().catch(() => {});
       await refreshOwner();
     };
     reject.onclick = () => action(async () => {
@@ -434,10 +446,30 @@ export function createPhoneSetup() {
   });
 
   // Runs every few seconds: owner-only visibility, live status, QR expiry.
+  async function followNewDevice() {
+    const waiting = awaitingDevice;
+    if (Date.now() > waiting.until) { awaitingDevice = null; return; }
+    if (checkingDevices) return;
+    checkingDevices = true;
+    try {
+      const devices = await api('/api/devices');
+      if (awaitingDevice !== waiting || !devices.some(device => !waiting.known.has(device.hash))) return;
+      // Never replace a Rename or Revoke button that has focus or opened a dialog; the next tick tries again.
+      if ($('devices-list').contains(document.activeElement) || $('revoke-dialog').open || $('rename-dialog').open) return;
+      renderDevices(devices);
+      awaitingDevice = null;
+    } finally {
+      checkingDevices = false;
+    }
+  }
+
   function tick() {
     const owner = !!store.state?.owner;
     panel.hidden = !owner;
-    if (owner && !$('devices-page').hidden) refreshOwner();
+    if (owner && !$('devices-page').hidden) {
+      refreshOwner();
+      if (awaitingDevice) followNewDevice().catch(() => {});
+    }
     if (expiresAt && Date.now() >= expiresAt) {
       clearPairing('');
       finish('expired', 'This QR code expired before a phone used it. Create a new one.');
@@ -453,6 +485,7 @@ export function createPhoneSetup() {
     outcome = null;
     result.textContent = '';
     errors.textContent = '';
+    awaitingDevice = null;
     rows.clear();
     names.clear();
     decided.clear();

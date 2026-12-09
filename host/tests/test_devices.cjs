@@ -202,6 +202,33 @@ const DAY = 86400;
     assert.equal(panel.dataset.state, 'paired');
     assert.match(h.$('pair-result').textContent, /Aryan phone is approved/);
     assert.equal(h.$('phone-create').textContent, 'Pair another phone');
+
+    // The phone gets its sign-in a moment after approval, so its device appears only then. Each
+    // 3-second tick checks the list; it re-renders only when a new device shows up, and not while
+    // focus is inside the list, so a focused Rename or Revoke button is never replaced.
+    let devices = DEVICES();
+    h.route({'GET /api/devices': () => devices});
+    const names = () => h.$('devices-list').children.map(row => row.text).join(' | ');
+    const shown = h.$('devices-list').children;
+    const before = h.requests('GET /api/devices').length;
+    phone.tick(); await tick();
+    assert.ok(h.requests('GET /api/devices').length > before, 'the list is checked while the approved phone signs in');
+    assert.equal(h.$('devices-list').children, shown, 'no change, no re-render');
+    devices = [...DEVICES(), {hash: 'e'.repeat(64), name: 'Aryan phone', owner: 0, seen: now, created: now, current: false, paired_before: null}];
+    globalThis.document.activeElement = shown[0];
+    phone.tick(); await tick();
+    assert.equal(h.$('devices-list').children, shown, 'not while focus is inside the list');
+    globalThis.document.activeElement = null;
+    h.$('revoke-dialog').open = true;
+    phone.tick(); await tick();
+    assert.equal(h.$('devices-list').children, shown, 'not while a device dialog is open');
+    h.$('revoke-dialog').open = false;
+    phone.tick(); await tick();
+    assert.match(names(), /Aryan phone/, 'the new phone appears without leaving Devices');
+    const settled = h.requests('GET /api/devices').length;
+    phone.tick(); await tick();
+    phone.tick(); await tick();
+    assert.equal(h.requests('GET /api/devices').length, settled, 'checking stops once the phone appears');
   }
 
   // ---- Three wrong codes: the request is rejected and a new QR code is the way back.
