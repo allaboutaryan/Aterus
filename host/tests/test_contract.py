@@ -26,6 +26,8 @@ import agents
 import aterus
 import connectivity
 import http_server
+import routes
+from errors import safe_message
 
 PUBLIC_HOST = 'phone.example'
 PUBLIC_ORIGIN = 'https://' + PUBLIC_HOST
@@ -144,7 +146,7 @@ class ContractCase(unittest.TestCase):
         """Error text never carries absolute paths, local roots or raw OS error text."""
         for secret in (str(self.workspace), self.temp.name, str(Path(self.temp.name).resolve())):
             self.assertNotIn(secret, message)
-        self.assertNotRegex(message, r'(?<![\w.:/])/[\w.-]+/', 'absolute path in: ' + message)
+        self.assertNotRegex(message, r'(?<![\w.:/~])/[\w.-]+|~/|(?<![A-Za-z])[A-Za-z]:[\\/]|\\\\[\w.-]+\\', 'local path in: ' + message)
         self.assertNotRegex(message, r'\[Errno|Errno \d|No such file|Permission denied|Traceback', message)
 
     def bootstrap(self, token=None, **kwargs):
@@ -746,6 +748,55 @@ class SafeErrorContract(ContractCase):
             response = self.get('/api/preview', 'x')
         self.assertEqual(response.status, 400)
         self.assertEqual(response.json()['error'], 'Request failed')
+
+
+class SafeMessageContract(unittest.TestCase):
+    """The scrub catches any local path shape and keeps ordinary text and URLs."""
+
+    def test_local_paths_are_caught(self):
+        for text in ('cannot open /tmp', 'failed at /etc', 'see /Users/me/x', 'open ~/.ssh/id', 'C:\\Users\\me',
+                     'C:/Users/me', 'at \\\\server\\share\\x', '[Errno 2] gone', 'Traceback (most recent call last)'):
+            with self.subTest(text):
+                self.assertIsNone(safe_message(text))
+
+    def test_ordinary_text_is_kept(self):
+        for text in ('Connected at https://abc.trycloudflare.com', 'input/output', 'and/or', 'N/A', 'Choose 12/16 px',
+                     'Phone access is off.', 'Use the startup URL printed on the Mac.'):
+            with self.subTest(text):
+                self.assertEqual(safe_message(text), text)
+
+    def test_private_roots_are_caught(self):
+        self.assertIsNone(safe_message('in workspace-root here', ('workspace-root',)))
+
+
+class TunnelMessageContract(ContractCase):
+    """Connection status text from the tunnel manager goes through the same scrub."""
+
+    LEAKY = {'state': 'failed', 'installed': True,
+             'message': 'cloudflared: open /Users/someone/.cloudflared/cert.pem: no such file or directory'}
+
+    def test_status_message_is_scrubbed(self):
+        self.tunnel.status.return_value = dict(self.LEAKY)
+        self.server.manual_origin = ''
+        connection = self.request('GET', '/api/connect', cookie=self.owner).json()['connection']
+        for key in ('message', 'error'):
+            self.assert_no_leak(connection[key])
+            self.assertTrue(connection[key], 'a scrubbed message is replaced, not dropped')
+
+    def test_change_messages_are_scrubbed(self):
+        # Start and stop share one reply path; stop is used so the no-start guard in tearDown stays strict.
+        self.tunnel.stop.return_value = dict(self.LEAKY, message='stopped C:\\Users\\x\\cloudflared.exe')
+        self.server.manual_origin = ''
+        connection = self.request('POST', '/api/connect/stop', {}, cookie=self.owner).json()['connection']
+        self.assert_no_leak(connection['message'])
+        self.assert_no_leak(connection['error'])
+        self.assertEqual(connection['message'], routes.CONNECTION_PROBLEM)
+
+    def test_clean_messages_pass_through(self):
+        self.tunnel.status.return_value = {'state': 'ready', 'installed': True, 'message': 'Connected securely.'}
+        self.server.manual_origin = ''
+        connection = self.request('GET', '/api/connect', cookie=self.owner).json()['connection']
+        self.assertEqual((connection['message'], connection['error']), ('Connected securely.', 'Connected securely.'))
 
 
 class OwnerOnlyContract(ContractCase):
