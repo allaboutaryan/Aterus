@@ -21,9 +21,21 @@ function host(sessions) {
     'GET /api/agent-controls': ({query}) => query.get('agent') === 'opencode'
       ? {login: false, variant: 'legacy-go', submit: '\x13'} : {login: true, variant: 'standard'},
     'GET /api/output': () => ({data: '', offset: 0, state: 'running'}),
+    'GET /api/folders': ({query}) => FOLDERS[query.get('path') || ''],
   });
   return h;
 }
+
+const FOLDERS = {
+  '': {path: '', parent: null, truncated: false,
+    folders: [{name: 'app', path: 'app'}, {name: '<b>odd</b>', path: '<b>odd</b>'}]},
+  app: {path: 'app', parent: '', truncated: false, folders: [{name: 'src', path: 'app/src'}]},
+};
+const folderButtons = h => h.$('folder-list').children.map(item => item.children[0]);
+const cards = h => h.$('agent-cards').children.map(card => {
+  const [radio, name, meta, readiness] = card.children;
+  return {radio, name: name.textContent, meta: meta.textContent, icon: readiness.children[0], text: readiness.children[1].textContent};
+});
 
 const submit = form => form.onsubmit({preventDefault() {}});
 
@@ -45,12 +57,54 @@ const submit = form => form.onsubmit({preventDefault() {}});
   {
     const h = host();
     await openCreate(h);
-    const options = h.$('agent-select').children;
-    assert.deepEqual(options.map(o => [o.value, o.disabled]), [['kiro', true], ['claude', false], ['opencode', false]],
-      'agents that are not installed cannot be chosen');
-    assert.equal(h.$('agent-select').value, 'claude', 'the first installed agent is preselected');
+    // Readiness cards: one radio per agent, words plus a decorative icon; missing agents disabled.
+    const agentCards = cards(h);
+    assert.deepEqual(agentCards.map(c => [c.radio.value, c.radio.disabled, c.radio.checked]),
+      [['kiro', true, false], ['claude', false, true], ['opencode', false, false]], 'the first installed agent is preselected');
+    assert(agentCards.every(c => c.radio.type === 'radio' && c.radio.name === 'agent'));
+    assert.deepEqual(agentCards.map(c => c.text), ['Not installed', 'Authentication unknown', 'Authentication unknown']);
+    assert(agentCards.every(c => c.icon.attributes['aria-hidden'] === 'true' && c.icon.textContent));
+    assert.equal(agentCards[1].meta, '2.1.0');
+    assert.equal(h.$('agent-select').value, 'claude');
     assert.equal(h.$('create-dialog').open, true);
     assert.equal(h.$('cwd').value, '/w', 'the workspace root is the default folder');
+
+    // Folder picker: browse into a folder, then back up; the choice fills the folder path.
+    assert.deepEqual(folderButtons(h).map(b => b.textContent), ['app', '<b>odd</b>'], 'folder names are plain text');
+    assert.equal(h.$('folder-up').attributes['aria-disabled'], 'true', 'nothing above the workspace root');
+    assert.equal(h.$('folder-up').disabled, false, 'Up stays focusable so focus is never dropped');
+    const before = h.requests('GET /api/folders').length;
+    await h.$('folder-up').onclick();
+    assert.equal(h.requests('GET /api/folders').length, before, 'Up at the root does nothing');
+    assert.equal(h.$('folder-current').textContent, 'Workspace root');
+    assert.equal(folderButtons(h)[0].attributes['aria-label'], 'Open folder app');
+    // The readiness line is a live region: changing folder must not rewrite (re-announce) it.
+    const health = h.$('agent-health');
+    let healthWrites = 0, healthText = health.textContent;
+    Object.defineProperty(health, 'textContent', {configurable: true,
+      get: () => healthText, set: value => { healthWrites++; healthText = value; }});
+    await folderButtons(h)[0].onclick();
+    await tick();
+    assert.equal(healthWrites, 0, 'the agent readiness line is not re-announced on a folder change');
+    delete health.textContent;
+    health.textContent = healthText;
+    assert.equal(h.requests('GET /api/folders').at(-1).url, '/api/folders?path=app');
+    assert.equal(h.$('cwd').value, '/w/app');
+    assert.equal(h.$('folder-current').textContent, 'app');
+    assert.equal(globalThis.document.activeElement, h.$('folder-selected'), 'focus lands on the new location');
+    assert.equal(h.$('folder-up').attributes['aria-disabled'], 'false');
+    assert.deepEqual(folderButtons(h).map(b => b.textContent), ['src']);
+    await h.$('folder-up').onclick();
+    assert.equal(h.$('cwd').value, '/w');
+    await folderButtons(h)[0].onclick();
+
+    // Choosing another agent card updates the selection.
+    agentCards[2].radio.checked = true;
+    agentCards[2].radio.onchange();
+    assert.equal(h.$('agent-select').value, 'opencode');
+    agentCards[1].radio.checked = true;
+    agentCards[1].radio.onchange();
+    await tick();
     assert.match(h.$('agent-health').textContent, /2\.1\.0 · Authentication unknown/);
     assert.equal(h.$('login-agent').disabled, false, 'sign-in is offered when the agent supports it');
 
@@ -58,7 +112,7 @@ const submit = form => form.onsubmit({preventDefault() {}});
     h.route({'GET /api/native-sessions': () => ({sessions: [{id: 'n1', title: 'Yesterday'}]})});
     await h.$('discover-sessions').onclick();
     const discovery = h.requests('GET /api/native-sessions')[0];
-    assert.match(discovery.url, /agent=claude&cwd=%2Fw$/);
+    assert.match(discovery.url, /agent=claude&cwd=%2Fw%2Fapp$/);
     assert.deepEqual(h.$('native-session').children.map(o => o.value), ['', 'n1']);
     assert.match(h.$('native-status').textContent, /^1 native sessions found/);
     h.$('native-session').value = 'n1';
@@ -85,10 +139,10 @@ const submit = form => form.onsubmit({preventDefault() {}});
     created.resolve(SESSION);
     await launching;
     assert.deepEqual(h.requests('POST /api/sessions')[0].body,
-      {agent: 'claude', cwd: '/w', title: 'Fix the build', model: 'm1', resume: 'n1', kind: 'chat'});
+      {agent: 'claude', cwd: '/w/app', title: 'Fix the build', model: 'm1', resume: 'n1', kind: 'chat'});
     assert.equal(h.$('create-dialog').open, false);
-    assert.equal(h.$('terminal-dialog').open, true);
-    assert.equal(h.$('terminal-title').textContent, 'Fix the build');
+    assert.equal(h.$('session-page').hidden, false, 'the session page opens');
+    assert.equal(h.$('session-heading').textContent, 'Fix the build');
     assert.equal(h.$('launch-button').disabled, false);
   }
 
@@ -106,6 +160,31 @@ const submit = form => form.onsubmit({preventDefault() {}});
     h.route({'POST /api/sessions': () => SESSION});
     await h.$('login-agent').onclick();
     assert.equal(h.requests('POST /api/sessions').at(-1).body.kind, 'login');
+  }
+
+  {
+    // Where folders cannot be browsed (Windows), the sheet falls back to typing a path.
+    const h = host();
+    h.route({'GET /api/folders': () => fail(400, 'Windows project files are disabled until reparse-point-safe access is verified', 'BAD_REQUEST')});
+    await openCreate(h);
+    assert.equal(h.$('folder-picker').hidden, true, 'the picker steps aside');
+    assert.equal(h.$('advanced').open, true, 'the typed path field is shown');
+    assert.match(h.$('folder-status').textContent, /Type the folder path/);
+    assert.equal(h.$('cwd').value, '/w');
+  }
+
+  {
+    // One folder that cannot be opened (removed, or a link) is reported in place; browsing stays.
+    const h = host();
+    await openCreate(h);
+    h.route({'GET /api/folders': ({query}) => query.get('path')
+      ? fail(403, 'Links are not followed.', 'FILE_FORBIDDEN') : FOLDERS['']});
+    await folderButtons(h)[0].onclick();
+    assert.equal(h.$('folder-picker').hidden, false, 'the picker stays');
+    assert.equal(h.$('advanced').open, false);
+    assert.equal(h.$('folder-status').textContent, 'Links are not followed.');
+    assert.equal(h.$('cwd').value, '/w', 'the choice is unchanged');
+    assert.equal(h.$('folder-current').textContent, 'Workspace root');
   }
 
   {
@@ -137,6 +216,47 @@ const submit = form => form.onsubmit({preventDefault() {}});
     assert.equal(h.$('discover-sessions').disabled, false);
   }
 
+  {
+    // The 4-second refresh never rebuilds unchanged content, and keeps focus on a card it rebuilds.
+    const h = host([SESSION]);
+    bindCreate();
+    await refresh();
+    const card = h.$('sessions').children[0];
+    assert.equal(card.id, 'card-s9');
+    // WCAG 2.5.3: the name is the visible text, so voice control can say what it sees.
+    assert.equal(card.attributes['aria-label'], undefined, 'no aria-label that hides the visible text');
+    const action = card.children[3].children[1];
+    assert.equal(action.children[0].textContent, 'Open terminal');
+    assert.equal(action.children[1].attributes['aria-hidden'], 'true', 'the arrow is decorative');
+    assert.equal(card.children[0].children[0].children[0].attributes['aria-hidden'], 'true', 'the avatar letter is decorative');
+    const agentCards = h.$('agent-cards').children;
+    await refresh();
+    assert.equal(h.$('sessions').children[0], card, 'an unchanged refresh keeps the same nodes');
+    assert.equal(h.$('agent-cards').children, agentCards);
+    globalThis.document.activeElement = card;
+    h.route({'GET /api/state': () => state([{...SESSION, title: 'Renamed'}])});
+    await refresh();
+    const rebuilt = h.$('sessions').children[0];
+    assert.notEqual(rebuilt, card);
+    assert.equal(globalThis.document.activeElement, rebuilt, 'focus follows the rebuilt card');
+    // Readiness cards are left alone while the New session sheet is open.
+    h.$('create-dialog').open = true;
+    const during = h.$('agent-cards').children;
+    h.route({'GET /api/state': () => state([{...SESSION, title: 'Again'}])});
+    await refresh();
+    assert.equal(h.$('agent-cards').children, during, 'no rebuild under the user while choosing');
+    // A change seen while the sheet was open is drawn on the next refresh after it closes.
+    const installed = state([{...SESSION, title: 'Again'}]);
+    installed.agents[0] = {...installed.agents[0], installed: true, version: '1.0.0', readiness: 'unverified'};
+    h.route({'GET /api/state': () => installed});
+    await refresh();
+    h.$('create-dialog').open = false;
+    await refresh();
+    const kiro = h.$('agent-cards').children[0];
+    assert.notEqual(h.$('agent-cards').children, during, 'the picker catches up once the sheet closes');
+    assert.equal(kiro.children[0].disabled, false, 'an agent installed meanwhile becomes selectable');
+  }
+
   // ---- Files ----
   {
     const h = host();
@@ -148,6 +268,8 @@ const submit = form => form.onsubmit({preventDefault() {}});
       {path: 'dir/a b&c#d.txt', size: 2048, modified: 1},
     ]});
     await loadFiles();
+    assert.equal(h.$('show-files').attributes['aria-pressed'], 'true', 'the selected view is announced');
+    assert.equal(h.$('show-output').attributes['aria-pressed'], 'false');
     const rows = h.$('file-list').children;
     assert.equal(rows.length, 2);
     assert.equal(rows[0].children[0].textContent, hostile + ' · 1 KB', 'file names are rendered as text');
@@ -244,7 +366,7 @@ const submit = form => form.onsubmit({preventDefault() {}});
     await submit(h.$('attach-form'));
     assert.deepEqual(h.requests('POST /api/external/attach')[0].body, {source: 'src1', native: 'n1'});
     assert.equal(h.$('attach-dialog').open, false);
-    assert.equal(h.$('terminal-dialog').open, true);
+    assert.equal(h.$('session-page').hidden, false, 'the session page opens');
     assert.equal(h.$('stop-session').textContent, 'Detach', 'attached sessions detach instead of ending');
   }
 

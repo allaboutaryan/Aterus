@@ -88,9 +88,49 @@
   padding: 5px 8px;
 }
 
-.status.running {
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.status.ok {
   background: var(--accent);
   color: var(--accent-ink);
+}
+
+.status.bad {
+  background: var(--bg);
+  color: var(--danger);
+  box-shadow: inset 0 0 0 1px var(--danger);
+}
+
+.status.warn {
+  background: var(--warn-bg);
+  color: var(--warn-text);
+}
+
+.danger-button {
+  min-height: var(--touch);
+  padding: 0 16px;
+  border: 1px solid var(--danger);
+  border-radius: 9px;
+  background: transparent;
+  color: var(--danger);
+  font-weight: 600;
+}
+
+.dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 22px;
+}
+
+#end-dialog {
+  width: min(460px,94vw);
 }
 
 dialog {
@@ -119,6 +159,8 @@ dialog::backdrop {
 }
 
 .icon-button {
+  min-width: var(--touch);
+  min-height: var(--touch);
   font-size: var(--text-xl);
   background: none;
   border: 0;
@@ -218,7 +260,7 @@ dialog h2 {
 .app-notices {
   display: grid;
   gap: 8px;
-  padding: 10px 16px 0;
+  padding: 16px 0 0;
 }
 
 .app-notices > * {

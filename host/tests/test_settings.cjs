@@ -22,7 +22,8 @@ const phone = matches => () => ({matches});
   assert.equal(preferences.terminalFontSize(), 13, 'desktop default');
   setGlobal('matchMedia', phone(true));
   assert.equal(preferences.terminalFontSize(), 12, 'phone default');
-  for (const bad of ['11', '17', '13.5', 'big', '']) {
+  // Only an exact integer string from 12 to 16 counts; Number() would accept the rest.
+  for (const bad of ['11', '17', '13.5', 'big', '', '13.0', '1.3e1', '0xD', ' 14', '014', '+15']) {
     setGlobal('localStorage', storage({'aterus-terminal-font-size': bad}));
     assert.equal(preferences.terminalFontSize(), 12, 'invalid stored size ignored: ' + bad);
     assert.throws(() => preferences.setTerminalFontSize(bad), /12 to 16/);
@@ -35,6 +36,21 @@ const phone = matches => () => ({matches});
   setGlobal('localStorage', {getItem() { throw new Error('blocked'); }, setItem() { throw new Error('blocked'); }});
   assert.equal(preferences.terminalFontSize(), 12, 'storage failures fall back to the default');
   assert.equal(preferences.setTerminalFontSize(14), 14, 'storage failures do not break the setting');
+
+  // ---- Terminal screen reader mode: off unless exactly "on" is stored.
+  setGlobal('localStorage', storage());
+  assert.equal(preferences.terminalScreenReader(), false, 'off by default');
+  for (const bad of ['true', '1', 'ON', 'yes', '']) {
+    setGlobal('localStorage', storage({'aterus-terminal-screen-reader': bad}));
+    assert.equal(preferences.terminalScreenReader(), false, 'only "on" enables it: ' + bad);
+  }
+  const reader = storage();
+  setGlobal('localStorage', reader);
+  preferences.setTerminalScreenReader(true);
+  assert.deepEqual(reader.data, {'aterus-terminal-screen-reader': 'on'});
+  assert.equal(preferences.terminalScreenReader(), true);
+  preferences.setTerminalScreenReader(false);
+  assert.equal(reader.data['aterus-terminal-screen-reader'], 'off');
 
   // ---- Settings view: theme radios drive AterusTheme; size applies to an open terminal.
   const host = createHost();
@@ -59,6 +75,45 @@ const phone = matches => () => ({matches});
   assert.equal(terminalState.terminal.options.fontSize, 16, 'open terminal updates immediately');
   assert.equal(localStorage.getItem('aterus-terminal-font-size'), '16');
   terminalState.terminal = null;
+
+  // Screen reader mode: the checkbox shows the stored choice and applies to an open terminal.
+  const toggle = host.$('terminal-screen-reader');
+  assert.equal(toggle.checked, false);
+  terminalState.terminal = {options: {screenReaderMode: false}};
+  toggle.checked = true; await toggle.onchange();
+  assert.equal(terminalState.terminal.options.screenReaderMode, true, 'open terminal switches immediately');
+  assert.equal(localStorage.getItem('aterus-terminal-screen-reader'), 'on');
+  terminalState.terminal = null;
+
+  // New terminals start with the stored choice.
+  const {openTerminal} = await load('views/terminal.js');
+  const shared = await load('store.js');
+  shared.store.state = {agents: [{id: 'claude', name: 'Claude Code', installed: true}], sessions: []};
+  host.route({'GET /api/agent-controls': () => ({variant: 'standard'}), 'GET /api/output': () => ({data: '', offset: 0, state: 'running'})});
+  await openTerminal({id: 'x1', title: 'T', agent: 'claude', state: 'running'});
+  assert.equal(terminalState.terminal.options.screenReaderMode, true);
+  assert.equal(terminalState.terminal.options.minimumContrastRatio, 4.5, 'agent colours are lifted to AA contrast');
+  assert.equal(terminalState.terminal.options.fontSize, 16);
+  // xterm keeps Tab for the agent, so F6 / Shift+F6 leave the terminal without sending anything.
+  const keys = terminalState.terminal.keyHandler;
+  assert.match(host.$('terminal-help').textContent, /F6 leaves the terminal/, 'the way out is written down');
+  const press = (key, shiftKey = false, type = 'keydown') => {
+    const event = {key, shiftKey, type, prevented: false, preventDefault() { this.prevented = true; }};
+    return [keys(event), event.prevented];
+  };
+  assert.deepEqual(press('Tab'), [true, false], 'Tab still reaches the agent');
+  assert.deepEqual(press('Escape'), [true, false], 'Escape still reaches the agent');
+  assert.deepEqual(press('F6'), [false, true]);
+  assert.equal(globalThis.document.activeElement, host.$('terminal-input'), 'F6 moves to the message box');
+  assert.deepEqual(press('F6', true), [false, true]);
+  assert.equal(globalThis.document.activeElement, host.$('close-terminal'), 'Shift+F6 moves back to the header');
+  assert.deepEqual(press('F6', false, 'keyup'), [false, false], 'the matching keyup is swallowed too');
+  host.$('terminal-input').disabled = true;
+  press('F6');
+  assert.equal(globalThis.document.activeElement, host.$('close-terminal'), 'a stopped session has no message box: F6 goes to the header');
+  host.$('terminal-input').disabled = false;
+  const {closeTerminal} = await load('views/terminal.js');
+  closeTerminal();
 
   // Without the theme script the radios are disabled rather than broken.
   setGlobal('AterusTheme', undefined);

@@ -78,7 +78,7 @@ function browser(initial) {
   assert.equal(b.location.hash, '#/sessions');
   assert.deepEqual(seen, ['sessions']);
   assert.equal(h.$('sessions-page').hidden, false);
-  for (const page of ['devices', 'help', 'settings']) assert.equal(h.$(page + '-page').hidden, true);
+  for (const page of ['session', 'devices', 'help', 'settings']) assert.equal(h.$(page + '-page').hidden, true);
   assert.equal(links[0].attributes['aria-current'], 'page');
   assert.equal(links[1].attributes['aria-current'], undefined);
   assert.equal(h.$('page-name').textContent, 'Sessions');
@@ -101,11 +101,14 @@ function browser(initial) {
   assert.equal(h.$('settings-page').hidden, false);
   assert.equal(h.$('page-name').textContent, 'Settings');
 
-  // A session route shows the sessions page and hands the id to its handler.
+  // A session route shows the full session page (Sessions stays current) and hands over the id.
   b.location.hash = '#/sessions/s9';
   assert.equal(seen.at(-1), 'session:s9');
-  assert.equal(h.$('sessions-page').hidden, false);
+  assert.equal(h.$('session-page').hidden, false);
+  assert.equal(h.$('sessions-page').hidden, true);
   assert.equal(links[0].attributes['aria-current'], 'page');
+  assert.equal(h.$('page-name').textContent, 'Session');
+  assert.equal(globalThis.document.activeElement, h.$('session-heading'), 'navigation focuses the session heading');
 
   // Unknown routes are replaced, not added to history.
   const before = b.entries.length;
@@ -142,21 +145,23 @@ function browser(initial) {
   h.route({
     'GET /api/agent-controls': () => ({variant: 'standard', submit: '\r'}),
     'GET /api/output': () => ({data: '', offset: 0, state: 'running'}),
+    'POST /api/stop': () => ({}),
   });
   bindTerminal({refresh: async () => {}, loadFiles: async () => {}});
-  const dialog = h.$('terminal-dialog');
+  const page = h.$('session-page');
+  const open = () => page.hidden === false;
   b.location.hash = '#/sessions/s1'; await tick(); await tick();
-  assert.equal(dialog.open, true, 'a session link opens that session');
+  assert.equal(open(), true, 'a session link opens that session');
   assert.equal(terminalState.selected.id, 's1');
   b.location.hash = '#/sessions'; await tick();
-  assert.equal(dialog.open, false, 'Back to #/sessions closes the view');
+  assert.equal(open(), false, 'Back to #/sessions closes the view');
   b.location.hash = '#/sessions/s1'; await tick(); await tick();
   h.$('close-terminal').onclick(); await tick(); await tick();
   assert.equal(b.location.hash, '#/sessions', 'closing the view updates the address');
   assert.equal(h.requests('POST /api/stop').length, 0, 'closing never stops the agent');
   b.location.hash = '#/sessions/gone'; await tick();
   assert.equal(b.location.hash, '#/sessions', 'unknown sessions fall back to the list');
-  assert.equal(dialog.open, false);
+  assert.equal(open(), false);
 
   // Opening from a card pushes one entry; Close goes back instead of adding another,
   // so Back after Close never reopens the session.
@@ -170,7 +175,7 @@ function browser(initial) {
   assert.equal(b.history.backs, 1, 'Close returns to the previous entry');
   assert.equal(b.entries.length, depth, 'Close adds no history entry');
   assert.equal(b.location.hash, '#/sessions');
-  assert.equal(dialog.open, false);
+  assert.equal(open(), false);
 
   // A deep link has no entry of ours to return to: Close replaces it.
   b.location.hash = '#/sessions/s1'; await settle();
@@ -184,15 +189,113 @@ function browser(initial) {
   b.location.hash = '#/sessions/s1'; await settle();
   b.location.hash = '#/sessions/s2'; await settle();
   assert.equal(terminalState.selected?.id, 's2', 'a switch is not undone by the old close event');
-  assert.equal(dialog.open, true);
+  assert.equal(open(), true);
   assert.equal(b.location.hash, '#/sessions/s2');
 
   // Leaving for another page closes the view without stopping anything.
   b.location.hash = '#/settings'; await settle();
-  assert.equal(dialog.open, false, 'non-session routes close the session view');
+  assert.equal(open(), false, 'non-session routes close the session view');
   assert.equal(terminalState.selected, null);
   assert.equal(b.location.hash, '#/settings');
   assert.equal(h.requests('POST /api/stop').length, 0);
+
+  // Polling the same state rebuilds nothing, so screen readers are not re-told "Running".
+  b.location.hash = '#/sessions/s1'; await settle();
+  const chip = h.$('terminal-status').children[0];
+  let errorWrites = 0;
+  const errorBox = h.$('terminal-error');
+  let errorText = errorBox.textContent;
+  Object.defineProperty(errorBox, 'textContent', {get: () => errorText, set: value => { errorWrites++; errorText = value; }, configurable: true});
+  const {pollOutput} = await load('views/terminal.js');
+  await pollOutput(); await pollOutput(); await settle();
+  assert.equal(h.$('terminal-status').children[0], chip, 'an unchanged state keeps the same status node');
+  assert.equal(errorWrites, 0, 'an unchanged message is not rewritten');
+
+  // When the session stops while End session has focus, focus moves to Back.
+  h.route({'GET /api/output': () => ({data: '', offset: 0, state: 'stopped'})});
+  globalThis.document.activeElement = h.$('stop-session');
+  await pollOutput(); await settle();
+  assert.equal(h.$('terminal-status').children[0].children[1].textContent, 'Stopped');
+  assert.equal(globalThis.document.activeElement, h.$('close-terminal'), 'focus leaves the disabled End session button');
+  h.route({'GET /api/output': () => ({data: '', offset: 0, state: 'running'})});
+  b.location.hash = '#/sessions'; await settle();
+
+  // A deep link fills the heading before focus lands on it.
+  b.location.hash = '#/settings'; await settle();
+  h.$('session-heading').textContent = '';
+  b.location.hash = '#/sessions/s2';
+  assert.equal(h.$('session-heading').textContent, 'Write docs', 'the heading has text when focused');
+  assert.equal(globalThis.document.activeElement, h.$('session-heading'));
+  assert.equal(globalThis.document.title, 'Write docs · Aterus');
+  await settle();
+  b.location.hash = '#/help'; await settle();
+  assert.equal(globalThis.document.title, 'Help · Aterus');
+  b.location.hash = '#/sessions'; await settle();
+
+  // The notices travel with the session page, so a phone overlay never hides them.
+  b.location.hash = '#/sessions/s1'; await settle();
+  assert.equal(h.$('session-page').children[0], h.$('app-notices'), 'notices sit at the top of the session page');
+  b.location.hash = '#/sessions'; await settle();
+  assert.equal(h.$('main').children[0], h.$('app-notices'), 'and return to the top of main');
+
+  // Every way off the session page puts the notices back, and focus never lands on a hidden node.
+  b.location.hash = '#/sessions/s1'; await settle();
+  h.$('close-terminal').onclick(); await settle();
+  assert.equal(h.$('main').children[0], h.$('app-notices'), 'a deep-link Close returns the notices to main');
+  assert.equal(globalThis.document.activeElement, h.$('new-session'), 'a deep-link Close focuses New session');
+  b.location.hash = '#/sessions/gone'; await settle();
+  assert.equal(h.$('main').children[0], h.$('app-notices'), 'an unknown session leaves the notices in main');
+  assert.equal(globalThis.document.activeElement, h.$('sessions-title'), 'and focuses the Sessions heading, not the hidden session heading');
+  await showSession(s1); await settle();
+  assert.equal(h.$('session-page').children[0], h.$('app-notices'), 'opening from a card brings the notices along');
+  // A handoff opens its new session in place: one history entry, so Sessions is one Back away.
+  const entriesBefore = b.entries.length;
+  await showSession(s2); await settle();
+  assert.equal(b.entries.length, entriesBefore, 'switching sessions in place adds no history entry');
+  assert.equal(b.location.hash, '#/sessions/s2');
+  h.$('close-terminal').onclick(); await settle();
+  assert.equal(b.location.hash, '#/sessions', 'Sessions is one step back, not the previous session');
+  assert.equal(h.$('main').children[0], h.$('app-notices'));
+
+  // Focus returns to whatever opened the session.
+  b.location.hash = '#/sessions'; await settle();
+  const card = h.$('card-s1');
+  globalThis.document.activeElement = card;
+  await showSession(s1); await settle();
+  assert.equal(globalThis.document.activeElement, h.$('session-heading'), 'opening focuses the session heading');
+  h.$('close-terminal').onclick(); await settle();
+  assert.equal(globalThis.document.activeElement, card, 'closing returns focus to the opener');
+  // If the opener is gone (rebuilt or hidden), focus goes to New session instead of the page top.
+  globalThis.document.activeElement = {id: 'card-gone'};
+  const realGet = globalThis.document.getElementById;
+  globalThis.document.getElementById = id => (id === 'card-gone' ? null : realGet(id));
+  await showSession(s1); await settle();
+  h.$('close-terminal').onclick(); await settle();
+  assert.equal(globalThis.document.activeElement, h.$('new-session'), 'a missing opener falls back to New session');
+  globalThis.document.getElementById = realGet;
+
+  // End session asks first; keeping it running sends nothing.
+  await showSession(s1); await settle();
+  const confirm = h.$('end-dialog');
+  await h.$('stop-session').onclick(); await settle();
+  assert.equal(confirm.open, true, 'End session asks for confirmation');
+  assert.equal(h.requests('POST /api/stop').length, 0);
+  h.$('end-cancel').onclick(); await settle();
+  assert.equal(confirm.open, false);
+  assert.equal(h.requests('POST /api/stop').length, 0, 'Keep running sends nothing');
+  await h.$('stop-session').onclick(); await settle();
+  await h.$('end-confirm').onclick(); await settle();
+  assert.deepEqual(h.requests('POST /api/stop').map(call => call.body), [{id: 's1'}], 'confirming ends exactly this session');
+  assert.equal(confirm.open, false);
+
+  // Detaching an attached session leaves the original running, so it needs no confirmation.
+  const attached = {id: 's3', title: 'Attached', agent: 'claude', state: 'running', attachment_kind: 'opencode-live'};
+  store.state.sessions.push(attached);
+  await showSession(attached); await settle();
+  assert.equal(h.$('stop-session').textContent, 'Detach');
+  await h.$('stop-session').onclick(); await settle();
+  assert.equal(confirm.open, false);
+  assert.deepEqual(h.requests('POST /api/stop').at(-1).body, {id: 's3'});
 
   console.log('PASS: router parses only known routes, ignores secret fragments, replaces unknown routes, sets aria-current and moves focus on navigation; session links open, Back/Close never stop the agent');
 })().catch(error => { console.error(error); process.exit(1); });

@@ -19,7 +19,8 @@ import sys
 import threading
 import time
 
-from hub import AGENTS
+from errors import safe_message
+from hub import AGENTS, WINDOWS_FILES_DISABLED
 
 ACCESS = ('public', 'device', 'owner')
 Route = collections.namedtuple('Route', 'method path access handler denied')
@@ -99,14 +100,24 @@ def _public_origin(h):
     return getattr(h.server, 'managed_origin', '') or getattr(h.server, 'manual_origin', '')
 
 
+CONNECTION_PROBLEM = 'The secure connection reported a problem. Check Aterus on this computer.'
+
+
+def _safe_connection(h, connection):
+    """Tunnel manager text goes through the same scrub as error responses."""
+    private = (str(h.hub.workspace), str(h.hub.data))
+    text = str(connection.get('message') or '')
+    message = (safe_message(text, private) or CONNECTION_PROBLEM) if text else ''
+    return dict(connection, message=message, error=message)
+
+
 @route('GET', '/api/connect', 'owner', PHONE_SETUP_OWNER_ONLY)
 def connect_status(h, request):
     connection = h.hub.connection.status() if h.hub.connection else {'state': 'unavailable', 'installed': False, 'message': 'Connection manager is unavailable'}
     if getattr(h.server, 'manual_origin', '') and connection['state'] not in ('starting', 'ready'):
         connection = dict(connection, state='configured', origin=h.server.manual_origin,
                           message='Using your configured HTTPS connection; its proxy is managed outside Aterus.')
-    connection['error'] = connection.get('message', '')
-    return h.reply(200, {'connection': connection, 'public_origin': _public_origin(h), 'owner': True})
+    return h.reply(200, {'connection': _safe_connection(h, connection), 'public_origin': _public_origin(h), 'owner': True})
 
 
 @route('GET', '/api/pair-requests', 'owner', PHONE_SETUP_OWNER_ONLY)
@@ -131,8 +142,7 @@ def connect_change(h, request):
     if getattr(h.server, 'manual_origin', '') and not getattr(h.server, 'managed_origin', ''):
         raise ValueError('This HTTPS connection is managed outside Aterus. Use it for pairing, or manage its proxy separately.')
     result = h.hub.connection.start() if request.path == '/api/connect/start' else h.hub.connection.stop()
-    result['error'] = result.get('message', '')
-    return h.reply(200, {'connection': result, 'public_origin': getattr(h.server, 'managed_origin', ''), 'owner': True})
+    return h.reply(200, {'connection': _safe_connection(h, result), 'public_origin': getattr(h.server, 'managed_origin', ''), 'owner': True})
 
 
 @route('POST', '/api/pair-approve', 'owner', CONNECTION_OWNER_ONLY)
@@ -364,7 +374,7 @@ def terminal_resize(h, request):
 def files(h, request):
     session = h.hub.session(_first(request.query, 'id'))
     if os.name == 'nt':
-        raise ValueError('Windows project files are disabled until reparse-point-safe access is verified')
+        raise ValueError(WINDOWS_FILES_DISABLED)
     found = []
     # Bounded walk; never follow symlinks or hidden/dependency trees; regular files only.
     visited = 0
@@ -387,6 +397,12 @@ def files(h, request):
     finally:
         os.close(root)
     return h.reply(200, heapq.nlargest(60, found, key=lambda f: f['modified']))
+
+
+@route('GET', '/api/folders', 'device')
+def folders(h, request):
+    # Folder picker for New session: workspace-relative, visible real folders only.
+    return h.reply(200, h.hub.list_folders(_first(request.query, 'path')))
 
 
 @route('GET', '/api/preview', 'device')

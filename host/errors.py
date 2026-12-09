@@ -47,7 +47,11 @@ def from_os_error(error):
     return ApiError(message, code)
 
 
-_LEAKS = re.compile(r'(?<![\w.:/])/[\w.-]+/|[A-Za-z]:\\|\[Errno|Errno \d|Traceback')
+# Local path shapes: POSIX absolute (/tmp, /Users/x), a path right after a colon (cwd:/x, but not
+# the // of a URL), file: URLs, home (~/), Windows drive (C:\ or C:/) and UNC (\\server\share);
+# plus raw OS error text. Web URLs and words like "and/or" are kept.
+_LEAKS = re.compile(r'(?<![\w.:/~])/[\w.-]+|:/(?!/)|(?i:file):/|~/|(?<![A-Za-z])[A-Za-z]:[\\/]'
+                    r'|\\\\[\w.-]+\\|\[Errno|Errno \d|Traceback')
 
 
 def safe_message(message, private=()):

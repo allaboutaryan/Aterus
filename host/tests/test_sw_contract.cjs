@@ -35,6 +35,36 @@ function load(file, existingKeys = []) {
 
 const settle = promise => new Promise((resolve, reject) => promise.then(resolve, reject));
 
+// Outbound links the shell may show. Everything else remote is rejected:
+// no remote src, no remote <link href>, no remote url() or @import in CSS.
+const OUTBOUND = ['https://aterus.onrender.com/', 'https://github.com/allaboutaryan/Aterus/issues'];
+const REMOTE = /^(https?:)?\/\//i;
+
+function cssFiles() {
+  const dir = path.join(__dirname, '../public/css');
+  return fs.readdirSync(dir).filter(name => name.endsWith('.css')).map(name => [name, fs.readFileSync(path.join(dir, name), 'utf8')]);
+}
+
+function remoteProblems(html, css) {
+  const problems = [];
+  for (const [tag, attrs] of [...html.matchAll(/<([a-z][a-z0-9-]*)\b([^>]*)>/gi)].map(m => [m[1].toLowerCase(), m[2]])) {
+    for (const [, name, value] of attrs.matchAll(/\s([a-z-]+)\s*=\s*"([^"]*)"/gi)) {
+      const attr = name.toLowerCase();
+      if ((attr === 'src' || attr === 'srcset' || attr === 'poster' || attr === 'data') && REMOTE.test(value.trim())) problems.push(tag + ' ' + attr + '=' + value);
+      if (attr !== 'href' || !REMOTE.test(value.trim())) continue;
+      if (tag !== 'a') { problems.push(tag + ' href=' + value); continue; }
+      if (!OUTBOUND.includes(value)) problems.push('link not allowlisted: ' + value);
+      if (!/\starget="_blank"/.test(attrs)) problems.push('link without target="_blank": ' + value);
+      if (!/\srel="noopener noreferrer"/.test(attrs)) problems.push('link without rel="noopener noreferrer": ' + value);
+    }
+  }
+  for (const [file, text] of css) {
+    for (const [, ref] of text.matchAll(/url\(\s*['"]?([^'")]+)/gi)) if (REMOTE.test(ref.trim())) problems.push(file + ' url(' + ref + ')');
+    for (const [, ref] of text.matchAll(/@import\s+(?:url\()?\s*['"]?([^'");\s]+)/gi)) if (REMOTE.test(ref.trim())) problems.push(file + ' @import ' + ref);
+  }
+  return problems;
+}
+
 (async () => {
   for (const {file, prefix} of WORKERS) {
     const label = path.relative(path.join(__dirname, '../..'), file);
@@ -92,9 +122,33 @@ const settle = promise => new Promise((resolve, reject) => promise.then(resolve,
   for (const entry of shell.filter(name => /\.(js|css)$/.test(name) && name !== '/sw.js')) {
     assert(host.cached.includes(entry), 'offline shell is missing ' + entry);
   }
+  // Every module the app imports is served and cached, so nothing 404s online or offline.
+  const jsRoot = path.join(__dirname, '../public/js');
+  const walk = dir => fs.readdirSync(dir, {withFileTypes: true}).flatMap(entry =>
+    entry.isDirectory() ? walk(path.join(dir, entry.name)) : entry.name.endsWith('.js') ? [path.join(dir, entry.name)] : []);
+  for (const file of walk(jsRoot)) {
+    for (const [, spec] of fs.readFileSync(file, 'utf8').matchAll(/^import [^;]*? from '(\.[^']+)';/gm)) {
+      const served = '/' + path.relative(path.join(__dirname, '../public'), path.resolve(path.dirname(file), spec)).split(path.sep).join('/');
+      assert(shell.includes(served), path.basename(file) + ' imports ' + served + ', which the host does not serve');
+      assert(host.cached.includes(served), served + ' is missing from the offline shell');
+    }
+  }
   const html = fs.readFileSync(path.join(__dirname, '../public/index.html'), 'utf8');
   assert.doesNotMatch(html, /<script(?![^>]*\bsrc=)[^>]*>/, 'no inline scripts');
-  assert.doesNotMatch(html, /\s(src|href)="(https?:)?\/\//, 'no remote assets');
+  assert.deepEqual(remoteProblems(html, cssFiles()), [], 'no remote assets; only allowlisted outbound links');
+  // The checker itself must reject each kind of remote reference.
+  const bad = [
+    '<script src="https://cdn.example/x.js"></script>',
+    '<img src="//cdn.example/x.png">',
+    '<link rel="stylesheet" href="https://cdn.example/x.css">',
+    '<a href="https://evil.example/" target="_blank" rel="noopener noreferrer">x</a>',
+    '<a href="https://aterus.onrender.com/">no target</a>',
+    '<a href="https://aterus.onrender.com/" target="_blank" rel="noreferrer">weak rel</a>',
+    '<a href="https://github.com/allaboutaryan/Aterus/issues?x=1" target="_blank" rel="noopener noreferrer">near miss</a>',
+  ];
+  for (const sample of bad) assert.notDeepEqual(remoteProblems(sample, []), [], 'checker must reject ' + sample);
+  assert.notDeepEqual(remoteProblems('', [['x.css', 'a { background: url(https://cdn.example/a.png) }']]), [], 'remote CSS url');
+  assert.notDeepEqual(remoteProblems('', [['x.css', '@import "//cdn.example/a.css";']]), [], 'remote CSS import');
   assert.doesNotMatch(html, /\son[a-z]+=/, 'no inline event handlers');
   console.log('PASS: service workers cache only the public shell, remove stale shell caches and match the served shell');
 })().catch(error => { console.error(error); process.exit(1); });

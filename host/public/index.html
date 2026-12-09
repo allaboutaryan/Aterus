@@ -20,21 +20,6 @@
 </head>
 <body>
 
-<section id="app-notices" class="app-notices" aria-label="Notices">
-  <p id="pwa-connection" class="pwa-connection" role="status" aria-live="polite" hidden></p>
-  <div id="pwa-update" class="notice" hidden>
-    <p>An Aterus update is ready. Reload after finishing any unsent input. Running agents stay on your computer.</p>
-    <button id="pwa-reload" type="button" class="primary">Reload to update</button>
-  </div>
-  <div id="install-banner" class="notice" hidden>
-    <p id="install-banner-text">Install Aterus on this device for one-tap access.</p>
-    <div class="notice-actions">
-      <button id="install-open" type="button" class="primary">Install</button>
-      <button id="install-dismiss" type="button" class="secondary">Not now</button>
-    </div>
-  </div>
-</section>
-
 <div id="auth" class="auth hidden">
   <div class="auth-card">
     <div class="wordmark">aterus<span>↗</span></div>
@@ -69,7 +54,21 @@
     </div>
   </aside>
 
-  <main>
+  <main id="main">
+    <section id="app-notices" class="app-notices" aria-label="Notices">
+      <p id="pwa-connection" class="pwa-connection" role="status" aria-live="polite" hidden></p>
+      <div id="pwa-update" class="notice" hidden>
+        <p>An Aterus update is ready. Reload after finishing any unsent input. Running agents stay on your computer.</p>
+        <button id="pwa-reload" type="button" class="primary">Reload to update</button>
+      </div>
+      <div id="install-banner" class="notice" hidden>
+        <p id="install-banner-text" aria-live="polite">Install Aterus on this device for one-tap access.</p>
+        <div class="notice-actions">
+          <button id="install-open" type="button" class="primary">Install</button>
+          <button id="install-dismiss" type="button" class="secondary">Not now</button>
+        </div>
+      </div>
+    </section>
     <header>
       <div class="breadcrumb">Control room <span aria-hidden="true">/</span> <b id="page-name">Sessions</b></div>
       <div class="connection"><span class="dot" aria-hidden="true"></span><span id="device-label">This computer</span></div>
@@ -135,6 +134,46 @@
       <div id="devices-list"></div>
     </section>
 
+    <section id="session-page" class="session-page" aria-labelledby="session-heading" hidden>
+      <div class="session-header">
+        <button id="close-terminal" type="button" class="back-button"><span aria-hidden="true">←</span> Sessions</button>
+        <div class="session-identity">
+          <p class="eyebrow" id="terminal-agent"></p>
+          <h1 id="session-heading" tabindex="-1"></h1>
+        </div>
+        <div id="terminal-status" class="session-status" role="status" aria-live="polite"></div>
+        <button id="stop-session" type="button" class="danger-button">End session</button>
+      </div>
+      <p class="session-note">Going back keeps the agent running on your computer. Only <strong>End session</strong> stops it.</p>
+      <div class="terminal-tabs">
+        <button id="show-output" type="button" class="tab active" aria-pressed="true">Terminal</button>
+        <button id="show-files" type="button" class="tab" aria-pressed="false">Project files</button>
+      </div>
+      <p id="output-help" class="visually-hidden">Typing, including Tab, goes straight to the agent. Press F6 to move to the message box, or Shift+F6 to move back to the header. For a screen reader, turn on terminal screen reader mode in Settings.</p>
+      <div id="output" role="group" aria-label="Interactive terminal" aria-describedby="output-help"></div>
+      <div id="file-list" class="hidden"></div>
+      <div id="file-tools" class="hidden">
+        <label>Upload a project file (up to 4 MiB)<input id="upload-file" type="file"></label>
+        <p id="upload-status" role="status"></p>
+        <pre id="file-preview" class="hidden" tabindex="0"></pre>
+      </div>
+      <div id="terminal-help" class="terminal-help">Interactive terminal · tap the terminal for keyboard input, or use the prompt field below. F6 leaves the terminal. Normal agent approvals remain enabled.</div>
+      <form id="input-form" class="composer">
+        <label class="sr-only" for="terminal-input">Message or terminal response</label>
+        <input id="terminal-input" placeholder="Send a prompt or answer an approval…" autocomplete="off" enterkeyhint="send">
+        <button id="send-input" class="primary">Send <span aria-hidden="true">↵</span></button>
+      </form>
+      <div class="terminal-controls" role="group" aria-label="Terminal keys">
+        <button type="button" data-key="1\r" aria-label="1 then Enter">1 ↵</button><button type="button" data-key="2\r" aria-label="2 then Enter">2 ↵</button><button type="button" data-key="3\r" aria-label="3 then Enter">3 ↵</button>
+        <button type="button" data-key="\r">Enter</button><button type="button" data-key="\u001b[A" aria-label="Up arrow">↑</button><button type="button" data-key="\u001b[B" aria-label="Down arrow">↓</button>
+        <button type="button" data-key="\u0003">Ctrl+C</button>
+        <span id="opencode-keys" class="hidden"><button type="button" data-key="\u0013">Submit Ctrl+S</button><button type="button" data-key="\u000f">Models Ctrl+O</button><button type="button" data-key="\u0001">Sessions Ctrl+A</button><button type="button" data-key="\u0018">Cancel Ctrl+X</button></span>
+        <button type="button" data-key="\u001b">Esc</button><button type="button" data-key="\u001b[D" aria-label="Left arrow">←</button><button type="button" data-key="\u001b[C" aria-label="Right arrow">→</button><button type="button" data-key="\t">Tab</button>
+        <button type="button" id="handoff-open">Handoff…</button>
+      </div>
+      <p id="terminal-error" role="alert"></p>
+    </section>
+
     <section id="help-page" aria-labelledby="help-title" hidden>
       <div class="page-heading">
         <div>
@@ -152,8 +191,8 @@
         <p>The startup link works once. To sign in again on this computer, choose <strong>Open Aterus</strong> in the desktop app; it creates a fresh link each time.</p>
         <h2>More help</h2>
         <ul class="link-list">
-          <li>Website and downloads: <code class="url">https://aterus.onrender.com/</code></li>
-          <li>Report an issue: <code class="url">https://github.com/allaboutaryan/Aterus/issues</code> (never include sign-in links, pairing codes or private project content)</li>
+          <li><a href="https://aterus.onrender.com/" target="_blank" rel="noopener noreferrer">Aterus website and downloads<span class="visually-hidden"> (opens in a new tab)</span></a></li>
+          <li><a href="https://github.com/allaboutaryan/Aterus/issues" target="_blank" rel="noopener noreferrer">Report an issue on GitHub<span class="visually-hidden"> (opens in a new tab)</span></a>. Never include sign-in links, pairing codes or private project content.</li>
         </ul>
       </div>
     </section>
@@ -184,6 +223,7 @@
               <option value="16">16 px</option>
             </select>
           </label>
+          <label class="choice"><input id="terminal-screen-reader" type="checkbox"> Screen reader mode <span class="muted">(reads terminal output as text; uses more memory)</span></label>
         </div>
         <div class="setting">
           <h2>Install the app</h2>
@@ -204,67 +244,63 @@
   </main>
 </div>
 
-<dialog id="create-dialog">
+<dialog id="create-dialog" class="sheet" aria-labelledby="create-title">
   <form id="create-form">
     <div class="dialog-header"><span class="eyebrow">A NEW THREAD</span><button type="button" id="close-create" class="icon-button" aria-label="Close">×</button></div>
-    <h2>Where do we begin?</h2>
-    <label>Agent<select id="agent-select"></select></label>
-    <p id="agent-health" class="muted"></p>
-    <label>Existing native session<select id="native-session"><option value="">Start a new session</option></select></label>
-    <button id="discover-sessions" type="button" class="secondary">Refresh native sessions</button>
-    <p id="native-status" class="muted"></p>
+    <h2 id="create-title">Start a session</h2>
+
+    <fieldset class="agent-field">
+      <legend>Agent</legend>
+      <div id="agent-cards" class="agent-cards"></div>
+    </fieldset>
+    <input type="hidden" id="agent-select">
+    <p id="agent-health" class="muted" aria-live="polite"></p>
+
+    <fieldset class="folder-field">
+      <legend>Folder</legend>
+      <p id="folder-selected" class="folder-selected" tabindex="-1">Runs in <strong id="folder-current">Workspace root</strong></p>
+      <div id="folder-picker" class="folder-picker">
+        <button id="folder-up" type="button" class="secondary"><span aria-hidden="true">↑</span> Up one level</button>
+        <ul id="folder-list" class="folder-list" aria-label="Folders inside this one"></ul>
+      </div>
+      <p id="folder-status" class="muted" role="status"></p>
+    </fieldset>
+
     <label>Session name<input id="session-title" placeholder="A name for what you're making" maxlength="120"></label>
-    <label>Workspace path<input id="cwd" required placeholder="/Users/you/Projects/my-project"></label>
-    <div class="two-fields">
-      <label>Model <span class="muted">optional</span><input id="model" list="available-models" placeholder="Use CLI default"><datalist id="available-models"></datalist></label>
-      <label>Native session ID <span class="muted">optional</span><input id="resume" placeholder="Resume an existing session"></label>
-    </div>
-    <button id="discover-models" type="button" class="secondary">Discover available models</button>
-    <p id="model-status" class="muted"></p>
+
+    <details id="advanced" class="advanced">
+      <summary>Advanced</summary>
+      <label>Folder path<input id="cwd" required placeholder="/Users/you/Projects/my-project" autocomplete="off"></label>
+      <div class="two-fields">
+        <label>Model <span class="muted">optional</span><input id="model" list="available-models" placeholder="Use CLI default"><datalist id="available-models"></datalist></label>
+        <label>Native session ID <span class="muted">optional</span><input id="resume" placeholder="Resume an existing session"></label>
+      </div>
+      <button id="discover-models" type="button" class="secondary">Discover available models</button>
+      <p id="model-status" class="muted" role="status"></p>
+      <label>Existing native session<select id="native-session"><option value="">Start a new session</option></select></label>
+      <button id="discover-sessions" type="button" class="secondary">Refresh native sessions</button>
+      <p id="native-status" class="muted" role="status"></p>
+    </details>
+
     <p class="muted">Normal CLI permissions apply. New sessions run in Aterus-managed terminals. Existing external terminals are not attached.</p>
-    <div class="form-actions"><button id="login-agent" type="button" class="secondary">Sign in to agent</button><button class="primary" id="launch-button">Open session ↗</button></div>
+    <div class="form-actions"><button id="login-agent" type="button" class="secondary">Sign in to agent</button><button class="primary" id="launch-button">Open session <span aria-hidden="true">↗</span></button></div>
     <p id="create-error" role="alert"></p>
   </form>
 </dialog>
 
-<dialog id="terminal-dialog">
-  <div class="terminal-header">
-    <div><p class="eyebrow" id="terminal-agent"></p><h2 id="terminal-title"></h2></div>
-    <button id="close-terminal" class="icon-button" aria-label="Close terminal">×</button>
+
+<dialog id="end-dialog" aria-labelledby="end-title" aria-describedby="end-text">
+  <h2 id="end-title">End this session?</h2>
+  <p id="end-text">The agent stops on your computer and anything it has not saved is lost. To leave it running, go back to Sessions instead.</p>
+  <div class="dialog-actions">
+    <button id="end-cancel" type="button" class="secondary" autofocus>Keep running</button>
+    <button id="end-confirm" type="button" class="danger-button">End session</button>
   </div>
-  <div class="terminal-tabs">
-    <button id="show-output" class="tab active">Terminal</button>
-    <button id="show-files" class="tab">Project files</button>
-    <span id="terminal-status"></span>
-  </div>
-  <div id="output" aria-label="Interactive terminal"></div>
-  <div id="file-list" class="hidden"></div>
-  <div id="file-tools" class="hidden">
-    <label>Upload a project file (up to 4 MiB)<input id="upload-file" type="file"></label>
-    <p id="upload-status" role="status"></p>
-    <pre id="file-preview" class="hidden" tabindex="0"></pre>
-  </div>
-  <div id="terminal-help" class="terminal-help">Interactive terminal · tap the terminal for keyboard input, or use the prompt field below. Normal agent approvals remain enabled.</div>
-  <form id="input-form">
-    <label class="sr-only" for="terminal-input">Message or terminal response</label>
-    <input id="terminal-input" placeholder="Send a prompt or answer an approval…" autocomplete="off">
-    <button id="send-input" class="primary">Send ↵</button>
-  </form>
-  <div class="terminal-controls">
-    <button data-key="1\r">1 ↵</button><button data-key="2\r">2 ↵</button><button data-key="3\r">3 ↵</button>
-    <button data-key="\r">Enter</button><button data-key="\u001b[A">↑</button><button data-key="\u001b[B">↓</button>
-    <button data-key="\u0003">Ctrl+C</button>
-    <span id="opencode-keys" class="hidden"><button data-key="\u0013">Submit Ctrl+S</button><button data-key="\u000f">Models Ctrl+O</button><button data-key="\u0001">Sessions Ctrl+A</button><button data-key="\u0018">Cancel Ctrl+X</button></span>
-    <button data-key="\u001b">Esc</button><button data-key="\u001b[D">←</button><button data-key="\u001b[C">→</button><button data-key="\t">Tab</button>
-    <button id="handoff-open">Handoff…</button>
-    <button id="stop-session" class="danger">End session</button>
-  </div>
-  <p id="terminal-error" role="alert"></p>
 </dialog>
 
-<dialog id="handoff-dialog">
+<dialog id="handoff-dialog" aria-labelledby="handoff-title">
   <form id="handoff-form">
-    <div class="dialog-header"><h2>Continue with another agent</h2><button id="handoff-close" type="button" class="icon-button" aria-label="Close">×</button></div>
+    <div class="dialog-header"><h2 id="handoff-title">Continue with another agent</h2><button id="handoff-close" type="button" class="icon-button" aria-label="Close">×</button></div>
     <label>Target agent<select id="handoff-agent"></select></label>
     <label>Your instructions<textarea id="handoff-context" required maxlength="8000" rows="5" placeholder="Explain what the next agent should do."></textarea></label>
     <p class="muted">Creates a new terminal in the same workspace. Your instructions and up to 6,000 bytes of the current transcript are prepared in the prompt field. Review and send once the target agent is ready. Agent memory, approval state and private native session state are not transferred.</p>
@@ -273,29 +309,36 @@
   </form>
 </dialog>
 
-<dialog id="attach-dialog">
+<dialog id="attach-dialog" class="sheet" aria-labelledby="attach-title">
   <form id="attach-form">
-    <div class="dialog-header"><h2>Attach an existing session</h2><button id="attach-close" type="button" class="icon-button" aria-label="Close">×</button></div>
-    <label>Connection type<select id="attach-kind"><option value="opencode-live">OpenCode · live shared server</option><option value="terminal-view">macOS Terminal · read-only live view</option></select></label>
-    <p id="attach-explanation" class="muted">Connects to the same running OpenCode session through its local server. No shell input is injected. Detach leaves the original session running.</p>
-    <div id="attach-server-fields">
+    <div class="dialog-header"><span class="eyebrow">ALREADY RUNNING</span><button id="attach-close" type="button" class="icon-button" aria-label="Close">×</button></div>
+    <h2 id="attach-title">Attach an existing session</h2>
+    <fieldset class="attach-step">
+      <legend><span class="step-number" aria-hidden="true"></span> Connection</legend>
+      <label>Connection type<select id="attach-kind"><option value="opencode-live">OpenCode · live shared server</option><option value="terminal-view">macOS Terminal · read-only live view</option></select></label>
+      <p id="attach-explanation" class="muted">Connects to the same running OpenCode session through its local server. No shell input is injected. Detach leaves the original session running.</p>
+    </fieldset>
+    <fieldset id="attach-server-fields" class="attach-step">
+      <legend><span class="step-number" aria-hidden="true"></span> Local server</legend>
       <button id="attach-scan" type="button" class="secondary">Find owned OpenCode servers</button>
-      <select id="attach-origins" aria-label="Discovered servers"><option value="">Select or enter a loopback endpoint</option></select>
+      <label>Discovered servers<select id="attach-origins"><option value="">Select or enter a loopback endpoint</option></select></label>
       <label>Local server URL<input id="attach-origin" placeholder="http://127.0.0.1:4096" autocomplete="off"></label>
       <div class="two-fields">
         <label>Server username<input id="attach-username" value="opencode" autocomplete="off"></label>
         <label>Server password (if configured)<input id="attach-password" type="password" autocomplete="off"></label>
       </div>
-    </div>
-    <button id="attach-discover" type="button" class="secondary">Discover eligible sessions</button>
-    <label>Existing session<select id="attach-session"><option value="">Discover first</option></select></label>
-    <p id="attach-status" role="alert"></p>
+    </fieldset>
+    <fieldset class="attach-step">
+      <legend><span class="step-number" aria-hidden="true"></span> Session</legend>
+      <button id="attach-discover" type="button" class="secondary">Discover eligible sessions</button>
+      <label>Existing session<select id="attach-session"><option value="">Discover first</option></select></label>
+    </fieldset>
+    <p id="attach-status" role="status" aria-live="polite"></p>
     <button id="attach-submit" type="submit" class="primary" disabled>Attach session</button>
   </form>
 </dialog>
 
 <div id="toast" role="status" class="hidden"></div>
-
 
 </body>
 </html>

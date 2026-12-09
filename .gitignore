@@ -8,3 +8,6 @@ node_modules/
 security-test-results.txt
 __pycache__/
 .vercel
+
+# Local screenshots, axe output and other verification artifacts
+.artifacts/

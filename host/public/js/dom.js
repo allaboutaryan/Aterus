@@ -15,6 +15,11 @@ export function option(label, value) {
   return node;
 }
 
+// Write text only when it changes, so live regions do not repeat themselves.
+export function setText(node, text) {
+  if (node.textContent !== text) node.textContent = text;
+}
+
 export function toast(text) {
   const box = $('toast');
   box.textContent = text;

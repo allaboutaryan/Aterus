@@ -15,6 +15,16 @@ assert.equal(count(/<main[\s>]/g), 1, 'exactly one <main>');
 assert.equal(count(/<nav [^>]*aria-label="Main"/g), 1, 'one labelled main navigation');
 assert.match(html, /<header[\s>]/);
 
+// Session page: the terminal is a named group with usage help; the view switches say which is on.
+assert.match(html, /<div id="output" role="group" aria-label="Interactive terminal" aria-describedby="output-help">/);
+assert.match(html, /<p id="output-help"[^>]*>[^<]*screen reader mode[^<]*Settings/);
+assert.match(html, /<button id="show-output" type="button" class="tab active" aria-pressed="true">/);
+assert.match(html, /<button id="show-files" type="button" class="tab" aria-pressed="false">/);
+assert.match(html, /<dialog id="handoff-dialog" aria-labelledby="handoff-title">/);
+assert.match(html, /<h2 id="handoff-title">/);
+assert.match(css.find(([file]) => file === 'views.css')[1], /#output:focus-within \{\s*outline: 2px solid var\(--focus\);/,
+  'the terminal shows where keyboard focus is');
+
 // Navigation: real links to every top-level route, with an icon hidden from screen readers.
 for (const route of ['sessions', 'devices', 'help', 'settings']) {
   const link = html.match(new RegExp(`<a [^>]*id="nav-${route}"[^>]*>([\\s\\S]*?)</a>`));
@@ -34,9 +44,9 @@ for (const page of ['sessions', 'devices', 'help', 'settings']) {
 
 // Help: where things run, and where to get help.
 const help = html.slice(html.indexOf('<section id="help-page"'), html.indexOf('</section>', html.indexOf('<section id="help-page"')));
-// Public addresses are shown as copyable text: the shell has no remote href/src at all.
-assert.match(help, />https:\/\/github\.com\/allaboutaryan\/Aterus\/issues</);
-assert.match(help, />https:\/\/aterus\.onrender\.com\/</);
+// Outbound help links open in a new tab without giving the new page a handle back.
+assert.match(help, /<a href="https:\/\/github\.com\/allaboutaryan\/Aterus\/issues" target="_blank" rel="noopener noreferrer">/);
+assert.match(help, /<a href="https:\/\/aterus\.onrender\.com\/" target="_blank" rel="noopener noreferrer">/);
 assert.match(help, /run on this computer/i);
 
 // Settings: theme, terminal text size (12-16), install guidance and sign out.
@@ -50,17 +60,20 @@ assert.match(settings, /id="logout"/);
 // Notices sit in the page flow, before the app, never as a floating control.
 assert.doesNotMatch(html, /pwa-tools/, 'the floating install control is gone');
 const notices = html.indexOf('id="app-notices"');
-assert(notices > 0 && notices < html.indexOf('id="auth"') && notices < html.indexOf('id="shell"'));
+// Notices open the main column, after the sticky sidebar, so they never push the
+// full-height sidebar (and its bottom text) below the screen.
+const mainStart = html.indexOf('<main id="main">'), headerStart = html.indexOf('<header>', mainStart);
+assert(notices > mainStart && notices < headerStart, 'notices are the first thing in <main>');
 for (const id of ['pwa-connection', 'pwa-update', 'install-banner']) {
   const at = html.indexOf(`id="${id}"`);
-  assert(at > notices && at < html.indexOf('id="auth"'), id + ' is inside the notices region');
+  assert(at > notices && at < headerStart, id + ' is inside the notices region');
 }
 assert.match(html, /id="install-banner"[^>]*hidden/, 'the install banner starts hidden');
 assert.match(html, /id="install-dismiss"/, 'the install banner can be dismissed');
 
-// Only these may leave the page flow: the phone tab bar, the toast and the full-screen
-// terminal dialog (fixed), and the desktop sidebar (sticky in its own grid column).
-const ALLOWED = {'.app-nav': 'fixed', '#toast': 'fixed', '#terminal-dialog[open]': 'fixed', 'aside': 'sticky'};
+// Only these may leave the page flow: the phone tab bar, the toast and the phone session
+// page that fills the visible screen (fixed), and the desktop sidebar (sticky).
+const ALLOWED = {'.app-nav': 'fixed', '#toast': 'fixed', '#session-page': 'fixed', 'aside': 'sticky'};
 for (const [file, source] of css) {
   const rules = source.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g);
   for (const [, selector, body] of rules) {
@@ -72,6 +85,29 @@ for (const [file, source] of css) {
   }
   assert.doesNotMatch(source, /\.pwa-tools/, file + ' has no floating install styles');
 }
+
+// Session page: a full page, not a modal. Back says it keeps the agent running; End asks first.
+const session = html.match(/<section id="session-page"[^>]*>([\s\S]*?)<\/section>\s*<section id="help-page"/);
+assert(session, 'the session page sits with the other pages in <main>');
+assert.match(session[0], /^<section id="session-page"[^>]*aria-labelledby="session-heading"[^>]*hidden/);
+assert.match(session[1], /<h1 id="session-heading" tabindex="-1">/);
+assert.match(session[1], /<button id="close-terminal" type="button"[^>]*><span aria-hidden="true">←<\/span> Sessions<\/button>/);
+assert.match(session[1], /keeps the agent running/);
+assert.match(session[1], /id="terminal-status"[^>]*role="status"/);
+assert.match(session[1], /class="terminal-controls" role="group" aria-label="Terminal keys"/);
+assert.doesNotMatch(html, /id="terminal-dialog"/, 'the session is no longer a modal dialog');
+const end = html.match(/<dialog id="end-dialog"[\s\S]*?<\/dialog>/);
+assert(end, 'End session has a confirmation dialog');
+assert.match(end[0], /<button id="end-cancel"[^>]*autofocus>Keep running<\/button>/, 'the safe choice has focus');
+assert.match(end[0], /id="end-confirm"/);
+
+// Phone: the tab bar steps aside on the session page and while the keyboard is open.
+const views = css.find(([file]) => file === 'views.css')[1];
+const phone = [...views.matchAll(/@media \(max-width: 640px\) \{([\s\S]*?)\n\}/g)].map(match => match[1]).join('\n');
+assert.match(phone, /body:has\(#session-page:not\(\[hidden\]\)\) aside,\s*body:has\(#session-page:not\(\[hidden\]\)\) main > header \{\s*display: none;/,
+  'the sidebar and header leave the tab order behind the phone session page');
+assert.match(phone, /body:has\(#session-page:not\(\[hidden\]\)\) \.app-nav,\s*:root\[data-keyboard="open"\] \.app-nav \{\s*display: none;/,
+  'tab bar hidden on the session page and with the keyboard open');
 
 // Each page starts with its heading, so focus after navigation lands at the top.
 assert(html.indexOf('id="devices-title"') < html.indexOf('id="phone-setup"'), 'Devices heading comes before phone setup');

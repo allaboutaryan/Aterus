@@ -2,7 +2,11 @@
 // Secret fragments (#owner=…, #pair=…) are never routes: auth.js strips them first.
 import {$} from './dom.js';
 
-const PAGES = {sessions: 'Sessions', devices: 'Devices', help: 'Help', settings: 'Settings'};
+const PAGES = {sessions: 'Sessions', session: 'Session', devices: 'Devices', help: 'Help', settings: 'Settings'};
+// The session page's heading; every other page uses <page>-title.
+const HEADINGS = {session: 'session-heading'};
+// The nav link marked current for each page.
+const NAV = {session: 'sessions'};
 const SECRET = /(^#|&)(owner|pair)=/;
 const handlers = {};
 const watchers = [];
@@ -28,12 +32,18 @@ export function onEveryRoute(watcher) {
 // Show one top-level page, mark its nav link and, after a navigation, move focus to its heading.
 function showPage(page, focus) {
   for (const name of Object.keys(PAGES)) $(name + '-page').hidden = name !== page;
+  const nav = NAV[page] || page;
   document.querySelectorAll('[data-route]').forEach(link => {
-    if (link.dataset.route === page) link.setAttribute('aria-current', 'page');
+    if (link.dataset.route === nav) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
   });
   $('page-name').textContent = PAGES[page];
-  if (focus) $(page + '-title').focus();
+  document.title = PAGES[page] + ' · Aterus';
+  if (focus) focusHeading(page);
+}
+
+function focusHeading(page) {
+  $(HEADINGS[page] || page + '-title').focus();
 }
 
 export function render(navigation = false) {
@@ -41,10 +51,14 @@ export function render(navigation = false) {
   if (!route) return;
   if (route.redirect) history.replaceState(null, '', location.pathname + location.search + '#/sessions');
   lastHash = location.hash;
-  const page = route.name === 'session' ? 'sessions' : route.name;
-  showPage(page, navigation && route.name !== 'session');
-  watchers.forEach(watcher => watcher(route));
+  showPage(route.name, false);
+  // A watcher returns true when it has placed focus itself (e.g. back on a session card).
+  let focused = false;
+  for (const watcher of watchers) focused = watcher(route) === true || focused;
+  // Handlers run first so the heading has its text (e.g. a session title) when focused.
   handlers[route.name]?.(route.params);
+  // A handler may redirect (an unknown session goes back to the list): focus where we ended up.
+  if (navigation && !focused) focusHeading(parse(location.hash)?.name || route.name);
 }
 
 function onNavigate() {
@@ -58,6 +72,11 @@ export function startRouter() {
     window.addEventListener('popstate', onNavigate);
   }
   render();
+}
+
+// Show a page without a route change, e.g. the session page opened from a card.
+export function showView(page, {focus = false} = {}) {
+  showPage(page, focus);
 }
 
 export function currentHash() {

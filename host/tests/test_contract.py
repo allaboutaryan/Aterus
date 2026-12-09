@@ -18,6 +18,7 @@ import tempfile
 import threading
 import time
 import unittest
+import urllib.parse
 from email.message import Message
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
@@ -26,6 +27,8 @@ import agents
 import aterus
 import connectivity
 import http_server
+import routes
+from errors import safe_message
 
 PUBLIC_HOST = 'phone.example'
 PUBLIC_ORIGIN = 'https://' + PUBLIC_HOST
@@ -144,7 +147,7 @@ class ContractCase(unittest.TestCase):
         """Error text never carries absolute paths, local roots or raw OS error text."""
         for secret in (str(self.workspace), self.temp.name, str(Path(self.temp.name).resolve())):
             self.assertNotIn(secret, message)
-        self.assertNotRegex(message, r'(?<![\w.:/])/[\w.-]+/', 'absolute path in: ' + message)
+        self.assertNotRegex(message, r'(?<![\w.:/~])/[\w.-]+|~/|(?<![A-Za-z])[A-Za-z]:[\\/]|\\\\[\w.-]+\\', 'local path in: ' + message)
         self.assertNotRegex(message, r'\[Errno|Errno \d|No such file|Permission denied|Traceback', message)
 
     def bootstrap(self, token=None, **kwargs):
@@ -680,6 +683,91 @@ class FileContract(ContractCase):
                 self.hub.upload(self.sid, 'w.txt', 'aGk=')
 
 
+class FolderPickerContract(ContractCase):
+    """GET /api/folders lists visible real folders inside the workspace, relative paths only."""
+
+    def setUp(self):
+        super().setUp()
+        for name in ('app', 'docs', 'app/src', 'app/src/deep', '.git', 'node_modules', 'Zeta'):
+            (self.workspace / name).mkdir(parents=True, exist_ok=True)
+        (self.workspace / 'readme.txt').write_text('file, not folder')
+        (self.workspace / 'linked').symlink_to(Path(self.temp.name), target_is_directory=True)
+        (Path(self.temp.name) / 'outside-secret').mkdir()
+
+    def code(self, response):
+        return response.status, response.json()['code']
+
+    def folders(self, path=None, cookie=DEFAULT):
+        query = '' if path is None else '?path=' + urllib.parse.quote(path, safe='')
+        return self.request('GET', '/api/folders' + query, cookie=self.phone if cookie is DEFAULT else cookie)
+
+    def test_lists_visible_folders_only(self):
+        response = self.folders()
+        self.assertEqual(response.status, 200)
+        data = response.json()
+        self.assertEqual(data['path'], '')
+        self.assertIsNone(data['parent'])
+        self.assertEqual([f['name'] for f in data['folders']], ['app', 'docs', 'Zeta'])
+        self.assertEqual([f['path'] for f in data['folders']], ['app', 'docs', 'Zeta'])
+        self.assertFalse(data['truncated'])
+        self.assertNotIn(str(self.workspace).encode(), response.body, 'no absolute paths')
+
+    def test_only_folders_the_picker_can_open_are_listed(self):
+        # Every listed path must pass the same check as browsing into it, and names that can
+        # look like other names (bidirectional overrides, zero-width marks) are left out.
+        for name in ('~backup', 'back\\slash', 'evil\u202etxt.exe', 'zero\u200bwidth'):
+            (self.workspace / name).mkdir()
+        names = [f['name'] for f in self.folders().json()['folders']]
+        self.assertEqual(names, ['app', 'docs', 'Zeta'])
+        for folder in self.folders().json()['folders']:
+            self.assertEqual(self.folders(folder['path']).status, 200)
+
+    def test_nested_folders_and_parent(self):
+        data = self.folders('app/src').json()
+        self.assertEqual((data['path'], data['parent']), ('app/src', 'app'))
+        self.assertEqual(data['folders'], [{'name': 'deep', 'path': 'app/src/deep'}])
+        self.assertEqual(self.folders('app').json()['parent'], '')
+
+    def test_escapes_hidden_and_dependency_paths_are_refused(self):
+        for path in ('../', '..', '/etc', 'app/../..', 'app/../../x', '.git', 'node_modules', 'app//src', 'app/', '~',
+                     'C:\\Windows', 'a\x00b', 'x' * 1100):
+            with self.subTest(path=path[:40]):
+                response = self.folders(path)
+                self.assertEqual(response.status, 400)
+                self.assertNotIn(b'outside-secret', response.body)
+
+    def test_symlinked_and_missing_folders(self):
+        self.assertEqual(self.code(self.folders('linked')), (400, 'FILE_FORBIDDEN'), 'links are not followed')
+        self.assertEqual(self.code(self.folders('missing')), (400, 'FILE_NOT_FOUND'))
+        self.assertEqual(self.code(self.folders('readme.txt')), (400, 'FILE_NOT_FOUND'))
+
+    def test_names_that_are_not_utf8_are_skipped(self):
+        os.mkdir(bytes(self.workspace) + b'/bad-\xff-name')
+        names = [f['name'] for f in self.folders().json()['folders']]
+        self.assertEqual(names, ['app', 'docs', 'Zeta'])
+
+    def test_long_listings_are_capped(self):
+        many = self.workspace / 'many'
+        for index in range(305):
+            (many / ('d%03d' % index)).mkdir(parents=True)
+        data = self.folders('many').json()
+        self.assertEqual(len(data['folders']), 300)
+        self.assertTrue(data['truncated'])
+
+    def test_device_access(self):
+        self.assertEqual(self.folders(cookie=self.owner).status, 200)
+        self.assertEqual(self.folders(cookie=None).status, 401)
+
+    def test_windows_uses_the_file_access_error(self):
+        session = self.hub.session(self.add_session('w'))
+        with patch.object(self.hub, 'session_allowed', return_value=True), patch('os.name', 'nt'):
+            with self.assertRaises(ValueError) as files_error:
+                self.hub.project_directory(session)
+            with self.assertRaises(ValueError) as folders_error:
+                self.hub.list_folders('')
+        self.assertEqual(str(folders_error.exception), str(files_error.exception))
+
+
 class SafeErrorContract(ContractCase):
     """File and OS failures map to stable codes with human text; nothing local leaks."""
 
@@ -746,6 +834,63 @@ class SafeErrorContract(ContractCase):
             response = self.get('/api/preview', 'x')
         self.assertEqual(response.status, 400)
         self.assertEqual(response.json()['error'], 'Request failed')
+
+
+class SafeMessageContract(unittest.TestCase):
+    """The scrub catches any local path shape and keeps ordinary text and URLs."""
+
+    def test_local_paths_are_caught(self):
+        for text in ('cannot open /tmp', 'failed at /etc', 'see /Users/me/x', 'open ~/.ssh/id', 'C:\\Users\\me',
+                     'C:/Users/me', 'at \\\\server\\share\\x', '[Errno 2] gone', 'Traceback (most recent call last)',
+                     'open file:///home/u/.cloudflared/cert.pem', 'FILE:/etc/x', 'cwd:/Users/me/proj', 'path:/tmp/x',
+                     'Path: /tmp'):
+            with self.subTest(text):
+                self.assertIsNone(safe_message(text))
+
+    def test_ordinary_text_is_kept(self):
+        for text in ('Connected at https://abc.trycloudflare.com', 'input/output', 'and/or', 'N/A', 'Choose 12/16 px',
+                     'Phone access is off.', 'Use the startup URL printed on the Mac.',
+                     'See https://github.com/allaboutaryan/Aterus/issues', 'Time: 12:30'):
+            with self.subTest(text):
+                self.assertEqual(safe_message(text), text)
+
+    def test_slash_commands_are_scrubbed_too(self):
+        # Deliberately strict: "/login" cannot be told apart from a one-segment path such as
+        # "/tmp", so error text quoting a slash command is replaced with the generic message.
+        self.assertIsNone(safe_message('run /login to sign in'))
+
+    def test_private_roots_are_caught(self):
+        self.assertIsNone(safe_message('in workspace-root here', ('workspace-root',)))
+
+
+class TunnelMessageContract(ContractCase):
+    """Connection status text from the tunnel manager goes through the same scrub."""
+
+    LEAKY = {'state': 'failed', 'installed': True,
+             'message': 'cloudflared: open /Users/someone/.cloudflared/cert.pem: no such file or directory'}
+
+    def test_status_message_is_scrubbed(self):
+        self.tunnel.status.return_value = dict(self.LEAKY)
+        self.server.manual_origin = ''
+        connection = self.request('GET', '/api/connect', cookie=self.owner).json()['connection']
+        for key in ('message', 'error'):
+            self.assert_no_leak(connection[key])
+            self.assertTrue(connection[key], 'a scrubbed message is replaced, not dropped')
+
+    def test_change_messages_are_scrubbed(self):
+        # Start and stop share one reply path; stop is used so the no-start guard in tearDown stays strict.
+        self.tunnel.stop.return_value = dict(self.LEAKY, message='stopped C:\\Users\\x\\cloudflared.exe')
+        self.server.manual_origin = ''
+        connection = self.request('POST', '/api/connect/stop', {}, cookie=self.owner).json()['connection']
+        self.assert_no_leak(connection['message'])
+        self.assert_no_leak(connection['error'])
+        self.assertEqual(connection['message'], routes.CONNECTION_PROBLEM)
+
+    def test_clean_messages_pass_through(self):
+        self.tunnel.status.return_value = {'state': 'ready', 'installed': True, 'message': 'Connected securely.'}
+        self.server.manual_origin = ''
+        connection = self.request('GET', '/api/connect', cookie=self.owner).json()['connection']
+        self.assertEqual((connection['message'], connection['error']), ('Connected securely.', 'Connected securely.'))
 
 
 class OwnerOnlyContract(ContractCase):
