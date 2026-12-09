@@ -187,6 +187,33 @@ const submit = form => form.onsubmit({preventDefault() {}});
     assert.equal(h.$('discover-sessions').disabled, false);
   }
 
+  {
+    // The 4-second refresh never rebuilds unchanged content, and keeps focus on a card it rebuilds.
+    const h = host([SESSION]);
+    bindCreate();
+    await refresh();
+    const card = h.$('sessions').children[0];
+    assert.equal(card.id, 'card-s9');
+    assert.match(card.attributes['aria-label'], /^Open Fix the build, Claude Code, Running$/);
+    assert.equal(card.children[0].children[0].children[0].attributes['aria-hidden'], 'true', 'the avatar letter is decorative');
+    const agentCards = h.$('agent-cards').children;
+    await refresh();
+    assert.equal(h.$('sessions').children[0], card, 'an unchanged refresh keeps the same nodes');
+    assert.equal(h.$('agent-cards').children, agentCards);
+    globalThis.document.activeElement = card;
+    h.route({'GET /api/state': () => state([{...SESSION, title: 'Renamed'}])});
+    await refresh();
+    const rebuilt = h.$('sessions').children[0];
+    assert.notEqual(rebuilt, card);
+    assert.equal(globalThis.document.activeElement, rebuilt, 'focus follows the rebuilt card');
+    // Readiness cards are left alone while the New session sheet is open.
+    h.$('create-dialog').open = true;
+    const during = h.$('agent-cards').children;
+    h.route({'GET /api/state': () => state([{...SESSION, title: 'Again'}])});
+    await refresh();
+    assert.equal(h.$('agent-cards').children, during, 'no rebuild under the user while choosing');
+  }
+
   // ---- Files ----
   {
     const h = host();

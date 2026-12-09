@@ -1,6 +1,6 @@
 // Terminal view: xterm rendering, ordered input, output polling and session controls.
 import {api} from '../api.js';
-import {$, option, protect, toast} from '../dom.js';
+import {$, option, protect, setText, toast} from '../dom.js';
 import {terminalFontSize, terminalScreenReader} from '../preferences.js';
 import {currentHash, onEveryRoute, onRoute, reflect, showView} from '../router.js';
 import {statusChip} from '../status.js';
@@ -24,8 +24,8 @@ export const terminalState = {
 const view = terminalState;
 // True when this view added the #/sessions/:id history entry, so Back can return to it.
 let ownsEntry = false;
-// The control that opened the session page; focus goes back to it when the page closes.
-let returnFocus = null;
+// The id of the control that opened the session page; Back returns focus there.
+let returnFocusId = null;
 
 const HELP = {
   'terminal-view': 'Read-only Terminal snapshot. Input is unavailable; Detach leaves the original agent running.',
@@ -60,10 +60,11 @@ export function closeTerminal() {
 // record it in history and move focus to its heading.
 export async function showSession(session) {
   const hash = '#/sessions/' + session.id;
-  if (!view.selected) returnFocus = globalThis.document?.activeElement || null;
+  if (!view.selected) returnFocusId = globalThis.document?.activeElement?.id || '';
   ownsEntry = currentHash() !== hash;
   reflect(hash);
   $('session-heading').textContent = session.title;
+  document.title = session.title + ' · Aterus';
   showView('session');
   $('session-heading').focus();
   try {
@@ -74,10 +75,15 @@ export async function showSession(session) {
   }
 }
 
+// Focus the opener if it is still there and visible, else New session, else the page heading.
 function restoreFocus() {
-  const target = returnFocus;
-  returnFocus = null;
-  if (target && target.isConnected !== false && typeof target.focus === 'function') target.focus();
+  if (returnFocusId === null) return false;
+  const id = returnFocusId;
+  returnFocusId = null;
+  const shown = node => node && !node.disabled && (typeof node.getClientRects !== 'function' || node.getClientRects().length > 0);
+  const target = [id && document.getElementById(id), $('new-session'), $('sessions-title')].find(shown);
+  target?.focus();
+  return !!target;
 }
 
 // Back: close the page only. The agent keeps running; nothing is sent to the host.
@@ -132,7 +138,11 @@ function decode(base64) {
   return bytes;
 }
 
+// Runs on every poll; only a changed state touches the page, so nothing is re-announced.
 function renderState(state, terminal) {
+  if (view.renderedState === state) return;
+  const previous = view.renderedState;
+  view.renderedState = state;
   const running = state === 'running';
   $('terminal-status').replaceChildren(statusChip(state));
   $('terminal-input').disabled = !running;
@@ -140,6 +150,8 @@ function renderState(state, terminal) {
   $('stop-session').disabled = !['running', 'viewing'].includes(state);
   document.querySelectorAll('[data-key]').forEach(button => { button.disabled = !running; });
   terminal.options.disableStdin = !running;
+  // End session becomes disabled once the session stops; do not leave focus on it.
+  if (previous && document.activeElement === $('stop-session') && $('stop-session').disabled) $('close-terminal').focus();
 }
 
 // Fetch output after the last consumed offset. The offset only advances once
@@ -168,11 +180,11 @@ export async function pollOutput() {
     if (view.generation !== current) return;
     view.offset = result.offset;
     view.selected.state = result.state;
-    $('terminal-error').textContent = result.hint || '';
+    setText($('terminal-error'), result.hint || '');
     renderState(result.state, terminal);
   } catch (error) {
     if (error.name !== 'AbortError' && view.generation === current) {
-      $('terminal-error').textContent = error.message + ' · reconnecting…';
+      setText($('terminal-error'), error.message + ' · reconnecting…');
     }
   } finally {
     if (view.generation === current) {
@@ -207,7 +219,7 @@ export async function openTerminal(session) {
   $('terminal-error').textContent = '';
   $('session-heading').textContent = session.title;
   $('terminal-agent').textContent = agentById(session.agent).name.toUpperCase();
-  $('terminal-status').replaceChildren(statusChip(session.state));
+  view.renderedState = null;
   showTab('output');
   if (typeof globalThis.Terminal === 'undefined') throw new Error('Terminal library could not load. Reload the app.');
   const terminal = new globalThis.Terminal({
@@ -216,6 +228,7 @@ export async function openTerminal(session) {
     theme: {background: '#111b16', foreground: '#cfd9bf', cursor: '#d7f477'},
   });
   view.terminal = terminal;
+  renderState(session.state, terminal);
   terminal.open($('output'));
   terminal.onData(text => send(text).catch(error => { $('terminal-error').textContent = error.message; }));
   view.observer = new ResizeObserver(fitTerminal);
@@ -254,6 +267,10 @@ export function bindTerminal({refresh, loadFiles}) {
     if (view.selected?.id === id) return;
     ownsEntry = false;
     const session = store.state?.sessions.find(item => item.id === id);
+    if (session) {
+      $('session-heading').textContent = session.title;
+      document.title = session.title + ' · Aterus';
+    }
     if (!session) {
       closeTerminal();
       reflect('#/sessions', {replace: true});
@@ -262,10 +279,13 @@ export function bindTerminal({refresh, loadFiles}) {
     }
     await openTerminal(session);
   }));
+  // Leaving the session page closes it. Back to Sessions returns focus to the opener.
   onEveryRoute(route => {
-    if (route.name === 'session') return;
+    if (route.name === 'session') return false;
     if (view.selected) closeTerminal();
-    restoreFocus();
+    if (route.name === 'sessions') return restoreFocus();
+    returnFocusId = null;
+    return false;
   });
   $('input-form').onsubmit = protect(async event => {
     event.preventDefault();

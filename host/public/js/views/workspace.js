@@ -21,14 +21,20 @@ function sessionCard(session) {
   store.lastStates[session.id] = session.state;
   const agent = agentById(session.agent);
   const card = element('button', 'session-card');
-  const top = element('div', 'card-top');
-  const identity = element('div', 'card-agent');
-  identity.append(element('span', 'agent-avatar', agent.name[0]), element('span', '', agent.name));
-  top.append(identity, statusChip(session.state));
-  const footer = element('div', 'card-footer');
+  card.id = 'card-' + session.id;
+  const chip = statusChip(session.state);
+  // A short name; the card's other text stays visible but is not read as the button name.
+  card.setAttribute('aria-label', 'Open ' + session.title + ', ' + agent.name + ', ' + chip.children[1].textContent);
+  const top = element('span', 'card-top');
+  const identity = element('span', 'card-agent');
+  const avatar = element('span', 'agent-avatar', agent.name[0]);
+  avatar.setAttribute('aria-hidden', 'true');
+  identity.append(avatar, element('span', '', agent.name));
+  top.append(identity, chip);
+  const footer = element('span', 'card-footer');
   const created = new Date(session.created * 1000).toLocaleDateString(undefined, {month: 'short', day: 'numeric'});
   footer.append(element('span', '', created), element('span', '', 'Open terminal ↗'));
-  card.append(top, element('h3', '', session.title), element('span', 'card-path', session.cwd), footer);
+  card.append(top, element('span', 'card-title', session.title), element('span', 'card-path', session.cwd), footer);
   card.onclick = protect(() => showSession(session));
   return card;
 }
@@ -67,19 +73,28 @@ function renderAgentPicker(agents) {
   $('empty-new').disabled = !picker.value;
 }
 
+// The last state drawn; the 4-second refresh redraws nothing when it is unchanged.
+let drawn = '';
+
 export async function refresh() {
   const state = await api('/api/state');
   store.state = state;
   $('auth').classList.add('hidden');
   $('shell').classList.remove('hidden');
+  const key = JSON.stringify(state);
+  if (key === drawn) return;
+  drawn = key;
   $('device-label').textContent = state.device;
   $('workspace-path').textContent = state.workspace;
   $('active-count').textContent = state.sessions.filter(s => s.state === 'running' || s.state === 'viewing').length;
   $('agent-count').textContent = state.agents.filter(agent => agent.installed).length;
   $('session-count').textContent = state.sessions.length;
   $('agent-list').replaceChildren(...state.agents.map(agentRow));
-  renderAgentPicker(state.agents);
+  // Never rebuild the readiness radios while someone is choosing in the New session sheet.
+  if (!$('create-dialog').open) renderAgentPicker(state.agents);
+  const focused = globalThis.document?.activeElement?.id || '';
   $('sessions').replaceChildren(...state.sessions.map(sessionCard));
+  if (focused.startsWith('card-')) [...$('sessions').children].find(card => card.id === focused)?.focus();
   $('empty').classList.toggle('hidden', state.sessions.length > 0);
   $('attach-existing').disabled = !state.owner;
 }

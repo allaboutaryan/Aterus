@@ -38,7 +38,12 @@ function showPage(page, focus) {
     else link.removeAttribute('aria-current');
   });
   $('page-name').textContent = PAGES[page];
-  if (focus) $(HEADINGS[page] || page + '-title').focus();
+  document.title = PAGES[page] + ' · Aterus';
+  if (focus) focusHeading(page);
+}
+
+function focusHeading(page) {
+  $(HEADINGS[page] || page + '-title').focus();
 }
 
 export function render(navigation = false) {
@@ -46,9 +51,13 @@ export function render(navigation = false) {
   if (!route) return;
   if (route.redirect) history.replaceState(null, '', location.pathname + location.search + '#/sessions');
   lastHash = location.hash;
-  showPage(route.name, navigation);
-  watchers.forEach(watcher => watcher(route));
+  showPage(route.name, false);
+  // A watcher returns true when it has placed focus itself (e.g. back on a session card).
+  let focused = false;
+  for (const watcher of watchers) focused = watcher(route) === true || focused;
+  // Handlers run first so the heading has its text (e.g. a session title) when focused.
   handlers[route.name]?.(route.params);
+  if (navigation && !focused) focusHeading(route.name);
 }
 
 function onNavigate() {

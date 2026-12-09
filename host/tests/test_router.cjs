@@ -199,6 +199,39 @@ function browser(initial) {
   assert.equal(b.location.hash, '#/settings');
   assert.equal(h.requests('POST /api/stop').length, 0);
 
+  // Polling the same state rebuilds nothing, so screen readers are not re-told "Running".
+  b.location.hash = '#/sessions/s1'; await settle();
+  const chip = h.$('terminal-status').children[0];
+  let errorWrites = 0;
+  const errorBox = h.$('terminal-error');
+  let errorText = errorBox.textContent;
+  Object.defineProperty(errorBox, 'textContent', {get: () => errorText, set: value => { errorWrites++; errorText = value; }, configurable: true});
+  const {pollOutput} = await load('views/terminal.js');
+  await pollOutput(); await pollOutput(); await settle();
+  assert.equal(h.$('terminal-status').children[0], chip, 'an unchanged state keeps the same status node');
+  assert.equal(errorWrites, 0, 'an unchanged message is not rewritten');
+
+  // When the session stops while End session has focus, focus moves to Back.
+  h.route({'GET /api/output': () => ({data: '', offset: 0, state: 'stopped'})});
+  globalThis.document.activeElement = h.$('stop-session');
+  await pollOutput(); await settle();
+  assert.equal(h.$('terminal-status').children[0].children[1].textContent, 'Stopped');
+  assert.equal(globalThis.document.activeElement, h.$('close-terminal'), 'focus leaves the disabled End session button');
+  h.route({'GET /api/output': () => ({data: '', offset: 0, state: 'running'})});
+  b.location.hash = '#/sessions'; await settle();
+
+  // A deep link fills the heading before focus lands on it.
+  b.location.hash = '#/settings'; await settle();
+  h.$('session-heading').textContent = '';
+  b.location.hash = '#/sessions/s2';
+  assert.equal(h.$('session-heading').textContent, 'Write docs', 'the heading has text when focused');
+  assert.equal(globalThis.document.activeElement, h.$('session-heading'));
+  assert.equal(globalThis.document.title, 'Write docs · Aterus');
+  await settle();
+  b.location.hash = '#/help'; await settle();
+  assert.equal(globalThis.document.title, 'Help · Aterus');
+  b.location.hash = '#/sessions'; await settle();
+
   // Focus returns to whatever opened the session.
   b.location.hash = '#/sessions'; await settle();
   const card = h.$('card-s1');
@@ -207,6 +240,14 @@ function browser(initial) {
   assert.equal(globalThis.document.activeElement, h.$('session-heading'), 'opening focuses the session heading');
   h.$('close-terminal').onclick(); await settle();
   assert.equal(globalThis.document.activeElement, card, 'closing returns focus to the opener');
+  // If the opener is gone (rebuilt or hidden), focus goes to New session instead of the page top.
+  globalThis.document.activeElement = {id: 'card-gone'};
+  const realGet = globalThis.document.getElementById;
+  globalThis.document.getElementById = id => (id === 'card-gone' ? null : realGet(id));
+  await showSession(s1); await settle();
+  h.$('close-terminal').onclick(); await settle();
+  assert.equal(globalThis.document.activeElement, h.$('new-session'), 'a missing opener falls back to New session');
+  globalThis.document.getElementById = realGet;
 
   // End session asks first; keeping it running sends nothing.
   await showSession(s1); await settle();

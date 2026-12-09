@@ -332,7 +332,8 @@ h1 span {
   border-color: var(--border);
 }
 
-.session-card h3 {
+.session-card .card-title {
+  display: block;
   font-weight: 500;
   font-size: var(--text-lg);
   letter-spacing: -.6px;
