@@ -712,6 +712,16 @@ class FolderPickerContract(ContractCase):
         self.assertFalse(data['truncated'])
         self.assertNotIn(str(self.workspace).encode(), response.body, 'no absolute paths')
 
+    def test_only_folders_the_picker_can_open_are_listed(self):
+        # Every listed path must pass the same check as browsing into it, and names that can
+        # look like other names (bidirectional overrides, zero-width marks) are left out.
+        for name in ('~backup', 'back\\slash', 'evil\u202etxt.exe', 'zero\u200bwidth'):
+            (self.workspace / name).mkdir()
+        names = [f['name'] for f in self.folders().json()['folders']]
+        self.assertEqual(names, ['app', 'docs', 'Zeta'])
+        for folder in self.folders().json()['folders']:
+            self.assertEqual(self.folders(folder['path']).status, 200)
+
     def test_nested_folders_and_parent(self):
         data = self.folders('app/src').json()
         self.assertEqual((data['path'], data['parent']), ('app/src', 'app'))
@@ -831,13 +841,16 @@ class SafeMessageContract(unittest.TestCase):
 
     def test_local_paths_are_caught(self):
         for text in ('cannot open /tmp', 'failed at /etc', 'see /Users/me/x', 'open ~/.ssh/id', 'C:\\Users\\me',
-                     'C:/Users/me', 'at \\\\server\\share\\x', '[Errno 2] gone', 'Traceback (most recent call last)'):
+                     'C:/Users/me', 'at \\\\server\\share\\x', '[Errno 2] gone', 'Traceback (most recent call last)',
+                     'open file:///home/u/.cloudflared/cert.pem', 'FILE:/etc/x', 'cwd:/Users/me/proj', 'path:/tmp/x',
+                     'Path: /tmp'):
             with self.subTest(text):
                 self.assertIsNone(safe_message(text))
 
     def test_ordinary_text_is_kept(self):
         for text in ('Connected at https://abc.trycloudflare.com', 'input/output', 'and/or', 'N/A', 'Choose 12/16 px',
-                     'Phone access is off.', 'Use the startup URL printed on the Mac.'):
+                     'Phone access is off.', 'Use the startup URL printed on the Mac.',
+                     'See https://github.com/allaboutaryan/Aterus/issues', 'Time: 12:30'):
             with self.subTest(text):
                 self.assertEqual(safe_message(text), text)
 

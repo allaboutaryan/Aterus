@@ -22,6 +22,7 @@ import subprocess
 import sys
 import threading
 import time
+import unicodedata
 
 from errors import ApiError
 
@@ -57,6 +58,15 @@ def folder_parts(relative):
                               for part in parts):
         raise ValueError('Choose a visible folder inside the workspace')
     return tuple(parts)
+
+
+def _listable(path):
+    """True if the folder picker could open this relative path, and its name cannot pose as another."""
+    try:
+        folder_parts(path)
+    except ValueError:
+        return False
+    return not any(ord(c) < 32 or ord(c) == 127 or unicodedata.category(c) == 'Cf' for c in path)
 
 
 def _is_link(name, directory):
@@ -236,6 +246,8 @@ class Hub:
         if os.name == 'nt':
             raise ValueError(WINDOWS_FILES_DISABLED)
         parts = folder_parts(relative)
+        if self.workspace_fd is None:
+            raise ValueError('The workspace is closed')
         directory = os.dup(self.workspace_fd)
         try:
             for part in parts:
@@ -260,7 +272,7 @@ class Hub:
                         name.encode('utf-8')
                     except UnicodeEncodeError:
                         continue
-                    if name.startswith('.') or name == 'node_modules' or any(ord(c) < 32 or ord(c) == 127 for c in name):
+                    if not _listable('/'.join((*parts, name))):
                         continue
                     if entry.is_dir(follow_symlinks=False):
                         found.append(name)
