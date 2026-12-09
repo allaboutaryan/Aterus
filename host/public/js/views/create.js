@@ -1,7 +1,7 @@
 // New-session sheet: agent readiness cards, a workspace folder picker, and (under Advanced)
 // a typed folder path, models and native session discovery, then launch.
 import {api} from '../api.js';
-import {CREDENTIALS_NOTE, guideNodes, signInGuide} from '../agent-guide.js';
+import {CREDENTIALS_NOTE, guideNodes, installGuide, installNodes, signInGuide} from '../agent-guide.js';
 import {$, element, option, protect, setText} from '../dom.js';
 import {agentById, readinessText, store} from '../store.js';
 import {showSession} from './terminal.js';
@@ -39,7 +39,9 @@ function agentHealth() {
   const base = agent ? [agent.version || agent.executable, readinessText(agent)].join(' · ') : '';
   if (!(base && $('agent-health').textContent.startsWith(base))) setText($('agent-health'), base);
   // How to sign in to this agent, from the same source as the welcome page and Help.
-  $('agent-signin').replaceChildren(...(agent?.installed ? [...guideNodes(signInGuide(agent.id, agent.name)), ' ' + CREDENTIALS_NOTE] : []));
+  $('agent-signin').replaceChildren(...(!agent ? [] : agent.installed
+    ? [...guideNodes(signInGuide(agent.id, agent.name)), ' ' + CREDENTIALS_NOTE]
+    : installNodes(installGuide(agent.id, agent.name))));
   $('native-session').replaceChildren(newSessionOption());
   $('resume').value = '';
   $('native-status').textContent = 'Refresh to discover native sessions in this workspace.';

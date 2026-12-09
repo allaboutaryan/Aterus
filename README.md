@@ -4,118 +4,141 @@
 
 **Your coding agents, within reach.**
 
-Run agents on your computer. Pick up the conversation from a paired phone.
+Run coding agents on your own computer. Pick up the conversation from your phone.
 
-[Open Aterus](https://aterus.onrender.com/) · [Download for Mac](https://aterus.onrender.com/Aterus-mac-arm64.zip) · [Usage guide](docs/USAGE.md) · [Report an issue](https://github.com/allaboutaryan/Aterus/issues)
+[Website](https://aterus.onrender.com/) · [Install](https://aterus.onrender.com/install.html) · [Security](https://aterus.onrender.com/security.html) · [Usage guide](docs/USAGE.md) · [Report an issue](https://github.com/allaboutaryan/Aterus/issues)
 
 </div>
 
-[![Aterus live website with desktop and phone connection overview](docs/images/website-home.png)](https://aterus.onrender.com/)
+[![The Aterus website: run your coding agents on your computer and continue from your phone](docs/images/website-home.png)](https://aterus.onrender.com/)
 
-*Screenshot of the live website. The computer and phone artwork is a product illustration, not a connected terminal session.*
+*The Aterus website. The computer and phone artwork is an illustration, not a live session.*
 
-## Start here
+Aterus is a small app that runs on the computer where your projects live. It starts coding agents (Claude Code, Codex, Gemini, OpenCode, Kiro and Pi) in a terminal inside a folder you choose, and shows them in your browser. Pair your phone and you can read live output, send prompts and answer approvals while you are away from your desk. Aterus itself never sends your code anywhere: the agents run on your computer and talk only to their own providers, and your phone reaches your computer through a secure tunnel you turn on.
 
-1. Open **[aterus.onrender.com](https://aterus.onrender.com/)** and select **Download for Mac**.
-2. Extract the ZIP, move `Aterus.app` to Applications, and open it on an Apple Silicon Mac.
-3. Choose your project folder. Select **Open Aterus** if the local dashboard does not open automatically.
-4. Install and sign in to the agent CLI you want to use on that computer. In the dashboard, select **＋ New session**, choose the agent and project path, then **Open session ↗**.
-5. For phone access, open **Devices → Enable phone access → Create phone QR code**. Scan on your phone, compare the six-digit verification code, and approve the request on your computer.
+> **Development build (v0.1.1).** The Mac app is not yet notarized by Apple. Windows support is experimental, and Linux runs from source. See [what is verified](host/VALIDATION.md).
 
-Keep the computer awake and Aterus running. For detailed steps, source installation, existing sessions and troubleshooting, read the **[usage guide](docs/USAGE.md)**.
+## Quick start
 
-> **Development build:** the Mac app is not Apple Developer ID signed or notarized. Physical phone workflows, native Windows execution and real Kiro model responses still need verification. See [validation evidence](host/VALIDATION.md).
+1. **Install Aterus** on your computer. On a Mac with Apple Silicon, [download the app](https://aterus.onrender.com/Aterus-mac-arm64.zip). For Windows or Linux, see [Install](#install).
+2. **Choose a workspace folder** when Aterus opens. Sessions and file access stay inside it.
+3. **Install and sign in to a coding agent** on the same computer (see [Coding agents](#coding-agents)). The welcome page has a **Sign in** button for each agent.
+4. **Start a session**: choose **＋ New session**, pick an agent and a folder, and start.
+5. **Pair your phone** from **Devices** (see [Pair your phone](#pair-your-phone)).
 
-## What Aterus does
+## Install
 
-- Presents Claude Code, Codex, Kiro, OpenCode, Gemini and Pi adapters in one local dashboard. Each CLI needs its own installation and account; capabilities vary by version.
-- Runs interactive terminals with prompts, approvals, keyboard controls and session history.
-- Lets you pair and revoke phone/browser devices from the owner computer.
-- Provides project file browsing, text previews, downloads and new-file uploads on supported hosts.
-- Offers native saved-session resume where supported, plus live attachment to eligible local OpenCode servers.
-- Provides a public website with desktop downloads, setup guidance and an installable connection launcher.
+### Mac (Apple Silicon)
 
-## One link, two roles
+1. Download [Aterus-mac-arm64.zip](https://aterus.onrender.com/Aterus-mac-arm64.zip). Its SHA-256 is in [releases.json](https://aterus.onrender.com/releases.json).
+2. Open the ZIP and move **Aterus.app** to Applications.
+3. The build is not yet notarized, so macOS may block the first launch. If you trust the download, Control-click the app and choose **Open**.
+4. Choose your workspace folder. Aterus opens in your browser on this computer.
 
-| Surface | What it does |
-| --- | --- |
-| **[aterus.onrender.com](https://aterus.onrender.com/)** | Public website, downloads, setup/connection launcher and release/health API. Hosted together on Render Free. |
-| **Your desktop host** | Runs your agents and handles project files, terminals, authentication and device approval. |
-| **Your paired phone** | Opens the desktop host's HTTPS address to use its agents. Installing the public launcher alone does not pair a computer. |
+The app includes its own runtime and the connector used for phone access. It does not include coding agents.
 
-The website's **Open my workspace** form accepts the HTTPS origin shown in your computer's Devices panel. Pairing happens on that host. A central multi-user relay is not implemented.
+### Windows (experimental)
 
-## Downloads and useful links
+Run from source. Windows has not been fully tested, and project file browsing and uploads are turned off on Windows.
 
-| Link | Purpose |
-| --- | --- |
-| [Main website](https://aterus.onrender.com/) | Start here on a computer or phone |
-| [Mac Apple Silicon app](https://aterus.onrender.com/Aterus-mac-arm64.zip) | Bundled desktop host, development build v0.1.1 |
-| [Host source / Windows setup](https://aterus.onrender.com/Aterus-host.zip) | Python source and setup scripts; Windows remains unverified |
-| [Checksums](https://aterus.onrender.com/releases.json) | Published archive SHA-256 hashes and verification scope |
-| [Health check](https://aterus.onrender.com/healthz) | Public service status; expected `status: ok`, `relay: false` |
-| [Release API](https://aterus.onrender.com/v1/releases) | Public release metadata |
-| [Usage guide](docs/USAGE.md) | Install, start a session, pair a phone and troubleshoot |
-| [Deployment guide](DEPLOY.md) | GitHub → Render configuration and monitoring |
+1. Install Python 3.10 or later, with the `py` launcher.
+2. Download [Aterus-host.zip](https://aterus.onrender.com/Aterus-host.zip) and extract it.
+3. In PowerShell, in the extracted `Aterus` folder:
 
-## Platform support
+```powershell
+.\Setup-Windows.ps1
+.\Start-Aterus.cmd
+```
 
-| Platform | Current scope |
-| --- | --- |
-| macOS Apple Silicon | Packaged desktop download; bundled runtime and HTTPS connector |
-| iPhone / iPad | Safari browser/PWA client; physical installation and remote pairing still require verification |
-| Android | Browser/PWA client; physical installation and remote pairing still require verification |
-| Windows | Source setup with Python 3.10+ and native agent executables; native execution unverified and file operations disabled |
-| Linux | Source implementation includes POSIX support; no packaged download or verified Linux runtime in this build |
+Use agents installed as native programs; `.cmd`, `.bat` and `.ps1` wrappers are not supported.
 
-## Run from source
+### Linux (from source)
 
-For the desktop host on macOS with Python 3.9+:
+Use Python 3.9 or later:
 
 ```bash
 git clone https://github.com/allaboutaryan/Aterus.git
 cd Aterus/host
-python3 aterus.py --workspace /absolute/path/to/your/project --data-dir "$HOME/.aterus"
+python3 aterus.py --workspace /path/to/your/project
 ```
 
-Open the private startup URL printed in that terminal **on the same computer**. Keep its one-use owner credential private. The host listens locally on port `4380` by default. See the [usage guide](docs/USAGE.md#run-the-desktop-host-from-source) for the desktop control window and connector setup.
+Open the private address it prints, on the same computer. For phone access, install cloudflared yourself from [Cloudflare's download page](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/downloads/) and make sure it is on your `PATH`. Aterus starts it only when you choose **Enable phone access**.
 
-For the public website/API, use Node.js 22+ (Render is configured for Node 24):
+The same command works on macOS from source. See the [usage guide](docs/USAGE.md#run-the-desktop-host-from-source) for the desktop control window.
+
+### Coding agents
+
+If Aterus shows an agent as **Not installed**, install it on the same computer with its official command, then sign in from Aterus. These commands come from each agent's official install page (checked 2026-12-09). Aterus shows the same guidance in the app.
+
+| Agent | Install | Official install page |
+| --- | --- | --- |
+| Claude Code | `brew install --cask claude-code`<br>`npm install -g @anthropic-ai/claude-code` | [code.claude.com/docs/en/setup](https://code.claude.com/docs/en/setup) |
+| Codex | `npm install -g @openai/codex`<br>`brew install --cask codex` | [github.com/openai/codex](https://github.com/openai/codex) |
+| Gemini | `npm install -g @google/gemini-cli`<br>`brew install gemini-cli` | [geminicli.com/docs/get-started/installation](https://geminicli.com/docs/get-started/installation/) |
+| OpenCode | `npm install -g @opencode/cli`<br>`brew install anomalyco/tap/opencode-v2` | [opencode.ai/docs](https://opencode.ai/docs/) |
+| Kiro | See the official install page | [kiro.dev/docs/cli/installation](https://kiro.dev/docs/cli/installation/) |
+| Pi | `npm install -g --ignore-scripts @earendil-works/pi-coding-agent` | [github.com/earendil-works/pi](https://github.com/earendil-works/pi) |
+
+Each agent has its own account and terms. Aterus never reads, stores or sends your agent credentials.
+
+## Pair your phone
+
+1. On your computer, open **Devices** and choose **Enable phone access**. This starts a secure HTTPS address for your computer. Nothing is reachable from outside until you do this.
+2. Choose **Create phone QR code** and scan it with your phone's camera.
+3. Your phone shows a 6-digit code. Type it into your computer and approve the device.
+4. Add the page to your Home Screen: in Safari, **Share → Add to Home Screen**; in Chrome, the menu, then **Install**.
+
+The QR code works once and expires after 10 minutes. Revoke a device from **Devices** at any time. The phone address changes when phone access restarts; open the current one from Devices, or use [Open my workspace](https://aterus.onrender.com/#connect) on the website.
+
+## Troubleshooting
+
+| Problem | What to try |
+| --- | --- |
+| An agent shows **Not installed** | Install it on this computer (see [Coding agents](#coding-agents)), check it runs in a normal terminal, then reopen Aterus. |
+| "needs you to sign in" on a session | Use the **Sign in** button on the notice, or the agent's own sign-in in a terminal. |
+| macOS will not open the app | The build is not notarized yet. Control-click the app and choose **Open**, if you trust the download. |
+| The dashboard does not open | Choose **Open Aterus** in the app window. Make sure another copy is not already running. |
+| The phone cannot reach the computer | Keep the computer awake and online. Check **Devices** for the current address; it changes when phone access restarts. |
+| The QR code or pairing request expired | Create a new QR code on the computer and try again. |
+| "Reconnecting" banner | Aterus retries by itself. Choose **Retry now**, or check that Aterus is still running on the computer. |
+| "Aterus restarted on your computer" | Sessions that were running have stopped. Start them again; agents that support it can resume. |
+| Claude Code works but OpenCode does not | Each agent has its own sign-in and settings. Claude Code's sign-in does not set up OpenCode. |
+| The website is slow at first | It runs on a free plan that sleeps when idle. Wait a moment and retry. |
+
+Still stuck? [Open an issue](https://github.com/allaboutaryan/Aterus/issues) with your system, versions, steps and the visible error. Leave out owner links, pairing codes and private project content.
+
+## FAQ
+
+**Does Aterus send my code anywhere?** Aterus itself does not. Each agent sends what it needs to its own provider, as it would in a normal terminal. When you enable phone access, your phone reaches your computer over HTTPS through a Cloudflare tunnel. The Aterus website only offers downloads and help.
+
+**Which agents work?** Claude Code, Codex, Gemini, OpenCode, Kiro and Pi. Features vary by agent and version.
+
+**Do I need an account with Aterus?** No. You need an account with each agent you use.
+
+**Can I resume a session I started earlier?** Yes, where the agent supports it. Aterus can also attach to a running OpenCode server. It cannot take over a terminal that is already open elsewhere.
+
+**What happens if my computer sleeps?** Your phone cannot reach it until it wakes up. Keep the computer awake and online while you work from your phone.
+
+## Security
+
+Agents run on your computer, starting in the workspace folder you choose. Phone access is off until you turn it on, each phone is approved with a code you type on your computer, and you can revoke any device. Read [how Aterus protects your work](https://aterus.onrender.com/security.html).
+
+To report a vulnerability, follow [SECURITY.md](SECURITY.md). Please don't open a public issue for security problems.
+
+## Development
+
+The public website and its small server need Node.js 22 or later (Render uses Node 24):
 
 ```bash
-npm test
-npm start
+npm test      # website, browser and host fixture tests
+npm start     # http://localhost:10000
+npm run test:security   # host test suite in an isolated Docker container
 ```
 
-Open `http://localhost:10000`. The same server serves the website, public downloads and API. HTTPS is required for production PWA installation.
-
-Host verification:
-
-```bash
-cd host
-python3 -m unittest discover -s tests -q
-node tests/test_browser_glue.cjs
-```
-
-The saved isolated Docker run reports 97 passed tests and one skipped Windows test, including eight passing security regressions. That result applies to the source revision recorded in [host/VALIDATION.md](host/VALIDATION.md); it does not establish physical-device or all-platform verification.
-
-## Availability and current limits
-
-Render and UptimeRobot use their Free plans. UptimeRobot checks `/healthz` every five minutes. Checks can help prevent idle sleep, but cold starts, service restarts and free-tier limits still apply.
-
-Background push, a managed central relay, signed automatic desktop updates and arbitrary control of already-open external terminals are unfinished. Your computer must remain awake and connected for phone access. Cloudflare tunnel addresses are temporary and change when restarted.
-
-Desktop downloads include third-party notices. SHA-256 checksums verify archive integrity; they are not a code-signing or notarization certificate.
+See [DEPLOY.md](DEPLOY.md) for Render, and [CHANGELOG.md](CHANGELOG.md) for what changed.
 
 ## License
 
 Aterus's own code is available under either the [MIT License](LICENSE-MIT) or the [Apache License, Version 2.0](LICENSE-APACHE), at your option (`MIT OR Apache-2.0`). See [LICENSE](LICENSE).
 
 Bundled third-party components (xterm.js, the QR code encoder, Python, PyInstaller, cloudflared and pywinpty) keep their own licenses. They are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Host downloads and the desktop app include these files.
-
-<details>
-<summary>View the full website screenshot</summary>
-
-![Full Aterus website: introduction, setup, workspace connection, downloads and FAQs](docs/images/website-full.png)
-
-</details>

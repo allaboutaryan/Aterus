@@ -15,7 +15,7 @@ Phones are clients; they do not run desktop CLI agents. Keep the host computer a
 
 ## Convenient desktop and phone setup
 
-On Apple Silicon Mac, open the development Aterus.app, choose a workspace, then open Devices in its browser window. Select Enable phone access, scan the QR in your phone camera, compare the six-digit verification on both devices and approve on the computer. On iPhone use Safari → Share → Add to Home Screen; Android offers Install when eligible.
+On Apple Silicon Mac, open the development Aterus.app, choose a workspace, then open Devices in its browser window. Select Enable phone access, choose Create phone QR code and scan it with your phone camera. Your phone shows a 6-digit code: type it into the computer and approve. On iPhone use Safari → Share → Add to Home Screen; Android offers Install when eligible.
 
 The bundled Cloudflare connector creates temporary public HTTPS only after your explicit click. The URL changes after restart. Desktop approval and device authentication remain required. Stop phone access to revoke the route. No tunnel was activated during automated validation. Physical phone scanning, remote connectivity and notifications remain unverified. Background push is not implemented.
 
@@ -73,7 +73,7 @@ python3 aterus.py --workspace /path/to/your/projects --public-url https://your-o
 
 The proxy forwards to the host's `127.0.0.1:4380`, preserving the configured public Host. `Caddyfile.example` is a configuration template, not an activated deployment. Your hostname, trusted certificate, reachability and provider/network choice must be configured by you; no public tunnel or network permission is created automatically. A private VPN/proxy can restrict the address to your devices. Cellular access requires the chosen network path to reach the host while it is awake.
 
-On the owner browser, Devices → Create pairing code; enter that code at the HTTPS origin on each phone/browser. Each code expires after ten minutes and works once. Revoke devices from the owner browser. An unrelated person installing the app gets no access until their own host owner pairs them.
+On the owner browser, Devices → Create phone QR code, then scan it on each phone/browser. The QR code works once and expires after ten minutes. The phone shows a 6-digit code: type it into the owner browser and approve. Revoke devices from the owner browser. An unrelated person installing the app gets no access until their own host owner pairs them.
 
 The service worker caches public app assets only. Agent output, file contents and API responses are never cached. Offline mode cannot control agents. Updates require a user click and reload; they do not silently discard current UI input. Background push is still pending.
 

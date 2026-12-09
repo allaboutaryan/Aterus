@@ -8,9 +8,9 @@ const releases = require('../dist/releases.json');
 const publicRoot = path.join(__dirname, '../dist');
 // Only these published files are served; never expose repository or host files.
 const assets = new Map([
-  ['index.html', 'text/html; charset=utf-8'],
-  ['style.css', 'text/css; charset=utf-8'],
-  ...['connect.js', 'install.js', 'sw.js'].map(file => [file, 'text/javascript; charset=utf-8']),
+  ...['index.html', 'install.html', 'security.html'].map(file => [file, 'text/html; charset=utf-8']),
+  ...['tokens.css', 'style.css'].map(file => [file, 'text/css; charset=utf-8']),
+  ...['theme.js', 'connect.js', 'install.js', 'sw.js'].map(file => [file, 'text/javascript; charset=utf-8']),
   ['manifest.webmanifest', 'application/manifest+json'],
   ['icon.svg', 'image/svg+xml'],
   ...['icon-180.png', 'icon-192.png', 'icon-512.png'].map(file => [file, 'image/png']),

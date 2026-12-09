@@ -1,22 +1,19 @@
 # Deploy Aterus: GitHub → Render
 
-The main address is https://aterus.onrender.com. One Free Render service serves the public website, PWA launcher, desktop downloads, release metadata and health endpoint. Vercel is optional. It does **not** host local agents or relay private sessions. Users still pair directly to their own computer's authenticated HTTPS address. A secure multi-user relay remains separate, unfinished work.
+The main address is https://aterus.onrender.com. One Free Render service serves the public website, PWA launcher, desktop downloads, release metadata and health endpoint. Nothing else is needed. The website does **not** host local agents or relay private sessions. Users still pair directly to their own computer's authenticated HTTPS address. A secure multi-user relay remains separate, unfinished work.
 
 ## Render website and API
 
 1. Connect the GitHub repository to Render and create a Blueprint from `render.yaml`.
 2. The requested service name is `aterus` (free plan). Accept no paid upgrade or purchase. Render chooses the final unique hostname; `aterus.onrender.com` is a preference, not reserved.
-3. Verify `https://aterus.onrender.com/` opens the website, `/healthz` returns status `ok`, and `/v1/releases` returns development release metadata. `/api/sessions` must return 404. Check the manifest, service worker, icons and both ZIP downloads.
+3. Verify `https://aterus.onrender.com/`, `/install.html` and `/security.html` open, `/healthz` returns status `ok`, and `/v1/releases` returns development release metadata. `/api/sessions` must return 404. Check the manifest, service worker, icons and both ZIP downloads.
 4. After pushing changes to GitHub, check that Render deploys the latest main commit. For repositories connected by public URL without GitHub app access, use Manual Deploy → Deploy latest commit when automatic deployment is unavailable.
 
 No database, credentials, account tokens or desktop files belong in this public service. Render restarts do not affect agents running on a user's computer.
 
-## Optional Vercel frontend
+## Removed: optional Vercel frontend
 
-1. Import this repository in Vercel, project name `aterus` if available. Framework preset: Other. Build: `npm run build`. Output directory: `dist`. No private environment variables are required.
-2. After Render returns its real hostname, run `node scripts/connect-backend.cjs https://ACTUAL-HOST.onrender.com`, commit the configuration and deploy. This proxies only public release metadata through `/api/releases`; it does not proxy private hosts.
-3. Request the alias `aterus.vercel.app` if available. Hostnames must be confirmed by the deployment result.
-4. Verify HTTPS, `/manifest.webmanifest`, `/sw.js`, icons and download links. Never rewrite every path to index.html: that masks missing service-worker files.
+Aterus (formerly also set up for an optional Vercel frontend) now deploys only to Render. `vercel.json`, `.openai/hosting.json` and `scripts/connect-backend.cjs` have been removed. Render serves the website, downloads and release API from one service, so no other host is needed.
 
 ## UptimeRobot: 5-minute HTTP check
 
@@ -47,7 +44,6 @@ Never put credentials, private host files or user sessions in the public service
 
 ## Official references
 
-- https://vercel.com/docs/project-configuration/vercel-json
 - https://render.com/docs/blueprint-spec
 - https://render.com/docs/free
 - https://uptimerobot.com/api/legacy/

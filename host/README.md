@@ -39,7 +39,7 @@ The real Kiro JSON schemas and full-screen behavior still require this runtime c
 
 ## Phone access
 
-The simplest route is the desktop app: Devices → Enable phone access starts a temporary HTTPS connection only when you ask for it, then shows a QR code and pairing code. Every phone request must be approved on the computer after matching its six-digit verification code.
+The simplest route is the desktop app: Devices → Enable phone access starts a temporary HTTPS connection only when you ask for it, then shows a one-use QR code. Every phone request must be approved on the computer by typing the 6-digit code the phone shows.
 
 To use your own authorized HTTPS reverse proxy instead, forward to `http://127.0.0.1:4380`, preserve its public Host header, and launch:
 
@@ -47,7 +47,7 @@ To use your own authorized HTTPS reverse proxy instead, forward to `http://127.0
 python3 aterus.py --workspace /path/to/projects --public-url https://your-private-origin.example
 ```
 
-Use the computer's local startup URL to become owner, then Devices → Create phone QR code. Open the HTTPS origin on the phone and enter the code. Phone pairing cannot create more codes. On iPhone, Safari → Share → Add to Home Screen uses the PWA metadata. Background notifications (Web Push) are not implemented. The proxy must prevent outsiders from reaching the service as a forged local Host; do not expose the bare HTTP listener.
+Use the computer's local startup URL to become owner, then Devices → Create phone QR code. Scan it on the phone, then type the 6-digit code the phone shows into the computer and approve. Phone pairing cannot create more codes. On iPhone, Safari → Share → Add to Home Screen uses the PWA metadata. Background notifications (Web Push) are not implemented. The proxy must prevent outsiders from reaching the service as a forged local Host; do not expose the bare HTTP listener.
 
 ## Startup and lifecycle
 

@@ -55,6 +55,30 @@ const state = (owner = true) => ({owner, device: owner ? 'This computer' : 'Phon
   const agentsSource = fs.readFileSync(path.join(__dirname, '../agents.py'), 'utf8');
   assert.match(agentsSource, /return \[executable, 'auth', 'login'\]/, 'opencode auth login');
   assert.match(agentsSource, /\['auth', 'login'\] if agent == 'claude' else \['login'\]/, 'claude auth login, codex/kiro-cli login');
+  // ---- Install guidance: one source, official npm/Homebrew commands only. An agent whose only
+  // official install is a piped script gets its official install page instead. Each entry names
+  // the page it came from and the date it was checked.
+  for (const id of ['claude', 'codex', 'gemini', 'opencode', 'kiro', 'pi']) {
+    const entry = guide.INSTALL[id];
+    assert(entry, 'install guidance for ' + id);
+    assert.match(entry.source, /^https:\/\//, id + ' source');
+    assert.match(entry.page, /^https:\/\//, id + ' official page');
+    assert.match(entry.checked, /^\d{4}-\d{2}-\d{2}$/, id + ' checked date');
+    for (const command of entry.commands) {
+      assert.match(command, /^(npm install -g |brew install )/, id + ': ' + command);
+      assert.doesNotMatch(command, /curl|wget|\||\birm\b|\biex\b|sudo/, id + ' prints no piped installer');
+    }
+  }
+  assert.deepEqual(guide.INSTALL.kiro.commands, [], 'Kiro: official install page only');
+  assert.ok(guide.INSTALL.codex.commands.includes('npm install -g @openai/codex'));
+  assert.match(guide.installGuide('kiro', 'Kiro').text, /Kiro is not installed on this computer/);
+  createHost();  // installNodes builds elements
+  const kiroNodes = guide.installNodes(guide.installGuide('kiro', 'Kiro'));
+  assert.ok(kiroNodes.every(node => typeof node === 'string' || node.tag !== 'a'), 'text only: the host links nowhere new');
+  assert.match(kiroNodes.map(node => typeof node === 'string' ? node : node.textContent).join(''), /Official install page: https:\/\/kiro\.dev\//);
+  const codexNodes = guide.installNodes(guide.installGuide('codex', 'Codex'));
+  assert.deepEqual(codexNodes.filter(node => node.tag === 'code').map(node => node.textContent), guide.INSTALL.codex.commands, 'commands set as code');
+
   // Decision (a): an unprobed agent reads "Sign-in unknown".
   assert.equal(readinessText({readiness: 'unverified'}), 'Sign-in unknown');
   assert.equal(readinessText({}), 'Sign-in unknown');
@@ -88,6 +112,8 @@ const state = (owner = true) => ({owner, device: owner ? 'This computer' : 'Phon
     assert.doesNotMatch(byName.Kiro.text, /Sign-in unknown/);
     const button = item => item.children.find(child => child.tag === 'button');
     assert.equal(button(byName.Kiro), undefined, 'nothing to sign in to when the agent is not installed');
+    assert.match(byName.Kiro.text, /Official install page: https:\/\/kiro\.dev\//, 'how to install it instead');
+    assert.doesNotMatch(byName['Claude Code'].text, /Official install page/, 'installed agents show sign-in only');
     assert.equal(button(byName['Claude Code']).attributes['aria-label'], 'Sign in to Claude Code');
     assert.equal(h.requests('GET /api/onboarding').length, 0);
     assert.equal(h.calls.filter(call => /status|whoami|probe/.test(call.url)).length, 0, 'no sign-in probes');
@@ -209,6 +235,8 @@ const state = (owner = true) => ({owner, device: owner ? 'This computer' : 'Phon
     const rows = h.$('help-agents').children;
     assert.equal(rows.length, AGENTS.length);
     assert.match(rows.map(row => row.text).join('\n'), /Claude Code[\s\S]*claude auth login/);
+    const kiro = rows.find(row => row.children[0].textContent === 'Kiro: ');
+    assert.match(kiro.text, /Official install page: https:\/\/kiro\.dev\//, 'Help shows how to install a missing agent');
     assert.match(h.$('help-credentials').textContent, /never reads, stores or sends/);
   }
 
@@ -232,7 +260,8 @@ const state = (owner = true) => ({owner, device: owner ? 'This computer' : 'Phon
     assert.match(h.$('agent-signin').text, /never reads, stores or sends/);
     h.$('agent-select').value = 'kiro';
     h.$('agent-select').onchange();
-    assert.equal(h.$('agent-signin').text, '', 'no sign-in promise for an agent that is not installed');
+    assert.doesNotMatch(h.$('agent-signin').text, /kiro-cli login/, 'no sign-in promise for an agent that is not installed');
+    assert.match(h.$('agent-signin').text, /Official install page: https:\/\/kiro\.dev\//, 'install guidance instead');
   }
 
   console.log('PASS: welcome page (owner only, workspace, agents, sign-in, skip and next steps), first-run redirect, Help reopen, shared sign-in guidance in Welcome, Help and New session; no probes (fixtures only)');
