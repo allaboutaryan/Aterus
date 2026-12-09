@@ -23,8 +23,6 @@ function sessionCard(session) {
   const card = element('button', 'session-card');
   card.id = 'card-' + session.id;
   const chip = statusChip(session.state);
-  // A short name; the card's other text stays visible but is not read as the button name.
-  card.setAttribute('aria-label', 'Open ' + session.title + ', ' + agent.name + ', ' + chip.children[1].textContent);
   const top = element('span', 'card-top');
   const identity = element('span', 'card-agent');
   const avatar = element('span', 'agent-avatar', agent.name[0]);
@@ -33,7 +31,11 @@ function sessionCard(session) {
   top.append(identity, chip);
   const footer = element('span', 'card-footer');
   const created = new Date(session.created * 1000).toLocaleDateString(undefined, {month: 'short', day: 'numeric'});
-  footer.append(element('span', '', created), element('span', '', 'Open terminal ↗'));
+  const action = element('span');
+  const arrow = element('span', '', ' ↗');
+  arrow.setAttribute('aria-hidden', 'true');
+  action.append(element('span', '', 'Open terminal'), arrow);
+  footer.append(element('span', '', created), action);
   card.append(top, element('span', 'card-title', session.title), element('span', 'card-path', session.cwd), footer);
   card.onclick = protect(() => showSession(session));
   return card;

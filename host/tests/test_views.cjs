@@ -209,7 +209,11 @@ const submit = form => form.onsubmit({preventDefault() {}});
     await refresh();
     const card = h.$('sessions').children[0];
     assert.equal(card.id, 'card-s9');
-    assert.match(card.attributes['aria-label'], /^Open Fix the build, Claude Code, Running$/);
+    // WCAG 2.5.3: the name is the visible text, so voice control can say what it sees.
+    assert.equal(card.attributes['aria-label'], undefined, 'no aria-label that hides the visible text');
+    const action = card.children[3].children[1];
+    assert.equal(action.children[0].textContent, 'Open terminal');
+    assert.equal(action.children[1].attributes['aria-hidden'], 'true', 'the arrow is decorative');
     assert.equal(card.children[0].children[0].children[0].attributes['aria-hidden'], 'true', 'the avatar letter is decorative');
     const agentCards = h.$('agent-cards').children;
     await refresh();

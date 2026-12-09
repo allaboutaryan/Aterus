@@ -96,6 +96,7 @@ const phone = matches => () => ({matches});
   assert.equal(terminalState.terminal.options.fontSize, 16);
   // xterm keeps Tab for the agent, so F6 / Shift+F6 leave the terminal without sending anything.
   const keys = terminalState.terminal.keyHandler;
+  assert.match(host.$('terminal-help').textContent, /F6 leaves the terminal/, 'the way out is written down');
   const press = (key, shiftKey = false, type = 'keydown') => {
     const event = {key, shiftKey, type, prevented: false, preventDefault() { this.prevented = true; }};
     return [keys(event), event.prevented];
@@ -107,6 +108,10 @@ const phone = matches => () => ({matches});
   assert.deepEqual(press('F6', true), [false, true]);
   assert.equal(globalThis.document.activeElement, host.$('close-terminal'), 'Shift+F6 moves back to the header');
   assert.deepEqual(press('F6', false, 'keyup'), [false, false], 'the matching keyup is swallowed too');
+  host.$('terminal-input').disabled = true;
+  press('F6');
+  assert.equal(globalThis.document.activeElement, host.$('close-terminal'), 'a stopped session has no message box: F6 goes to the header');
+  host.$('terminal-input').disabled = false;
   const {closeTerminal} = await load('views/terminal.js');
   closeTerminal();
 

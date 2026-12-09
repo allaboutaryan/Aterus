@@ -1209,6 +1209,18 @@ h1 span {
   cursor: pointer;
 }
 
+/* flex drops the native marker; draw one that turns when the section is open. */
+.advanced summary::before {
+  content: "▸" / "";
+  margin-right: 8px;
+  color: var(--text-muted);
+  transition: transform 0.15s;
+}
+
+.advanced[open] summary::before {
+  transform: rotate(90deg);
+}
+
 @media (max-width: 640px) {
   /* Phones: a bottom sheet. */
   .sheet[open] {

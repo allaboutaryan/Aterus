@@ -31,7 +31,7 @@ const HELP = {
   'terminal-view': 'Read-only Terminal snapshot. Input is unavailable; Detach leaves the original agent running.',
   'opencode-live': 'Live shared OpenCode session. Detach closes this frontend; the original session remains running.',
 };
-const DEFAULT_HELP = 'Interactive terminal · tap for keyboard input, or use the prompt field. Normal agent approvals remain enabled.';
+const DEFAULT_HELP = 'Interactive terminal · tap for keyboard input, or use the prompt field. F6 leaves the terminal. Normal agent approvals remain enabled.';
 
 export function promptInput(text) {
   const selected = view.selected;
@@ -237,7 +237,8 @@ export async function openTerminal(session) {
     if (event.key !== 'F6') return true;
     if (event.type === 'keydown') {
       event.preventDefault();
-      $(event.shiftKey ? 'close-terminal' : 'terminal-input').focus();
+      const input = $('terminal-input');
+      (event.shiftKey || input.disabled ? $('close-terminal') : input).focus();
     }
     return false;
   });
