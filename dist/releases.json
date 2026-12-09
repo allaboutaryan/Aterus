@@ -5,14 +5,14 @@
     {
       "file": "Aterus-mac-arm64.zip",
       "platform": "macOS Apple Silicon",
-      "size_bytes": 32862404,
-      "sha256": "94b54fcbd5547ee6d2eb30a5016a04d0427b64c0eb6d953e1467a1e1406e2658"
+      "size_bytes": 32863521,
+      "sha256": "d9a274d2634df95f47a392e750a98d9cf9af59fb503d1fec7eec2a63782f1caf"
     },
     {
       "file": "Aterus-host.zip",
       "platform": "source / Windows setup",
-      "size_bytes": 296006,
-      "sha256": "b0e76703fa64e1be42d61411682c265335277c86a648c16e773a8b136826a893"
+      "size_bytes": 296450,
+      "sha256": "513a48dc02f14d235d08a0746e4b502917dbacf51b1c40be5f08dff90d6667f5"
     }
   ],
   "native_windows_verified": false,

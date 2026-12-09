@@ -53,7 +53,8 @@ test('Render serves the website, install assets and downloads without exposing p
       assert.equal(data.length, Number(head.headers.get('content-length')));
       assert.equal(data.subarray(0, 2).toString(), 'PK');
     }
-    for (const target of ['/.git/config', '/host/aterus.py', '/backend/server.cjs', '/%2e%2e%2fpackage.json', '/missing.js', '/install', '/security', '/install.html/', '/?token=private', '/style.css?token=private']) {
+    for (const target of ['/.git/config', '/host/aterus.py', '/backend/server.cjs', '/%2e%2e%2fpackage.json', '/missing.js', '/install', '/security', '/install.html/', '/?token=private', '/style.css?token=private',
+      '/node_modules/@playwright/test/package.json', '/e2e/aterus.spec.mjs', '/playwright.config.mjs', '/.npmrc']) {
       assert.equal((await fetch(origin + target)).status, 404, target);
     }
     assert.equal((await fetch(origin + '/', {method: 'POST', body: 'private'})).status, 405);
