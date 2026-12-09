@@ -148,7 +148,8 @@ def connect_change(h, request):
 @route('POST', '/api/pair-approve', 'owner', CONNECTION_OWNER_ONLY)
 @route('POST', '/api/pair-reject', 'owner', CONNECTION_OWNER_ONLY)
 def pair_decide(h, request):
-    return h.reply(200, h.hub.pair_gate.decide(str(request.body.get('id', '')), request.path == '/api/pair-approve'))
+    approve = request.path == '/api/pair-approve'
+    return h.reply(200, h.hub.pair_gate.decide(str(request.body.get('id', '')), approve, request.body.get('code')))
 
 
 @route('POST', '/api/pairing', 'owner')
@@ -162,7 +163,28 @@ def pairing_create(h, request):
 
 @route('GET', '/api/devices', 'owner', 'Only the owner can manage devices')
 def devices(h, request):
-    return h.reply(200, h.hub.rows('SELECT hash,name,owner,seen FROM devices'))
+    return h.reply(200, h.hub.list_devices(request.device['hash']))
+
+
+@route('POST', '/api/device-name', 'owner', 'Only the owner can manage devices')
+def device_name(h, request):
+    return h.reply(200, {'ok': True, 'name': h.hub.rename_device(request.body.get('hash'), request.body.get('name'))})
+
+
+ONBOARDING_OWNER_ONLY = 'Only the owner can see first-run setup'
+
+
+@route('GET', '/api/onboarding', 'owner', ONBOARDING_OWNER_ONLY)
+def onboarding_status(h, request):
+    return h.reply(200, {'done': h.hub.onboarded()})
+
+
+@route('POST', '/api/onboarding', 'owner', ONBOARDING_OWNER_ONLY)
+def onboarding_change(h, request):
+    done = request.body.get('done')
+    if not isinstance(done, bool):
+        raise ValueError('done must be true or false')
+    return h.reply(200, {'done': h.hub.set_onboarded(done)})
 
 
 @route('POST', '/api/revoke', 'owner')
@@ -269,8 +291,12 @@ def state(h, request):
     sessions = [session for session in hub.rows('SELECT sessions.*,attachments.kind AS attachment_kind FROM sessions LEFT JOIN attachments ON sessions.id=attachments.session_id ORDER BY created DESC')
                 if hub.session_allowed(session)]
     device = request.device
-    return h.reply(200, {'agents': agents, 'sessions': sessions, 'workspace': hub.workspace, 'owner': bool(device['owner']),
-                         'device': device['name'], 'platform': sys.platform, 'terminal_view_enabled': hub.terminal_view.enabled})
+    result = {'agents': agents, 'sessions': sessions, 'workspace': hub.workspace, 'owner': bool(device['owner']),
+              'device': device['name'], 'platform': sys.platform, 'terminal_view_enabled': hub.terminal_view.enabled}
+    if device['owner']:
+        # Phones waiting for approval, for the badge on Devices. Counts only; no names or codes.
+        result['pending_pairs'] = len(hub.pair_gate.requests())
+    return h.reply(200, result)
 
 
 # Device: terminal sessions.

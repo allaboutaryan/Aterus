@@ -1,7 +1,7 @@
 'use strict';
 // Cache only the public application shell. API responses, credentials, terminal
 // transcripts and project files never enter Cache Storage.
-const CACHE = 'aterus-shell-v7';
+const CACHE = 'aterus-shell-v8';
 const PUBLIC = [
   '/', '/manifest.webmanifest', '/icon.svg', '/icon-180.png', '/icon-192.png', '/icon-512.png',
   '/css/tokens.css', '/css/base.css', '/css/components.css', '/css/views.css',

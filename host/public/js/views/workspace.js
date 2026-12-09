@@ -27,6 +27,16 @@ function workspaceFolder(cwd) {
 
 const plural = (count, one, many) => (count === 1 ? one : many);
 
+// Phones waiting for the owner's approval, shown on the Devices link from any page.
+function devicesBadge(count) {
+  const badge = $('devices-badge');
+  badge.hidden = !count;
+  const number = element('span', '', String(count));
+  number.setAttribute('aria-hidden', 'true');
+  badge.replaceChildren(...(count ? [number, element('span', 'visually-hidden',
+    ', ' + count + (count === 1 ? ' phone' : ' phones') + ' waiting for approval')] : []));
+}
+
 function sessionCard(session) {
   if (store.lastStates[session.id] === 'running' && session.state !== 'running') toast(session.title + ' · ' + session.state);
   store.lastStates[session.id] = session.state;
@@ -88,6 +98,12 @@ function renderAgentPicker(agents) {
 
 // The last state drawn; the 4-second refresh redraws nothing when it is unchanged.
 let drawn = '';
+// After sign-out nothing on screen is current, so the next sign-in draws everything.
+export function forgetDrawn() {
+  drawn = '';
+  pickerDrawn = '';
+}
+
 // The agents last drawn in the New session picker, which waits while the sheet is open.
 let pickerDrawn = '';
 
@@ -113,6 +129,7 @@ export async function refresh() {
   $('active-label').textContent = plural(live, 'live session', 'live sessions');
   $('agent-count').textContent = String(installed);
   $('agent-label').textContent = plural(installed, 'agent installed', 'agents installed');
+  devicesBadge(state.owner ? state.pending_pairs || 0 : 0);
   $('session-count').textContent = state.sessions.length;
   $('agent-list').replaceChildren(...state.agents.map(agentRow));
   const focused = globalThis.document?.activeElement?.id || '';

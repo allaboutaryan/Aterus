@@ -33,6 +33,8 @@ export function protect(handler, errorId) {
     try {
       await handler(event);
     } catch (error) {
+      // A 401 already took the user to the sign-in screen, which explains it.
+      if (error.status === 401) return;
       if (errorId) $(errorId).textContent = error.message;
       else toast(error.message);
     }

@@ -47,6 +47,9 @@ OWNER_ONLY = (
     ('POST', '/api/pair-approve', {'id': 'x'}),
     ('POST', '/api/pair-reject', {'id': 'x'}),
     ('POST', '/api/revoke', {'hash': 'x'}),
+    ('POST', '/api/device-name', {'hash': 'x', 'name': 'Tablet'}),
+    ('GET', '/api/onboarding', None),
+    ('POST', '/api/onboarding', {'done': True}),
     ('POST', '/api/external/discover', {'origin': 'http://127.0.0.1:1'}),
     ('POST', '/api/external/attach', {'source': 'x', 'native': 'y'}),
     ('POST', '/api/external/view', {'reference': 'x'}),
@@ -280,6 +283,35 @@ class PairingContract(ContractCase):
     def phone_status(self, pending):
         return self.request('POST', '/api/pair-status', {'id': pending['id'], 'secret': pending['secret']}, host=PUBLIC_HOST)
 
+    def approve(self, pending, code=None):
+        code = pending['verification'] if code is None else code
+        return self.request('POST', '/api/pair-approve', {'id': pending['id'], 'code': code}, cookie=self.owner)
+
+    def test_owner_state_counts_waiting_phones(self):
+        state = lambda cookie: self.request('GET', '/api/state', cookie=cookie).json()
+        self.assertEqual(state(self.owner)['pending_pairs'], 0)
+        pending = self.phone_request(self.create_code()['code']).json()
+        self.assertEqual(state(self.owner)['pending_pairs'], 1)
+        self.assertNotIn('pending_pairs', state(self.phone), 'only the owner learns about waiting phones')
+        self.request('POST', '/api/pair-reject', {'id': pending['id']}, cookie=self.owner)
+        self.assertEqual(state(self.owner)['pending_pairs'], 0)
+
+    def test_three_wrong_codes_reject_the_request(self):
+        before = self.device_count()
+        pending = self.phone_request(self.create_code()['code']).json()
+        wrong = str((int(pending['verification']) + 1) % 1000000).zfill(6)
+        self.assertEqual(self.approve(pending, 'abc').json()['code'], 'PAIRING_CODE_FORMAT', 'a typo is not a try')
+        for _ in range(2):
+            response = self.approve(pending, wrong)
+            self.assertEqual((response.status, response.json()['code']), (400, 'PAIRING_CODE_MISMATCH'))
+        response = self.approve(pending, wrong)
+        self.assertEqual((response.status, response.json()['code']), (400, 'PAIRING_REJECTED'))
+        self.assertEqual(self.approve(pending).status, 400, 'the right code no longer helps')
+        status = self.phone_status(pending)
+        self.assertEqual(status.json(), {'state': 'rejected'})
+        self.assertIsNone(status.headers['Set-Cookie'])
+        self.assertEqual(self.device_count(), before)
+
     def test_code_shape_and_expiry(self):
         created = self.create_code()
         self.assertRegex(created['code'], r'^[0-9A-F]{12}$')
@@ -302,8 +334,12 @@ class PairingContract(ContractCase):
         self.assertIsNone(status.headers['Set-Cookie'])
         self.assertEqual(self.device_count(), before)
         listed = self.request('GET', '/api/pair-requests', cookie=self.owner).json()
-        self.assertEqual([r['verification'] for r in listed], [pending['verification']])
-        self.assertEqual(self.request('POST', '/api/pair-approve', {'id': pending['id']}, cookie=self.owner).status, 200)
+        self.assertEqual([r['id'] for r in listed], [pending['id']])
+        self.assertNotIn(pending['verification'].encode(), self.request('GET', '/api/pair-requests', cookie=self.owner).body,
+                         'the owner screen never shows the code: the owner types what the phone shows')
+        self.assertEqual(self.request('POST', '/api/pair-approve', {'id': pending['id']}, cookie=self.owner).status, 400,
+                         'approval needs the code')
+        self.assertEqual(self.approve(pending).status, 200)
         approved = self.phone_status(pending)
         self.assertEqual(approved.json(), {'state': 'approved'})
         cookie = approved.headers['Set-Cookie']
@@ -329,7 +365,7 @@ class PairingContract(ContractCase):
 
     def test_wrong_secret_cannot_claim(self):
         pending = self.phone_request(self.create_code()['code']).json()
-        self.request('POST', '/api/pair-approve', {'id': pending['id']}, cookie=self.owner)
+        self.approve(pending)
         forged = self.phone_status(dict(pending, secret='forged'))
         self.assertEqual(forged.status, 400)
         self.assertIsNone(forged.headers['Set-Cookie'])
@@ -588,7 +624,7 @@ class TunnelRouteContract(ContractCase):
         with patch.object(self.hub.pair_gate, 'decide', decide):
             self.request('POST', '/api/pair-reject?/api/pair-approve', {'id': 'x'}, cookie=self.owner)
             self.request('POST', '/api/pair-approve?x=1', {'id': 'y'}, cookie=self.owner)
-        self.assertEqual([call.args for call in decide.call_args_list], [('x', False), ('y', True)])
+        self.assertEqual([call.args for call in decide.call_args_list], [('x', False, None), ('y', True, None)])
 
 
 class BindContract(unittest.TestCase):
@@ -682,6 +718,150 @@ class FileContract(ContractCase):
             with self.assertRaisesRegex(ValueError, 'Windows'):
                 self.hub.upload(self.sid, 'w.txt', 'aGk=')
 
+
+
+class DevicesContract(ContractCase):
+    """The owner's device list: names, pairing date, last use, rename and revoke."""
+
+    def digest(self, token):
+        return hashlib.sha256(token.encode()).hexdigest()
+
+    def rename(self, device, name, cookie=DEFAULT):
+        return self.request('POST', '/api/device-name', {'hash': device, 'name': name},
+                            cookie=self.owner if cookie is DEFAULT else cookie)
+
+    def test_list_shows_names_dates_and_this_device(self):
+        rows = {row['name']: row for row in self.request('GET', '/api/devices', cookie=self.owner).json()}
+        self.assertEqual(set(rows), {'This computer', 'Phone'})
+        for row in rows.values():
+            self.assertEqual(set(row), {'hash', 'name', 'owner', 'seen', 'created', 'current', 'paired_before'})
+            self.assertAlmostEqual(row['created'], time.time(), delta=60)
+            self.assertIsNone(row['paired_before'])
+        self.assertTrue(rows['This computer']['current'])
+        self.assertFalse(rows['Phone']['current'])
+        self.assertEqual(rows['Phone']['hash'], self.digest(self.phone))
+
+    def test_rename_is_trimmed_and_shown(self):
+        response = self.rename(self.digest(self.phone), '  Aryan\'s iPhone  ')
+        self.assertEqual(response.status, 200)
+        self.assertEqual(response.json(), {'ok': True, 'name': "Aryan's iPhone"})
+        names = [row['name'] for row in self.request('GET', '/api/devices', cookie=self.owner).json()]
+        self.assertIn("Aryan's iPhone", names)
+        self.assertEqual(self.rename(self.digest(self.phone), 'x' * 40).status, 200, '40 characters is allowed')
+
+    def test_rename_refuses_bad_names(self):
+        target = self.digest(self.phone)
+        for name in ('', '   ', 'x' * 41, 'bad\x00name', 'tab\tname', 'rtl\u202eexe', 'zero\u200bwidth', 'del\x7f', 'lone\ud800half',
+                     'line\u2028break', 'para\u2029break', 'private\ue000use', 'unassigned\U000e0fff', 12, None):
+            with self.subTest(name=repr(name)[:20]):
+                response = self.rename(target, name)
+                self.assertEqual((response.status, response.json()['code']), (400, 'DEVICE_NAME_INVALID'))
+        names = [row['name'] for row in self.request('GET', '/api/devices', cookie=self.owner).json()]
+        self.assertIn('Phone', names, 'a refused name changes nothing')
+
+    def test_rename_unknown_device_and_non_owner(self):
+        unknown = self.rename('0' * 64, 'Tablet')
+        self.assertEqual((unknown.status, unknown.json()['code']), (400, 'DEVICE_NOT_FOUND'))
+        for device in (None, 12, ['x'], 'not-a-hash', self.digest(self.phone).upper(), self.digest(self.phone) + '0'):
+            with self.subTest(device=repr(device)[:20]):
+                response = self.rename(device, 'Tablet')
+                self.assertEqual((response.status, response.json()['code']), (400, 'DEVICE_NOT_FOUND'))
+        denied = self.rename(self.digest(self.owner), 'Mine now', cookie=self.phone)
+        self.assertEqual((denied.status, denied.json()['code']), (403, 'OWNER_ONLY'))
+        self.assertEqual(self.request('POST', '/api/device-name', {'hash': self.digest(self.phone), 'name': 'x'},
+                                      cookie=None).status, 401)
+
+    def test_old_schema_database_migrates_without_loss(self):
+        # An old-schema database, copied into a fresh data folder as an upgrade would find it.
+        root = Path(self.temp.name)
+        original = root / 'old.db'
+        old = __import__('sqlite3').connect(original)
+        old.executescript('''
+        CREATE TABLE sessions(id TEXT PRIMARY KEY, agent TEXT, title TEXT,
+          cwd TEXT, created REAL, state TEXT, exit_code INTEGER, model TEXT, native_id TEXT);
+        CREATE TABLE devices(hash TEXT PRIMARY KEY, name TEXT, owner INTEGER, seen REAL);
+        ''')
+        token = 'old-phone-token'
+        old.execute('INSERT INTO devices VALUES(?,?,?,?)', (self.digest(token), 'Old phone', 0, time.time()))
+        old.execute("INSERT INTO sessions VALUES('s1','claude','Kept',?,1.0,'stopped',0,'','')", (str(self.workspace),))
+        old.commit()
+        old.close()
+        data = root / 'upgraded'
+        data.mkdir()
+        __import__('shutil').copy(original, data / 'aterus.db')
+        before = time.time()
+        hub = aterus.Hub(data, self.workspace)
+        try:
+            row = hub.rows('SELECT * FROM devices WHERE hash=?', (self.digest(token),))[0]
+            self.assertEqual((row['name'], row['owner']), ('Old phone', 0))
+            self.assertIsNone(row['created'], 'old rows get NULL, not an invented date')
+            self.assertEqual(hub.rows('SELECT title FROM sessions'), [{'title': 'Kept'}])
+            self.assertIsNotNone(hub.device(token), 'an old device keeps working')
+            listed = hub.list_devices(None)
+            self.assertGreaterEqual(listed[0]['paired_before'], before - 1)
+            since = listed[0]['paired_before']
+            fresh = hub.issue_device('New phone')
+            self.assertAlmostEqual(hub.device(fresh)['created'], time.time(), delta=60)
+        finally:
+            hub.close()
+        hub = aterus.Hub(data, self.workspace)
+        try:
+            self.assertEqual(hub.list_devices(None)[0]['paired_before'], since, 'reopening keeps the first upgrade time')
+            self.assertEqual(len(hub.rows('SELECT hash FROM devices')), 2)
+        finally:
+            hub.close()
+        self.assertEqual(__import__('sqlite3').connect(original).execute('SELECT COUNT(*) FROM devices').fetchone()[0], 1,
+                         'the copied original is untouched')
+
+    def test_migration_interrupted_after_saving_the_date_finishes_with_that_date(self):
+        # A crash after the upgrade time was saved but before the column was added.
+        data = Path(self.temp.name) / 'interrupted'
+        data.mkdir()
+        old = __import__('sqlite3').connect(data / 'aterus.db')
+        old.executescript('''
+        CREATE TABLE devices(hash TEXT PRIMARY KEY, name TEXT, owner INTEGER, seen REAL);
+        CREATE TABLE settings(key TEXT PRIMARY KEY, value TEXT);
+        INSERT INTO settings VALUES('devices_created_since', '1000.0');
+        ''')
+        old.execute('INSERT INTO devices VALUES(?,?,?,?)', (self.digest('old'), 'Old phone', 0, time.time()))
+        old.commit()
+        old.close()
+        hub = aterus.Hub(data, self.workspace)
+        try:
+            row = hub.list_devices(None)[0]
+            self.assertEqual((row['name'], row['created'], row['paired_before']), ('Old phone', None, 1000.0))
+        finally:
+            hub.close()
+
+
+class OnboardingContract(ContractCase):
+    """First-run state: a plain owner-level flag, kept across restarts; owner only."""
+
+    def test_flag_round_trip_and_persistence(self):
+        self.assertEqual(self.request('GET', '/api/onboarding', cookie=self.owner).json(), {'done': False})
+        done = self.request('POST', '/api/onboarding', {'done': True}, cookie=self.owner)
+        self.assertEqual((done.status, done.json()), (200, {'done': True}))
+        self.assertEqual(self.hub.rows("SELECT value FROM settings WHERE key='onboarded'"), [{'value': '1'}])
+        self.assertEqual(self.request('POST', '/api/onboarding', {'done': False}, cookie=self.owner).json(), {'done': False})
+        self.request('POST', '/api/onboarding', {'done': True}, cookie=self.owner)
+        data = self.hub.data
+        self.hub.close()
+        self.hub = aterus.Hub(data, self.workspace)
+        self.assertTrue(self.hub.onboarded())
+
+    def test_only_a_boolean_is_accepted(self):
+        for body in ({}, {'done': 'yes'}, {'done': 1}, {'done': None}):
+            with self.subTest(body=body):
+                response = self.request('POST', '/api/onboarding', body, cookie=self.owner)
+                self.assertEqual(response.status, 400)
+        self.assertFalse(self.hub.onboarded())
+
+    def test_devices_get_the_normal_denial(self):
+        for method, body in (('GET', None), ('POST', {'done': True})):
+            response = self.request(method, '/api/onboarding', body, cookie=self.phone)
+            self.assertEqual((response.status, response.json()['code']), (403, 'OWNER_ONLY'))
+        self.assertEqual(self.request('GET', '/api/onboarding').status, 401)
+        self.assertFalse(self.hub.onboarded())
 
 class FolderPickerContract(ContractCase):
     """GET /api/folders lists visible real folders inside the workspace, relative paths only."""

@@ -53,10 +53,29 @@ aside {
   color: var(--accent);
 }
 
-.nav span[aria-hidden] {
+.nav > span[aria-hidden] {
   font-size: var(--text-lg);
   width: 1.2em;
   text-align: center;
+}
+
+/* Phones waiting for approval, on the Devices link. */
+.nav-badge {
+  display: inline-grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  margin-left: auto;
+  border-radius: 11px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: var(--text-xs);
+  font-weight: 700;
+}
+
+.nav-badge[hidden] {
+  display: none;
 }
 
 .agents-label {
@@ -422,13 +441,83 @@ h1 span {
   margin: 20px 0;
 }
 
+.device-list-section {
+  max-width: 820px;
+}
+
+.device-list-section h2:focus {
+  outline: none;
+}
+
+.device-list-section h2:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 4px;
+}
+
+.devices-list {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  border-top: 1px solid var(--border);
+}
+
 .device-row {
-  display: flex;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-areas: "identity actions" "meta actions";
+  gap: 4px 16px;
   align-items: center;
-  justify-content: space-between;
-  padding: 20px;
+  padding: 18px 0;
   border-bottom: 1px solid var(--border);
   font-size: var(--text-sm);
+}
+
+.device-identity {
+  grid-area: identity;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  overflow-wrap: anywhere;
+}
+
+.device-tags {
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+
+.device-current {
+  margin-left: 8px;
+  padding: 2px 8px;
+  border-radius: 10px;
+  background: var(--surface-accent-subtle);
+  color: var(--text);
+}
+
+.device-meta {
+  grid-area: meta;
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+
+.device-actions {
+  grid-area: actions;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+@media (max-width: 640px) {
+  .device-row {
+    grid-template-columns: 1fr;
+    grid-template-areas: "identity" "meta" "actions";
+  }
+
+  .device-actions {
+    justify-content: flex-start;
+  }
 }
 
 /* Session page: status header, terminal, composer and key bar. */
@@ -666,8 +755,19 @@ h1 span {
     padding: 6px 2px;
   }
 
-  .nav span[aria-hidden] {
+  .nav > span[aria-hidden] {
     font-size: var(--text-lg);
+  }
+
+  .nav {
+    position: relative;
+  }
+
+  .nav-badge {
+    position: absolute;
+    top: 4px;
+    left: calc(50% + 8px);
+    margin: 0;
   }
 
   main {

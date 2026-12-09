@@ -2,6 +2,23 @@
 
 Notable changes to Aterus. The host version lives in `host/VERSION`. Earlier entries are kept as they were recorded at the time, so some describe environments or gaps that have since changed.
 
+## Unreleased: revamp phase 3a (pairing and devices)
+
+### Security
+- Approving a phone now needs the 6-digit code shown on the phone, typed on the computer. The owner screen no longer shows the code; the host compares it in constant time, and three wrong codes reject the request. The one-use QR code, 10-minute expiry, rate limit and pending cap are unchanged.
+- New owner-only `POST /api/device-name` renames a device: 1–40 characters after trimming, no control or format characters. Names are always rendered as text. Requested phone names are capped at 40 characters.
+- New owner-only `GET`/`POST /api/onboarding` stores a plain first-run flag in the data directory (no UI yet). Paired devices get the normal owner-only denial.
+- The phone link carries the one-use pairing code, so it comes with a warning to open it only on your own phone. The phone removes the code from the address bar before using it.
+
+### Changed
+- The Devices page walks through pairing in three steps (turn on phone access, scan the QR code, type the code) with clear states for ready, waiting, paired, expired and failed.
+- The paired devices list shows each device's name, kind, when it was paired and when it was last active, and marks the current device. Rename and Revoke access open confirmation dialogs.
+- The devices table gains a `created` column through an additive migration. Devices paired before this release keep their data and show "Paired before <date>".
+- A badge on Devices shows how many phones are waiting for approval (in-app only, no browser notifications). `/api/state` includes this count for the owner only.
+- A phone that is revoked or signed out clears what it showed, stops polling and says "This device was signed out. Pair again." There are no retries.
+- Small fixes from the phase 2 screenshots: no install banner on the session page, no "Up one level" at the workspace root, session cards show the folder relative to the workspace, correct singular labels, looser heading letter-spacing, and a typed path in Advanced refreshes or clears the folder picker.
+- The service worker cache moves to `aterus-shell-v8`.
+
 ## Unreleased: revamp phase 2 (design system and app layout)
 
 ### Security

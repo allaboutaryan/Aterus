@@ -6,9 +6,36 @@ import re
 import secrets
 import threading
 import time
+import unicodedata
 from urllib.parse import urlsplit
 from errors import ApiError
 from vendor.qrcodegen import QrCode
+
+
+DEVICE_NAME_LIMIT = 40
+WRONG_CODE_LIMIT = 3
+
+
+def _unsafe_character(character):
+    # Control (Cc), format (Cf: bidirectional overrides, zero-width marks), lone surrogate (Cs),
+    # private-use (Co), unassigned (Cn) and line/paragraph separator (Zl, Zp) characters.
+    return unicodedata.category(character) in ('Cc', 'Cf', 'Cs', 'Co', 'Cn', 'Zl', 'Zp')
+
+
+def clean_device_name(name):
+    """A phone's own suggestion: drop unsafe characters, tidy spaces, cap the length."""
+    text = ''.join(' ' if c.isspace() else c for c in str(name) if c.isspace() or not _unsafe_character(c))
+    return ' '.join(text.split())[:DEVICE_NAME_LIMIT].strip() or 'Phone'
+
+
+def valid_device_name(name):
+    """An owner's rename: 1-40 characters after trimming, no control or format characters."""
+    if not isinstance(name, str):
+        return None
+    text = name.strip()
+    if not 0 < len(text) <= DEVICE_NAME_LIMIT or any(_unsafe_character(c) for c in text):
+        return None
+    return text
 
 
 class PairingGate:
@@ -49,21 +76,35 @@ class PairingGate:
             self.codes.pop(code)
             identity,secret=secrets.token_hex(16),secrets.token_urlsafe(32)
             verification=str(secrets.randbelow(1000000)).zfill(6)
-            self.pending[identity]={'id':identity,'name':str(name).strip()[:80] or 'Phone',
+            self.pending[identity]={'id':identity,'name':clean_device_name(name),
                 'hash':hashlib.sha256(secret.encode()).hexdigest(),'verification':verification,
-                'expires_at':min(expiry,now+300),'state':'pending'}
+                'expires_at':min(expiry,now+300),'state':'pending','misses':0}
             return {'id':identity,'secret':secret,'verification':verification,'expires_in':int(min(expiry-now,300))}
 
     def requests(self):
         with self.lock:
             now=self.clock()
-            return [{key:r[key] for key in ('id','name','verification','expires_at')} for r in self.pending.values() if r['state']=='pending' and r['expires_at']>now]
+            # No verification code: the owner types the one the phone shows.
+            return [{key:r[key] for key in ('id','name','expires_at')} for r in self.pending.values() if r['state']=='pending' and r['expires_at']>now]
 
-    def decide(self, identity, approve):
+    def decide(self, identity, approve, code=None):
+        """Reject, or approve only with the phone's 6-digit code; three wrong codes reject."""
         with self.lock:
             record=self.pending.get(identity)
             if not record or record['expires_at']<=self.clock():raise ApiError('Pair request expired; request a new pairing code','PAIRING_EXPIRED')
             if record['state'] not in ('pending','approved'):raise ValueError('This request is no longer awaiting a decision')
+            if approve:
+                # Already approved (a stale or repeated submit): nothing to check, nothing to count.
+                if record['state']=='approved':return {'state':'approved'}
+                if not isinstance(code,str) or not re.fullmatch(r'[0-9]{6}',code):
+                    raise ApiError('Enter the 6-digit code shown on the phone.','PAIRING_CODE_FORMAT')
+                if not hmac.compare_digest(record['verification'].encode(),code.encode()):
+                    record['misses']=record.get('misses',0)+1
+                    left=WRONG_CODE_LIMIT-record['misses']
+                    if left<=0:
+                        record['state']='rejected'
+                        raise ApiError('That code did not match three times, so the request was rejected. Scan a new QR code on the phone.','PAIRING_REJECTED')
+                    raise ApiError('That code does not match the phone. %d %s left.'%(left,'try' if left==1 else 'tries'),'PAIRING_CODE_MISMATCH')
             record['state']='approved' if approve else 'rejected'
             return {'state':record['state']}
 

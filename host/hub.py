@@ -9,6 +9,7 @@ import errno
 import hashlib
 import json
 import os
+import re
 if os.name != 'nt':
     import fcntl
 else:
@@ -152,8 +153,10 @@ class Hub:
         CREATE TABLE IF NOT EXISTS sessions(id TEXT PRIMARY KEY, agent TEXT, title TEXT,
           cwd TEXT, created REAL, state TEXT, exit_code INTEGER, model TEXT, native_id TEXT);
         CREATE TABLE IF NOT EXISTS attachments(session_id TEXT PRIMARY KEY, kind TEXT, reference TEXT);
-        CREATE TABLE IF NOT EXISTS devices(hash TEXT PRIMARY KEY, name TEXT, owner INTEGER, seen REAL);
+        CREATE TABLE IF NOT EXISTS devices(hash TEXT PRIMARY KEY, name TEXT, owner INTEGER, seen REAL, created REAL);
+        CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY, value TEXT);
         ''')
+        self._migrate_devices()
         self.db.execute("UPDATE sessions SET state='interrupted' WHERE state IN ('running','stopping')")
         self.db.execute("UPDATE sessions SET state='detached' WHERE state='viewing'")
         self.db.commit()
@@ -172,6 +175,50 @@ class Hub:
         from pairing import PairingGate
         self.pair_gate = PairingGate(self.issue_device, self.pairings)
         self.connection = None
+
+    def _migrate_devices(self):
+        """Additive only: older databases gain devices.created, and existing rows keep NULL."""
+        columns = {row[1] for row in self.db.execute('PRAGMA table_info(devices)')}
+        if 'created' in columns:
+            return
+        # Devices already present were paired before this moment; remember it once, and before
+        # the column exists, so a crash in between cannot lose the date.
+        self.db.execute("INSERT OR IGNORE INTO settings(key, value) VALUES('devices_created_since', ?)", (repr(time.time()),))
+        self.db.commit()
+        self.db.execute('ALTER TABLE devices ADD COLUMN created REAL')
+        self.db.commit()
+
+    def setting(self, key):
+        rows = self.rows('SELECT value FROM settings WHERE key=?', (key,))
+        return rows[0]['value'] if rows else None
+
+    def onboarded(self):
+        return self.setting('onboarded') == '1'
+
+    def set_onboarded(self, done):
+        # A plain flag: '1' once first-run setup is done, '0' to show it again.
+        self.execute("INSERT OR REPLACE INTO settings(key, value) VALUES('onboarded', ?)", ('1' if done else '0',))
+        return self.onboarded()
+
+    def list_devices(self, current_hash):
+        since = self.setting('devices_created_since')
+        since = float(since) if since else None
+        return [dict(row, current=row['hash'] == current_hash, paired_before=since if row['created'] is None else None)
+                for row in self.rows('SELECT hash, name, owner, seen, created FROM devices ORDER BY owner DESC, created, name')]
+
+    def rename_device(self, digest, name):
+        from pairing import valid_device_name
+        clean = valid_device_name(name)
+        if clean is None:
+            raise ApiError('Use 1 to 40 characters, without control or formatting characters.', 'DEVICE_NAME_INVALID')
+        if not isinstance(digest, str) or not re.fullmatch(r'[0-9a-f]{64}', digest):
+            raise ApiError('That device is no longer paired.', 'DEVICE_NOT_FOUND')
+        with self.lock:
+            changed = self.db.execute('UPDATE devices SET name=? WHERE hash=?', (clean, digest)).rowcount
+            self.db.commit()
+        if not changed:
+            raise ApiError('That device is no longer paired.', 'DEVICE_NOT_FOUND')
+        return clean
 
     def rows(self, query, args=()):
         with self.lock:
@@ -198,8 +245,9 @@ class Hub:
 
     def issue_device(self, name, owner=False):
         token = secrets.token_urlsafe(32)
-        self.execute('INSERT INTO devices VALUES(?,?,?,?)',
-                     (hashlib.sha256(token.encode()).hexdigest(), name[:80], int(owner), time.time()))
+        now = time.time()
+        self.execute('INSERT INTO devices(hash, name, owner, seen, created) VALUES(?,?,?,?,?)',
+                     (hashlib.sha256(token.encode()).hexdigest(), name[:80], int(owner), now, now))
         return token
 
     def session(self, sid):

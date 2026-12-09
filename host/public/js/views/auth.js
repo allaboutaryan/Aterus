@@ -2,8 +2,9 @@
 // approval on the computer. Pairing secrets stay in memory, never in storage.
 import {api} from '../api.js';
 import {$, protect} from '../dom.js';
+import {store} from '../store.js';
 import {closeTerminal} from './terminal.js';
-import {refresh} from './workspace.js';
+import {forgetDrawn, refresh} from './workspace.js';
 
 let stateTimer = 0;
 
@@ -12,6 +13,30 @@ export function showAuth() {
   $('auth').classList.remove('hidden');
   clearInterval(stateTimer);
   closeTerminal();
+}
+
+// Views that hold their own signed-in state (such as owner pairing) register a reset here.
+const resets = [];
+export function onSignedOut(reset) {
+  resets.push(reset);
+}
+
+// Forget everything the workspace showed and return to the sign-in screen.
+function forget() {
+  store.state = null;
+  store.lastStates = {};
+  forgetDrawn();
+  for (const id of ['sessions', 'agent-list', 'agent-cards', 'devices-list', 'phone-requests']) $(id).replaceChildren();
+  for (const reset of resets) reset();
+  showAuth();
+}
+
+// The host answered 401 after this device was signed in: revoked, idle too long or signed
+// out elsewhere. Forget everything it showed, say so once, and stop polling; no retries.
+export function signedOut() {
+  const wasSignedIn = !!store.state;
+  forget();
+  if (wasSignedIn) $('auth-error').textContent = 'This device was signed out. Pair again.';
 }
 
 // Read a one-time owner token from #owner=…, remove it from the address bar
@@ -38,29 +63,54 @@ export function claimPairCode() {
   $('pair-code').value = code;
 }
 
+// The phone's side of pairing: request with the code from the QR, show the 6-digit code to
+// type on the computer, then open the workspace once approved. Every end state offers one
+// clear way back ("Start again").
+const PROBLEMS = {
+  PAIRING_INVALID: 'This pairing code is not valid any more. Create a new QR code on your computer and scan it.',
+};
+
 export function createPhonePairing({onApproved = boot} = {}) {
   const form = $('pair-form');
+  const fields = $('pair-fields');
   const submit = $('pair-submit');
   const waiting = $('phone-waiting');
+  const message = $('pair-message');
+  const verification = $('pair-verification');
+  const restart = $('pair-restart');
   let pending = null;
   let generation = 0;
 
-  const show = message => {
-    waiting.textContent = message;
+  const show = (text, code = '') => {
+    message.textContent = text;
+    verification.textContent = code ? code.slice(0, 3) + ' ' + code.slice(3) : '';
     waiting.hidden = false;
   };
-  const finish = message => {
+  // An end state: no code on screen, no more polling, one way to start again.
+  const finish = text => {
     pending = null;
     generation++;
-    show(message);
+    show(text);
+    restart.hidden = false;
     submit.disabled = false;
   };
-  const waitingMessage = () => 'Waiting for approval on your computer. Compare this verification code: ' + pending.verification;
+  const waitingMessage = () => 'Type this code on your computer to approve this phone. Waiting for approval…';
+
+  restart.onclick = () => {
+    pending = null;
+    generation++;
+    waiting.hidden = true;
+    restart.hidden = true;
+    fields.hidden = false;
+    submit.disabled = false;
+    $('auth-error').textContent = '';
+    $('pair-code').focus();
+  };
 
   async function poll(version) {
     if (!pending || version !== generation) return;
     if (Date.now() >= pending.deadline) {
-      finish('This request expired. Ask your computer for a new QR code.');
+      finish('This request expired. Create a new QR code on your computer and scan it.');
       return;
     }
     try {
@@ -69,26 +119,30 @@ export function createPhonePairing({onApproved = boot} = {}) {
       if (result.state === 'approved') {
         pending = null;
         generation++;
-        waiting.textContent = 'Approved. Opening your computer workspace…';
+        show('Approved. Opening your computer workspace…');
         submit.disabled = false;
         try {
           await onApproved();
+          // The workspace is open: leave a clean form behind for a later sign-out.
+          waiting.hidden = true;
+          verification.textContent = '';
+          fields.hidden = false;
         } catch (error) {
           $('auth-error').textContent = 'Paired, but the workspace could not load. Reload to reconnect. ' + error.message;
         }
         return;
       }
       if (result.state === 'rejected') {
-        finish('The computer rejected this request. Check that you are pairing with the correct Mac.');
+        finish('This phone was not approved. The request was rejected on the computer, or the code was typed wrong three times. Create a new QR code to try again.');
         return;
       }
       if (result.state === 'expired') {
-        finish('This request expired. Ask your computer for a new QR code.');
+        finish('This request expired. Create a new QR code on your computer and scan it.');
         return;
       }
-      waiting.textContent = waitingMessage();
+      show(waitingMessage(), pending.verification);
     } catch (_) {
-      waiting.textContent = 'Connection interrupted. Retrying your pairing request… Verification: ' + pending.verification;
+      show('Connection interrupted. Still trying… Type this code on your computer:', pending.verification);
     }
     setTimeout(() => poll(version), 1500);
   }
@@ -108,11 +162,13 @@ export function createPhonePairing({onApproved = boot} = {}) {
         deadline: Date.now() + (Number(result.expires_in) || 600) * 1000,
       };
       $('pair-code').value = '';
-      show(waitingMessage());
+      fields.hidden = true;
+      restart.hidden = true;
+      show(waitingMessage(), pending.verification);
       const version = ++generation;
       setTimeout(() => poll(version), 1500);
     } catch (error) {
-      $('auth-error').textContent = error.message;
+      $('auth-error').textContent = PROBLEMS[error.code] || error.message;
       submit.disabled = false;
     }
   };
@@ -122,6 +178,6 @@ export function bindAuth({onApproved = boot} = {}) {
   createPhonePairing({onApproved});
   $('logout').onclick = protect(async () => {
     await api('/api/logout', {});
-    showAuth();
+    forget();
   });
 }
