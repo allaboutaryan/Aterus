@@ -31,7 +31,7 @@ const REPORT = REPO + '/security/advisories/new';
   assert.match(style, /(^|\n)pre\s*\{[^}]*white-space:\s*pre-wrap/, 'command blocks wrap instead of scrolling, so keyboard users can read them');
 
   const allowedExternal = new Set([REPO, REPO + '/issues', REPORT, 'https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/downloads/',
-    ...Object.values(INSTALL).map(entry => entry.page)]);
+    ...Object.values(INSTALL).flatMap(entry => [entry.page, entry.noteSource].filter(Boolean))]);
 
   for (const page of PAGES) {
     const html = read('dist/' + page);
@@ -90,7 +90,8 @@ const REPORT = REPO + '/security/advisories/new';
   for (const id of ['connect-form', 'host-url', 'connect-error', 'install-app', 'install-guide', 'install-instructions', 'close-install', 'connection-notice', 'update-notice', 'apply-update'])
     assert.match(index, new RegExp('\\sid="' + id + '"'), 'index.html keeps #' + id + ' for connect.js and install.js');
   assert.match(index, /<script src="connect.js" defer><\/script>/);
-  assert.match(index, /<script src="install.js" defer><\/script>/);
+  // Every page registers the service worker (install.js), so any page can be the first one opened offline.
+  for (const page of PAGES) assert.match(read('dist/' + page), /<script src="install.js" defer><\/script>/, page + ' registers the service worker');
   assert.match(index, /6-digit code/, 'pairing explains the typed code');
   assert.match(index, /href="install.html"/);
   assert.match(index, /href="security.html"/);
@@ -112,7 +113,8 @@ const REPORT = REPO + '/security/advisories/new';
   for (const [index, [id, entry]] of Object.entries(INSTALL).entries()) {
     const row = rows[index][2];
     assert.deepEqual(codes(row), entry.commands, 'install.html commands for ' + id);
-    assert.deepEqual([...row.matchAll(/href="([^"]+)"/g)].map(m => m[1]), [entry.page], 'install.html official page for ' + id);
+    assert.deepEqual([...row.matchAll(/href="([^"]+)"/g)].map(m => m[1]), [entry.page, entry.noteSource].filter(Boolean), 'install.html official page (and note source) for ' + id);
+    if (entry.note) assert.ok(row.includes(entry.note), 'install.html shows the note for ' + id);
     if (!entry.commands.length) assert.match(row, /Follow the official install page/, id + ' points to its official page');
   }
 
@@ -137,7 +139,7 @@ const REPORT = REPO + '/security/advisories/new';
 
   // ---- Service worker: the new pages are part of the public shell; downloads never are.
   const sw = read('dist/sw.js');
-  assert.match(sw, /const CACHE = 'aterus-portal-v2';/);
+  assert.match(sw, /const CACHE = 'aterus-portal-v3';/);
   for (const file of ['/install.html', '/security.html', '/tokens.css', '/theme.js']) assert(sw.includes("'" + file + "'"), 'sw.js caches ' + file);
   assert.doesNotMatch(sw, /\.zip|releases\.json|\.md'/, 'sw.js never caches downloads or documents');
 
@@ -151,6 +153,8 @@ const REPORT = REPO + '/security/advisories/new';
     const cells = table[index].split('|');
     assert.deepEqual([...cells[2].matchAll(/`([^`]+)`/g)].map(m => m[1]), entry.commands, 'README commands for ' + id);
     assert.deepEqual([...cells[3].matchAll(/\]\(([^)]+)\)/g)].map(m => m[1]), [entry.page], 'README official page for ' + id);
+    assert.deepEqual([...cells[4].matchAll(/\]\(([^)]+)\)/g)].map(m => m[1]), entry.noteSource ? [entry.noteSource] : [], 'README note source for ' + id);
+    if (entry.note) assert.ok(cells[4].includes(entry.note), 'README shows the note for ' + id);
   }
   assert.doesNotMatch(readme, /curl[^\n]*\|\s*(?:ba)?sh/, 'README prints no piped installer');
   const securityDoc = read('SECURITY.md');

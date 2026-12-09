@@ -187,11 +187,31 @@ class DesktopTests(unittest.TestCase):
         spec = importlib.util.spec_from_file_location('build_desktop', ROOT / 'build-desktop.py')
         build = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(build)
-        with patch.object(build.importlib.util, 'find_spec', return_value=None), patch.object(sys, 'argv', ['build-desktop.py']), patch.object(build.subprocess, 'call') as call:
+        with patch.object(build.platform, 'python_version', return_value=build.PYTHON_VERSION), \
+                patch.object(build.importlib.util, 'find_spec', return_value=None), patch.object(sys, 'argv', ['build-desktop.py']), patch.object(build.subprocess, 'call') as call:
             with patch('sys.stderr'), self.assertRaises(SystemExit) as error:
                 build.main()
             self.assertEqual(error.exception.code, 2)
             call.assert_not_called()
+
+    def test_desktop_build_requires_the_pinned_python(self):
+        # The notices name the bundled Python, so the build refuses any other version.
+        spec = importlib.util.spec_from_file_location('build_desktop', ROOT / 'build-desktop.py')
+        build = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(build)
+        self.assertRegex(build.PYTHON_VERSION, r'^3\.\d+\.\d+$')
+        other = '3.0.0'
+        with patch.object(build.platform, 'python_version', return_value=other), patch.object(build.importlib.util, 'find_spec', return_value=object()), \
+                patch.object(sys, 'argv', ['build-desktop.py']), patch.object(build.subprocess, 'call') as call:
+            with patch('sys.stderr') as stderr, self.assertRaises(SystemExit) as error:
+                build.main()
+            self.assertEqual(error.exception.code, 2)
+            self.assertIn(build.PYTHON_VERSION, ''.join(str(c.args[0]) for c in stderr.write.call_args_list))
+            call.assert_not_called()
+        with patch.object(build.platform, 'python_version', return_value=build.PYTHON_VERSION), patch.object(build.importlib.util, 'find_spec', return_value=object()), \
+                patch.object(build.sys, 'platform', 'darwin'), patch.object(sys, 'argv', ['build-desktop.py']), patch.object(build.subprocess, 'call', return_value=0) as call:
+            self.assertEqual(build.main(), 0)
+            call.assert_called_once()
 
 
 if __name__ == '__main__':

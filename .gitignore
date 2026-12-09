@@ -11,3 +11,7 @@ __pycache__/
 
 # Local screenshots, axe output and other verification artifacts
 .artifacts/
+
+# The connector the desktop build downloads (verified by hash, never committed)
+host/vendor/bin/cloudflared
+host/vendor/bin/cloudflared.exe

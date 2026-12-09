@@ -78,6 +78,21 @@ const state = (owner = true) => ({owner, device: owner ? 'This computer' : 'Phon
   assert.match(kiroNodes.map(node => typeof node === 'string' ? node : node.textContent).join(''), /Official install page: https:\/\/kiro\.dev\//);
   const codexNodes = guide.installNodes(guide.installGuide('codex', 'Codex'));
   assert.deepEqual(codexNodes.filter(node => node.tag === 'code').map(node => node.textContent), guide.INSTALL.codex.commands, 'commands set as code');
+  // Caveats with their official source: OpenCode v2's flags are not yet verified against the
+  // Aterus adapter, and Google moved unpaid and Google One users to Antigravity CLI.
+  for (const [id, pattern, source] of [
+    ['opencode', /not yet verified/, 'https://opencode.ai/docs/cli/'],
+    ['gemini', /Antigravity CLI/, 'https://geminicli.com/docs/get-started/installation/'],
+  ]) {
+    assert.match(guide.INSTALL[id].note, pattern, id + ' note');
+    assert.equal(guide.INSTALL[id].noteSource, source, id + ' note source');
+    const text = guide.installNodes(guide.installGuide(id, id)).map(node => typeof node === 'string' ? node : node.textContent).join('');
+    assert.ok(text.includes(guide.INSTALL[id].note + ' Source: ' + source), id + ' note shown with its source, as text');
+  }
+  for (const [id, entry] of Object.entries(guide.INSTALL)) {
+    assert.equal(typeof entry.note === 'string', typeof entry.noteSource === 'string', id + ': a note always names its source');
+    if (entry.noteSource) assert.match(entry.noteSource, /^https:\/\//, id + ' note source is https');
+  }
 
   // Decision (a): an unprobed agent reads "Sign-in unknown".
   assert.equal(readinessText({readiness: 'unverified'}), 'Sign-in unknown');
