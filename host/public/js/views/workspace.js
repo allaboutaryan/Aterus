@@ -16,6 +16,27 @@ function agentRow(agent) {
   return row;
 }
 
+// A session's folder as the user chose it: relative to the workspace, or the full path if outside.
+function workspaceFolder(cwd) {
+  const root = (store.state.workspace || '').replace(/\/+$/, '');
+  if (!root || cwd === undefined) return cwd || '';
+  const folder = cwd.replace(/\/+$/, '');
+  if (folder === root) return 'Workspace root';
+  return folder.startsWith(root + '/') ? folder.slice(root.length + 1) : cwd;
+}
+
+const plural = (count, one, many) => (count === 1 ? one : many);
+
+// Phones waiting for the owner's approval, shown on the Devices link from any page.
+function devicesBadge(count) {
+  const badge = $('devices-badge');
+  badge.hidden = !count;
+  const number = element('span', '', String(count));
+  number.setAttribute('aria-hidden', 'true');
+  badge.replaceChildren(...(count ? [number, element('span', 'visually-hidden',
+    ', ' + count + (count === 1 ? ' phone' : ' phones') + ' waiting for approval')] : []));
+}
+
 function sessionCard(session) {
   if (store.lastStates[session.id] === 'running' && session.state !== 'running') toast(session.title + ' · ' + session.state);
   store.lastStates[session.id] = session.state;
@@ -36,7 +57,7 @@ function sessionCard(session) {
   arrow.setAttribute('aria-hidden', 'true');
   action.append(element('span', '', 'Open terminal'), arrow);
   footer.append(element('span', '', created), action);
-  card.append(top, element('span', 'card-title', session.title), element('span', 'card-path', session.cwd), footer);
+  card.append(top, element('span', 'card-title', session.title), element('span', 'card-path', workspaceFolder(session.cwd)), footer);
   card.onclick = protect(() => showSession(session));
   return card;
 }
@@ -77,6 +98,12 @@ function renderAgentPicker(agents) {
 
 // The last state drawn; the 4-second refresh redraws nothing when it is unchanged.
 let drawn = '';
+// After sign-out nothing on screen is current, so the next sign-in draws everything.
+export function forgetDrawn() {
+  drawn = '';
+  pickerDrawn = '';
+}
+
 // The agents last drawn in the New session picker, which waits while the sheet is open.
 let pickerDrawn = '';
 
@@ -96,8 +123,13 @@ export async function refresh() {
   drawn = key;
   $('device-label').textContent = state.device;
   $('workspace-path').textContent = state.workspace;
-  $('active-count').textContent = state.sessions.filter(s => s.state === 'running' || s.state === 'viewing').length;
-  $('agent-count').textContent = state.agents.filter(agent => agent.installed).length;
+  const live = state.sessions.filter(s => s.state === 'running' || s.state === 'viewing').length;
+  const installed = state.agents.filter(agent => agent.installed).length;
+  $('active-count').textContent = String(live);
+  $('active-label').textContent = plural(live, 'live session', 'live sessions');
+  $('agent-count').textContent = String(installed);
+  $('agent-label').textContent = plural(installed, 'agent installed', 'agents installed');
+  devicesBadge(state.owner ? state.pending_pairs || 0 : 0);
   $('session-count').textContent = state.sessions.length;
   $('agent-list').replaceChildren(...state.agents.map(agentRow));
   const focused = globalThis.document?.activeElement?.id || '';

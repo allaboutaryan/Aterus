@@ -20,19 +20,25 @@
 </head>
 <body>
 
-<div id="auth" class="auth hidden">
+<div id="auth" class="auth hidden" role="main" aria-labelledby="auth-title">
   <div class="auth-card">
     <div class="wordmark">aterus<span>↗</span></div>
     <p class="eyebrow">YOUR AGENTS, WITHIN REACH</p>
-    <h1>A little closer<br>to your next idea.</h1>
+    <h1 id="auth-title">A little closer<br>to your next idea.</h1>
     <p>Pair this device with your computer to access your coding sessions.</p>
     <form id="pair-form">
-      <label>Device name<input id="device-name" value="My phone" maxlength="80" required></label>
-      <label>Pairing code<input id="pair-code" placeholder="Code from your Mac" autocomplete="off" required></label>
-      <button id="pair-submit" type="submit" class="primary">Connect device ↗</button>
-      <div id="phone-waiting" class="phone-waiting" role="status" hidden></div>
+      <div id="pair-fields" class="pair-fields">
+        <label>Device name<input id="device-name" value="My phone" maxlength="40" required></label>
+        <label>Pairing code<input id="pair-code" placeholder="Code from your computer" autocomplete="off" required></label>
+        <button id="pair-submit" type="submit" class="primary">Connect device ↗</button>
+      </div>
+      <div id="phone-waiting" class="phone-waiting" role="status" hidden>
+        <p id="pair-message"></p>
+        <p id="pair-verification" class="pair-verification"></p>
+      </div>
+      <button id="pair-restart" type="button" class="secondary" hidden>Start again</button>
     </form>
-    <p class="muted">On your computer, open the private startup URL printed by Aterus. Then select Devices to create a pairing code.</p>
+    <p class="muted">On your computer, open Aterus and go to Devices. Scan the QR code it shows, or open its phone link here.</p>
     <p id="auth-error" role="alert"></p>
   </div>
 </div>
@@ -43,7 +49,7 @@
     <div class="sidebar-label" aria-hidden="true">YOUR CONTROL ROOM</div>
     <nav class="app-nav" aria-label="Main">
       <a class="nav" id="nav-sessions" href="#/sessions" data-route="sessions"><span aria-hidden="true">▦</span><span>Sessions</span></a>
-      <a class="nav" id="nav-devices" href="#/devices" data-route="devices"><span aria-hidden="true">◈</span><span>Devices</span></a>
+      <a class="nav" id="nav-devices" href="#/devices" data-route="devices"><span aria-hidden="true">◈</span><span>Devices</span><span id="devices-badge" class="nav-badge" hidden></span></a>
       <a class="nav" id="nav-help" href="#/help" data-route="help"><span aria-hidden="true">?</span><span>Help</span></a>
       <a class="nav" id="nav-settings" href="#/settings" data-route="settings"><span aria-hidden="true">⚙</span><span>Settings</span></a>
     </nav>
@@ -87,8 +93,8 @@
         </div>
       </div>
       <div class="summary">
-        <div><span id="active-count">0</span> live sessions</div>
-        <div><span id="agent-count">0</span> agents installed</div>
+        <div><span id="active-count">0</span> <span id="active-label">live sessions</span></div>
+        <div><span id="agent-count">0</span> <span id="agent-label">agents installed</span></div>
         <div class="summary-note">COMPUTER WORKSPACE <span id="workspace-path"></span></div>
       </div>
       <div class="section-title"><h2>Sessions <span id="session-count">0</span></h2><span class="muted">Live from your machine</span></div>
@@ -110,28 +116,47 @@
           <p class="subtitle">Give your phone a seat at the desk.</p>
         </div>
       </div>
-      <section id="phone-setup" class="phone-setup" hidden>
-        <h2>Your computer. Now on your phone.</h2>
-        <p class="phone-intro">Create a secure connection, scan the code, then approve your phone here. Your coding agents keep running on this computer.</p>
-        <p id="phone-status" class="phone-status" role="status">Checking connection…</p>
-        <p id="phone-details" class="phone-note"></p>
-        <div class="phone-actions">
-          <button id="phone-start" type="button" class="primary">Enable phone access</button>
-          <button id="phone-stop" type="button" class="secondary" hidden>Turn off tunnel</button>
-        </div>
-        <p class="phone-note">Enabling phone access starts a Cloudflare HTTPS tunnel with a temporary public address. Access still requires pairing and your approval. Keep this computer awake and online.</p>
-        <div class="phone-pairing">
-          <button id="phone-create" type="button" class="primary" disabled>Create phone QR code</button>
-          <img id="phone-qr" alt="Scan to request pairing with this computer" width="224" height="224" hidden>
-          <output id="phone-code" class="phone-code"></output>
-          <a id="phone-address" class="phone-address" rel="noreferrer" hidden></a>
-          <button id="phone-copy" type="button" class="secondary" hidden>Copy phone link</button>
-          <p id="phone-expires" class="phone-note"></p>
-        </div>
-        <div id="phone-requests" class="phone-requests"></div>
+      <section id="phone-setup" class="phone-setup" aria-labelledby="phone-setup-title" data-state="off" hidden>
+        <h2 id="phone-setup-title">Pair a phone</h2>
+        <p class="phone-intro">Three steps. Your coding agents keep running on this computer; the phone shows them.</p>
+        <ol class="pair-steps">
+          <li id="pair-step-connect" class="pair-step">
+            <h3>Turn on phone access</h3>
+            <p id="phone-status" class="phone-status" role="status">Checking connection…</p>
+            <p id="phone-details" class="phone-note"></p>
+            <div class="phone-actions">
+              <button id="phone-start" type="button" class="primary">Enable phone access</button>
+              <button id="phone-stop" type="button" class="secondary" hidden>Turn off tunnel</button>
+            </div>
+            <p class="phone-note">Enabling phone access starts a Cloudflare HTTPS tunnel with a temporary public address. Access still requires pairing and your approval. Keep this computer awake and online.</p>
+          </li>
+          <li id="pair-step-scan" class="pair-step">
+            <h3>Scan the QR code with your phone</h3>
+            <button id="phone-create" type="button" class="primary" disabled>Create QR code</button>
+            <img id="phone-qr" alt="QR code to pair a phone with this computer" width="224" height="224" hidden>
+            <output id="phone-code" class="phone-code"></output>
+            <div id="phone-link" class="phone-link" hidden>
+              <a id="phone-address" class="phone-address" rel="noreferrer"></a>
+              <button id="phone-copy" type="button" class="secondary">Copy phone link</button>
+              <p class="phone-warning">Only open this link on your own phone. It works once and expires in 10 minutes.</p>
+            </div>
+            <p id="phone-expires" class="phone-note"></p>
+          </li>
+          <li id="pair-step-approve" class="pair-step">
+            <h3>Type the code shown on your phone</h3>
+            <p class="phone-note">After scanning, your phone shows a 6-digit code. Type it here to approve that phone. Three wrong codes cancel the request.</p>
+            <ul id="phone-requests" class="phone-requests" aria-label="Phones waiting for approval"></ul>
+          </li>
+        </ol>
+        <p id="pair-result" class="pair-result" role="status" tabindex="-1"></p>
         <p id="phone-error" class="phone-error" role="alert"></p>
       </section>
-      <div id="devices-list"></div>
+      <section class="device-list-section" aria-labelledby="devices-list-title">
+        <h2 id="devices-list-title" tabindex="-1">Paired devices</h2>
+        <p class="phone-note">Phones are signed out after 30 days without use. Revoke a device to sign it out right away.</p>
+        <p id="devices-status" class="muted" role="status"></p>
+        <ul id="devices-list" class="devices-list"></ul>
+      </section>
     </section>
 
     <section id="session-page" class="session-page" aria-labelledby="session-heading" hidden>
@@ -296,6 +321,29 @@
     <button id="end-cancel" type="button" class="secondary" autofocus>Keep running</button>
     <button id="end-confirm" type="button" class="danger-button">End session</button>
   </div>
+</dialog>
+
+<dialog id="revoke-dialog" aria-labelledby="revoke-title" aria-describedby="revoke-text">
+  <h2 id="revoke-title">Revoke access?</h2>
+  <p id="revoke-text">It is signed out right away. To use Aterus again, it must be paired again.</p>
+  <p id="revoke-error" class="phone-error" role="alert"></p>
+  <div class="dialog-actions">
+    <button id="revoke-cancel" type="button" class="secondary" autofocus>Keep access</button>
+    <button id="revoke-confirm" type="button" class="danger-button">Revoke access</button>
+  </div>
+</dialog>
+
+<dialog id="rename-dialog" aria-labelledby="rename-title">
+  <form id="rename-form">
+    <h2 id="rename-title">Rename device</h2>
+    <label>Name<input id="rename-input" maxlength="40" autocomplete="off" aria-describedby="rename-hint rename-error" required></label>
+    <p id="rename-hint" class="muted">1 to 40 characters. Only you see this name.</p>
+    <p id="rename-error" class="phone-error" role="alert"></p>
+    <div class="dialog-actions">
+      <button id="rename-cancel" type="button" class="secondary">Cancel</button>
+      <button id="rename-save" class="primary">Save name</button>
+    </div>
+  </form>
 </dialog>
 
 <dialog id="handoff-dialog" aria-labelledby="handoff-title">

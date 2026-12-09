@@ -173,4 +173,17 @@ for (const file of ['base.css', 'components.css', 'views.css']) {
   }
 }
 
+// ---- Tight tracking scales with the type, and never so tight that letters touch.
+// The wordmark is the logo and keeps its drawn spacing.
+for (const file of ['base.css', 'components.css', 'views.css']) {
+  for (const [, selector, body] of read(file).matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+    if (/\.wordmark/.test(selector)) continue;
+    for (const [, value] of body.matchAll(/letter-spacing\s*:\s*(-[^;]+);/g)) {
+      const where = file + ': ' + selector.trim() + ' letter-spacing ' + value;
+      assert.match(value, /^-[\d.]+em$/, where + ' must be in em so it scales with the size');
+      assert(parseFloat(value) >= -0.02, where + ' is tighter than -0.02em');
+    }
+  }
+}
+
 console.log('PASS: tokens meet AA in light and dark; one colour source; 16px body, 12px minimum; focus, reduced motion, 44px targets; theme bootstrap');

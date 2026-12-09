@@ -1,12 +1,14 @@
-// Devices view (owner computer): HTTPS phone connection, pairing QR codes,
-// approval of pending phones, and the list of paired devices.
+// Devices view (owner computer): a guided three-step phone pairing (connect, scan, type the
+// phone's code), and the list of paired devices with rename and revoke.
 import {api} from '../api.js';
-import {$, element, protect} from '../dom.js';
+import {$, element, protect, setText} from '../dom.js';
 import {onRoute} from '../router.js';
 import {store} from '../store.js';
+import {onSignedOut} from './auth.js';
 
 const READY_STATES = ['connected', 'running', 'ready', 'configured'];
 const RUNNING_STATES = ['connected', 'running', 'ready', 'starting'];
+const NAME_LIMIT = 40;
 
 // Accept only a bare HTTPS origin: no credentials, path, query or fragment.
 export function originFrom(result) {
@@ -20,29 +22,123 @@ export function originFrom(result) {
   }
 }
 
+// ---- Wording for the device list.
+
+const plural = (count, word) => count + ' ' + word + (count === 1 ? '' : 's');
+const day = seconds => new Date(seconds * 1000).toLocaleDateString('en-US', {month: 'short', day: 'numeric', year: 'numeric'});
+
+export function lastSeenText(seen, now = Date.now()) {
+  if (!seen) return 'Last seen: unknown';
+  const minutes = Math.floor((now / 1000 - seen) / 60);
+  if (minutes < 2) return 'Active now';
+  if (minutes < 60) return 'Last seen ' + plural(minutes, 'minute') + ' ago';
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return 'Last seen ' + plural(hours, 'hour') + ' ago';
+  const days = Math.floor(hours / 24);
+  return days === 1 ? 'Last seen yesterday' : 'Last seen ' + plural(days, 'day') + ' ago';
+}
+
+// Devices paired before dates were recorded say so, rather than showing an invented date.
+export function pairedText(device) {
+  if (device.created) return 'Paired ' + day(device.created);
+  if (device.paired_before) return 'Paired before ' + day(device.paired_before);
+  return 'Paired: unknown';
+}
+
+// ---- Paired devices: rename and revoke, each behind a dialog.
+
+let chosen = null;
+const renameButtons = new Map();  // device hash → its Rename button in the current list
+
+function deviceRow(device) {
+  const row = element('li', 'device-row');
+  const identity = element('div', 'device-identity');
+  identity.append(element('strong', 'device-name', device.name));
+  const tags = element('span', 'device-tags', device.owner ? 'This computer' : 'Phone');
+  if (device.current) tags.append(element('span', 'device-current', 'This device'));
+  identity.append(tags);
+  const meta = element('p', 'device-meta', pairedText(device) + ' · ' + lastSeenText(device.seen));
+  const actions = element('div', 'device-actions');
+  const rename = element('button', 'secondary', 'Rename');
+  rename.type = 'button';
+  rename.setAttribute('aria-label', 'Rename ' + device.name);
+  rename.onclick = () => openRename(device, rename);
+  renameButtons.set(device.hash, rename);
+  actions.append(rename);
+  // The owner's own computer signs out from Settings; it is never revoked from here.
+  if (!device.owner) {
+    const revoke = element('button', 'secondary', 'Revoke access');
+    revoke.type = 'button';
+    revoke.setAttribute('aria-label', 'Revoke access for ' + device.name);
+    revoke.onclick = () => openRevoke(device, revoke);
+    actions.append(revoke);
+  }
+  row.append(identity, meta, actions);
+  return row;
+}
+
 export async function loadDevices() {
   const list = $('devices-list');
-  list.replaceChildren();
-  if (!store.state.owner) {
-    list.textContent = 'Device management is available on the owner Mac.';
+  if (!store.state?.owner) {
+    list.replaceChildren(element('li', 'muted', 'Device management is available on the owner computer.'));
     return;
   }
   const devices = await api('/api/devices');
-  for (const device of devices) {
-    const row = element('div', 'device-row');
-    row.append(element('span', '', device.name + (device.owner ? ' · owner' : '')));
-    const revoke = element('button', 'secondary', 'Revoke');
-    revoke.disabled = !!device.owner;
-    revoke.onclick = protect(async () => {
-      await api('/api/revoke', {hash: device.hash});
-      await loadDevices();
-    });
-    row.append(revoke);
-    list.append(row);
-  }
+  renameButtons.clear();
+  list.replaceChildren(...devices.map(deviceRow));
 }
 
-// Owner phone setup. All pairing state lives in this closure, in memory only.
+function openRevoke(device, opener) {
+  chosen = {device, opener};
+  setText($('revoke-title'), 'Revoke ' + device.name + '?');
+  $('revoke-error').textContent = '';
+  $('revoke-dialog').showModal();
+}
+
+function openRename(device, opener) {
+  chosen = {device, opener};
+  $('rename-input').value = device.name;
+  $('rename-error').textContent = '';
+  $('rename-dialog').showModal();
+}
+
+function bindDeviceDialogs() {
+  $('revoke-cancel').onclick = () => $('revoke-dialog').close();
+  $('revoke-confirm').onclick = protect(async () => {
+    const {device} = chosen;
+    $('revoke-confirm').disabled = true;
+    try {
+      await api('/api/revoke', {hash: device.hash});
+    } finally {
+      $('revoke-confirm').disabled = false;
+    }
+    $('revoke-dialog').close();
+    $('devices-status').textContent = device.name + ' was signed out. Pair it again to use it.';
+    await loadDevices();
+    $('devices-list-title').focus();
+  }, 'revoke-error');
+  $('rename-cancel').onclick = () => $('rename-dialog').close();
+  $('rename-form').onsubmit = protect(async event => {
+    event.preventDefault();
+    const name = $('rename-input').value.trim();
+    if (!name || name.length > NAME_LIMIT) {
+      $('rename-error').textContent = 'Use 1 to 40 characters.';
+      return;
+    }
+    const {device} = chosen;
+    const result = await api('/api/device-name', {hash: device.hash, name});
+    $('rename-error').textContent = '';
+    $('rename-dialog').close();
+    $('devices-status').textContent = 'Renamed to ' + result.name + '.';
+    await loadDevices();
+    // The list was rebuilt: focus the new Rename button for this device.
+    (renameButtons.get(device.hash) || $('devices-list-title')).focus();
+  }, 'rename-error');
+}
+
+// ---- Owner phone pairing. All pairing state lives in this closure, in memory only.
+// panel.dataset.state: off → ready → qr → approve → paired, or expired / failed.
+
 export function createPhoneSetup() {
   const panel = $('phone-setup');
   const start = $('phone-start');
@@ -50,10 +146,12 @@ export function createPhoneSetup() {
   const create = $('phone-create');
   const qr = $('phone-qr');
   const code = $('phone-code');
+  const link = $('phone-link');
   const address = $('phone-address');
   const copy = $('phone-copy');
   const expires = $('phone-expires');
   const requests = $('phone-requests');
+  const result = $('pair-result');
   const errors = $('phone-error');
   let activeOrigin = '';
   let pairingUrl = '';
@@ -61,8 +159,18 @@ export function createPhoneSetup() {
   let ownerPolling = false;
   let ownerEpoch = 0;
   let qrGeneration = 0;
-  const checked = new Set();
+  let outcome = null;  // {state, message} once a pairing ends: paired, expired or failed
+  const rows = new Map();  // request id → row, kept across polls so typing is never wiped
+  const names = new Map();  // request id → name, to report a request that expired
+  const decided = new Set();
 
+  function setState(state) {
+    panel.dataset.state = state;
+    create.textContent = state === 'paired' ? 'Pair another phone'
+      : state === 'expired' || state === 'failed' ? 'Create a new QR code' : 'Create QR code';
+  }
+
+  // The QR code and link carry a one-use code: drop them as soon as they are used or stale.
   function clearPairing(message = '') {
     qrGeneration++;
     pairingUrl = '';
@@ -70,26 +178,38 @@ export function createPhoneSetup() {
     qr.hidden = true;
     qr.removeAttribute('src');
     code.textContent = '';
-    address.hidden = true;
+    link.hidden = true;
     address.removeAttribute('href');
     address.textContent = '';
-    copy.hidden = true;
+    copy.textContent = 'Copy phone link';
     expires.textContent = message;
   }
 
-  function renderConnection(result) {
-    const connection = result.connection || {};
-    const origin = originFrom(result);
+  function finish(state, message) {
+    outcome = {state, message};
+    result.textContent = message;
+  }
+
+  function render() {
+    if (!activeOrigin) setState('off');
+    else if (rows.size) setState('approve');
+    else if (pairingUrl) setState('qr');
+    else setState(outcome ? outcome.state : 'ready');
+  }
+
+  function renderConnection(response) {
+    const connection = response.connection || {};
+    const origin = originFrom(response);
     const ready = !!origin && READY_STATES.includes(connection.state);
     const nextOrigin = ready ? origin : '';
     if (nextOrigin !== activeOrigin) clearPairing(activeOrigin ? 'Connection changed. Create a new QR code.' : '');
     activeOrigin = nextOrigin;
     const running = RUNNING_STATES.includes(connection.state);
-    $('phone-status').textContent = ready ? 'Phone access is ready'
-      : connection.state === 'starting' ? 'Starting your HTTPS connection…' : 'Phone access is off';
-    $('phone-details').textContent = connection.error || (ready ? origin
+    setText($('phone-status'), ready ? 'Phone access is ready'
+      : connection.state === 'starting' ? 'Starting your HTTPS connection…' : 'Phone access is off');
+    setText($('phone-details'), connection.error || (ready ? origin
       : connection.installed === false ? 'Cloudflared is not installed on this computer. Install cloudflared, then try again.'
-        : 'Enable a temporary tunnel or configure an HTTPS origin when starting Aterus.');
+        : 'Enable a temporary tunnel or configure an HTTPS origin when starting Aterus.'));
     start.disabled = running || connection.installed === false;
     start.textContent = connection.state === 'starting' ? 'Connecting…' : 'Enable phone access';
     stop.hidden = !running;
@@ -107,50 +227,107 @@ export function createPhoneSetup() {
   }
 
   function requestRow(item) {
-    const row = element('div', 'phone-request');
-    row.append(element('strong', '', item.name || 'Unnamed device'), element('p', 'phone-verification', item.verification));
-    const label = element('label', 'phone-verify');
-    const check = element('input');
-    check.type = 'checkbox';
-    check.disabled = !item.verification;
-    check.checked = !!item.verification && checked.has(item.id);
-    label.append(check, element('span', '', 'The verification matches my phone.'));
-    const approve = element('button', 'primary', 'Approve device');
-    approve.type = 'button';
-    approve.disabled = !check.checked;
-    check.onchange = () => {
-      if (check.checked) checked.add(item.id);
-      else checked.delete(item.id);
-      approve.disabled = !check.checked;
-    };
+    const row = element('li', 'phone-request');
+    const form = element('form', 'phone-approve');
+    const label = element('label', '', 'Code shown on ' + item.name);
+    const input = element('input');
+    input.id = 'approve-code-' + item.id;
+    input.setAttribute('inputmode', 'numeric');
+    input.setAttribute('autocomplete', 'off');
+    input.setAttribute('maxlength', '6');
+    input.setAttribute('pattern', '[0-9]{6}');
+    label.append(input);
+    const message = element('p', 'phone-error');
+    message.setAttribute('role', 'alert');
+    const approve = element('button', 'primary', 'Approve phone');
     const reject = element('button', 'secondary', 'Reject');
     reject.type = 'button';
-    approve.onclick = () => action(async () => {
-      approve.disabled = true;
-      await api('/api/pair-approve', {id: item.id});
-      checked.delete(item.id);
-      await refreshOwner();
-    });
-    reject.onclick = () => action(async () => {
-      reject.disabled = true;
-      await api('/api/pair-reject', {id: item.id});
-      checked.delete(item.id);
-      await refreshOwner();
-    });
     const buttons = element('div', 'phone-actions');
     buttons.append(approve, reject);
-    row.append(label, buttons);
+    form.append(label, buttons);
+    form.onsubmit = async event => {
+      event.preventDefault();
+      const typed = String(input.value).replace(/\s+/g, '');
+      if (!/^\d{6}$/.test(typed)) {
+        message.textContent = 'Enter the 6-digit code shown on the phone.';
+        input.focus();
+        return;
+      }
+      message.textContent = '';
+      approve.disabled = true;
+      // Marked before the call, so a poll that lands meanwhile does not report it expired.
+      decided.add(item.id);
+      try {
+        await api('/api/pair-approve', {id: item.id, code: typed});
+        settle(item.id, 'paired', item.name + ' is approved. It opens Aterus by itself in a moment.');
+      } catch (error) {
+        if (error.code === 'PAIRING_CODE_MISMATCH' || error.code === 'PAIRING_CODE_FORMAT') {
+          decided.delete(item.id);
+          message.textContent = error.message;
+          input.value = '';
+          input.focus();
+          return;
+        }
+        settle(item.id, error.code === 'PAIRING_EXPIRED' ? 'expired' : 'failed', error.message);
+      } finally {
+        approve.disabled = false;
+      }
+      await loadDevices().catch(() => {});
+      await refreshOwner();
+    };
+    reject.onclick = () => action(async () => {
+      reject.disabled = true;
+      decided.add(item.id);
+      try {
+        await api('/api/pair-reject', {id: item.id});
+      } catch (error) {
+        decided.delete(item.id);
+        reject.disabled = false;
+        throw error;
+      }
+      settle(item.id, 'failed', 'You rejected ' + item.name + '. Create a new QR code to pair a phone.');
+      await refreshOwner();
+    });
+    row.append(element('strong', '', item.name), form, message);
     return row;
   }
 
-  function renderRequests(items) {
-    requests.replaceChildren();
-    const current = new Set(items.map(item => item.id));
-    for (const id of checked) if (!current.has(id)) checked.delete(id);
-    if (!items.length) return;
-    requests.append(element('h3', '', 'Approve your phone'),
-      element('p', 'phone-note', 'Compare the verification code on both screens. Approve only a device you recognize.'));
-    for (const item of items) requests.append(requestRow(item));
+  // A decision is final on this screen: the row goes at once and the result takes focus.
+  function settle(id, state, message) {
+    decided.add(id);
+    rows.delete(id);
+    requests.replaceChildren(...rows.values());
+    finish(state, message);
+    render();
+    result.focus();
+  }
+
+  function renderRequests(all) {
+    // A poll that left before a decision may still list it: decided requests never come back.
+    const items = all.filter(item => !decided.has(item.id));
+    const current = new Set(all.map(item => item.id));
+    for (const id of [...rows.keys()]) {
+      if (current.has(id)) continue;
+      rows.delete(id);
+      if (!decided.has(id)) finish('expired', 'The request from ' + names.get(id) + ' expired. Create a new QR code and scan it again.');
+    }
+    // Forget requests the computer no longer lists.
+    for (const id of [...names.keys()]) if (!current.has(id) && !rows.has(id)) names.delete(id);
+    for (const id of [...decided]) if (!current.has(id)) decided.delete(id);
+    for (const item of items) {
+      names.set(item.id, item.name);
+      if (rows.has(item.id)) continue;
+      rows.set(item.id, requestRow(item));
+      // A phone used the code. It works once, so the QR code and link are spent.
+      if (pairingUrl) clearPairing('');
+      outcome = null;
+      result.textContent = '';
+    }
+    const ordered = items.map(item => rows.get(item.id));
+    if (ordered.length !== requests.children.length || ordered.some((row, index) => requests.children[index] !== row)) {
+      requests.replaceChildren(...ordered);
+    }
+    render();
   }
 
   async function refreshOwner() {
@@ -158,9 +335,9 @@ export function createPhoneSetup() {
     ownerPolling = true;
     const epoch = ownerEpoch;
     try {
-      const result = await api('/api/connect');
+      const response = await api('/api/connect');
       if (epoch !== ownerEpoch) return;
-      renderConnection(result);
+      renderConnection(response);
       const items = await api('/api/pair-requests');
       if (epoch !== ownerEpoch) return;
       renderRequests(Array.isArray(items) ? items : items.requests || []);
@@ -170,6 +347,7 @@ export function createPhoneSetup() {
       activeOrigin = '';
       create.disabled = true;
       errors.textContent = error.message;
+      render();
     } finally {
       ownerPolling = false;
     }
@@ -198,6 +376,7 @@ export function createPhoneSetup() {
       await refreshOwner();
     } finally {
       stop.disabled = false;
+      render();
     }
   });
 
@@ -207,27 +386,28 @@ export function createPhoneSetup() {
     const version = qrGeneration;
     create.disabled = true;
     try {
-      const result = await api('/api/pairing', {});
+      const response = await api('/api/pairing', {});
       if (activeOrigin !== origin || version !== qrGeneration) return;
-      const url = new URL(result.url);
+      const url = new URL(response.url);
       if (url.origin !== origin || url.pathname !== '/' || url.search || !url.hash.startsWith('#pair=')) {
         throw new Error('Pairing link did not match the active HTTPS connection. Try again.');
       }
+      outcome = null;
+      result.textContent = '';
       pairingUrl = url.href;
-      expiresAt = Date.now() + Math.max(0, Number(result.expires_in) || 0) * 1000;
-      code.textContent = result.code;
-      qr.src = '/api/pairing/qr?code=' + encodeURIComponent(result.code);
+      expiresAt = Date.now() + Math.max(0, Number(response.expires_in) || 0) * 1000;
+      code.textContent = response.code;
+      qr.src = '/api/pairing/qr?code=' + encodeURIComponent(response.code);
       qr.hidden = false;
       qr.onerror = () => {
         qr.hidden = true;
-        expires.textContent = 'QR unavailable. Open the phone link below instead.';
+        expires.textContent = 'QR unavailable. Open the phone link below on your phone instead.';
       };
       address.href = pairingUrl;
       address.textContent = pairingUrl;
-      address.hidden = false;
-      copy.hidden = false;
-      copy.textContent = 'Copy phone link';
-      expires.textContent = 'Expires in ' + Math.ceil((expiresAt - Date.now()) / 60000) + ' minutes. Scan with your phone camera.';
+      link.hidden = false;
+      expires.textContent = 'Expires in ' + Math.ceil((expiresAt - Date.now()) / 60000) + ' minutes. Scan it with your phone camera.';
+      render();
     } finally {
       create.disabled = !activeOrigin;
     }
@@ -248,16 +428,39 @@ export function createPhoneSetup() {
     const owner = !!store.state?.owner;
     panel.hidden = !owner;
     if (owner && !$('devices-page').hidden) refreshOwner();
-    if (expiresAt && Date.now() >= expiresAt) clearPairing('QR code expired. Create a new one.');
+    if (expiresAt && Date.now() >= expiresAt) {
+      clearPairing('');
+      finish('expired', 'This QR code expired before a phone used it. Create a new one.');
+      render();
+    }
+  }
+
+  // Signed out: drop the one-use QR code and link, forget requests, and ignore polls in flight.
+  function reset() {
+    ownerEpoch++;
+    clearPairing('');
+    activeOrigin = '';
+    outcome = null;
+    result.textContent = '';
+    errors.textContent = '';
+    rows.clear();
+    names.clear();
+    decided.clear();
+    requests.replaceChildren();
+    render();
   }
 
   panel.hidden = !store.state?.owner;
-  return {refreshOwner, tick};
+  render();
+  return {refreshOwner, reset, tick};
 }
 
 export function bindDevices() {
   const phone = createPhoneSetup();
+  onSignedOut(phone.reset);
+  bindDeviceDialogs();
   const show = protect(async () => {
+    $('devices-status').textContent = '';
     phone.refreshOwner();
     await loadDevices();
   });

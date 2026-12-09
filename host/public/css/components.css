@@ -170,7 +170,7 @@ dialog::backdrop {
 
 dialog h2 {
   font-size: var(--text-xl);
-  letter-spacing: -1px;
+  letter-spacing: -0.01em;
   margin: 20px 0 24px;
 }
 
@@ -321,7 +321,7 @@ dialog h2 {
 
 .phone-setup h2 {
   font-size: var(--text-xl);
-  letter-spacing: -1px;
+  letter-spacing: -0.01em;
 }
 
 .phone-intro {
@@ -352,17 +352,7 @@ dialog h2 {
   margin: 16px 0;
 }
 
-.phone-pairing {
-  border-top: 1px solid var(--border);
-  margin-top: 22px;
-  padding-top: 22px;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 12px;
-}
-
-.phone-pairing img {
+#phone-qr {
   background: var(--qr-bg);
   border: 12px solid var(--qr-bg);
   border-radius: 12px;
@@ -404,28 +394,151 @@ dialog h2 {
   font-size: var(--text-sm);
 }
 
-.phone-verification {
-  font: var(--text-lg)/1.6 ui-monospace,monospace;
-  color: var(--ok);
-  background: var(--surface-accent-subtle);
-  padding: 10px;
-  border-radius: 7px;
-  overflow-wrap: anywhere;
-}
-
-.phone-verify {
-  display: flex;
-  gap: 10px;
-  align-items: center;
-  font-size: var(--text-xs);
-  margin: 14px 0;
-}
-
-.phone-verify input {
-  width: 18px;
-  height: 18px;
-  flex: none;
+/* Guided pairing: three numbered steps; the current one stands out. */
+.pair-steps {
+  list-style: none;
   margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 14px;
+  counter-reset: pair;
+}
+
+.pair-step {
+  counter-increment: pair;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 18px 20px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+.pair-step h3 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font-size: var(--text-md);
+}
+
+.pair-step h3::before {
+  content: counter(pair) / "";
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--border-control);
+  border-radius: 50%;
+  font-size: var(--text-xs);
+}
+
+.pair-step .phone-actions,
+.pair-step .phone-note {
+  margin: 0;
+}
+
+.phone-setup[data-state="off"] #pair-step-connect,
+.phone-setup:is([data-state="ready"], [data-state="qr"], [data-state="paired"], [data-state="expired"], [data-state="failed"]) #pair-step-scan,
+.phone-setup[data-state="approve"] #pair-step-approve {
+  border: 2px solid var(--strong);
+  box-shadow: var(--shadow-sm);
+}
+
+.phone-setup[data-state="off"] #pair-step-connect h3::before,
+.phone-setup:is([data-state="ready"], [data-state="qr"], [data-state="paired"], [data-state="expired"], [data-state="failed"]) #pair-step-scan h3::before,
+.phone-setup[data-state="approve"] #pair-step-approve h3::before {
+  background: var(--strong);
+  border-color: var(--strong);
+  color: var(--on-strong);
+}
+
+.phone-setup:not([data-state="off"]) #pair-step-connect h3::before,
+.phone-setup[data-state="approve"] #pair-step-scan h3::before {
+  content: "✓" / "";
+}
+
+.phone-link {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  max-width: 100%;
+}
+
+.phone-warning {
+  margin: 0;
+  padding: 8px 12px;
+  border: 1px solid var(--warn-border);
+  border-radius: 8px;
+  background: var(--warn-bg);
+  color: var(--warn-text);
+  font-size: var(--text-xs);
+  line-height: 1.6;
+}
+
+.phone-requests {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  width: 100%;
+}
+
+.phone-approve label {
+  display: grid;
+  gap: 6px;
+  max-width: 240px;
+  font-size: var(--text-sm);
+}
+
+.phone-approve input {
+  font: var(--text-lg) var(--font-mono);
+  letter-spacing: 0.2em;
+}
+
+.phone-approve .phone-actions {
+  margin-top: 12px;
+}
+
+.pair-result:not(:empty) {
+  margin: 16px 0 0;
+  padding: 12px 15px;
+  border-radius: 10px;
+  background: var(--surface-accent-subtle);
+  font-size: var(--text-sm);
+}
+
+.phone-setup[data-state="expired"] .pair-result:not(:empty),
+.phone-setup[data-state="failed"] .pair-result:not(:empty) {
+  background: var(--warn-bg);
+  color: var(--warn-text);
+}
+
+/* The phone: the code to type on the computer, large and grouped. */
+.phone-waiting .pair-verification {
+  margin: 8px 0 0;
+  font: 600 var(--text-2xl) var(--font-mono);
+  letter-spacing: 0.08em;
+}
+
+.phone-waiting .pair-verification:empty {
+  display: none;
+}
+
+.pair-fields[hidden],
+#pair-restart[hidden] {
+  display: none;
+}
+
+#pair-restart {
+  margin-top: 14px;
+}
+
+#revoke-dialog,
+#rename-dialog {
+  width: min(460px, 94vw);
 }
 
 .phone-waiting {
@@ -456,7 +569,7 @@ dialog h2 {
     flex: 1;
   }
 
-  .phone-verification {
-    font-size: var(--text-md);
+  .pair-step {
+    padding: 16px;
   }
 }

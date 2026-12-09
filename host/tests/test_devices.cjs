@@ -1,0 +1,315 @@
+// Devices page fixtures: the owner's guided phone pairing, the device list, rename and
+// revoke, the pending badge and sign-out. No tunnel, browser, camera or phone is used.
+const assert = require('node:assert/strict');
+const {createHost, fail, load, tick} = require('./fixtures/dom.cjs');
+
+const ORIGIN = 'https://example.trycloudflare.com';
+const NOW = Date.UTC(2026, 11, 9, 12, 0, 0);
+const DAY = 86400;
+
+(async () => {
+  const realNow = Date.now;
+  let clock = NOW;
+  Date.now = () => clock;
+  const {store} = await load('store.js');
+  const {bindDevices, lastSeenText, loadDevices, pairedText} = await load('views/devices.js');
+
+  // ---- Wording for when a device was paired and last used.
+  const now = NOW / 1000;
+  assert.equal(lastSeenText(now - 30, NOW), 'Active now');
+  assert.equal(lastSeenText(now - 5 * 60, NOW), 'Last seen 5 minutes ago');
+  assert.equal(lastSeenText(now - 60 * 60, NOW), 'Last seen 1 hour ago');
+  assert.equal(lastSeenText(now - 3 * 3600, NOW), 'Last seen 3 hours ago');
+  assert.equal(lastSeenText(now - 1.5 * DAY, NOW), 'Last seen yesterday');
+  assert.equal(lastSeenText(now - 12 * DAY, NOW), 'Last seen 12 days ago');
+  assert.equal(lastSeenText(null, NOW), 'Last seen: unknown');
+  assert.match(pairedText({created: now - DAY}), /^Paired \w{3} \d{1,2}, 2026$/);
+  assert.match(pairedText({created: null, paired_before: now}), /^Paired before \w{3} \d{1,2}, 2026$/);
+  assert.equal(pairedText({created: null, paired_before: null}), 'Paired: unknown');
+
+  const DEVICES = () => [
+    {hash: 'a'.repeat(64), name: 'This computer', owner: 1, seen: now, created: now - 40 * DAY, current: true, paired_before: null},
+    {hash: 'b'.repeat(64), name: '<img src=x onerror=alert(1)>', owner: 0, seen: now - 2 * 3600, created: null, current: false, paired_before: now - 10 * DAY},
+  ];
+
+  function owner(extra = {}) {
+    const h = createHost();
+    store.state = {owner: true, sessions: [], agents: [], workspace: '/w', pending_pairs: 0};
+    h.route({
+      'GET /api/devices': DEVICES,
+      'GET /api/connect': () => ({connection: {state: 'ready', installed: true}, public_origin: ORIGIN}),
+      'GET /api/pair-requests': () => [],
+      'POST /api/pairing': () => ({code: 'ABCDEF012345', expires_in: 600, url: ORIGIN + '/#pair=ABCDEF012345'}),
+      ...extra,
+    });
+    h.$('devices-page').hidden = false;
+    return h;
+  }
+
+  // ---- Device list: names as text, kind, this device, dates; the owner row has no Revoke.
+  {
+    const h = owner();
+    bindDevices();
+    await loadDevices();
+    const rows = h.$('devices-list').children;
+    assert.equal(rows.length, 2);
+    const [mine, phone] = rows;
+    assert.match(mine.text, /This computer/);
+    assert.match(mine.text, /This device/);
+    assert.match(mine.text, /Active now/);
+    assert.match(phone.text, /<img src=x onerror=alert\(1\)>/, 'names render as text');
+    assert.match(phone.text, /Phone/);
+    assert.match(phone.text, /Paired before/);
+    assert.match(phone.text, /Last seen 2 hours ago/);
+    const buttons = row => row.children.at(-1).children;
+    assert.deepEqual(buttons(mine).map(b => b.textContent), ['Rename']);
+    assert.deepEqual(buttons(phone).map(b => b.textContent), ['Rename', 'Revoke access']);
+    assert.equal(buttons(phone)[1].attributes['aria-label'], 'Revoke access for <img src=x onerror=alert(1)>');
+
+    // Revoke asks first; keeping access sends nothing.
+    await buttons(phone)[1].onclick();
+    assert.equal(h.$('revoke-dialog').open, true);
+    assert.equal(h.$('revoke-title').textContent, 'Revoke <img src=x onerror=alert(1)>?');
+    assert.equal(h.requests('POST /api/revoke').length, 0);
+    h.$('revoke-cancel').onclick();
+    assert.equal(h.$('revoke-dialog').open, false);
+    assert.equal(h.requests('POST /api/revoke').length, 0, 'Keep access sends nothing');
+    await buttons(phone)[1].onclick();
+    h.route({'POST /api/revoke': () => ({ok: true}), 'GET /api/devices': () => DEVICES().slice(0, 1)});
+    await h.$('revoke-confirm').onclick();
+    assert.deepEqual(h.requests('POST /api/revoke').map(call => call.body), [{hash: 'b'.repeat(64)}]);
+    assert.equal(h.$('revoke-dialog').open, false);
+    assert.equal(h.$('devices-list').children.length, 1, 'the list reloads');
+    assert.equal(globalThis.document.activeElement, h.$('devices-list-title'), 'focus lands on the list heading');
+    assert.match(h.$('devices-status').textContent, /signed out/);
+  }
+
+  // ---- Rename: trimmed, 1 to 40 characters, server errors shown in the dialog.
+  {
+    const h = owner();
+    bindDevices();
+    await loadDevices();
+    const rename = h.$('devices-list').children[1].children.at(-1).children[0];
+    await rename.onclick();
+    assert.equal(h.$('rename-dialog').open, true);
+    assert.equal(h.$('rename-input').value, '<img src=x onerror=alert(1)>');
+    const save = () => h.$('rename-form').onsubmit({preventDefault() {}});
+    for (const bad of ['   ', 'x'.repeat(41)]) {
+      h.$('rename-input').value = bad;
+      await save();
+      assert.match(h.$('rename-error').textContent, /1 to 40 characters/);
+    }
+    assert.equal(h.requests('POST /api/device-name').length, 0, 'obvious mistakes are caught before sending');
+    h.route({'POST /api/device-name': () => fail(400, 'Use 1 to 40 characters, without control or formatting characters.', 'DEVICE_NAME_INVALID')});
+    h.$('rename-input').value = 'odd‮name';
+    await save();
+    assert.equal(h.$('rename-dialog').open, true, 'a refused name keeps the dialog open');
+    assert.match(h.$('rename-error').textContent, /formatting characters/);
+    h.route({'POST /api/device-name': ({body}) => ({ok: true, name: body.name.trim()})});
+    h.$('rename-input').value = '  Kitchen iPad  ';
+    await save();
+    assert.deepEqual(h.requests('POST /api/device-name').at(-1).body, {hash: 'b'.repeat(64), name: 'Kitchen iPad'});
+    assert.equal(h.$('rename-dialog').open, false);
+    assert.equal(h.$('rename-error').textContent, '');
+    const fresh = h.$('devices-list').children[1].children.at(-1).children[0];
+    assert.notEqual(fresh, rename, 'the list is rebuilt after a rename');
+    assert.equal(globalThis.document.activeElement, fresh, 'focus returns to the renamed device, not a removed button');
+  }
+
+  // ---- Guided pairing: connect, QR, type the phone's code, paired.
+  {
+    let requests = [];
+    const h = owner({'GET /api/pair-requests': () => requests});
+    const {phone, show} = bindDevices();
+    await show(); await tick();
+    const panel = h.$('phone-setup');
+    assert.equal(panel.dataset.state, 'ready', 'a ready connection asks for a QR code');
+    assert.equal(h.requests('POST /api/connect/start').length, 0, 'the tunnel starts only on explicit action');
+    await h.$('phone-create').onclick();
+    assert.equal(panel.dataset.state, 'qr');
+    assert.equal(h.$('phone-qr').hidden, false);
+    assert.equal(h.$('phone-link').hidden, false);
+    assert.equal(h.$('phone-address').textContent, ORIGIN + '/#pair=ABCDEF012345');
+    assert.match(h.$('phone-expires').textContent, /10 minutes/);
+
+    // The phone scanned: the one-use code is spent, so the QR and link go away.
+    requests = [{id: 'r1', name: 'Aryan phone', expires_at: now + 300}];
+    await phone.refreshOwner();
+    assert.equal(panel.dataset.state, 'approve');
+    assert.equal(h.$('phone-qr').hidden, true, 'a used QR code is removed');
+    assert.equal(h.$('phone-link').hidden, true);
+    assert.equal(h.$('phone-address').textContent, '', 'the used link is not kept on screen');
+    const row = h.$('phone-requests').children[0];
+    assert.match(row.text, /Aryan phone/);
+    const [form] = row.children.filter(child => child.tag === 'form');
+    const input = form.children[0].children[0];
+    assert.equal(input.attributes.inputmode, 'numeric');
+    assert.equal(input.attributes.autocomplete, 'off');
+    assert.equal(input.attributes.maxlength, '6');
+    const approve = () => form.onsubmit({preventDefault() {}});
+
+    input.value = '12';
+    await approve();
+    assert.equal(h.requests('POST /api/pair-approve').length, 0);
+    assert.match(row.text, /Enter the 6-digit code/);
+
+    h.route({'POST /api/pair-approve': () => fail(400, 'That code does not match the phone. 2 tries left.', 'PAIRING_CODE_MISMATCH')});
+    input.value = '111111';
+    await approve();
+    assert.deepEqual(h.requests('POST /api/pair-approve')[0].body, {id: 'r1', code: '111111'});
+    assert.match(row.text, /2 tries left/);
+    assert.equal(input.value, '', 'a wrong code is cleared');
+    assert.equal(globalThis.document.activeElement, input, 'and focus returns to the code field');
+
+    // Polling keeps the same row, so typing is never wiped.
+    input.value = '12';
+    await phone.refreshOwner();
+    assert.equal(h.$('phone-requests').children[0], row);
+    assert.equal(input.value, '12');
+
+    h.route({'POST /api/pair-approve': () => ({state: 'approved'})});
+    input.value = ' 123456 ';
+    await approve();
+    assert.deepEqual(h.requests('POST /api/pair-approve').at(-1).body, {id: 'r1', code: '123456'});
+    assert.equal(h.$('phone-requests').children.length, 0, 'a decided request leaves the list at once');
+    assert.equal(panel.dataset.state, 'paired');
+    assert.equal(globalThis.document.activeElement, h.$('pair-result'), 'focus moves to the result, not a removed field');
+    // A poll that left before the approval still lists the request: it must not come back.
+    await phone.refreshOwner();
+    assert.equal(h.$('phone-requests').children.length, 0, 'a stale poll cannot bring a decided row back');
+    assert.equal(panel.dataset.state, 'paired');
+    requests = [];
+    await phone.refreshOwner();
+    assert.equal(panel.dataset.state, 'paired');
+    assert.match(h.$('pair-result').textContent, /Aryan phone is approved/);
+    assert.equal(h.$('phone-create').textContent, 'Pair another phone');
+  }
+
+  // ---- Three wrong codes: the request is rejected and a new QR code is the way back.
+  {
+    const h = owner({
+      'GET /api/pair-requests': () => [{id: 'r2', name: 'Phone', expires_at: now + 300}],
+      'POST /api/pair-approve': () => fail(400, 'That code did not match three times, so the request was rejected. Scan a new QR code on the phone.', 'PAIRING_REJECTED'),
+    });
+    const {phone, show} = bindDevices();
+    await show(); await tick();
+    const form = h.$('phone-requests').children[0].children.find(child => child.tag === 'form');
+    form.children[0].children[0].value = '999999';
+    h.route({'GET /api/pair-requests': () => []});
+    await form.onsubmit({preventDefault() {}});
+    await phone.refreshOwner();
+    assert.equal(h.$('phone-setup').dataset.state, 'failed');
+    assert.match(h.$('pair-result').textContent, /rejected/);
+    assert.equal(h.$('phone-create').disabled, false, 'a new QR code is one click away');
+  }
+
+  // ---- A request that disappears undecided expired; so does a QR code left too long.
+  {
+    let requests = [{id: 'r3', name: 'Tablet', expires_at: now + 300}];
+    const h = owner({'GET /api/pair-requests': () => requests});
+    const {phone, show} = bindDevices();
+    await show(); await tick();
+    requests = [];
+    await phone.refreshOwner();
+    assert.equal(h.$('phone-setup').dataset.state, 'expired');
+    assert.match(h.$('pair-result').textContent, /request from Tablet expired/);
+
+    await h.$('phone-create').onclick();
+    assert.equal(h.$('phone-setup').dataset.state, 'qr');
+    clock += 601 * 1000;
+    phone.tick();
+    assert.equal(h.$('phone-setup').dataset.state, 'expired');
+    assert.equal(h.$('phone-qr').hidden, true);
+    assert.match(h.$('pair-result').textContent, /QR code expired/);
+    clock = NOW;
+  }
+
+  // ---- A failed Reject can be tried again.
+  {
+    const h = owner({
+      'GET /api/pair-requests': () => [{id: 'r4', name: 'Phone', expires_at: now + 300}],
+      'POST /api/pair-reject': () => fail(500, 'Could not reach the computer.', 'INTERNAL'),
+    });
+    const {show} = bindDevices();
+    await show(); await tick();
+    const reject = h.$('phone-requests').children[0].children.find(child => child.tag === 'form').children[1].children[1];
+    assert.equal(reject.textContent, 'Reject');
+    await reject.onclick();
+    assert.match(h.$('phone-error').textContent, /Could not reach/);
+    assert.equal(reject.disabled, false, 'the owner can try again');
+    assert.equal(h.$('phone-requests').children.length, 1, 'an undecided request stays');
+  }
+
+  // ---- Signing out drops the one-use QR code and link from the owner screen.
+  {
+    const {signedOut} = await load('views/auth.js');
+    const h = owner();
+    const {show} = bindDevices();
+    await show(); await tick();
+    await h.$('phone-create').onclick();
+    assert.equal(h.$('phone-qr').hidden, false);
+    signedOut();
+    assert.equal(h.$('phone-qr').hidden, true);
+    assert.equal(h.$('phone-code').textContent, '');
+    assert.equal(h.$('phone-address').textContent, '');
+    assert.equal(h.$('phone-link').hidden, true);
+    assert.equal(h.$('phone-setup').dataset.state, 'off');
+    assert.equal(h.$('pair-result').textContent, '');
+  }
+
+  // ---- Phone access off: step one is current and nothing else is offered.
+  {
+    const h = owner({'GET /api/connect': () => ({connection: {state: 'stopped', installed: true}, public_origin: ''})});
+    await bindDevices().show(); await tick();
+    assert.equal(h.$('phone-setup').dataset.state, 'off');
+    assert.equal(h.$('phone-create').disabled, true);
+    assert.equal(h.requests('POST /api/connect/start').length, 0);
+  }
+
+  // ---- The pending badge on Devices follows the owner's state.
+  {
+    const {refresh} = await load('views/workspace.js');
+    const h = createHost();
+    const base = {owner: true, device: 'This computer', workspace: '/w', sessions: [], agents: []};
+    let pending = 2;
+    h.route({'GET /api/state': () => ({...base, pending_pairs: pending})});
+    await refresh();
+    const badge = h.$('devices-badge');
+    assert.equal(badge.hidden, false);
+    assert.match(badge.text, /^2 /);
+    assert.match(badge.text, /2 phones waiting for approval/);
+    pending = 1;
+    await refresh();
+    assert.match(badge.text, /1 phone waiting for approval/);
+    pending = 0;
+    await refresh();
+    assert.equal(badge.hidden, true);
+  }
+
+  // ---- Signed out elsewhere (revoked or idle): clear local state, say so once, no retry loop.
+  {
+    const {signedOut} = await load('views/auth.js');
+    const {protect} = await load('dom.js');
+    const h = createHost();
+    store.state = {owner: false, sessions: [{id: 's1'}], agents: [], workspace: '/w'};
+    h.$('sessions').replaceChildren({id: 'card-s1'});
+    h.$('devices-list').replaceChildren({id: 'row'});
+    signedOut();
+    assert.equal(store.state, null, 'the signed-out device forgets the workspace');
+    assert.deepEqual(h.$('sessions').children, []);
+    assert.deepEqual(h.$('devices-list').children, []);
+    assert.equal(h.$('auth').classList.contains('hidden'), false);
+    assert.equal(h.$('shell').classList.contains('hidden'), true);
+    assert.equal(h.$('auth-error').textContent, 'This device was signed out. Pair again.');
+    // A second 401 (another request in flight) changes nothing and starts no retries.
+    signedOut();
+    assert.equal(h.$('auth-error').textContent, 'This device was signed out. Pair again.');
+    // A 401 is already handled by the sign-in screen, so it raises no extra toast.
+    h.$('toast').textContent = '';
+    await protect(async () => { throw Object.assign(new Error('Pair this device to continue'), {status: 401}); })();
+    assert.equal(h.$('toast').textContent, '');
+  }
+
+  Date.now = realNow;
+  console.log('PASS: Devices list (text names, dates, this device), rename and revoke with confirmation, guided pairing (QR, typed phone code, mismatch, rejected, expired, paired), pending badge, sign-out without retries (fixtures only)');
+})().catch(error => { console.error(error); process.exit(1); });

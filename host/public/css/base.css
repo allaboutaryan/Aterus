@@ -96,14 +96,14 @@ a {
 h1 {
   font-weight: 450;
   font-size: var(--text-3xl);
-  letter-spacing: -3px;
+  letter-spacing: -0.02em;
   line-height: 1.03;
   margin: 0;
 }
 
 h2 {
   font-weight: 500;
-  letter-spacing: -.5px;
+  letter-spacing: -0.01em;
   font-size: var(--text-lg);
   margin: 0;
 }
@@ -156,7 +156,7 @@ select:focus {
 @media (max-width: 640px) {
   h1 {
     font-size: var(--text-2xl);
-    letter-spacing: -2px;
+    letter-spacing: -0.02em;
   }
 }
 

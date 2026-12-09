@@ -9,7 +9,7 @@ const PUBLIC = path.join(__dirname, '../public');
 class Element {
   constructor(tag = 'div') {
     this.tag = tag; this.children = []; this.value = ''; this.hidden = false; this.disabled = false;
-    this.textContent = ''; this.attributes = {};
+    this.textContent = ''; this.attributes = {}; this.dataset = {};
     this.classList = {contains: () => false, toggle() {}, add() {}, remove() {}};
   }
   append(...items) { this.children.push(...items); }
@@ -17,6 +17,7 @@ class Element {
   setAttribute(k, v) { this.attributes[k] = v; }
   removeAttribute(k) { delete this.attributes[k]; delete this[k]; }
   addEventListener() {}
+  focus() { globalThis.document.activeElement = this; }
 }
 
 function setGlobal(name, value) {
@@ -28,7 +29,7 @@ function setup(store) {
   const nodes = {};
   const $ = id => nodes[id] ||= new Element();
   $('device-name').value = 'My phone';
-  ['phone-stop', 'phone-qr', 'phone-address', 'phone-copy'].forEach(id => { $(id).hidden = true; });
+  ['phone-stop', 'phone-qr', 'phone-link', 'phone-waiting', 'pair-restart'].forEach(id => { $(id).hidden = true; });
   $('phone-create').disabled = true;
   const calls = [], timers = [], intervals = [], history = [];
   let handler = async () => ({});
@@ -42,6 +43,7 @@ function setup(store) {
     const body = options.body === undefined ? undefined : JSON.parse(options.body);
     calls.push([url, body]);
     const data = await handler(url, body);
+    if (data && data.__status) return {ok: false, status: data.__status, json: async () => data.body};
     return {ok: true, status: 200, json: async () => data};
   });
   store.state = {owner: true};
@@ -65,7 +67,7 @@ const load = file => import(pathToFileURL(path.join(PUBLIC, 'js', file)).href);
   createPhonePairing({onApproved: async () => { boots++; }});
   let statuses = 0;
   f.setHandler(async (url, body) => {
-    if (url === '/api/pair-request') { assert.equal(body.code, 'ABC123'); return {id: 'r1', secret: 'private-poll-secret', verification: 'green river', expires_in: 600}; }
+    if (url === '/api/pair-request') { assert.equal(body.code, 'ABC123'); return {id: 'r1', secret: 'private-poll-secret', verification: '042917', expires_in: 600}; }
     if (url === '/api/pair-status') { assert.equal(body.secret, 'private-poll-secret'); return {state: ++statuses === 1 ? 'pending' : 'approved'}; }
     throw new Error('unexpected endpoint ' + url);
   });
@@ -74,35 +76,19 @@ const load = file => import(pathToFileURL(path.join(PUBLIC, 'js', file)).href);
   assert.equal(f.$('pair-submit').disabled, true);
   const wait = f.$('phone-waiting');
   assert.equal(wait.hidden, false);
-  assert.match(wait.textContent, /green river/);
-  assert.doesNotMatch(wait.textContent, /private-poll-secret/);
+  assert.equal(f.$('pair-fields').hidden, true, 'while waiting, only the code is on screen');
+  assert.equal(f.$('pair-verification').textContent, '042 917', 'the code to type on the computer, grouped for reading');
+  assert.match(f.$('pair-message').textContent, /Type this code on your computer/);
+  assert.doesNotMatch(f.$('pair-message').textContent + f.$('pair-verification').textContent, /private-poll-secret/);
   f.timers.shift()(); await tick(); assert.equal(boots, 0);
   f.timers.shift()(); await tick(); assert.equal(boots, 1);
   assert.equal(f.$('pair-submit').disabled, false);
+  // Once the workspace opens, the sign-in screen is reset: if this phone is signed out
+  // later it shows the pairing form, not a stale "Approved" panel.
+  assert.equal(f.$('phone-waiting').hidden, true, 'no stale approval panel');
+  assert.equal(f.$('pair-fields').hidden, false, 'pairing form ready for next time');
+  assert.equal(f.$('pair-verification').textContent, '');
   assert.equal(f.calls.filter(([url]) => url === '/api/pair').length, 0, 'approval gate cannot call legacy direct pairing');
-
-  // Owner: QR needs a ready HTTPS origin; approval needs comparison confirmation.
-  const owner = setup(store);
-  let ready = true;
-  owner.setHandler(async url => {
-    if (url === '/api/connect') return {connection: {state: ready ? 'ready' : 'stopped', installed: true}, public_origin: ready ? 'https://example.trycloudflare.com' : ''};
-    if (url === '/api/pair-requests') return [{id: 'request', name: 'Phone', verification: 'amber hill'}];
-    if (url === '/api/pairing') return {code: 'ONE', expires_in: 600, url: 'https://example.trycloudflare.com/#pair=ONE'};
-    if (url === '/api/devices') return [];
-    return {};
-  });
-  await bindDevices().show(); await tick();
-  const [create, qr, code, address] = ['phone-create', 'phone-qr', 'phone-code', 'phone-address'].map(owner.$);
-  assert.equal(create.disabled, false);
-  await create.onclick(); assert.equal(qr.hidden, false); assert.match(qr.src, /code=ONE/); assert.equal(address.hidden, false);
-  const request = owner.$('phone-requests').children[2], label = request.children[2], approve = request.children[3].children[0];
-  assert.equal(approve.disabled, true, 'approval requires comparison confirmation');
-  label.children[0].checked = true; label.children[0].onchange(); assert.equal(approve.disabled, false);
-  ready = false; owner.intervals[0](); await tick();
-  assert.equal(qr.hidden, true, 'stale QR hidden after tunnel disconnect');
-  assert.equal(qr.src, undefined, 'stale QR URL removed');
-  assert.equal(create.disabled, true); assert.equal(address.hidden, true); assert.equal(code.textContent, '');
-  assert(!owner.calls.some(([url]) => url === '/api/connect/start'), 'the tunnel starts only on explicit action');
 
   // An in-flight QR response cannot resurrect a stopped connection.
   const raced = setup(store);
@@ -122,17 +108,41 @@ const load = file => import(pathToFileURL(path.join(PUBLIC, 'js', file)).href);
   assert.equal(raced.$('phone-qr').hidden, true, 'in-flight QR response cannot resurrect stopped connection');
   assert.equal(raced.$('phone-code').textContent, '');
 
-  // Rejection re-enables the form and explains what happened.
-  const rejected = setup(store);
-  createPhonePairing({onApproved: async () => { throw new Error('must not boot'); }});
-  rejected.setHandler(async url => url === '/api/pair-request' ? {id: 'r', secret: 's', verification: 'phrase', expires_in: 600} : {state: 'rejected'});
-  await rejected.$('pair-form').onsubmit({preventDefault() {}}); rejected.timers.shift()(); await tick();
-  assert.match(rejected.$('phone-waiting').textContent, /rejected/); assert.equal(rejected.$('pair-submit').disabled, false);
+  // Rejected or expired: say why, and offer one clear way to start again.
+  for (const [state, pattern] of [['rejected', /not approved/], ['expired', /expired/]]) {
+    const ended = setup(store);
+    createPhonePairing({onApproved: async () => { throw new Error('must not boot'); }});
+    ended.setHandler(async url => url === '/api/pair-request' ? {id: 'r', secret: 's', verification: '123456', expires_in: 600} : {state});
+    await ended.$('pair-form').onsubmit({preventDefault() {}}); ended.timers.shift()(); await tick();
+    assert.match(ended.$('pair-message').textContent, pattern);
+    assert.equal(ended.$('pair-verification').textContent, '', 'a dead code is not left on screen');
+    assert.equal(ended.$('pair-restart').hidden, false);
+    assert.equal(ended.timers.length, 0, 'no more polling');
+    ended.$('pair-restart').onclick();
+    assert.equal(ended.$('pair-fields').hidden, false);
+    assert.equal(ended.$('phone-waiting').hidden, true);
+    assert.equal(ended.$('pair-restart').hidden, true);
+    assert.equal(ended.$('pair-submit').disabled, false);
+    assert.equal(globalThis.document.activeElement, ended.$('pair-code'), 'ready for the new code');
+  }
+
+  // A code that is not valid any more points back to the computer.
+  const invalid = setup(store);
+  createPhonePairing();
+  invalid.setHandler(async () => ({__status: 400, body: {error: 'Pairing code is invalid or expired. Generate a new code on the computer.', code: 'PAIRING_INVALID'}}));
+  await invalid.$('pair-form').onsubmit({preventDefault() {}});
+  assert.match(invalid.$('auth-error').textContent, /new QR code on your computer/);
+  assert.equal(invalid.$('pair-submit').disabled, false);
+  assert.equal(invalid.$('pair-fields').hidden, false);
 
   // The Devices view is static markup: nothing is injected or hidden at runtime.
   const html = fs.readFileSync(path.join(PUBLIC, 'index.html'), 'utf8');
   const devicesPage = html.slice(html.indexOf('id="devices-page"'), html.indexOf('</section>\n  </main>'));
-  for (const id of ['phone-setup', 'phone-start', 'phone-create', 'phone-qr', 'phone-requests', 'devices-list']) assert.match(devicesPage, new RegExp('id="' + id + '"'));
+  for (const id of ['phone-setup', 'phone-start', 'phone-create', 'phone-qr', 'phone-link', 'phone-requests', 'pair-result', 'devices-list']) assert.match(devicesPage, new RegExp('id="' + id + '"'));
+  // The phone link carries the one-use pairing code: it comes with a warning.
+  assert.match(html, /<div id="phone-link"[^>]*hidden>[\s\S]*?Only open this link on your own phone\.[\s\S]*?<\/div>/);
+  // Phone names are short.
+  assert.match(html, /<input id="device-name"[^>]*maxlength="40"/);
   assert.doesNotMatch(html, /device-panel|create-code|pairing-output/, 'legacy pairing panel removed');
   for (const file of ['views/auth.js', 'views/devices.js']) {
     const source = fs.readFileSync(path.join(PUBLIC, 'js', file), 'utf8');
@@ -140,5 +150,5 @@ const load = file => import(pathToFileURL(path.join(PUBLIC, 'js', file)).href);
     assert.doesNotMatch(source, /\.prepend\(|createElement\('section'\)/, 'no runtime panel injection');
   }
   setGlobal('setTimeout', realSetTimeout);
-  console.log('PASS: immediate fragment stripping, memory-only pending pairing, owner comparison gate, approved/rejected flow, disconnected QR invalidation, static Devices view (fixtures only)');
+  console.log('PASS: immediate fragment stripping, memory-only pending pairing, grouped code to type on the computer, approved/rejected/expired/invalid states with one way back, disconnected QR invalidation, static Devices view (fixtures only)');
 })().catch(error => { console.error(error); process.exitCode = 1; });

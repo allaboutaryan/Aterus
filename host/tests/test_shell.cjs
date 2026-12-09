@@ -12,6 +12,9 @@ const count = pattern => (html.match(pattern) || []).length;
 
 // Landmarks: one main, one labelled primary navigation, a banner header.
 assert.equal(count(/<main[\s>]/g), 1, 'exactly one <main>');
+// The sign-in screen replaces the app shell, so it is the main landmark while it shows.
+assert.match(html, /<div id="auth" class="auth hidden" role="main" aria-labelledby="auth-title">/);
+assert.match(html, /<h1 id="auth-title">/);
 assert.equal(count(/<nav [^>]*aria-label="Main"/g), 1, 'one labelled main navigation');
 assert.match(html, /<header[\s>]/);
 
@@ -24,6 +27,27 @@ assert.match(html, /<dialog id="handoff-dialog" aria-labelledby="handoff-title">
 assert.match(html, /<h2 id="handoff-title">/);
 assert.match(css.find(([file]) => file === 'views.css')[1], /#output:focus-within \{\s*outline: 2px solid var\(--focus\);/,
   'the terminal shows where keyboard focus is');
+
+// Counts carry their own labels so the plural can follow the number.
+assert.match(html, /<span id="active-count">0<\/span> <span id="active-label">live sessions<\/span>/);
+assert.match(html, /<span id="agent-count">0<\/span> <span id="agent-label">agents installed<\/span>/);
+assert.doesNotMatch(css.find(([file]) => file === 'views.css')[1], /\.summary>div>span/, 'only the numbers are large, not their labels');
+// The install banner never covers the session page, on any screen size.
+assert.match(css.find(([file]) => file === 'views.css')[1],
+  /body:has\(#session-page:not\(\[hidden\]\)\) #install-banner \{\s*display: none;/);
+
+// Devices: confirm before revoking, a labelled rename dialog, a status line for outcomes,
+// and a badge on the Devices link for phones waiting for approval.
+assert.match(html, /<dialog id="revoke-dialog" aria-labelledby="revoke-title" aria-describedby="revoke-text">/);
+assert.match(html, /<button id="revoke-cancel" type="button" class="secondary" autofocus>Keep access<\/button>/);
+assert.match(html, /<button id="revoke-confirm" type="button" class="danger-button">Revoke access<\/button>/);
+assert.match(html, /<dialog id="rename-dialog" aria-labelledby="rename-title">/);
+assert.match(html, /<input id="rename-input" maxlength="40"[^>]*required/);
+assert.match(html, /<p id="devices-status"[^>]*role="status"/);
+assert.match(html, /<h2 id="devices-list-title" tabindex="-1">/);
+assert.match(html, /<span id="devices-badge" class="nav-badge" hidden><\/span><\/a>/);
+assert.match(html, /<section id="phone-setup" class="phone-setup" aria-labelledby="phone-setup-title" data-state="off" hidden>/);
+assert.match(html, /<ol class="pair-steps">/);
 
 // Navigation: real links to every top-level route, with an icon hidden from screen readers.
 for (const route of ['sessions', 'devices', 'help', 'settings']) {
