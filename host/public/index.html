@@ -307,23 +307,31 @@
   </form>
 </dialog>
 
-<dialog id="attach-dialog">
+<dialog id="attach-dialog" class="sheet" aria-labelledby="attach-title">
   <form id="attach-form">
-    <div class="dialog-header"><h2>Attach an existing session</h2><button id="attach-close" type="button" class="icon-button" aria-label="Close">×</button></div>
-    <label>Connection type<select id="attach-kind"><option value="opencode-live">OpenCode · live shared server</option><option value="terminal-view">macOS Terminal · read-only live view</option></select></label>
-    <p id="attach-explanation" class="muted">Connects to the same running OpenCode session through its local server. No shell input is injected. Detach leaves the original session running.</p>
-    <div id="attach-server-fields">
+    <div class="dialog-header"><span class="eyebrow">ALREADY RUNNING</span><button id="attach-close" type="button" class="icon-button" aria-label="Close">×</button></div>
+    <h2 id="attach-title">Attach an existing session</h2>
+    <fieldset class="attach-step">
+      <legend><span class="step-number" aria-hidden="true"></span> Connection</legend>
+      <label>Connection type<select id="attach-kind"><option value="opencode-live">OpenCode · live shared server</option><option value="terminal-view">macOS Terminal · read-only live view</option></select></label>
+      <p id="attach-explanation" class="muted">Connects to the same running OpenCode session through its local server. No shell input is injected. Detach leaves the original session running.</p>
+    </fieldset>
+    <fieldset id="attach-server-fields" class="attach-step">
+      <legend><span class="step-number" aria-hidden="true"></span> Local server</legend>
       <button id="attach-scan" type="button" class="secondary">Find owned OpenCode servers</button>
-      <select id="attach-origins" aria-label="Discovered servers"><option value="">Select or enter a loopback endpoint</option></select>
+      <label>Discovered servers<select id="attach-origins"><option value="">Select or enter a loopback endpoint</option></select></label>
       <label>Local server URL<input id="attach-origin" placeholder="http://127.0.0.1:4096" autocomplete="off"></label>
       <div class="two-fields">
         <label>Server username<input id="attach-username" value="opencode" autocomplete="off"></label>
         <label>Server password (if configured)<input id="attach-password" type="password" autocomplete="off"></label>
       </div>
-    </div>
-    <button id="attach-discover" type="button" class="secondary">Discover eligible sessions</button>
-    <label>Existing session<select id="attach-session"><option value="">Discover first</option></select></label>
-    <p id="attach-status" role="alert"></p>
+    </fieldset>
+    <fieldset class="attach-step">
+      <legend><span class="step-number" aria-hidden="true"></span> Session</legend>
+      <button id="attach-discover" type="button" class="secondary">Discover eligible sessions</button>
+      <label>Existing session<select id="attach-session"><option value="">Discover first</option></select></label>
+    </fieldset>
+    <p id="attach-status" role="status" aria-live="polite"></p>
     <button id="attach-submit" type="submit" class="primary" disabled>Attach session</button>
   </form>
 </dialog>

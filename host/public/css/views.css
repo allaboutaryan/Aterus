@@ -860,20 +860,6 @@ h1 span {
   justify-content: flex-end;
 }
 
-#attach-dialog {
-  width: min(680px,94vw);
-}
-
-#attach-server-fields {
-  display: grid;
-  gap: 8px;
-  margin: 18px 0;
-}
-
-#attach-server-fields label {
-  margin-top: 5px;
-}
-
 #attach-status {
   font-size: var(--text-xs);
   line-height: 1.6;
@@ -904,10 +890,6 @@ h1 span {
     gap: 6px;
   }
 
-  #attach-dialog {
-    max-height: 90dvh;
-    overflow: auto;
-  }
 }
 
 /* Phone session page: fill the visible screen so the composer stays above the keyboard;
@@ -1202,4 +1184,41 @@ h1 span {
   .agent-cards {
     grid-template-columns: 1fr;
   }
+}
+
+.attach-step {
+  display: grid;
+  gap: 8px;
+}
+
+.attach-step label {
+  margin-top: 5px;
+}
+
+.attach-step > button {
+  justify-self: start;
+}
+
+.step-number {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: var(--strong);
+  color: var(--on-strong);
+  font-size: var(--text-xs);
+}
+
+#attach-form {
+  counter-reset: step;
+}
+
+.attach-step:not(.hidden) {
+  counter-increment: step;
+}
+
+.step-number::before {
+  content: counter(step);
 }
