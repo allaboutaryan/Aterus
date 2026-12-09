@@ -238,6 +238,25 @@ function browser(initial) {
   b.location.hash = '#/sessions'; await settle();
   assert.equal(h.$('main').children[0], h.$('app-notices'), 'and return to the top of main');
 
+  // Every way off the session page puts the notices back, and focus never lands on a hidden node.
+  b.location.hash = '#/sessions/s1'; await settle();
+  h.$('close-terminal').onclick(); await settle();
+  assert.equal(h.$('main').children[0], h.$('app-notices'), 'a deep-link Close returns the notices to main');
+  assert.equal(globalThis.document.activeElement, h.$('new-session'), 'a deep-link Close focuses New session');
+  b.location.hash = '#/sessions/gone'; await settle();
+  assert.equal(h.$('main').children[0], h.$('app-notices'), 'an unknown session leaves the notices in main');
+  assert.equal(globalThis.document.activeElement, h.$('sessions-title'), 'and focuses the Sessions heading, not the hidden session heading');
+  await showSession(s1); await settle();
+  assert.equal(h.$('session-page').children[0], h.$('app-notices'), 'opening from a card brings the notices along');
+  // A handoff opens its new session in place: one history entry, so Sessions is one Back away.
+  const entriesBefore = b.entries.length;
+  await showSession(s2); await settle();
+  assert.equal(b.entries.length, entriesBefore, 'switching sessions in place adds no history entry');
+  assert.equal(b.location.hash, '#/sessions/s2');
+  h.$('close-terminal').onclick(); await settle();
+  assert.equal(b.location.hash, '#/sessions', 'Sessions is one step back, not the previous session');
+  assert.equal(h.$('main').children[0], h.$('app-notices'));
+
   // Focus returns to whatever opened the session.
   b.location.hash = '#/sessions'; await settle();
   const card = h.$('card-s1');

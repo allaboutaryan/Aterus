@@ -60,9 +60,15 @@ export function closeTerminal() {
 // record it in history and move focus to its heading.
 export async function showSession(session) {
   const hash = '#/sessions/' + session.id;
-  if (!view.selected) returnFocusId = globalThis.document?.activeElement?.id || '';
-  ownsEntry = currentHash() !== hash;
-  reflect(hash);
+  if (view.selected) {
+    // Switching in place (Handoff): replace, so Sessions stays one Back away.
+    reflect(hash, {replace: true});
+  } else {
+    returnFocusId = globalThis.document?.activeElement?.id || '';
+    ownsEntry = currentHash() !== hash;
+    reflect(hash);
+  }
+  placeNotices(true);
   $('session-heading').textContent = session.title;
   document.title = session.title + ' · Aterus';
   showView('session');
@@ -73,6 +79,11 @@ export async function showSession(session) {
     if (!view.selected) leaveSession();
     throw error;
   }
+}
+
+// The notices ride along with the phone session overlay, which covers main.
+function placeNotices(onSession) {
+  $(onSession ? 'session-page' : 'main').prepend($('app-notices'));
 }
 
 // Focus the opener if it is still there and visible, else New session, else the page heading.
@@ -96,7 +107,9 @@ function leaveSession() {
     return;
   }
   reflect('#/sessions', {replace: true});
+  placeNotices(false);
   showView('sessions');
+  if (returnFocusId === null) returnFocusId = '';  // a deep link has no opener: use the fallbacks
   restoreFocus();
 }
 
@@ -286,19 +299,16 @@ export function bindTerminal({refresh, loadFiles}) {
     if (!session) {
       closeTerminal();
       reflect('#/sessions', {replace: true});
+      placeNotices(false);
       showView('sessions');
       throw new Error('That session is no longer available.');
     }
     await openTerminal(session);
   }));
   // Leaving the session page closes it. Back to Sessions returns focus to the opener.
-  // The notices ride along with the phone session overlay, which covers main.
   onEveryRoute(route => {
-    if (route.name === 'session') {
-      $('session-page').prepend($('app-notices'));
-      return false;
-    }
-    $('main').prepend($('app-notices'));
+    placeNotices(route.name === 'session');
+    if (route.name === 'session') return false;
     if (view.selected) closeTerminal();
     if (route.name === 'sessions') return restoreFocus();
     returnFocusId = null;

@@ -174,6 +174,20 @@ const submit = form => form.onsubmit({preventDefault() {}});
   }
 
   {
+    // One folder that cannot be opened (removed, or a link) is reported in place; browsing stays.
+    const h = host();
+    await openCreate(h);
+    h.route({'GET /api/folders': ({query}) => query.get('path')
+      ? fail(403, 'Links are not followed.', 'FILE_FORBIDDEN') : FOLDERS['']});
+    await folderButtons(h)[0].onclick();
+    assert.equal(h.$('folder-picker').hidden, false, 'the picker stays');
+    assert.equal(h.$('advanced').open, false);
+    assert.equal(h.$('folder-status').textContent, 'Links are not followed.');
+    assert.equal(h.$('cwd').value, '/w', 'the choice is unchanged');
+    assert.equal(h.$('folder-current').textContent, 'Workspace root');
+  }
+
+  {
     // Legacy OpenCode cannot take a model or resume ID; the fields are cleared and disabled.
     const h = host();
     await openCreate(h);
@@ -231,6 +245,16 @@ const submit = form => form.onsubmit({preventDefault() {}});
     h.route({'GET /api/state': () => state([{...SESSION, title: 'Again'}])});
     await refresh();
     assert.equal(h.$('agent-cards').children, during, 'no rebuild under the user while choosing');
+    // A change seen while the sheet was open is drawn on the next refresh after it closes.
+    const installed = state([{...SESSION, title: 'Again'}]);
+    installed.agents[0] = {...installed.agents[0], installed: true, version: '1.0.0', readiness: 'unverified'};
+    h.route({'GET /api/state': () => installed});
+    await refresh();
+    h.$('create-dialog').open = false;
+    await refresh();
+    const kiro = h.$('agent-cards').children[0];
+    assert.notEqual(h.$('agent-cards').children, during, 'the picker catches up once the sheet closes');
+    assert.equal(kiro.children[0].disabled, false, 'an agent installed meanwhile becomes selectable');
   }
 
   // ---- Files ----

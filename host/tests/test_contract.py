@@ -854,6 +854,11 @@ class SafeMessageContract(unittest.TestCase):
             with self.subTest(text):
                 self.assertEqual(safe_message(text), text)
 
+    def test_slash_commands_are_scrubbed_too(self):
+        # Deliberately strict: "/login" cannot be told apart from a one-segment path such as
+        # "/tmp", so error text quoting a slash command is replaced with the generic message.
+        self.assertIsNone(safe_message('run /login to sign in'))
+
     def test_private_roots_are_caught(self):
         self.assertIsNone(safe_message('in workspace-root here', ('workspace-root',)))
 

@@ -57,7 +57,8 @@ export function render(navigation = false) {
   for (const watcher of watchers) focused = watcher(route) === true || focused;
   // Handlers run first so the heading has its text (e.g. a session title) when focused.
   handlers[route.name]?.(route.params);
-  if (navigation && !focused) focusHeading(route.name);
+  // A handler may redirect (an unknown session goes back to the list): focus where we ended up.
+  if (navigation && !focused) focusHeading(parse(location.hash)?.name || route.name);
 }
 
 function onNavigate() {

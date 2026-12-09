@@ -77,12 +77,20 @@ function renderAgentPicker(agents) {
 
 // The last state drawn; the 4-second refresh redraws nothing when it is unchanged.
 let drawn = '';
+// The agents last drawn in the New session picker, which waits while the sheet is open.
+let pickerDrawn = '';
 
 export async function refresh() {
   const state = await api('/api/state');
   store.state = state;
   $('auth').classList.add('hidden');
   $('shell').classList.remove('hidden');
+  // Never rebuild the readiness radios while someone is choosing in the New session sheet.
+  const agentsKey = JSON.stringify(state.agents);
+  if (!$('create-dialog').open && agentsKey !== pickerDrawn) {
+    pickerDrawn = agentsKey;
+    renderAgentPicker(state.agents);
+  }
   const key = JSON.stringify(state);
   if (key === drawn) return;
   drawn = key;
@@ -92,8 +100,6 @@ export async function refresh() {
   $('agent-count').textContent = state.agents.filter(agent => agent.installed).length;
   $('session-count').textContent = state.sessions.length;
   $('agent-list').replaceChildren(...state.agents.map(agentRow));
-  // Never rebuild the readiness radios while someone is choosing in the New session sheet.
-  if (!$('create-dialog').open) renderAgentPicker(state.agents);
   const focused = globalThis.document?.activeElement?.id || '';
   $('sessions').replaceChildren(...state.sessions.map(sessionCard));
   if (focused.startsWith('card-')) [...$('sessions').children].find(card => card.id === focused)?.focus();

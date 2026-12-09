@@ -71,6 +71,11 @@ async function browse(relative, focus = false) {
     listing = await api('/api/folders?path=' + encodeURIComponent(relative));
   } catch (error) {
     if (request !== folderRequest) return;
+    // One folder that will not open (removed, or a link): say so and keep browsing.
+    if (relative) {
+      $('folder-status').textContent = error.message;
+      return;
+    }
     // Browsing is unavailable (for example on Windows): fall back to typing the path.
     $('folder-picker').hidden = true;
     $('advanced').open = true;
