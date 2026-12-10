@@ -9,6 +9,7 @@ import {terminalFontSize, terminalScreenReader, tipSeen} from '../preferences.js
 import {currentHash, onEveryRoute, onRoute, reflect, showView} from '../router.js';
 import {statusChip} from '../status.js';
 import {agentById, store} from '../store.js';
+import {bindContext, contextForHandoff, handoffDone, handoffNotice, hasContext, openContext, renderContextStatus} from './context.js';
 import {bindSessionActions} from './session-actions.js';
 import {bindSessionTools, closeSheets, renderKeys, resetComposer, setKeysEnabled} from './session-tools.js';
 import {refresh} from './workspace.js';
@@ -491,6 +492,7 @@ export function showTab(tab) {
 export async function openTerminal(session) {
   closeTerminal();
   view.selected = {...session};
+  renderContextStatus(session.context || null);
   view.offset = 0;
   view.lastSnapshot = null;
   const current = view.generation;
@@ -557,6 +559,7 @@ function openHandoff() {
   $('handoff-agent').replaceChildren(...installed.map(agent => option(agent.name, agent.id)));
   $('handoff-error').textContent = '';
   $('handoff-context').value = '';
+  openContext(view.selected.id);
   $('handoff-dialog').showModal();
 }
 
@@ -655,18 +658,27 @@ export function bindTerminal({refresh, loadFiles}) {
   bindSessionTools({view, send, applyFontSize: setTerminalFontSize, showTab, openFiles: loadFiles, openHandoff, submit: submitPrompt});
   bindSessionActions({view, refresh, leave: leaveSession});
   $('handoff-close').onclick = () => $('handoff-dialog').close();
+  bindContext({sid: () => view.selected?.id, closeDialog: () => $('handoff-dialog').close()});
+  // The session page says whether an agent started with a context has confirmed reading it.
+  store.stateHooks.push(state => {
+    const session = view.selected && state.sessions.find(item => item.id === view.selected.id);
+    renderContextStatus(session?.context || null);
+  });
   $('handoff-form').onsubmit = protect(async event => {
     event.preventDefault();
     const sid = view.selected?.id;
     if (!sid) throw new Error('Open a source session first');
+    if (!hasContext() && !$('handoff-context').value.trim()) throw new Error('Write instructions for the next agent, or build a context.');
     $('handoff-submit').disabled = true;
     try {
-      const session = await api('/api/handoff', {id: sid, agent: $('handoff-agent').value, context: $('handoff-context').value});
+      const extra = await contextForHandoff();
+      const session = await api('/api/handoff', {id: sid, agent: $('handoff-agent').value, context: $('handoff-context').value, ...extra});
+      handoffDone();
       $('handoff-dialog').close();
       await refresh();
       await showSession(session);
       $('terminal-input').value = session.handoff_prompt || '';
-      toast('Review the handoff prompt and send when the target agent is ready.');
+      toast(handoffNotice(session));
     } finally {
       $('handoff-submit').disabled = false;
     }

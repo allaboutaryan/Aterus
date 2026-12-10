@@ -43,6 +43,19 @@ for line in sys.stdin:
             with open(HOOK, 'a') as hook:
                 hook.write('permission\\n')
         print('Waiting for your answer.', flush=True)
+    elif 'Please write your working context' in text:
+        # Portable context: write the reasons where Aterus asked, with a made-up token in them
+        # that Aterus must remove (random each run, never a real one).
+        import json, random, re, string
+        name = re.search(r'aterus-context/([0-9a-f]{16})[.]json', text).group(1)
+        fake = 'ghp_' + ''.join(random.choice(string.ascii_letters + string.digits) for _ in range(36))
+        os.makedirs('aterus-context', exist_ok=True)
+        with open(os.path.join('aterus-context', name + '.json'), 'w') as out:
+            json.dump({'goal': 'Ship the login fix', 'decisions': [{'what': 'Rotate ' + fake, 'why': 'it leaked'}],
+                       'next_steps': ['Run the tests']}, out)
+        print('DONE', flush=True)
+    elif text.startswith('Read the file aterus-context/'):
+        print('CONTEXT LOADED: Ship the login fix', flush=True)
     elif text == 'ask':
         # Codex's own approval question (agents.ATTENTION_PATTERNS), for "Needs you".
         print('Would you like to run the following command?', flush=True)

@@ -156,5 +156,14 @@ const macWheel = notices.match(/`cryptography-51\.0\.1-cp311-abi3-macosx_11_0_ar
 assert(macWheel && pushRequirements.includes('--hash=sha256:' + macWheel[1]), 'the Mac cryptography wheel is pinned');
 assert.match(read('host/vendor/push-licenses/cryptography-LICENSE.APACHE'), /Apache License\s+Version 2\.0/);
 assert.match(read('host/vendor/push-licenses/cffi-LICENSE'), /MIT No Attribution/);
+// Portable context: the gitleaks rules the redaction adapts are credited, and their license and
+// the context schema ship in the desktop app.
+assert.match(read('host/vendor/gitleaks-LICENSE.txt'), /^MIT License\n\nCopyright \(c\) 2019 Zachary Rice\n/);
+assert.ok(notices.includes('(host/vendor/gitleaks-LICENSE.txt)'), 'notices link the gitleaks license');
+for (const name of ['vendor/gitleaks-LICENSE.txt', 'schemas/aterus.context.v1.json']) {
+  const found = regular('Aterus.app/Contents/Resources/' + name);
+  assert.equal(found.length, 1, name + ' is in the desktop app');
+  assert.ok(found[0][1].read().equals(fs.readFileSync(path.join(root, 'host', name))), name + ' is current');
+}
 assert.match(read('host/vendor/push-licenses/pycparser-LICENSE'), /Redistribution and use in source and binary forms/);
 console.log('PASS: release ' + version + ': releases.json matches the downloads, both are built from this tree with the license files, notices name the bundled Python, cloudflared, pywinpty and the push packages, build inputs pinned by SHA-256');

@@ -108,6 +108,7 @@ export async function refresh() {
     store.lastStates[session.id] = session.state;
   }
   showAttention(state.sessions);
+  for (const hook of store.stateHooks) hook(state);
   // Relative times change by the minute, so the list decides for itself whether to redraw.
   renderSessionList();
   const key = JSON.stringify(state);

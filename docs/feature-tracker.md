@@ -99,22 +99,22 @@ Last updated: 2026-12-10 (Phases 7, 8 and 9 in review).
 
 | ID | Feature | Item | Status | Source link | Decision needed | Notes |
 |---|---|---|---|---|---|---|
-| F3-01 | F3 | Method (a): the agent writes the summary | planned | — | n | Opt-in button. Uses your own agent tokens (no Aterus cost) |
+| F3-01 | F3 | Method (a): the agent writes the summary | in review | — | n | Phase 15: "Ask this agent to add its reasons" puts a fixed prompt in the composer; the person sends it. The agent writes `aterus-context/<draft>.json`, read only through the session folder with no links followed and capped at 256 KB. Uses the person's own agent tokens (no Aterus cost) |
 | F3-02 | F3 | Method (b): native session data as the base | rejected | CC sessions.md L273; C@codex-rs/history/src/lib.rs#L701-L708 | n | Internal formats. Pi v3 / `opencode export --sanitize` maybe later |
-| F3-03 | F3 | Method (c): Aterus transcript skeleton | planned | `host/routes.py:371` (handoff) | n | Base, always available |
-| F3-04 | F3 | Method (d): mix (c)+(a) | planned | — | n | Chosen |
-| F3-05 | F3 | Schema `aterus.context` v1 + JSON Schema file | planned | https://agents.md (no interchange standard exists) | n | Versioned. Unknown major version rejected |
-| F3-06 | F3 | Context control: sections, budget at 3 characters/token, trim order | planned | help.openai.com/en/articles/4936856; platform.claude.com glossary | n | 3 characters/token is our conservative pick |
-| F3-07 | F3 | Secret redaction from gitleaks rules (MIT) | verified | GL@config/gitleaks.toml; GL@LICENSE | n | Attribution in THIRD_PARTY_NOTICES |
-| F3-08 | F3 | Vendor-confirmed prefixes: GitHub, AWS, Slack, Stripe | verified | github.blog 2021-04-05; AWS IAM identifiers; Slack tokens; Stripe keys | n | Anthropic / OpenAI / Google prefixes come from gitleaks only |
-| F3-09 | F3 | Import: workspace file + loader prompt | planned | per-agent context docs (research §3) | y (D3-1) | Writes `aterus-context/*.json` |
-| F3-10 | F3 | Import: inline first prompt | planned | — | n | Fallback for ≤4k tokens |
+| F3-03 | F3 | Method (c): Aterus transcript skeleton | in review | `host/routes.py:371` (handoff) | n | Phase 15: the base. Last 3,000 characters of output (escape codes removed), lines typed while running, names of files changed since the start (same bounded walk as + File) |
+| F3-04 | F3 | Method (d): mix (c)+(a) | in review | — | n | Phase 15: built. Only goal, state, decisions, open tasks and next steps are taken from the agent |
+| F3-05 | F3 | Schema `aterus.context` v1 + JSON Schema file | in review | https://agents.md (no interchange standard exists) | n | Phase 15: `host/schemas/aterus.context.v1.json`. Unknown fields are dropped. Any other schema or version is refused (`CONTEXT_INVALID`). Strings ≤4,000 characters, lists ≤200, depth ≤6 |
+| F3-06 | F3 | Context control: sections, budget at 3 characters/token, trim order | in review | help.openai.com/en/articles/4936856; platform.claude.com glossary | n | Phase 15: six section toggles and four sizes (2k/4k/8k/16k), estimated at 3 characters per token. Trimmed in order: oldest commands, oldest files, then decisions' reasons |
+| F3-07 | F3 | Secret redaction from gitleaks rules (MIT) | in review | GL@config/gitleaks.toml; GL@LICENSE | n | Phase 15: 16 rules adapted from `config/gitleaks.toml` at commit 5f6ec56c, with the rule ids as names; MIT license in `host/vendor/gitleaks-LICENSE.txt` and THIRD_PARTY_NOTICES. Also redacted: secret-looking name=value pairs, URL credentials, `Authorization:` values and absolute paths (session folder → relative, home → `~`, others → `[path]`) |
+| F3-08 | F3 | Vendor-confirmed prefixes: GitHub, AWS, Slack, Stripe | in review | github.blog 2021-04-05; AWS IAM identifiers; Slack tokens; Stripe keys | n | Covered by the same rules; the test corpus builds each token at run time |
+| F3-09 | F3 | Import: workspace file + loader prompt | in review | per-agent context docs (research §3) | y (D3-1) | Phase 15: writes `aterus-context/<date>-<goal>-<random>.json` (0600, no links) and puts the loader prompt in the composer. If the folder's `.gitignore` does not mention it, a .gitignore line is suggested; Aterus never edits that file (D3-1) |
+| F3-10 | F3 | Import: inline first prompt | in review | — | n | Phase 15: "Send it in the first message", only up to 4,000 tokens |
 | F3-11 | F3 | Import: edit AGENTS.md or CLAUDE.md | rejected | — | n | Edits your files |
 | F3-12 | F3 | Import: `opencode import` | researched | O@services/site/src/docs/v1/content/cli.mdx#L496-L502 | n | Cross-version compatibility UNVERIFIED |
-| F3-13 | F3 | Storage in the data dir, 0600, 256 KB cap, last 20 | planned | — | n | |
-| F3-14 | F3 | Phone download of the context | planned | — | y (D3-2) | Delete is owner only |
-| F3-15 | F3 | `CONTEXT LOADED:` confirmation marker | planned | — | n | Best effort |
-| F3-16 | F3 | Tests: redaction corpus, schema, budget, fake-agent loader | planned | — | n | Phase 15 |
+| F3-13 | F3 | Storage in the data dir, 0600, 256 KB cap, last 20 | in review | — | n | Phase 15: `<data>/contexts/<id>.json`, 0600 in a 0700 folder, 256 KB cap, newest 20 per session; removed with the session |
+| F3-14 | F3 | Phone download of the context | in review | — | y (D3-2) | Phase 15: any paired device can download (D3-2); delete is owner only (`/api/context/delete`) |
+| F3-15 | F3 | `CONTEXT LOADED:` confirmation marker | in review | — | n | Phase 15: the agent's `CONTEXT LOADED: …` marks the session "Context loaded ✓". The echoed prompt does not count. "Not confirmed" after 3 minutes |
+| F3-16 | F3 | Tests: redaction corpus, schema, budget, fake-agent loader | in review | — | n | Phase 15: `test_context.py` (redaction corpus, schema, budget, store, project copy), contract tests (routes and access), `test_context.cjs` and an e2e flow where a fake agent writes a made-up token |
 
 ## Feature 4: notification when an agent asks
 
@@ -162,7 +162,7 @@ Last updated: 2026-12-10 (Phases 7, 8 and 9 in review).
 | 12 · "Needs you" signal (in-app) | F4-01…F4-03, F4-06, F4-07, F4-09, F4-10, F4-14, F4-15, F4-22 (page part), F4-24 | in review (F4-09 not built, see its row) |
 | 13 · Push to iPhone | F4-16, F4-22 (tap), F4-27, F4-28…F4-31, F4-33 | in review |
 | 14 · Continue laptop sessions | F2-01…F2-06, F2-10…F2-20, F2-23…F2-25 | in review |
-| 15 · Portable context | F3-01, F3-03…F3-10, F3-13…F3-16 | planned |
+| 15 · Portable context | F3-01, F3-03…F3-10, F3-13…F3-16 | in review |
 
 ## Decisions (made 2026-12-10)
 

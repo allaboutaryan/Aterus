@@ -29,7 +29,7 @@ import aterus
 import connectivity
 import http_server
 import routes
-from errors import safe_message
+from errors import ApiError, safe_message
 
 PUBLIC_HOST = 'phone.example'
 PUBLIC_ORIGIN = 'https://' + PUBLIC_HOST
@@ -56,6 +56,7 @@ OWNER_ONLY = (
     ('POST', '/api/external/view', {'reference': 'x'}),
     ('POST', '/api/sessions/delete', {'id': 'x'}),
     ('POST', '/api/agent-signals', {'agent': 'codex', 'enabled': True}),
+    ('POST', '/api/context/delete', {'id': 'x'}),
 )
 REQUIRED_CSP = {
     'default-src': "'self'",
@@ -1444,6 +1445,132 @@ class NativeSessionContract(ContractCase):
             response = self.request('GET', '/api/native-sessions?agent=claude&cwd=/etc', cookie=self.phone, host=PUBLIC_HOST)
         self.assertEqual(response.status, 400)
         listed.assert_not_called()
+
+
+class ContextContract(ContractCase):
+    """Portable context: a phone may build, save, download and hand off a context (D3-2);
+    only the owner deletes one. Secrets and paths never leave the host, and the agent's file is
+    read only from aterus-context/, never through a link."""
+
+    def setUp(self):
+        super().setUp()
+        self.folder = self.workspace / 'app'
+        self.folder.mkdir()
+        self.sid = self.add_session('s1', self.folder)
+        self.token = 'ghp_' + 'A1b2C3d4' * 4 + 'E5f6'
+        (self.hub.data / 's1.log').write_bytes(('Working in ' + str(self.folder) + '/src/a.ts\r\nGITHUB_TOKEN='
+                                                 + self.token + '\r\n').encode())
+        (self.folder / 'notes.md').write_text('changed')
+
+    def draft(self, cookie=None, **body):
+        return self.request('POST', '/api/context/draft', {'id': self.sid, 'sections': ['goal', 'state', 'files', 'next'],
+                                                           'budget': 4000, **body}, cookie=cookie or self.phone)
+
+    def test_build_preview_save_download(self):
+        response = self.draft()
+        self.assertEqual(response.status, 200)
+        result = response.json()
+        text = response.body.decode()
+        self.assertNotIn(self.token, text)
+        self.assertNotIn(str(self.workspace), text)
+        self.assertIn('Working in src/a.ts', result['context']['state'])
+        self.assertEqual(result['context']['files_touched'], [{'path': 'notes.md', 'change': 'changed'}])
+        self.assertEqual(result['context']['redactions'], {'count': 1, 'kinds': ['github-pat']})
+        self.assertIn('aterus-context/' + result['draft'] + '.json', result['ask_prompt'])
+
+        saved = self.request('POST', '/api/context/save', {'draft': result['draft'], 'goal': 'Ship ' + self.token,
+                                                           'next_steps': ['Test']}, cookie=self.phone).json()
+        self.assertEqual(saved['context']['goal'], 'Ship [REDACTED: github-pat]')
+        self.assertEqual(saved['context']['redactions']['count'], 2)
+        listed = self.request('GET', '/api/context?id=s1', cookie=self.phone).json()['contexts']
+        self.assertEqual([item['id'] for item in listed], [saved['id']])
+        download = self.request('GET', '/api/context/file?id=' + saved['id'], cookie=self.phone)
+        self.assertEqual(download.status, 200)
+        self.assertEqual(download.headers['Content-Disposition'], 'attachment; filename="aterus-context-%s.json"' % saved['id'])
+        self.assertEqual(json.loads(download.body)['next_steps'], ['Test'])
+        self.assertEqual(self.request('POST', '/api/context/save', {'draft': result['draft']}, cookie=self.phone).json()['code'],
+                         'CONTEXT_NOT_FOUND', 'a draft is saved once')
+
+        self.assertEqual(self.request('POST', '/api/context/delete', {'id': saved['id']}, cookie=self.phone).status, 403)
+        self.assertEqual(self.request('POST', '/api/context/delete', {'id': saved['id']}, cookie=self.owner).status, 200)
+        self.assertEqual(self.request('GET', '/api/context?id=s1', cookie=self.phone).json()['contexts'], [])
+
+    def test_bad_requests(self):
+        self.assertEqual(self.draft(budget=5).status, 400)
+        self.assertEqual(self.draft(sections=['everything']).status, 400)
+        self.assertEqual(self.draft(id='nope').status, 400)
+        response = self.request('GET', '/api/context/file?id=../../aterus.db', cookie=self.phone)
+        self.assertEqual(response.json()['code'], 'CONTEXT_NOT_FOUND')
+
+    def test_merge_what_the_agent_wrote(self):
+        result = self.draft().json()
+        merge = lambda: self.request('POST', '/api/context/merge', {'draft': result['draft']}, cookie=self.phone)
+        self.assertEqual(merge().json()['code'], 'CONTEXT_NOT_FOUND')
+        (self.folder / 'aterus-context').mkdir()
+        target = self.folder / 'aterus-context' / (result['draft'] + '.json')
+        target.write_text(json.dumps({'goal': 'Fix login', 'decisions': [{'what': 'use ' + self.token, 'why': 'x'}],
+                                      'next_steps': ['Ship']}))
+        merged = merge().json()['context']
+        self.assertEqual((merged['goal'], merged['next_steps']), ('Fix login', ['Ship']))
+        self.assertNotIn(self.token, json.dumps(merged))
+        self.assertFalse(target.exists(), "the agent's own unredacted file is removed once read")
+        secret = self.workspace / 'secret.json'
+        secret.write_text(json.dumps({'goal': 'from elsewhere'}))
+        target.symlink_to(secret)
+        self.assertEqual(merge().json()['code'], 'CONTEXT_INVALID')
+        target.unlink()
+        target.write_text('[' * 50000)
+        self.assertEqual(merge().json()['code'], 'CONTEXT_INVALID')
+
+    def test_handoff_with_a_saved_context(self):
+        draft = self.draft().json()['draft']
+        cid = self.request('POST', '/api/context/save', {'draft': draft}, cookie=self.phone).json()['id']
+        started = []
+        self.hub.start = lambda request, **kwargs: started.append(request) or {'id': 'target1', 'agent': request['agent']}
+        response = self.request('POST', '/api/handoff', {'id': 's1', 'agent': 'codex', 'context_id': cid}, cookie=self.phone)
+        self.assertEqual(response.status, 201, response.body)
+        target = response.json()
+        self.assertRegex(target['context_path'], r'^aterus-context/\d{4}-\d{2}-\d{2}-test-[0-9a-f]{6}\.json$')
+        self.assertTrue((self.folder / target['context_path']).is_file())
+        self.assertTrue(target['gitignore_hint'])
+        self.assertIn(target['context_path'], target['handoff_prompt'])
+        self.assertIn('CONTEXT LOADED', target['handoff_prompt'])
+        self.assertEqual(started[0]['cwd'], str(self.folder))
+        self.assertEqual(target['context'], 'waiting')
+        self.assertEqual(self.hub.context_status('target1'), 'waiting')
+        self.hub.context_watch['target1']['since'] -= 600
+        self.assertEqual(self.hub.context_status('target1'), 'waiting', 'nothing sent yet: still waiting')
+        self.hub.context_watch['target1']['sent'] = True
+        self.assertEqual(self.hub.context_status('target1'), 'unconfirmed')
+        self.hub.context_output('target1', b'\x1b[1mCONTEXT LOADED: Test\x1b[0m')
+        self.assertEqual(self.hub.context_status('target1'), 'loaded')
+
+        inline = self.request('POST', '/api/handoff', {'id': 's1', 'agent': 'codex', 'context_id': cid, 'inline': True},
+                              cookie=self.phone).json()
+        self.assertIsNone(inline['context_path'])
+        self.assertIn('"schema": "aterus.context"', inline['handoff_prompt'])
+        # The old form, instructions only, still works.
+        old = self.request('POST', '/api/handoff', {'id': 's1', 'agent': 'codex', 'context': 'Carry on'}, cookie=self.phone)
+        self.assertEqual(old.status, 201)
+        self.assertIn('Carry on', old.json()['handoff_prompt'])
+
+    def test_no_project_copy_is_left_when_the_target_cannot_start(self):
+        draft = self.draft().json()['draft']
+        cid = self.request('POST', '/api/context/save', {'draft': draft}, cookie=self.phone).json()['id']
+
+        def refuse(request, **kwargs):
+            raise ApiError('Twelve sessions are running, the most Aterus allows. End one to start another.', 'SESSION_LIMIT')
+        self.hub.start = refuse
+        response = self.request('POST', '/api/handoff', {'id': 's1', 'agent': 'codex', 'context_id': cid}, cookie=self.phone)
+        self.assertEqual(response.json()['code'], 'SESSION_LIMIT')
+        self.assertEqual(os.listdir(self.folder / 'aterus-context'), [])
+
+    def test_deleting_the_session_deletes_its_contexts(self):
+        draft = self.draft().json()['draft']
+        self.request('POST', '/api/context/save', {'draft': draft}, cookie=self.phone)
+        self.hub.execute('INSERT INTO session_flags(session_id, archived) VALUES(?,1)', ('s1',))
+        self.assertEqual(self.request('POST', '/api/sessions/delete', {'id': 's1'}, cookie=self.owner).status, 200)
+        self.assertEqual(os.listdir(self.hub.data / 'contexts'), [])
 
 
 class SafeErrorContract(ContractCase):

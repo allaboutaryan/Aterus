@@ -210,6 +210,7 @@
       </div>
       <p id="session-announce" class="visually-hidden" role="status"></p>
       <p id="session-problem-announce" class="visually-hidden" role="status"></p>
+      <p id="session-context" class="session-context" role="status" hidden></p>
       <div id="session-problem" class="notice session-problem" hidden>
         <p id="session-problem-text"></p>
         <div class="notice-actions"><button id="session-problem-action" type="button" class="secondary" hidden></button></div>
@@ -588,14 +589,50 @@
   </div>
 </dialog>
 
-<dialog id="handoff-dialog" aria-labelledby="handoff-title">
+<dialog id="handoff-dialog" class="sheet" aria-labelledby="handoff-title">
   <form id="handoff-form">
     <div class="dialog-header"><h2 id="handoff-title">Continue with another agent</h2><button id="handoff-close" type="button" class="icon-button" aria-label="Close">×</button></div>
     <label>Target agent<select id="handoff-agent"></select></label>
-    <label>Your instructions<textarea id="handoff-context" required maxlength="8000" rows="5" placeholder="Explain what the next agent should do."></textarea></label>
-    <p class="muted">Creates a new terminal in the same workspace. Your instructions and up to 6,000 bytes of the current transcript are prepared in the prompt field. Review and send once the target agent is ready. Agent memory, approval state and private native session state are not transferred.</p>
+    <fieldset id="context-builder" class="context-builder">
+      <legend>Context to carry</legend>
+      <p class="muted">Aterus builds it from this session's output, what you typed and the names of files changed. Secrets and full paths are removed before you see it, and file contents are never included.</p>
+      <div class="context-sections">
+        <label class="choice"><input id="context-section-goal" type="checkbox" name="context-section" value="goal" checked> Goal</label>
+        <label class="choice"><input id="context-section-state" type="checkbox" name="context-section" value="state" checked> Where it stands</label>
+        <label class="choice"><input id="context-section-decisions" type="checkbox" name="context-section" value="decisions" checked> Decisions</label>
+        <label class="choice"><input id="context-section-files" type="checkbox" name="context-section" value="files" checked> Files changed</label>
+        <label class="choice"><input id="context-section-commands" type="checkbox" name="context-section" value="commands" checked> What you typed</label>
+        <label class="choice"><input id="context-section-next" type="checkbox" name="context-section" value="next" checked> Next steps</label>
+      </div>
+      <label>Size<select id="context-budget">
+        <option value="2000">About 2,000 tokens</option>
+        <option value="4000" selected>About 4,000 tokens</option>
+        <option value="8000">About 8,000 tokens</option>
+        <option value="16000">About 16,000 tokens</option>
+      </select></label>
+      <button id="context-build" type="button" class="secondary">Build context</button>
+      <div id="context-preview" class="context-preview" hidden>
+        <p id="context-summary"></p>
+        <label>Goal<textarea id="context-goal" rows="2" maxlength="4000"></textarea></label>
+        <label>Next steps <span class="muted">one per line</span><textarea id="context-next" rows="3"></textarea></label>
+        <details class="context-json"><summary>Show the JSON</summary><pre id="context-json" tabindex="0" aria-label="Context as JSON"></pre></details>
+        <div class="context-actions">
+          <button id="context-ask" type="button" class="secondary">Ask this agent to add its reasons</button>
+          <button id="context-merge" type="button" class="secondary">Use what the agent wrote</button>
+        </div>
+        <label class="choice"><input id="context-inline" type="checkbox"> Send it in the first message instead of a file in the project (up to 4,000 tokens)</label>
+        <button id="context-clear" type="button" class="secondary">Hand off without a context</button>
+      </div>
+      <p id="context-status" class="muted" role="status"></p>
+    </fieldset>
+    <label>Your instructions <span id="handoff-optional" class="muted">optional with a context</span><textarea id="handoff-context" maxlength="8000" rows="3" placeholder="Explain what the next agent should do."></textarea></label>
+    <p class="muted">Creates a new terminal in the same folder. With a context, Aterus saves it to aterus-context/ in the project and prepares a short prompt asking the agent to read it. Without one, up to 6,000 bytes of the transcript go in the prompt. Review and send once the target agent is ready. Agent memory, approvals and private session state are not transferred.</p>
     <button id="handoff-submit" class="primary">Create handoff session ↗</button>
     <p id="handoff-error" role="alert"></p>
+    <section id="context-saved" class="context-saved" aria-labelledby="context-saved-title" hidden>
+      <h3 id="context-saved-title">Saved contexts</h3>
+      <ul id="context-list"></ul>
+    </section>
   </form>
 </dialog>
 

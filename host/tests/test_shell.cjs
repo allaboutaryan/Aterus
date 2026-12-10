@@ -23,7 +23,7 @@ assert.match(html, /<div id="output" role="group" aria-label="Interactive termin
 assert.match(html, /<p id="output-help"[^>]*>[^<]*screen reader mode[^<]*Settings/);
 assert.match(html, /<button id="show-output" type="button" class="tab active" aria-pressed="true">/);
 assert.match(html, /<button id="show-files" type="button" class="tab" aria-pressed="false">/);
-assert.match(html, /<dialog id="handoff-dialog" aria-labelledby="handoff-title">/);
+assert.match(html, /<dialog id="handoff-dialog" class="sheet" aria-labelledby="handoff-title">/);
 assert.match(html, /<h2 id="handoff-title">/);
 assert.match(css.find(([file]) => file === 'views.css')[1], /#output:focus-within \{\s*outline: 2px solid var\(--focus\);/,
   'the terminal shows where keyboard focus is');
@@ -98,7 +98,8 @@ assert.match(welcome, /<p id="welcome-next-error" class="form-error" role="alert
 assert.match(html, /<p id="agent-signin" class="muted"><\/p>/);
 
 // Settings: theme, terminal text size (12-16), install guidance and sign out.
-const settings = html.slice(html.indexOf('<section id="settings-page"'));
+const settingsStart = html.indexOf('<section id="settings-page"');
+const settings = html.slice(settingsStart, html.indexOf('<dialog', settingsStart));
 for (const value of ['system', 'light', 'dark']) assert.match(settings, new RegExp(`<input type="radio" name="theme" value="${value}"`));
 const sizes = [...settings.matchAll(/<option value="(\d+)"/g)].map(m => Number(m[1]));
 assert.deepEqual(sizes, [12, 13, 14, 15, 16], 'terminal sizes 12 to 16');

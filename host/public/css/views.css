@@ -2142,3 +2142,69 @@ body:has(#session-page:not([hidden])) #install-banner {
     padding: 0;
   }
 }
+
+/* Portable context in the Handoff dialog. */
+.context-sections {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 0 16px;
+}
+
+.context-preview {
+  margin-top: 14px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.context-preview > p:first-child {
+  margin: 0;
+  font-size: var(--text-sm);
+}
+
+.context-json pre {
+  max-height: 320px;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: var(--text-xs);
+}
+
+.context-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.context-saved ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.context-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+  min-height: var(--touch);
+  font-size: var(--text-xs);
+}
+
+.context-download {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch);
+}
+
+/* Under the session header: whether an agent started with a context has confirmed it. */
+.session-context {
+  margin: 0 0 12px;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+.session-context[hidden] {
+  display: none;
+}

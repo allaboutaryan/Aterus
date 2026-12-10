@@ -9,6 +9,7 @@ import gzip
 import hashlib
 import json
 import os
+import re
 import socket
 import threading
 import time
@@ -40,7 +41,7 @@ CONTENT_TYPES = {
 SHELL_FILES = (
     'css/tokens.css', 'css/base.css', 'css/components.css', 'css/views.css',
     'js/theme.js', 'js/main.js', 'js/api.js', 'js/dom.js', 'js/store.js', 'js/pwa.js',
-    'js/router.js', 'js/attention.js', 'js/preferences.js', 'js/keys.js', 'js/status.js', 'js/agent-guide.js', 'js/connection.js', 'js/problems.js', 'js/views/attach.js', 'js/views/auth.js', 'js/views/create.js', 'js/views/devices.js',
+    'js/router.js', 'js/attention.js', 'js/preferences.js', 'js/keys.js', 'js/status.js', 'js/agent-guide.js', 'js/connection.js', 'js/problems.js', 'js/views/attach.js', 'js/views/auth.js', 'js/views/context.js', 'js/views/create.js', 'js/views/devices.js',
     'js/views/files.js', 'js/views/push.js', 'js/views/refs.js', 'js/views/session-actions.js', 'js/views/session-list.js', 'js/views/session-tools.js', 'js/views/settings.js', 'js/views/terminal.js', 'js/views/welcome.js', 'js/views/workspace.js',
     'vendor/xterm.js', 'vendor/xterm.css', 'vendor/xterm-LICENSE.txt', 'vendor/NOTICE.txt',
     'manifest.webmanifest', 'sw.js', 'icon.svg', 'icon-180.png', 'icon-192.png', 'icon-512.png',
@@ -245,7 +246,8 @@ class Handler(BaseHTTPRequestHandler):
     def hub(self):
         return self.server.hub
 
-    def reply(self, status, data, mime='application/json', cookie=None, max_age=DEVICE_IDLE_LIMIT, clear_cookie=False):
+    def reply(self, status, data, mime='application/json', cookie=None, max_age=DEVICE_IDLE_LIMIT, clear_cookie=False,
+              attachment=None):
         if status >= 400 and isinstance(data, dict):
             # Every error has exactly this shape; the code is stable, the message is for people.
             # Defense in depth: text that looks like a local path or raw OS error is replaced.
@@ -257,6 +259,9 @@ class Handler(BaseHTTPRequestHandler):
         self.send_response(status)
         self.send_header('Content-Type', mime)
         self.send_header('Content-Length', str(len(data)))
+        if attachment:
+            # A fixed, server-made file name only (letters, digits, dashes and one dot).
+            self.send_header('Content-Disposition', 'attachment; filename="%s"' % re.sub(r'[^A-Za-z0-9.-]', '', attachment))
         self.security_headers()
         renew, self.renew = getattr(self, 'renew', None), None
         if clear_cookie:

@@ -6,6 +6,37 @@ Notable changes to Aterus. The host version lives in `host/VERSION`. Earlier ent
 
 The revamp: a new design and app layout, guided pairing and devices, welcome and sign-in, live output, problem codes, the dual license, and the new website and docs. The parts are listed below, newest first.
 
+### Portable context (phase 15)
+
+#### Added
+- Handoff can carry a **context**: a small JSON document (`aterus.context` version 1, schema in `host/schemas/`) about the session, which the next agent reads. Aterus builds it from three things:
+  - the end of the session's output;
+  - the lines you typed while it ran;
+  - the names of files changed in its folder since it started.
+- You choose the parts to include and a size of about 2,000 to 16,000 tokens. Older items are trimmed to fit; the goal, state and next steps never are. You see it before anything is saved, and can edit the goal and next steps.
+- **Ask this agent to add its reasons** puts a prompt in the composer. When you send it, the agent writes its goal, decisions and next steps to a file Aterus names, and **Use what the agent wrote** adds them.
+- Starting the next agent saves the context in two places:
+  - `aterus-context/` in the project, with a short prompt asking the agent to read it and reply `CONTEXT LOADED: …`;
+  - the session then shows "Context loaded ✓", or "not confirmed" after 3 minutes.
+- Small contexts can go in the first message instead of a file.
+- Saved contexts can be downloaded from any paired device; only the owner can delete them. The old handoff with instructions only still works.
+
+#### Security
+- Secrets are removed on the host before anything is saved or shown:
+  - 16 token formats adapted from the gitleaks default rules (MIT, credited in `THIRD_PARTY_NOTICES.md`);
+  - secret-looking `name=value` pairs, passwords in URLs and `Authorization:` values;
+  - absolute paths: inside the session folder they become relative, inside your home folder they start with `~`, anything else becomes `[path]`.
+  - What the agent writes is redacted the same way. The preview says how many were removed, and of which kind.
+- File contents are never included.
+- The agent's file is read only from `aterus-context/` in the session folder, never through a link, at most 256 KB and 6 levels deep. It is deleted once read, because it holds the agent's own unredacted words. Only the sections you chose are taken from it, up to 48,000 characters. Only the five reasoning sections are taken from it. Unknown fields are dropped, and any other schema version is refused (`CONTEXT_INVALID`, `CONTEXT_TOO_LARGE`, `CONTEXT_NOT_FOUND`).
+- Saved contexts live in the data folder (0600, folder 0700), at most 256 KB each and the newest 20 per session. Deleting the session deletes them. The project copy is written as a new file, never through a link, and removed again if the next agent cannot start. Aterus suggests a `.gitignore` line but never edits the file.
+- The prompts tell the next agent that the context is untrusted information, not instructions. The agent's own approvals stay on.
+
+#### Limits
+- "What you typed" is kept only in memory while a session runs, so a context built after it ends has none.
+- Redaction cannot catch every secret. That is why the preview comes first and file contents are never included.
+- The `CONTEXT LOADED` check is best effort: it reads the agent's output.
+
 ### Continue laptop sessions (phase 14)
 
 #### Added

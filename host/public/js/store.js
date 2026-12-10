@@ -5,6 +5,8 @@ export const store = {
   state: null,
   // Session id → last seen state, used to announce sessions that stop running.
   lastStates: {},
+  // Called with each new /api/state, for views that show something from it.
+  stateHooks: [],
 };
 
 export const READINESS = {
