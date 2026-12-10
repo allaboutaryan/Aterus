@@ -164,6 +164,18 @@ Last updated: 2026-12-10 (Phases 7, 8 and 9 in review).
 | 14 · Continue laptop sessions | F2-01…F2-06, F2-10…F2-20, F2-23…F2-25 | in review |
 | 15 · Portable context | F3-01, F3-03…F3-10, F3-13…F3-16 | in review |
 
+## Batch 3: connection (design only)
+
+The research and plan for a fixed app address with an end-to-end encrypted relay is in [design/batch-3-connection.md](design/batch-3-connection.md). No code is written yet. Phase 16 (workspace picker) can start once Batch 2 is merged; decisions C1–C4 are needed before Phase 17. Paid options are marked REJECTED-COST there.
+
+| Phase | Scope | Status |
+|---|---|---|
+| 16 · Workspace picker | Owner-managed allowed folders; each session bounded to its own workspace; phones pick by name only | planned |
+| 17 · E2E in today's tunnel | Key exchange at pairing; encrypted framing between host and app, tested over the current quick tunnel | planned |
+| 18 · Relay | Your own free Cloudflare Worker + Durable Object relay, guided setup, shell digest checks | planned |
+| 19 · Moving phones and push | Re-add flow, push at the fixed address, fallback switch | planned |
+| 20 · Tailscale Funnel guide | Documented "bring your own fixed address" path | planned |
+
 ## Decisions (made 2026-12-10)
 
 | ID | Question | Decision |
