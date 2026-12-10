@@ -1,10 +1,42 @@
 // Settings page: theme choice, terminal text size and + File @ mentions, all stored on this
 // device only.
-import {$, protect} from '../dom.js';
+import {api} from '../api.js';
+import {$, protect, setText} from '../dom.js';
 import {onRoute} from '../router.js';
+import {store} from '../store.js';
 import {MENTION_AGENTS} from '../agent-guide.js';
 import {refMention, setRefMention, setTerminalFontSize, setTerminalScreenReader, terminalFontSize, terminalScreenReader} from '../preferences.js';
 import {setTerminalFontSize as applyTerminalFontSize, setTerminalScreenReader as applyScreenReader} from './terminal.js';
+
+// Question signals: the owner turns them on per agent; the host passes a flag or a setting to
+// sessions started afterwards, never editing the agent's own files.
+const SIGNALS = [['codex', 'Codex'], ['gemini', 'Gemini CLI'], ['claude', 'Claude Code']];
+
+export function showSignals() {
+  const owner = !!store.state?.owner;
+  $('signal-settings').hidden = !owner;
+  if (!owner) return;
+  const current = store.state.agent_signals || {};
+  for (const [id] of SIGNALS) $('signal-' + id).checked = !!current[id];
+}
+
+function bindSignals() {
+  for (const [id, name] of SIGNALS) {
+    const box = $('signal-' + id);
+    box.onchange = async () => {
+      const enabled = !!box.checked;
+      setText($('signals-error'), '');
+      try {
+        const result = await api('/api/agent-signals', {agent: id, enabled});
+        if (store.state) store.state.agent_signals = result;
+        setText($('signals-status'), name + ': ' + (enabled ? 'on' : 'off') + ' for sessions you start from now.');
+      } catch (error) {
+        box.checked = !enabled;
+        setText($('signals-error'), error.message);
+      }
+    };
+  }
+}
 
 export function bindSettings() {
   const theme = globalThis.AterusTheme;
@@ -22,7 +54,11 @@ export function bindSettings() {
     applyTerminalFontSize(setTerminalFontSize(size.value));
   });
   // A− / A+ and pinch in a session change it too: show the current size each time.
-  onRoute('settings', () => { size.value = String(terminalFontSize()); });
+  onRoute('settings', () => {
+    size.value = String(terminalFontSize());
+    showSignals();
+  });
+  bindSignals();
 
   const reader = $('terminal-screen-reader');
   reader.checked = terminalScreenReader();

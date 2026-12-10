@@ -188,6 +188,16 @@ def onboarding_change(h, request):
     return h.reply(200, {'done': h.hub.set_onboarded(done)})
 
 
+@route('POST', '/api/agent-signals', 'owner')
+def agent_signals(h, request):
+    # Question signals: per agent, for sessions started afterwards. Only argv and env of those
+    # runs change; no agent settings file is written.
+    enabled = request.body.get('enabled')
+    if not isinstance(enabled, bool):
+        raise ValueError('enabled must be true or false')
+    return h.reply(200, h.hub.set_agent_signal(str(request.body.get('agent', '')), enabled))
+
+
 @route('POST', '/api/revoke', 'owner')
 def revoke(h, request):
     if request.body.get('hash') == request.device['hash']:
@@ -304,7 +314,24 @@ def state(h, request):
     if device['owner']:
         # Phones waiting for approval, for the badge on Devices. Counts only; no names or codes.
         result['pending_pairs'] = len(hub.pair_gate.requests())
+        result['agent_signals'] = hub.agent_signals()
     return h.reply(200, result)
+
+
+@route('GET', '/api/attention', 'device')
+def attention(h, request):
+    # Running sessions waiting for an answer: which ones, since when and why. Never the text.
+    waiting = []
+    for session in h.hub.active_sessions():
+        if session['state'] != 'running':
+            continue
+        state = h.hub.attention_state(session['id'])
+        if not state and not h.hub.attention(session['id'], session['agent']):
+            continue
+        state = state or {}
+        waiting.append({'id': session['id'], 'agent': session['agent'], 'kind': state.get('kind', 'question'),
+                        'since': state.get('since')})
+    return h.reply(200, {'sessions': waiting})
 
 
 # Device: terminal sessions.

@@ -1,6 +1,6 @@
 // Settings page: theme choice and terminal text size. Fixtures only.
 const assert = require('node:assert/strict');
-const {Element, createHost, load} = require('./fixtures/dom.cjs');
+const {Element, createHost, fail, load} = require('./fixtures/dom.cjs');
 
 function setGlobal(name, value) {
   Object.defineProperty(globalThis, name, {value, configurable: true, writable: true});
@@ -129,6 +129,31 @@ const phone = matches => () => ({matches});
   setGlobal('AterusTheme', undefined);
   bindSettings();
   assert(radios.every(radio => radio.disabled), 'theme radios disabled without the theme script');
+
+  // ---- Question signals: owner only, per agent, from the host's switches; a failure reverts.
+  {
+    const {showSignals} = await load('views/settings.js');
+    const shared = await load('store.js');
+    shared.store.state = {owner: false, agents: [], sessions: []};
+    showSignals();
+    assert.equal(host.$('signal-settings').hidden, true, 'phones do not see the switches');
+    shared.store.state = {owner: true, agents: [], sessions: [], agent_signals: {codex: false, gemini: true, claude: false}};
+    showSignals();
+    assert.equal(host.$('signal-settings').hidden, false);
+    assert.deepEqual(['codex', 'gemini', 'claude'].map(id => host.$('signal-' + id).checked), [false, true, false]);
+    host.route({'POST /api/agent-signals': ({body}) => ({codex: body.enabled, gemini: true, claude: false})});
+    const codex = host.$('signal-codex');
+    codex.checked = true;
+    await codex.onchange();
+    assert.deepEqual(host.requests('POST /api/agent-signals').at(-1).body, {agent: 'codex', enabled: true});
+    assert.equal(shared.store.state.agent_signals.codex, true);
+    assert.match(host.$('signals-status').textContent, /Codex: on for sessions you start from now/);
+    host.route({'POST /api/agent-signals': () => fail(403, 'Only this computer can do that.', 'OWNER_ONLY')});
+    codex.checked = false;
+    await codex.onchange();
+    assert.equal(codex.checked, true, 'a refused change is undone');
+    assert.equal(host.$('signals-error').textContent, 'Only this computer can do that.');
+  }
 
   // Every settings control sits inside its label, and the label is the whole row: at least
   // 44 px tall and as wide as the card, so a tap anywhere on the row works.

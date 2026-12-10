@@ -243,6 +243,12 @@ class Hub:
         self.instance = secrets.token_hex(8)
         # Signs + File page cursors so a client cannot ask for an offset it was not given.
         self.ref_key = secrets.token_bytes(32)
+        # Question signals: sessions started with them on, and the open question of each
+        # (one episode from the signal until input arrives). Memory only.
+        self.signal_sessions = {}
+        self.asking = {}
+        self.episodes = collections.Counter()
+        self._clear_signal_files()
         # Live output streams wait here; collectors and state changes wake them.
         self.output_signal = threading.Condition()
         self.closing = False
@@ -669,6 +675,9 @@ class Hub:
         sid = secrets.token_hex(12)
         self.execute('INSERT INTO sessions VALUES(?,?,?,?,?,?,?,?,?)',
                      (sid, agent, title, str(cwd), time.time(), 'running', None, model, native))
+        if kind == 'chat' and launch is None:
+            argv, extra = self.signal_launch(sid, agent, argv)
+            environment = {**(environment or {}), **extra}
         if kind == 'login':
             # Only sign-in sessions are marked; every other session (and every older one) is 'chat'.
             self.execute('INSERT INTO session_kinds VALUES(?,?)', (sid, kind))
@@ -678,6 +687,7 @@ class Hub:
                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT, start_new_session=True)
         except OSError:
             self.execute("UPDATE sessions SET state='failed' WHERE id=?", (sid,))
+            self._drop_signals(sid)
             raise ApiError('The agent could not be started on this computer.', 'AGENT_START_FAILED')
         try:
             worker.stdin.write((json.dumps({'cwd': str(cwd), 'argv': argv, 'environment': environment or {}}) + '\n').encode())
@@ -685,6 +695,7 @@ class Hub:
         except (BrokenPipeError, OSError):
             worker.communicate(timeout=5)
             self.execute("UPDATE sessions SET state='failed' WHERE id=?", (sid,))
+            self._drop_signals(sid)
             raise ApiError('The agent could not be started on this computer.', 'AGENT_START_FAILED')
         self.live[sid] = worker
         self.activity[sid] = time.monotonic()
@@ -737,7 +748,10 @@ class Hub:
                     try:
                         event = json.loads(line)
                         if 'output' in event:
-                            log.write(base64.b64decode(event['output']))
+                            data = base64.b64decode(event['output'])
+                            log.write(data)
+                            if sid in self.signal_sessions:
+                                self.signal_output(sid, data)
                             log.flush()
                             self.activity[sid] = time.monotonic()
                             self.output_changed()
@@ -799,6 +813,14 @@ class Hub:
             except OSError:
                 size = 0
             self.last_input[sid] = size  # any input answers a question asked before it
+            self.asking.pop(sid, None)
+            record = self.signal_sessions.get(sid)
+            if record and record['events']:
+                # Hook lines written before this input are answered too, even if not read yet.
+                try:
+                    record['offset'] = os.stat(record['events'], follow_symlinks=False).st_size
+                except OSError:
+                    pass
             start, line = self.typing.pop(sid, (size, ''))
             lines = self.typed.setdefault(sid, collections.deque(maxlen=20))
             for key in _INPUT_KEYS.sub('', str(text)):
@@ -831,10 +853,148 @@ class Hub:
                 return self.ended_problems.get(sid, '')
         return self._problem(sid, session['agent'])
 
-    def attention(self, sid, agent=None):
-        """Whether a running session's agent is waiting on an approval question asked after the
-        last input. Sign-in sessions and ended ones never need attention."""
+    # ---- Question signals (opt-in per agent; agents.signal_launch has the sources).
+
+    def agent_signals(self):
         import agents
+        return {agent: self.setting('agent_signal.' + agent) == '1' for agent in agents.SIGNAL_AGENTS}
+
+    def set_agent_signal(self, agent, enabled):
+        import agents
+        if agent not in agents.SIGNAL_AGENTS:
+            raise ValueError('That agent has no question signal')
+        self.execute('INSERT OR REPLACE INTO settings(key, value) VALUES(?, ?)',
+                     ('agent_signal.' + agent, '1' if enabled else '0'))
+        return self.agent_signals()
+
+    def _signal_folder(self):
+        """<data>/signals, a real 0700 folder of this user. A link or anything else there is
+        refused (OSError), so signal files are never made through it."""
+        folder = self.data / 'signals'
+        try:
+            os.mkdir(folder, 0o700)
+        except FileExistsError:
+            pass
+        info = os.lstat(folder)
+        if not stat.S_ISDIR(info.st_mode) or (hasattr(os, 'getuid') and info.st_uid != os.getuid()):
+            raise OSError(errno.ENOTDIR, 'signals is not a private folder')
+        os.chmod(folder, 0o700)  # checked above to be a real folder, not a link
+        return folder
+
+    def _clear_signal_files(self):
+        """Files left by sessions of an earlier run (a crash or power cut) are no longer used."""
+        folder = self.data / 'signals'
+        if folder.is_symlink() or not folder.is_dir():
+            return
+        for item in folder.iterdir():
+            try:
+                if item.is_file() or item.is_symlink():
+                    item.unlink()
+            except OSError:
+                pass
+
+    def signal_launch(self, sid, agent, argv):
+        """(argv, env) for a new session: unchanged unless the owner switched this agent's signal
+        on. Never fails a start: without its files the session simply runs without signals."""
+        import agents
+        if agent not in agents.SIGNAL_AGENTS or not self.agent_signals().get(agent):
+            return argv, {}
+        try:
+            folder = self._signal_folder()
+            events = agents._private_file(folder / (sid + '.events'), '')
+            argv, env, files = agents.signal_launch(agent, argv, events, folder, sid)
+        except (OSError, ValueError):
+            self._drop_signals(sid)
+            return argv, {}
+        with self.lock:
+            self.signal_sessions[sid] = {'agent': agent, 'events': events, 'offset': 0, 'carry': b'',
+                                         'files': [events, *files]}
+        return argv, env
+
+    def _raise_question(self, sid, kind):
+        with self.lock:
+            # Not once the session has ended, even if a signal was read just before.
+            if sid in self.asking or sid not in self.live or sid not in self.signal_sessions:
+                return
+            self.episodes[sid] += 1
+            self.asking[sid] = {'kind': kind, 'since': time.time(), 'episode': self.episodes[sid]}
+        self.output_changed()
+
+    def signal_output(self, sid, data):
+        """Scan a chunk of the session's output. Called only by its collector thread, so the
+        scan runs outside the lock; requests never wait for it."""
+        import agents
+        with self.lock:
+            record = self.signal_sessions.get(sid)
+            if not record:
+                return
+            agent, carry = record['agent'], record['carry']
+        found, carry = agents.scan_signals(agent, data, carry)
+        with self.lock:
+            record['carry'] = carry
+        for kind in found[:1]:
+            self._raise_question(sid, kind)
+
+    def _read_signal_file(self, sid):
+        """New complete lines of the session's hook file, at most 4 KB per call. A line longer
+        than that is not a signal and is skipped."""
+        import agents
+        record = self.signal_sessions.get(sid)
+        if not record or not record['events']:
+            return []
+        try:
+            descriptor = os.open(record['events'], os.O_RDONLY | getattr(os, 'O_NOFOLLOW', 0))
+        except OSError:
+            return []
+        with os.fdopen(descriptor, 'rb') as stream:
+            size = os.fstat(stream.fileno()).st_size
+            stream.seek(record['offset'])
+            chunk = stream.read(4096)
+        if not chunk:
+            return []
+        end = chunk.rfind(b'\n') + 1
+        if not end:
+            record['offset'] = size if len(chunk) == 4096 else record['offset']
+            return []
+        record['offset'] += end
+        return agents.signal_events(chunk[:end])
+
+    def attention_state(self, sid):
+        """The open question of a running session ({kind, since, episode}), or None."""
+        with self.lock:
+            if sid not in self.live or sid in self.login_sessions:
+                return None
+            kinds = self._read_signal_file(sid)
+        for kind in kinds[:1]:
+            self._raise_question(sid, kind)
+        with self.lock:
+            state = self.asking.get(sid)
+            return dict(state) if state else None
+
+    def _drop_signals(self, sid):
+        with self.lock:
+            record = self.signal_sessions.pop(sid, None)
+            self.asking.pop(sid, None)
+            self.episodes.pop(sid, None)
+        for path in (record or {}).get('files', ()):
+            try:
+                os.unlink(path)
+            except OSError:
+                pass
+        if not record:
+            for suffix in ('.events', '-gemini.json', '-claude.json'):
+                try:
+                    os.unlink(self.data / 'signals' / (sid + suffix))
+                except OSError:
+                    pass
+
+    def attention(self, sid, agent=None):
+        """Whether a running session's agent is waiting on a question: an opt-in signal, or an
+        approval question in verified wording asked after the last input. Sign-in sessions and
+        ended ones never need attention."""
+        import agents
+        if self.attention_state(sid):
+            return True
         with self.lock:
             if sid not in self.live or sid in self.login_sessions:
                 return False
@@ -877,6 +1037,7 @@ class Hub:
             self.typing.pop(sid, None)
             self.last_input.pop(sid, None)
             self.login_sessions.discard(sid)
+        self._drop_signals(sid)
 
     def output_changed(self):
         """Wake live output streams: new output, a state change, or the host closing."""

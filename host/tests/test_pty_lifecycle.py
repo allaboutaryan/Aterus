@@ -30,11 +30,11 @@ class WorkerTests(unittest.TestCase):
                     stream.close()
         self.temp.cleanup()
 
-    def start(self, source):
+    def start(self, source, environment=None):
         script = Path(self.temp.name) / 'agent.py'
         script.write_text(source)
         self.worker = subprocess.Popen([sys.executable, str(WORKER), json.dumps({
-            'cwd': self.temp.name, 'argv': [sys.executable, str(script)]})],
+            'cwd': self.temp.name, 'argv': [sys.executable, str(script)], 'environment': environment or {}})],
             stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, bufsize=0)
 
     def send(self, event):
@@ -54,6 +54,18 @@ class WorkerTests(unittest.TestCase):
                 if 'output' in event:
                     self.output += base64.b64decode(event['output'])
         self.assertIn(text, self.output)
+
+    def test_only_listed_environment_reaches_the_agent(self):
+        # Question signals need these two; nothing else a request names is passed on.
+        self.start('import os\nfor k in ("ATERUS_SIGNAL_FILE", "GEMINI_CLI_SYSTEM_DEFAULTS_PATH", "LD_PRELOAD", "PATH_EXTRA"):\n'
+                   ' print(k + "=" + os.environ.get(k, "-"), flush=True)\nprint("DONE", flush=True)\n',
+                   {'ATERUS_SIGNAL_FILE': '/data/signals/a.events', 'GEMINI_CLI_SYSTEM_DEFAULTS_PATH': '/data/signals/a-gemini.json',
+                    'LD_PRELOAD': '/tmp/evil.so', 'PATH_EXTRA': 'x'})
+        self.until(b'DONE')
+        self.assertIn(b'ATERUS_SIGNAL_FILE=/data/signals/a.events', self.output)
+        self.assertIn(b'GEMINI_CLI_SYSTEM_DEFAULTS_PATH=/data/signals/a-gemini.json', self.output)
+        self.assertIn(b'LD_PRELOAD=-', self.output)
+        self.assertIn(b'PATH_EXTRA=-', self.output)
 
     def test_resize_keyboard_interrupt_and_natural_exit(self):
         self.start('import os, signal\nsignal.signal(signal.SIGINT, lambda *_: print("INTERRUPTED", flush=True))\nprint("READY", flush=True)\nwhile True:\n x=input()\n print("SIZE="+str(os.get_terminal_size()), flush=True)\n if x == "quit": break\n')

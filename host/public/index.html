@@ -268,7 +268,7 @@
         <h2>Where your agents run</h2>
         <p>Agents run on this computer, inside the workspace folder chosen when Aterus started. Your phone or browser only shows the terminal and sends your input. Closing a session view never stops the agent; only <strong>End session</strong> does. On a phone, End session, Project files, Copy text and the text size are in the session's <strong>⋯</strong> menu.</p>
         <h2>When a session needs you</h2>
-        <p>When Codex, Gemini CLI or OpenCode asks you to approve something, its session moves to <strong>Needs you</strong>, and the Sessions tab shows a dot. Answer in the session to clear it. Claude Code, Kiro and Pi are not flagged, so check on those sessions yourself. Ended sessions can be archived from their page and brought back under <strong>Archived</strong>; only this computer can delete them, and deleting never touches your project files.</p>
+        <p>When Codex, Gemini CLI or OpenCode asks you to approve something, its session moves to <strong>Needs you</strong>, and the Sessions tab shows a dot. Answer in the session to clear it. Claude Code, Kiro and Pi are not flagged by their wording. On this computer, <strong>Settings → Question signals</strong> can ask Codex, Gemini CLI and Claude Code to signal their questions directly, for sessions started afterwards. Ended sessions can be archived from their page and brought back under <strong>Archived</strong>; only this computer can delete them, and deleting never touches your project files.</p>
         <h2>Pointing the agent at a file</h2>
         <p>In a session, <strong>+ File</strong> lists the files and folders in the session's folder, by name only. Tap one, or search for it, to put its path in the message box; nothing is sent until you send the message. Names that usually hold keys, such as <code>*.pem</code> or <code>id_rsa</code>, are never listed. For Claude Code, Gemini CLI and Kiro you can choose @ mentions in Settings, which make the agent read the file at once.</p>
         <h2>Using your phone</h2>
@@ -321,6 +321,18 @@
           <label class="choice"><input id="ref-mention-claude" type="checkbox"> Use @ mentions for Claude Code</label>
           <label class="choice"><input id="ref-mention-gemini" type="checkbox"> Use @ mentions for Gemini CLI</label>
           <label class="choice"><input id="ref-mention-kiro" type="checkbox"> Use @ mentions for Kiro</label>
+        </fieldset>
+        <fieldset id="signal-settings" class="setting" hidden>
+          <legend>Question signals</legend>
+          <p class="muted">Some agents can tell Aterus the moment they ask you something, so the session shows <strong>Needs you</strong> at once. When you turn one on, Aterus adds the setting below to sessions of that agent started from then on. It never changes the agent's own settings files.</p>
+          <label class="choice"><input id="signal-codex" type="checkbox" aria-describedby="signal-codex-how"> Codex</label>
+          <p id="signal-codex-how" class="muted setting-detail">Adds <code>-c tui.notifications=[…]</code> for approvals and questions, sent as a terminal signal.</p>
+          <label class="choice"><input id="signal-gemini" type="checkbox" aria-describedby="signal-gemini-how"> Gemini CLI</label>
+          <p id="signal-gemini-how" class="muted setting-detail">Points <code>GEMINI_CLI_SYSTEM_DEFAULTS_PATH</code> at a default with notifications on; your own Gemini settings still win. Not used if you already set that variable.</p>
+          <label class="choice"><input id="signal-claude" type="checkbox" aria-describedby="signal-claude-how"> Claude Code</label>
+          <p id="signal-claude-how" class="muted setting-detail">Adds <code>--settings</code> with two hooks that note a permission request or a question in Aterus's data folder. Check once that your own Claude Code hooks still run with it on.</p>
+          <p id="signals-status" class="muted" role="status"></p>
+          <p id="signals-error" class="phone-error" role="alert"></p>
         </fieldset>
         <div class="setting">
           <h2>Install the app</h2>

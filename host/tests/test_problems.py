@@ -1,5 +1,9 @@
 """Known agent problems recognised in the agent's own terminal output. Fixtures only: no agent runs."""
 import collections
+import json
+import os
+import stat
+from unittest.mock import patch
 from types import SimpleNamespace
 import io
 import tempfile
@@ -339,6 +343,277 @@ class HubAttentionTests(HubFixture):
         self.assertIn('s1', self.hub.last_input)
         self.hub.session_ended('s1', 'codex')
         self.assertNotIn('s1', self.hub.last_input)
+
+
+# Question signals: escape sequences the agent sends on purpose when Aterus asks it to, per run.
+class SignalScanTests(unittest.TestCase):
+    def test_codex_osc9_questions_with_bel_or_st(self):
+        for payload in (b'Approval requested: npm test', b'Codex wants to edit app.py', b'Question: which one?',
+                        b'Plan mode prompt: Next', b'Approval requested by github'):
+            for end in (b'\x07', b'\x1b\\'):
+                self.assertEqual(agents.scan_signals('codex', b'x\x1b]9;' + payload + end + b'y')[0], ['question'], payload)
+
+    def test_progress_and_unrelated_sequences_are_not_questions(self):
+        self.assertEqual(agents.scan_signals('codex', b'\x1b]9;4;1;50\x07')[0], [], 'OSC 9;4 is a progress bar')
+        self.assertEqual(agents.scan_signals('codex', b'\x1b]0;title\x07\x07')[0], [], 'a title or a bare bell is not a signal')
+        self.assertEqual(agents.scan_signals('claude', b'\x1b]9;Approval requested: x\x07')[0], [], 'only agents with signals')
+
+    def test_gemini_attention_but_not_session_complete(self):
+        ask = b'\x1b]9;Gemini CLI needs your attention | Action required | Open Gemini CLI to continue.\x07'
+        done = b'\x1b]9;Gemini CLI session complete | Run finished | The session finished successfully.\x07'
+        self.assertEqual(agents.scan_signals('gemini', ask)[0], ['question'])
+        self.assertEqual(agents.scan_signals('gemini', done)[0], [])
+        self.assertEqual(agents.scan_signals('gemini', b'\x1b]777;notify;Gemini CLI needs your attention;Open\x07')[0], ['question'])
+        # Inside tmux the sequence is wrapped and its escapes doubled.
+        self.assertEqual(agents.scan_signals('gemini', b'\x1bPtmux;\x1b\x1b]9;Gemini CLI needs your attention\x07\x1b\\')[0], ['question'])
+
+    def test_a_sequence_split_across_chunks_is_found_once(self):
+        whole = b'out\x1b]9;Approval requested: ls\x07more'
+        found, carry = agents.scan_signals('codex', whole[:12])
+        self.assertEqual(found, [])
+        found, carry = agents.scan_signals('codex', whole[12:], carry)
+        self.assertEqual(found, ['question'])
+        self.assertEqual(agents.scan_signals('codex', b'', carry)[0], [], 'not counted twice')
+        self.assertLessEqual(len(agents.scan_signals('codex', b'\x1b]9;' + b'a' * 5000)[1]), agents.SIGNAL_CARRY)
+
+    def test_a_sequence_fed_one_byte_at_a_time_is_found_once(self):
+        for agent, whole in (('codex', b'a\x1b]9;Approval requested: ls\x07b'),
+                             ('codex', b'a\x1b]9;Question: which?\x1b\\b'),
+                             ('gemini', b'\x1b]777;notify;Gemini CLI needs your attention;Open\x07'),
+                             ('gemini', b'\x1b\x1b]9;Gemini CLI needs your attention\x07')):
+            found, carry = [], b''
+            for index in range(len(whole)):
+                more, carry = agents.scan_signals(agent, whole[index:index + 1], carry)
+                found += more
+            self.assertEqual(found, ['question'], whole)
+
+    def test_hostile_output_cannot_make_the_scan_slow(self):
+        for data in (b'\x1b' * 65536, b'\x1b]9;' + b'\x1b' * 65536, (b'\x1b]' + b'\x1b' * 100) * 600):
+            began = time.monotonic()
+            found, carry = agents.scan_signals('codex', data)
+            self.assertLess(time.monotonic() - began, 0.25)
+            self.assertEqual(found, [])
+            self.assertLessEqual(len(carry), agents.SIGNAL_CARRY)
+
+    def test_hook_lines_are_read_strictly(self):
+        self.assertEqual(agents.signal_events(b'permission\nquestion\n'), ['question', 'question'])
+        self.assertEqual(agents.signal_events(b'rm -rf /\npermission now\n\x00\nPERMISSION\n'), [])
+        self.assertEqual(agents.signal_events(b'permis'), [], 'a half-written line waits')
+
+
+class SignalLaunchTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.dir = Path(self.temp.name)
+
+    def tearDown(self):
+        self.temp.cleanup()
+
+    def launch(self, agent, help_text):
+        with patch('agents.help_text', return_value=help_text):
+            return agents.signal_launch(agent, ['/bin/' + agent, 'resume', 'abc'], self.dir / 's.events', self.dir, 's')
+
+    def test_codex_gets_question_notifications_for_this_run_only(self):
+        argv, env, files = self.launch('codex', 'Options:\n  -c, --config <key=value>')
+        self.assertEqual(argv[:7], ['/bin/codex', '-c', 'tui.notifications=["approval-requested","async-question","plan-mode-prompt"]',
+                                    '-c', 'tui.notification_method="osc9"', '-c', 'tui.notification_condition="always"'])
+        self.assertEqual(argv[7:], ['resume', 'abc'], 'the subcommand stays after the global flags')
+        self.assertNotIn('agent-turn-complete', ' '.join(argv), 'a finished turn is not a question')
+        self.assertEqual((env, files), ({}, []))
+
+    def test_gemini_gets_a_defaults_file_never_a_user_settings_edit(self):
+        with patch.dict('os.environ', {}, clear=False):
+            os.environ.pop('GEMINI_CLI_SYSTEM_DEFAULTS_PATH', None)
+            argv, env, files = self.launch('gemini', 'Usage: gemini')
+        self.assertEqual(argv, ['/bin/gemini', 'resume', 'abc'])
+        path = Path(env['GEMINI_CLI_SYSTEM_DEFAULTS_PATH'])
+        self.assertEqual(files, [path])
+        self.assertEqual(path.parent, self.dir)
+        self.assertEqual(json.loads(path.read_text()), {'general': {'enableNotifications': True, 'notificationMethod': 'osc9'}})
+        self.assertEqual(stat.S_IMODE(path.stat().st_mode), 0o600)
+
+    def test_gemini_defaults_already_chosen_by_the_user_are_kept(self):
+        with patch.dict('os.environ', {'GEMINI_CLI_SYSTEM_DEFAULTS_PATH': '/etc/mine.json'}):
+            self.assertEqual(self.launch('gemini', ''), (['/bin/gemini', 'resume', 'abc'], {}, []))
+
+    def test_claude_hooks_append_a_fixed_word_to_the_session_file(self):
+        argv, env, files = self.launch('claude', 'Options:\n  --settings <file-or-json>')
+        self.assertEqual(argv[1], '--settings')
+        settings = Path(argv[2])
+        self.assertEqual(files, [settings])
+        self.assertEqual(stat.S_IMODE(settings.stat().st_mode), 0o600)
+        hooks = json.loads(settings.read_text())['hooks']
+        self.assertEqual(set(hooks), {'PermissionRequest', 'PreToolUse'})
+        self.assertEqual(hooks['PreToolUse'][0]['matcher'], 'AskUserQuestion')
+        commands = [hook['command'] for group in hooks.values() for entry in group for hook in entry['hooks']]
+        self.assertEqual(set(commands), {"printf 'permission\\n' >> \"$ATERUS_SIGNAL_FILE\"", "printf 'question\\n' >> \"$ATERUS_SIGNAL_FILE\""})
+        self.assertEqual(env, {'ATERUS_SIGNAL_FILE': str(self.dir / 's.events')})
+
+    def test_without_the_flag_in_help_nothing_is_added(self):
+        for agent in ('codex', 'claude'):
+            self.assertEqual(self.launch(agent, 'Usage: nothing here'), (['/bin/' + agent, 'resume', 'abc'], {}, []))
+        self.assertEqual(self.launch('kiro', '--settings -c'), (['/bin/kiro', 'resume', 'abc'], {}, []), 'no signal for others')
+
+
+class HubSignalTests(HubFixture):
+    def setUp(self):
+        super().setUp()
+        self.hub.execute("UPDATE sessions SET agent='codex' WHERE id='s1'")
+
+    def test_switches_are_per_agent_and_off_by_default(self):
+        self.assertEqual(self.hub.agent_signals(), {'codex': False, 'gemini': False, 'claude': False})
+        self.hub.set_agent_signal('codex', True)
+        self.assertEqual(self.hub.agent_signals()['codex'], True)
+        with self.assertRaises(ValueError):
+            self.hub.set_agent_signal('kiro', True)
+        self.hub.set_agent_signal('codex', False)
+        self.assertEqual(self.hub.agent_signals()['codex'], False)
+
+    def test_launch_extras_only_when_switched_on(self):
+        with patch('agents.help_text', return_value='-c, --config'):
+            self.assertEqual(self.hub.signal_launch('s2', 'codex', ['/bin/codex']), (['/bin/codex'], {}))
+            self.hub.set_agent_signal('codex', True)
+            argv, env = self.hub.signal_launch('s2', 'codex', ['/bin/codex'])
+        self.assertIn('tui.notification_condition="always"', argv)
+        events = self.hub.data / 'signals' / 's2.events'
+        self.assertTrue(events.exists())
+        self.assertEqual(stat.S_IMODE(events.stat().st_mode), 0o600)
+        self.assertEqual(stat.S_IMODE(events.parent.stat().st_mode), 0o700)
+        self.hub.session_ended('s2', 'codex')
+        self.assertFalse(events.exists(), 'removed when the session ends')
+
+    def test_one_episode_per_question_until_input(self):
+        self.hub.signal_sessions['s1'] = {'agent': 'codex', 'events': None, 'offset': 0, 'carry': b'', 'files': []}
+        self.assertEqual(self.hub.attention_state('s1'), None)
+        self.hub.signal_output('s1', b'\x1b]9;Approval requested: ls\x07')
+        first = self.hub.attention_state('s1')
+        self.assertEqual(first['kind'], 'question')
+        self.hub.signal_output('s1', b'\x1b]9;Approval requested: ls\x07')
+        self.assertEqual(self.hub.attention_state('s1'), first, 'a repeat is the same episode')
+        self.assertTrue(self.hub.attention('s1'))
+        self.hub.remember_input('s1', 'y')
+        self.assertIsNone(self.hub.attention_state('s1'))
+        self.assertFalse(self.hub.attention('s1'))
+        self.hub.signal_output('s1', b'\x1b]9;Question: next?\x07')
+        self.assertEqual(self.hub.attention_state('s1')['episode'], first['episode'] + 1)
+
+    def test_hook_file_lines_raise_attention(self):
+        events = self.hub.data / 'signals'
+        events.mkdir(mode=0o700)
+        path = events / 's1.events'
+        path.write_bytes(b'')
+        self.hub.execute("UPDATE sessions SET agent='claude' WHERE id='s1'")
+        self.hub.signal_sessions['s1'] = {'agent': 'claude', 'events': path, 'offset': 0, 'carry': b'', 'files': []}
+        self.assertFalse(self.hub.attention('s1'))
+        path.write_bytes(b'garbage\n')
+        self.assertFalse(self.hub.attention('s1'))
+        with open(path, 'ab') as stream:
+            stream.write(b'permission\n')
+        self.assertTrue(self.hub.attention('s1'))
+        self.hub.remember_input('s1', '1')
+        self.assertFalse(self.hub.attention('s1'), 'an old line is not read again')
+        with open(path, 'ab') as stream:
+            stream.write(b'x' * 100000)
+        self.assertFalse(self.hub.attention('s1'))
+        self.assertEqual(self.hub.signal_sessions['s1']['offset'], path.stat().st_size, 'a line too long to be a signal is skipped')
+
+    def test_a_hook_line_written_before_the_answer_is_not_a_new_question(self):
+        folder = self.hub.data / 'signals'
+        folder.mkdir(mode=0o700)
+        path = folder / 's1.events'
+        path.write_bytes(b'permission\n')  # written by the hook, not yet read by a poll
+        self.hub.signal_sessions['s1'] = {'agent': 'claude', 'events': path, 'offset': 0, 'carry': b'', 'files': []}
+        self.hub.remember_input('s1', '1')  # answered before the next poll
+        self.assertIsNone(self.hub.attention_state('s1'))
+
+    def test_a_question_after_the_session_ended_is_not_kept(self):
+        self.hub.signal_sessions['s1'] = {'agent': 'codex', 'events': None, 'offset': 0, 'carry': b'', 'files': []}
+        self.hub._drop_signals('s1')  # the session ended between reading a signal and raising it
+        self.hub._raise_question('s1', 'question')
+        self.assertNotIn('s1', self.hub.asking)
+        self.assertNotIn('s1', self.hub.episodes)
+
+    def test_signal_environment_comes_only_from_the_host(self):
+        # A request body cannot name environment variables: the worker gets only host-made
+        # values, and both point inside Aterus's own data folder.
+        self.hub.set_agent_signal('claude', True)
+        written = []
+
+        class Worker:
+            def __init__(self, *args, **kwargs):
+                self.stdin = SimpleNamespace(write=lambda data: written.append(data), flush=lambda: None)
+                self.stdout = io.BytesIO()
+
+            def poll(self):
+                return None
+
+        hostile = {'agent': 'claude', 'cwd': str(Path(self.temp.name) / 'workspace'),
+                   'environment': {'ATERUS_SIGNAL_FILE': '/etc/passwd', 'LD_PRELOAD': '/tmp/x.so'},
+                   'ATERUS_SIGNAL_FILE': '/etc/passwd'}
+        with patch('hub.agent_command', return_value=['/bin/claude']), \
+                patch('agents.help_text', return_value='--settings <file-or-json>'), \
+                patch('subprocess.Popen', Worker), patch('threading.Thread'):
+            session = self.hub.start(hostile)
+        config = json.loads(written[0])
+        signals = (self.hub.data / 'signals').resolve()
+        self.assertEqual(set(config['environment']), {'ATERUS_SIGNAL_FILE'})
+        events = Path(config['environment']['ATERUS_SIGNAL_FILE'])
+        self.assertEqual(events.parent.resolve(), signals)
+        settings = Path(config['argv'][config['argv'].index('--settings') + 1])
+        self.assertEqual(settings.parent.resolve(), signals)
+        for path in (events, settings):
+            self.assertEqual(stat.S_IMODE(path.lstat().st_mode), 0o600)
+            self.assertFalse(path.is_symlink())
+        self.hub.live.pop(session['id'], None)
+        self.hub.session_ended(session['id'], 'claude')
+        self.assertFalse(events.exists(), 'removed when the session ends')
+        self.assertFalse(settings.exists())
+
+    def test_gemini_defaults_path_points_inside_the_data_folder(self):
+        self.hub.set_agent_signal('gemini', True)
+        with patch.dict('os.environ', {}, clear=False):
+            os.environ.pop('GEMINI_CLI_SYSTEM_DEFAULTS_PATH', None)
+            self.hub.live['g1'] = object()
+            argv, env = self.hub.signal_launch('g1', 'gemini', ['/bin/gemini'])
+        path = Path(env['GEMINI_CLI_SYSTEM_DEFAULTS_PATH'])
+        self.assertEqual(path.parent.resolve(), (self.hub.data / 'signals').resolve())
+        self.assertEqual(stat.S_IMODE(path.lstat().st_mode), 0o600)
+        self.hub.live.pop('g1')
+        self.hub.session_ended('g1', 'gemini')
+        self.assertFalse(path.exists())
+
+    def test_a_symlinked_signal_folder_or_file_is_never_followed(self):
+        self.hub.set_agent_signal('claude', True)
+        outside = Path(self.temp.name) / 'outside'
+        outside.mkdir()
+        os.chmod(outside, 0o755)
+        (self.hub.data / 'signals').symlink_to(outside, target_is_directory=True)
+        with patch('agents.help_text', return_value='--settings x'):
+            self.assertEqual(self.hub.signal_launch('s9', 'claude', ['/bin/claude']), (['/bin/claude'], {}),
+                             'no signals rather than files through a link')
+        self.assertEqual(list(outside.iterdir()), [])
+        self.assertEqual(stat.S_IMODE(outside.stat().st_mode), 0o755, 'the link target is not chmodded')
+        (self.hub.data / 'signals').unlink()
+        folder = self.hub._signal_folder()
+        target = Path(self.temp.name) / 'target.events'
+        target.write_text('')
+        (folder / 's8.events').symlink_to(target)
+        with self.assertRaises(OSError):
+            agents._private_file(folder / 's8.events', '')
+        with patch('agents.help_text', return_value='--settings x'):
+            self.assertEqual(self.hub.signal_launch('s8', 'claude', ['/bin/claude']), (['/bin/claude'], {}))
+        self.assertEqual(target.read_text(), '', 'nothing written through a planted link')
+
+    def test_leftover_signal_files_are_removed_at_start(self):
+        folder = self.hub.data / 'signals'
+        folder.mkdir(mode=0o700)
+        (folder / 'old.events').write_text('permission\n')
+        (folder / 'old-gemini.json').write_text('{}')
+        self.hub.live.pop('s1')
+        self.hub.close()
+        self.hub = aterus.Hub(self.hub.data, Path(self.temp.name) / 'workspace')
+        self.hub.live['s1'] = object()
+        self.assertEqual(list(folder.iterdir()), [])
 
 
 if __name__ == '__main__':
