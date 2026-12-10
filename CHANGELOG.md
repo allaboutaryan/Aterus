@@ -6,6 +6,36 @@ Notable changes to Aterus. The host version lives in `host/VERSION`. Earlier ent
 
 The revamp: a new design and app layout, guided pairing and devices, welcome and sign-in, live output, problem codes, the dual license, and the new website and docs. The parts are listed below, newest first.
 
+### Push to iPhone (phase 13)
+
+#### Security
+- Push is the one feature with a runtime package: `cryptography` 51.0.1, with `cffi` and `pycparser`, pinned by version and SHA-256 in `host/requirements-push.txt`. The desktop app bundles them, and its build stops without them. The Docker test image installs them at build time from wheels only; the tests still run with `--network none`. A source install without them runs as before, with push off and a message in Settings. Their license files are in `host/vendor/push-licenses/` and listed in `THIRD_PARTY_NOTICES.md`.
+- Alerts go only to push service addresses a browser hands out:
+  - Apple (`web.push.apple.com`, `*.push.apple.com`), Google FCM, Mozilla and Microsoft WNS;
+  - HTTPS on port 443 only;
+  - only when every address the name resolves to is public, and the connection goes to the address that was checked;
+  - redirects are not followed, each step times out after 5 seconds, and at most 4 KB of an answer is read.
+- Each signed-in device manages only its own subscription. Revoking a device, signing out, the device expiring, or the push service answering 404/410 removes it.
+- Messages are encrypted end to end to the device (RFC 8291). They are signed with a VAPID key that Aterus creates in its data folder (`vapid.pem`, 0600, written whole and never through a link; a key others can read is refused). The signature names the page address the device subscribed from, which its push service already knows.
+- A whole send gives up after 10 seconds. A question asked within a session's 2 minutes is alerted when they end, if it is still open.
+- By default an alert says only "A session needs you." Showing the agent and session name on the lock screen is opt-in per device, and the question itself is never sent.
+- Limits:
+  - one alert per question;
+  - at most one per session every 2 minutes;
+  - at most 20 per device per hour;
+  - 3 test alerts per hour;
+  - quiet hours per device.
+- Network calls happen outside the host's lock, on their own thread.
+- The service worker still caches only the public app. It shows each push with bounded text and checks a session id before putting it in a link.
+- The end-to-end tests run the host through `e2e/push-host.py`, which records alerts instead of sending them. No test reaches a real push service.
+
+#### Added
+- **Settings → Notifications on this device**:
+  - turn on with one tap (the only time Aterus asks for permission), send a test alert, show details on the lock screen, quiet hours, turn off;
+  - on iPhone it works in the Home Screen app, and Safari says so.
+- An alert arrives when a session with question signals on asks you something. Tapping it opens that session: an open Aterus window switches to it, and a closed one starts there.
+- At each launch, a device that turned notifications on sends its subscription again, never with a prompt. This covers a browser that changed its endpoint, and an app that was removed and added again.
+
 ### Question signals (phase 12)
 
 #### Security

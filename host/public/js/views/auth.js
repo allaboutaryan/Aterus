@@ -4,6 +4,7 @@ import {api} from '../api.js';
 import {retryDelay, startConnection, stopConnection} from '../connection.js';
 import {$, protect} from '../dom.js';
 import {store} from '../store.js';
+import {forgetPush} from './push.js';
 import {closeTerminal} from './terminal.js';
 import {forgetDrawn, refresh} from './workspace.js';
 
@@ -195,6 +196,8 @@ export function bindAuth({onApproved = boot} = {}) {
   $('logout').onclick = protect(async () => {
     await api('/api/logout', {});
     forget();
+    // This browser stops receiving alerts too; never holds up signing out.
+    forgetPush().catch(() => {});
   });
 }
 

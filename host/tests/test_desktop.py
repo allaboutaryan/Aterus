@@ -194,6 +194,21 @@ class DesktopTests(unittest.TestCase):
             self.assertEqual(error.exception.code, 2)
             call.assert_not_called()
 
+    def test_desktop_build_requires_cryptography_for_push(self):
+        # D4-1: the app always bundles push; a build without cryptography stops instead.
+        spec = importlib.util.spec_from_file_location('build_desktop', ROOT / 'build-desktop.py')
+        build = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(build)
+        present = lambda name: None if name == 'cryptography' else object()
+        with patch.object(build.platform, 'python_version', return_value=build.PYTHON_VERSION), \
+                patch.object(build.importlib.util, 'find_spec', side_effect=present), patch.object(sys, 'argv', ['build-desktop.py']), \
+                patch.object(build.subprocess, 'call') as call:
+            with patch('sys.stderr') as stderr, self.assertRaises(SystemExit) as error:
+                build.main()
+            self.assertEqual(error.exception.code, 2)
+            self.assertIn('requirements-push.txt', ''.join(str(c.args[0]) for c in stderr.write.call_args_list))
+            call.assert_not_called()
+
     def test_desktop_build_requires_the_pinned_python(self):
         # The notices name the bundled Python, so the build refuses any other version.
         spec = importlib.util.spec_from_file_location('build_desktop', ROOT / 'build-desktop.py')

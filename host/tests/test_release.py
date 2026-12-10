@@ -30,7 +30,7 @@ class ReleaseTests(unittest.TestCase):
         self.assertLessEqual(modules,set(release.FILES))
         spec=(root/'desktop.spec').read_text()
         self.assertIn('VERSION',release.FILES,'the version source ships with the host')
-        for name in ('aterus','hub','http_server','routes','errors','agents','connectivity'):
+        for name in ('aterus','hub','http_server','routes','errors','agents','connectivity','push'):
             self.assertIn("'"+name+"'",spec,name+' must be a PyInstaller hidden import')
 
     def test_release_bundle_carries_the_license_files(self):
@@ -43,7 +43,9 @@ class ReleaseTests(unittest.TestCase):
                     self.assertIn('Aterus/'+name,names)
                     self.assertEqual(archive.read('Aterus/'+name),(host.parent/name).read_bytes())
                 for name in ('vendor/NOTICE.md','vendor/Python-LICENSE.txt','vendor/PyInstaller-COPYING.txt',
-                             'vendor/bin/NOTICE.md','vendor/bin/cloudflared-LICENSE','vendor/pywinpty-LICENSE.txt','public/vendor/xterm-LICENSE.txt'):
+                             'vendor/bin/NOTICE.md','vendor/bin/cloudflared-LICENSE','vendor/pywinpty-LICENSE.txt','public/vendor/xterm-LICENSE.txt',
+                             'vendor/push-licenses/NOTICE.md','vendor/push-licenses/cryptography-LICENSE','vendor/push-licenses/cffi-LICENSE',
+                             'vendor/push-licenses/pycparser-LICENSE','requirements-push.txt'):
                     self.assertIn('Aterus/'+name,names)
         spec=(host/'desktop.spec').read_text()
         for name in release.LICENSE_FILES:

@@ -1,5 +1,6 @@
 // Aterus end to end: each test runs a real host on 127.0.0.1 with throwaway data and a fake
 // agent. The tunnel is never started; the phone is a second browser context on the same host.
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import {audit, expect, signIn, test, watch} from './harness.mjs';
@@ -482,5 +483,101 @@ test('question signals: switched on per agent by the owner, a signal marks the s
     const waiting = await page.evaluate(() => fetch('/api/attention').then(response => response.json()));
     expect(waiting.sessions.map(item => item.kind)).toContain('question');
   }
+  expect(problems).toEqual([]);
+});
+
+// A browser push subscription without a push service: the page's PushManager is replaced by a
+// stub that hands out a fixed FCM-style endpoint with a real P-256 key, so the host checks and
+// encrypts as usual. The e2e host records alerts instead of sending them.
+function fakePushManager({endpoint, p256dh, auth}) {
+  let current = null;
+  // Headless Chromium reports Notification.permission as "denied" even when granted; stand in
+  // for the prompt too, and count how often the page asks.
+  let permission = 'default';
+  window.__permissionAsks = 0;
+  Object.defineProperty(Notification, 'permission', {get: () => permission, configurable: true});
+  Notification.requestPermission = async () => { window.__permissionAsks += 1; permission = 'granted'; return permission; };
+  PushManager.prototype.getSubscription = async function () { return current; };
+  PushManager.prototype.subscribe = async function (options) {
+    current = {
+      endpoint, options: {applicationServerKey: options.applicationServerKey},
+      toJSON: () => ({endpoint, keys: {p256dh, auth}}),
+      unsubscribe: async () => { current = null; return true; },
+    };
+    return current;
+  };
+}
+
+test('notifications: turned on with a tap, a question sends one alert, the worker shows it', async ({page, host, context}, testInfo) => {
+  const problems = watch(page);
+  const jwk = crypto.generateKeyPairSync('ec', {namedCurve: 'prime256v1'}).publicKey.export({format: 'jwk'});
+  const p256dh = Buffer.concat([Buffer.from([4]), Buffer.from(jwk.x, 'base64url'), Buffer.from(jwk.y, 'base64url')]).toString('base64url');
+  const endpoint = 'https://fcm.googleapis.com/fcm/send/aterus-e2e';
+  await page.addInitScript(fakePushManager, {endpoint, p256dh, auth: crypto.randomBytes(16).toString('base64url')});
+  const owner = await host.start();
+  await context.grantPermissions(['notifications'], {origin: host.base});
+  await signIn(page, owner);
+  await page.goto(page.url().replace(/#.*$/, '#/settings'));
+  if (!(await page.evaluate(() => fetch('/api/push').then(r => r.json()))).available) {
+    // A Python without cryptography (a source install): push is off and Settings says why.
+    await expect(page.locator('#push-status')).toContainText('cryptography');
+    await expect(page.locator('#push-enable')).toBeHidden();
+    test.skip(true, 'run with ATERUS_E2E_PYTHON set to a Python that has host/requirements-push.txt');
+  }
+  await expect(page.locator('#push-status')).toHaveText('Off.');
+  await expect(page.locator('#push-options')).toBeHidden();
+  expect(await page.evaluate(() => window.__permissionAsks)).toBe(0);
+  await page.locator('#push-enable').click();
+  await expect(page.locator('#push-status')).toHaveText(/^On\./);
+  expect(await page.evaluate(() => window.__permissionAsks)).toBe(1);
+  await page.locator('#push-show-text').check();
+  await page.locator('#push-quiet').check();
+  await expect(page.locator('#push-quiet-times')).toBeVisible();
+  await audit(page, testInfo, 'notifications');
+  // Quiet hours would hold the alert back at night: turn them off for the rest of the test.
+  await page.locator('#push-quiet').uncheck();
+  await expect.poll(async () => (await page.evaluate(() => fetch('/api/push').then(r => r.json()))).quiet_start).toBeNull();
+  await page.locator('#signal-codex').check();
+
+  await page.goto(page.url().replace(/#.*$/, '#/sessions'));
+  await page.locator('#new-session').click();
+  await page.locator('#create-dialog label.agent-card', {hasText: 'Codex'}).click();
+  await page.locator('#session-title').fill('Push from Codex');
+  await page.locator('#launch-button').click();
+  await expect(page.locator('#output')).toContainText('Fixture agent ready');
+  await page.locator('#terminal-input').fill('signal');
+  await page.locator('#terminal-input').press('Enter');
+  await expect(page.locator('#output')).toContainText('Waiting for your answer.');
+  await expect.poll(() => host.pushes().length, {timeout: 10_000}).toBe(1);
+  expect(host.pushes()[0]).toEqual({host: 'fcm.googleapis.com', bytes: expect.any(Number), urgency: 'high', ttl: '3600', topic: true, vapid: true});
+  // The same question again is not a new alert.
+  await page.locator('#terminal-input').fill('signal');
+  await page.locator('#terminal-input').press('Enter');
+  await page.waitForTimeout(1000);
+  expect(host.pushes().length).toBe(1);
+
+  // The service worker shows what a push service delivers (the browser decrypts first).
+  // Headless Chromium draws no notifications, so the worker's call is recorded instead.
+  const worker = context.serviceWorkers().find(item => item.url().startsWith(host.base)) || await context.waitForEvent('serviceworker');
+  await worker.evaluate(() => {
+    self.__shown = [];
+    self.registration.showNotification = async (title, options) => { self.__shown.push([title, options.body, options.tag]); };
+  });
+  const cdp = await context.newCDPSession(page);
+  const registration = new Promise(resolve => cdp.on('ServiceWorker.workerRegistrationUpdated', ({registrations}) => {
+    const found = registrations.find(item => item.scopeURL.startsWith(host.base) && !item.isDeleted);
+    if (found) resolve(found.registrationId);
+  }));
+  await cdp.send('ServiceWorker.enable');
+  const message = {v: 1, kind: 'question', title: 'Codex needs you', body: 'Push from Codex is waiting for your answer.', session: 'abc123'};
+  await cdp.send('ServiceWorker.deliverPushMessage', {origin: host.base, registrationId: await registration, data: JSON.stringify(message)});
+  await expect.poll(() => worker.evaluate(() => self.__shown), {timeout: 10_000})
+    .toEqual([['Codex needs you', 'Push from Codex is waiting for your answer.', 'aterus-abc123']]);
+
+  // Turning off removes the subscription on both sides.
+  await page.goto(page.url().replace(/#.*$/, '#/settings'));
+  await page.locator('#push-disable').click();
+  await expect(page.locator('#push-status')).toHaveText('Off.');
+  expect((await page.evaluate(() => fetch('/api/push').then(r => r.json()))).subscribed).toBe(false);
   expect(problems).toEqual([]);
 });
