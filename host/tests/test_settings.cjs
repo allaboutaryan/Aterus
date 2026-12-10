@@ -120,5 +120,21 @@ const phone = matches => () => ({matches});
   bindSettings();
   assert(radios.every(radio => radio.disabled), 'theme radios disabled without the theme script');
 
-  console.log('PASS: terminal text size 12–16 with desktop/phone defaults, theme radios, live terminal update (fixtures only)');
+  // Every settings control sits inside its label, and the label is the whole row: at least
+  // 44 px tall and as wide as the card, so a tap anywhere on the row works.
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const html = fs.readFileSync(path.join(__dirname, '../public/index.html'), 'utf8');
+  const settings = html.slice(html.indexOf('id="settings-page"'), html.indexOf('id="welcome-page"'));
+  const controls = settings.match(/<(input|select)\b/g) || [];
+  assert.ok(controls.length >= 5);
+  const labelled = settings.match(/<label\b[^>]*>\s*(?:[^<]*)?<(input|select)\b|<label\b[^>]*>[^<]*<select\b/g) || [];
+  assert.equal(labelled.length, controls.length, 'each settings control is inside its label');
+  const css = fs.readFileSync(path.join(__dirname, '../public/css/views.css'), 'utf8');
+  const rule = css.match(/\.setting label \{([^}]*)\}/)[1];
+  assert.match(rule, /min-height: var\(--touch\)/, 'every settings row is a 44 px target');
+  assert.match(rule, /width: 100%/, 'the label spans the row');
+  assert.match(rule, /cursor: pointer/);
+
+  console.log('PASS: terminal text size 12–16 with desktop/phone defaults, theme radios, live terminal update, whole-row 44 px labels (fixtures only)');
 })().catch(error => { console.error(error); process.exit(1); });

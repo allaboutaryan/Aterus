@@ -1,7 +1,11 @@
 'use strict';
 // Cache only the public application shell. API responses, credentials, terminal
 // transcripts and project files never enter Cache Storage.
-const CACHE = 'aterus-shell-v17';
+// Cache first: the shell opens without waiting for the computer. SHELL is a digest of every
+// file below (host/tests/test_sw_contract.cjs checks it), so any change to the shell makes a
+// new worker with a fresh cache; the page offers the update and reloads when the user agrees.
+const SHELL = 'b699a68e052e45b0';
+const CACHE = 'aterus-shell-v18-' + SHELL;
 const PUBLIC = [
   '/', '/manifest.webmanifest', '/icon.svg', '/icon-180.png', '/icon-192.png', '/icon-512.png',
   '/css/tokens.css', '/css/base.css', '/css/components.css', '/css/views.css',
@@ -19,16 +23,13 @@ self.addEventListener('activate', event => {
 self.addEventListener('fetch', event => {
   const url = new URL(event.request.url);
   if (event.request.method !== 'GET' || url.origin !== self.location.origin || url.search || !PUBLIC.includes(url.pathname)) return;
-  event.respondWith(fetch(event.request).then(response => {
-    if (response.ok) {
-      const copy = response.clone();
-      event.waitUntil(caches.open(CACHE).then(cache => cache.put(url.pathname, copy)));
-    }
+  event.respondWith(caches.open(CACHE).then(async cache => {
+    const cached = await cache.match(url.pathname);
+    if (cached) return cached;
+    const response = await fetch(event.request);
+    if (response.ok) event.waitUntil(cache.put(url.pathname, response.clone()));
     return response;
-  }).catch(async () => {
-    const cached = await caches.match(url.pathname);
-    return cached || Response.error();
-  }));
+  }).catch(() => Response.error()));
 });
 
 self.addEventListener('message', event => { if(event.data?.type === 'ATERUS_ACTIVATE_UPDATE') self.skipWaiting(); });

@@ -16,7 +16,7 @@ Run coding agents on your own computer. Pick up the conversation from your phone
 
 Aterus is a small app that runs on the computer where your projects live. It starts coding agents (Claude Code, Codex, Gemini, OpenCode, Kiro and Pi) in a terminal inside a folder you choose, and shows them in your browser. Pair your phone and you can read live output, send prompts and answer approvals while you are away from your desk. Aterus itself never sends your code anywhere: the agents run on your computer and talk only to their own providers, and your phone reaches your computer through a secure tunnel you turn on.
 
-> **Development build (v0.2.0).** The Mac app is not yet notarized by Apple. Windows support is experimental, and Linux runs from source. See [what is verified](host/VALIDATION.md).
+> **Development build (v0.2.0).** The Mac app is not yet notarized by Apple. On Windows, use WSL (native Windows is experimental), and Linux runs from source. See [what is verified](host/VALIDATION.md).
 
 ## Quick start
 
@@ -32,14 +32,16 @@ Aterus is a small app that runs on the computer where your projects live. It sta
 
 1. Download [Aterus-mac-arm64.zip](https://aterus.onrender.com/Aterus-mac-arm64.zip). Its SHA-256 is in [releases.json](https://aterus.onrender.com/releases.json).
 2. Open the ZIP and move **Aterus.app** to Applications.
-3. The build is not yet notarized, so macOS may block the first launch. If you trust the download, Control-click the app and choose **Open**.
+3. The build is not yet notarized, so macOS stops the first launch. Only if you trust the download: open **System Settings → Privacy & Security**, scroll down to the message about Aterus, choose **Open Anyway**, then **Open**. (On macOS 15 and later, opening it from the context menu no longer skips this check.)
 4. Choose your workspace folder. Aterus opens in your browser on this computer.
 
 The app includes its own runtime and the connector used for phone access. It does not include coding agents.
 
-### Windows (experimental)
+### Windows
 
-Run from source. Windows has not been fully tested, and project file browsing and uploads are turned off on Windows.
+**Recommended: WSL.** Install [Windows Subsystem for Linux](https://learn.microsoft.com/windows/wsl/install) with Ubuntu, install your coding agents inside it, and follow the [Linux](#linux-from-source) steps in the Ubuntu terminal. Open the address Aterus prints in your Windows browser; WSL forwards it to this computer only. Project files and uploads work there.
+
+**Native Windows (experimental).** Run from source. Native Windows has not been fully tested, and project file browsing and uploads are turned off.
 
 1. Install Python 3.10 or later, with the `py` launcher.
 2. Download [Aterus-host.zip](https://aterus.onrender.com/Aterus-host.zip) and extract it.
@@ -96,7 +98,7 @@ The QR code works once and expires after 10 minutes. Revoke a device from **Devi
 | --- | --- |
 | An agent shows **Not installed** | Install it on this computer (see [Coding agents](#coding-agents)), check it runs in a normal terminal, then reopen Aterus. |
 | "needs you to sign in" on a session | Use the **Sign in** button on the notice, or the agent's own sign-in in a terminal. |
-| macOS will not open the app | The build is not notarized yet. Control-click the app and choose **Open**, if you trust the download. |
+| macOS will not open the app | The build is not notarized yet. If you trust the download, open it once, then choose **Open Anyway** in **System Settings → Privacy & Security**. |
 | The dashboard does not open | Choose **Open Aterus** in the app window. Make sure another copy is not already running. |
 | The phone cannot reach the computer | Keep the computer awake and online. Check **Devices** for the current address; it changes when phone access restarts. |
 | The QR code or pairing request expired | Create a new QR code on the computer and try again. |

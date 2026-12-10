@@ -60,6 +60,16 @@
     reload = true; byId('apply-update').disabled = true;
     registration.waiting.postMessage({type:'ATERUS_PORTAL_UPDATE'});
   });
+  // Install page: the download button shows the size, and the SHA-256 shows under it, from
+  // releases.json, the file the release check keeps in step with the download.
+  if (byId('mac-sha') && typeof fetch === 'function') {
+    fetch('releases.json', {cache: 'no-cache'}).then(response => (response.ok ? response.json() : null)).then(data => {
+      const mac = data?.artifacts?.find(item => item.file === 'Aterus-mac-arm64.zip');
+      if (!mac || !/^[0-9a-f]{64}$/.test(mac.sha256) || !Number.isFinite(mac.size_bytes)) return;
+      byId('mac-size').textContent = ' · ' + Math.round(mac.size_bytes / 1048576) + ' MB';
+      byId('mac-sha').textContent = mac.sha256;
+    }).catch(() => {});
+  }
   if ('serviceWorker' in navigator && window.isSecureContext) {
     navigator.serviceWorker.addEventListener('controllerchange', () => { if (reload) window.location.reload(); });
     navigator.serviceWorker.register('/sw.js').then(result => {

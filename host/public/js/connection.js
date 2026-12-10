@@ -1,4 +1,5 @@
-// Connection to the host: refresh the workspace every 4 s while online; after a failure,
+// Connection to the host: refresh the workspace every 4 s while online (every 30 s while the
+// app is hidden, to spare the battery; at once when it shows again); after a failure,
 // retry with backoff (1, 2, 4, 8, 16, then every 30 s, with jitter) and say so in one
 // banner. A 401 stops everything (the sign-in screen explains it). A new host instance
 // id means Aterus restarted on the computer. The live region speaks only on a change.
@@ -6,6 +7,9 @@ import {$} from './dom.js';
 import {store} from './store.js';
 
 const REFRESH_MS = 4000;
+const HIDDEN_MS = 30_000;
+const hidden = () => globalThis.document?.hidden === true;
+const refreshDelay = () => (hidden() ? HIDDEN_MS : REFRESH_MS);
 const BACKOFF_S = [1, 2, 4, 8, 16, 30];
 const MAX_MS = 30_000;
 const RESTARTED = 'Aterus restarted on your computer. Sessions that were running have stopped.';
@@ -119,7 +123,7 @@ async function check() {
   if (current !== run || !running) return;
   checking = false;
   failures = 0;
-  schedule(REFRESH_MS);
+  schedule(refreshDelay());
   const next = store.state?.instance;
   const fresh = !!(instance && next && next !== instance);
   if (next) instance = next;
@@ -151,12 +155,20 @@ export function startConnection(refresh) {
   running = true;
   failures = 0;
   instance = store.state?.instance || null;
-  schedule(REFRESH_MS);
+  schedule(refreshDelay());
   $('connection-retry').onclick = () => checkNow();
   $('connection-dismiss').onclick = () => { restarted = false; render(); };
   // The same function is only ever added once, however often this starts.
   globalThis.addEventListener?.('online', networkBack);
   globalThis.addEventListener?.('offline', networkGone);
+  globalThis.document?.addEventListener?.('visibilitychange', visibilityChanged);
+}
+
+// Hidden: the next check waits 30 s. Shown again: check now. A retry already planned stays.
+function visibilityChanged() {
+  if (!running || state !== 'online' || checking) return;
+  if (hidden()) schedule(HIDDEN_MS);
+  else check();
 }
 
 function networkBack() {

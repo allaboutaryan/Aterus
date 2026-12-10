@@ -104,6 +104,41 @@ aside {
   background: var(--offline-dot);
 }
 
+.agent-more {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 9px;
+  font-size: var(--text-xs);
+  color: var(--on-strong);
+  text-underline-offset: 3px;
+}
+
+.agent-more:focus-visible {
+  outline: 2px solid var(--focus-on-strong);
+  outline-offset: 2px;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  border-radius: 20px;
+  padding: 2px 8px;
+  font-size: var(--text-xs);
+}
+
+.chip.neutral {
+  background: var(--surface-subtle);
+  color: var(--text-muted);
+}
+
+.agent-item .chip.neutral {
+  background: transparent;
+  border: 1px solid var(--border-on-strong);
+  color: var(--on-strong);
+}
+
 .sidebar-bottom {
   margin-top: auto;
   padding-top: 35px;
@@ -312,6 +347,9 @@ main {
   display: flex;
   align-items: center;
   gap: 12px;
+  width: 100%;
+  min-height: var(--touch);
+  cursor: pointer;
   margin: 0;
   font-size: var(--text-sm);
   color: var(--text);
@@ -330,7 +368,6 @@ main {
 }
 
 .setting .choice {
-  min-height: var(--touch);
   white-space: normal;
 }
 

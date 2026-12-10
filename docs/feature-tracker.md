@@ -37,7 +37,16 @@ Last updated: 2026-12-10 (Phases 7, 8 and 9 in review).
 | F1 | 9 | Files: Download and Insert path named per file, a preview header with Close, a styled upload button with the 4 MiB limit, Insert path into message | in review | A plain relative path (F1-01). `@` mentions come with Feature 1 |
 | A2 | 9 | Download links named for their file | in review | The Settings hit areas are P4 (Phase 10) |
 | A3 | 9 | Preview labelled "Preview of <path>" | in review | |
-| SP1, SP2, W1–W3, P1, P3, P4 | 10 | Fast and easy to install: revalidated gzip shell, quiet polling when hidden, Gatekeeper wording, download button, aterus↗ logo, pairing scroll, sidebar, 44 px rows, OpenCode chip, WSL docs | planned | |
+| SP1 | 10 | Shell files sent gzipped when the browser accepts it, with an ETag and `Cache-Control: no-cache` (304 on a match); every API answer stays `no-store`; the service worker serves the shell cache-first from a cache named by the digest of every shell file | in review | `scripts/shell-digest.cjs` keeps the name in step; the update toast asks before a new shell takes over. Contract tests: `AssetContract` |
+| SP2 | 10 | Quiet when hidden: the state poll slows to 30 s, terminal output and the Devices pairing poll stop, and both catch up when the page is shown | in review | Free: no server, push or paid service |
+| W1 | 10 | Gatekeeper steps for macOS 15 and later: System Settings → Privacy & Security → Open Anyway (no Control-click) | in review | Sources: developer.apple.com/news/?id=saqachfa, support.apple.com/en-us/102445. No notarization (paid Apple account) |
+| W2 | 10 | Install page download button with the size and SHA-256 read from `releases.json` | in review | |
+| W3 | 10 | The aterus↗ logo on the site pages | in review | |
+| P1 | 10 | A new pairing request is announced politely and brings the code step into view, unless the owner is typing in a field | in review | |
+| P3 | 10 | Sidebar lists installed agents only, then "N more agents you can install →" to Help | in review | New session still shows every agent |
+| P4 | 10 | Settings: each label is the whole row, at least 44 px | in review | |
+| OpenCode chip | 10 | A neutral "Untested version" chip for OpenCode above major version 1, in the sidebar and New session | in review | A note, not an error: the session still starts |
+| WSL | 10 | Windows: WSL is the main path in the install page and README; native Windows is marked experimental | in review | learn.microsoft.com/windows/wsl/install |
 
 ## Feature 1: file references (names only)
 

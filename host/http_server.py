@@ -5,6 +5,8 @@ headers, Host, cross-site, Origin, size and type limits, then authentication,
 and only then is a POST body read. Routes live in routes.py.
 """
 import base64
+import gzip
+import hashlib
 import json
 import os
 import socket
@@ -48,6 +50,33 @@ for _name in ASSETS.values():
     if Path(_name).suffix not in CONTENT_TYPES:
         raise ValueError('Served asset has no explicit content type: ' + _name)
 PUBLIC_POST = public_paths('POST')
+# Text shell files travel gzipped; images are already compressed.
+COMPRESSIBLE = {'.html', '.js', '.css', '.webmanifest', '.svg', '.txt'}
+_SHELL_CACHE = {}
+_SHELL_LOCK = threading.Lock()
+
+
+def accepts_gzip(header):
+    """Whether an Accept-Encoding header allows gzip (a q of 0 refuses it)."""
+    for part in header.split(','):
+        token, _, params = part.strip().partition(';')
+        if token.strip().lower() in ('gzip', '*'):
+            quality = params.strip().lower()
+            return not (quality.startswith('q=') and quality[2:].strip() in ('0', '0.0', '0.00', '0.000'))
+    return False
+
+
+def shell_file(name, encoding):
+    """(bytes, ETag) for a listed shell file: read and compressed once per process, so no
+    request spends CPU on it. Each encoding has its own tag."""
+    key = (name, encoding if Path(name).suffix in COMPRESSIBLE else '')
+    with _SHELL_LOCK:
+        if key not in _SHELL_CACHE:
+            raw = (PUBLIC / name).read_bytes()
+            data = gzip.compress(raw, 9, mtime=0) if key[1] else raw
+            digest = hashlib.sha256(raw).hexdigest()[:30] + ('01' if key[1] else '00')
+            _SHELL_CACHE[key] = (data, '"' + digest + '"')
+        return _SHELL_CACHE[key]
 SINGLE_HEADERS = ('Host', 'Origin', 'Content-Length', 'Content-Type', 'Cookie', 'Last-Event-ID')
 MAX_JSON = 32768
 MAX_UPLOAD = 6 * 1024 * 1024
@@ -246,8 +275,9 @@ class Handler(BaseHTTPRequestHandler):
         except (BrokenPipeError, ConnectionResetError):
             pass
 
-    def security_headers(self):
-        self.send_header('Cache-Control', 'no-store')
+    def security_headers(self, cache='no-store'):
+        if cache:
+            self.send_header('Cache-Control', cache)
         self.send_header('X-Content-Type-Options', 'nosniff')
         self.send_header('X-Frame-Options', 'DENY')
         self.send_header('Referrer-Policy', 'no-referrer')
@@ -460,8 +490,29 @@ class Handler(BaseHTTPRequestHandler):
         name = ASSETS.get(path) if self.command == 'GET' else None
         if not name:
             return self.reply(404, {'error': 'Not found', 'code': 'NOT_FOUND'})
-        file = PUBLIC / name
-        return self.reply(200, file.read_bytes(), CONTENT_TYPES[file.suffix])
+        mime = CONTENT_TYPES[Path(name).suffix]
+        # Only text files are compressed; an image is sent as it is, whatever the browser accepts.
+        compress = Path(name).suffix in COMPRESSIBLE and accepts_gzip(self.headers.get('Accept-Encoding', ''))
+        encoding = 'gzip' if compress else ''
+        data, etag = shell_file(name, encoding)
+        # Public shell only: the browser checks back each time (no-cache) and gets 304 when
+        # nothing changed. No cookie is ever set on these responses.
+        status = 304 if etag in [tag.strip() for tag in self.headers.get('If-None-Match', '').split(',')] else 200
+        self.send_response(status)
+        self.send_header('Content-Type', mime)
+        self.send_header('Cache-Control', 'no-cache')
+        self.send_header('ETag', etag)
+        self.send_header('Vary', 'Accept-Encoding')
+        if encoding and status == 200:
+            self.send_header('Content-Encoding', encoding)
+        self.send_header('Content-Length', str(len(data) if status == 200 else 0))
+        self.security_headers(cache=None)
+        self.end_headers()
+        if status == 200:
+            try:
+                self.wfile.write(data)
+            except (BrokenPipeError, ConnectionResetError):
+                pass
 
     def route(self, method, path, body, device):
         entry = ROUTES.get((method, path))

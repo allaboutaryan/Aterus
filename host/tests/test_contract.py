@@ -1783,6 +1783,56 @@ class AssetContract(ContractCase):
                 self.assertEqual(self.request('GET', path).status, 404)
         self.assertEqual(self.request('POST', '/js/main.js', {}).status, 404)
 
+    # SP1: the public shell revalidates instead of downloading again, and text files travel
+    # compressed. Nothing from /api/ is ever stored by the browser.
+    def test_shell_files_revalidate_with_an_etag(self):
+        first = self.request('GET', '/js/main.js')
+        self.assertEqual(first.headers['Cache-Control'], 'no-cache')
+        etag = first.headers['ETag']
+        self.assertRegex(etag, r'^"[0-9a-f]{32}"$')
+        self.assertEqual(first.headers['Vary'], 'Accept-Encoding')
+        self.assertIsNone(first.headers['Set-Cookie'])
+        self.assertEqual(first.headers['X-Content-Type-Options'], 'nosniff')
+        self.assertIn("default-src 'self'", first.headers['Content-Security-Policy'])
+        again = self.request('GET', '/js/main.js', headers=[('If-None-Match', etag)])
+        self.assertEqual((again.status, again.body), (304, b''))
+        self.assertEqual(again.headers['ETag'], etag)
+        self.assertEqual(again.headers['Cache-Control'], 'no-cache')
+        self.assertIn("default-src 'self'", again.headers['Content-Security-Policy'])
+        changed = self.request('GET', '/js/main.js', headers=[('If-None-Match', '"0000"')])
+        self.assertEqual((changed.status, changed.body), (200, first.body))
+        cookie = self.request('GET', '/', cookie=self.phone)
+        self.assertIsNone(cookie.headers['Set-Cookie'], 'a cacheable response never carries the cookie')
+
+    def test_text_files_are_gzipped_when_the_browser_accepts_it(self):
+        import gzip
+        import http_server
+        plain = self.request('GET', '/vendor/xterm.js')
+        self.assertIsNone(plain.headers['Content-Encoding'])
+        packed = self.request('GET', '/vendor/xterm.js', headers=[('Accept-Encoding', 'br, gzip;q=0.8')])
+        self.assertEqual(packed.headers['Content-Encoding'], 'gzip')
+        self.assertEqual(gzip.decompress(packed.body), plain.body)
+        self.assertLess(len(packed.body), len(plain.body) // 2)
+        self.assertEqual(int(packed.headers['Content-Length']), len(packed.body))
+        self.assertNotEqual(packed.headers['ETag'], plain.headers['ETag'], 'each encoding has its own tag')
+        self.assertEqual(self.request('GET', '/vendor/xterm.js', headers=[('Accept-Encoding', 'gzip'), ('If-None-Match', packed.headers['ETag'])]).status, 304)
+        refused = self.request('GET', '/vendor/xterm.js', headers=[('Accept-Encoding', 'gzip;q=0')])
+        self.assertIsNone(refused.headers['Content-Encoding'])
+        image = self.request('GET', '/icon-192.png', headers=[('Accept-Encoding', 'gzip')])
+        self.assertIsNone(image.headers['Content-Encoding'], 'images are already compressed')
+        self.assertEqual(image.body, (http_server.PUBLIC / 'icon-192.png').read_bytes())
+
+    def test_every_api_answer_is_no_store(self):
+        self.add_session()
+        for method, path, cookie, body in (('GET', '/api/state', self.owner, None), ('GET', '/api/state', None, None),
+                                           ('GET', '/api/sessions', self.phone, None), ('GET', '/api/nope', self.owner, None),
+                                           ('POST', '/api/logout', self.phone, {})):
+            with self.subTest(path=path, cookie=bool(cookie)):
+                response = self.request(method, path, body, cookie=cookie, headers=[('Accept-Encoding', 'gzip')])
+                self.assertEqual(response.headers['Cache-Control'], 'no-store')
+                self.assertIsNone(response.headers['ETag'])
+                self.assertIsNone(response.headers['Content-Encoding'])
+
 
 class ExecutionContract(unittest.TestCase):
     """Invariant 8: direct exec, no shells, agent approvals untouched, tunnel only on request."""

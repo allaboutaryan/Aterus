@@ -324,6 +324,15 @@ export function createPhoneSetup() {
     result.focus();
   }
 
+  // A phone asked: say so politely, and bring the code step into view unless the owner is
+  // typing in a field, which a jump would interrupt.
+  function announceRequest(item) {
+    result.textContent = item.name + ' wants to pair. Type the 6-digit code shown on that phone.';
+    if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
+    const still = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    $('pair-step-approve').scrollIntoView({block: 'nearest', behavior: still ? 'auto' : 'smooth'});
+  }
+
   function renderRequests(all) {
     // A poll that left before a decision may still list it: decided requests never come back.
     const items = all.filter(item => !decided.has(item.id));
@@ -336,6 +345,7 @@ export function createPhoneSetup() {
     // Forget requests the computer no longer lists.
     for (const id of [...names.keys()]) if (!current.has(id) && !rows.has(id)) names.delete(id);
     for (const id of [...decided]) if (!current.has(id)) decided.delete(id);
+    let asking = null;
     for (const item of items) {
       names.set(item.id, item.name);
       if (rows.has(item.id)) continue;
@@ -343,8 +353,9 @@ export function createPhoneSetup() {
       // A phone used the code. It works once, so the QR code and link are spent.
       if (pairingUrl) clearPairing('');
       outcome = null;
-      result.textContent = '';
+      asking = item;
     }
+    if (asking) announceRequest(asking);
     const ordered = items.map(item => rows.get(item.id));
     if (ordered.length !== requests.children.length || ordered.some((row, index) => requests.children[index] !== row)) {
       requests.replaceChildren(...ordered);
@@ -470,7 +481,9 @@ export function createPhoneSetup() {
     const owner = !!store.state?.owner;
     panel.hidden = !owner;
     const busy = !!(expiresAt || rows.size || awaitingDevice);
-    if (owner && !$('devices-page').hidden && (busy || ticks++ % 3 === 0)) {
+    // A hidden page (another app in front, or the phone locked) does not poll; it catches up
+    // within a few seconds of being shown again.
+    if (owner && !document.hidden && !$('devices-page').hidden && (busy || ticks++ % 3 === 0)) {
       refreshOwner();
       if (awaitingDevice) followNewDevice().catch(() => {});
     }

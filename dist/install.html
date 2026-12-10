@@ -20,7 +20,7 @@
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <header class="site-header wrap">
-<a class="brand" href="./"><img src="icon.svg" width="32" height="32" alt="">aterus</a>
+<a class="brand" href="./">aterus<span aria-hidden="true">↗</span></a>
 <nav aria-label="Main"><a href="./">Home</a><a href="install.html" aria-current="page">Install</a><a href="security.html">Security</a></nav>
 <a class="button" href="./#connect">Open my workspace</a>
 </header>
@@ -39,19 +39,25 @@
 </section>
 
 <section class="wrap platform" id="mac" aria-labelledby="mac-title">
-<h2 id="mac-title">Mac (Apple Silicon) <span class="badge ok">Download</span></h2>
+<h2 id="mac-title">Mac (Apple Silicon)</h2>
+<div class="download-box">
+<a class="button download" id="mac-download" href="Aterus-mac-arm64.zip" download>Download for Mac (Apple Silicon) · v0.2.0<span id="mac-size"></span></a>
+<p class="small">Development build. SHA-256: <code id="mac-sha">listed in releases.json</code> (<a href="releases.json">releases.json</a>)</p>
+</div>
 <ol class="steps">
-<li>Download <a href="Aterus-mac-arm64.zip" download>Aterus-mac-arm64.zip</a> (v0.2.0, development build). Compare its SHA-256 with <a href="releases.json">releases.json</a> if you like.</li>
 <li>Open the ZIP and move <strong>Aterus.app</strong> to Applications.</li>
-<li>This build is not yet notarized by Apple, so macOS may block the first launch. Read the message, and if you trust the download, Control-click the app and choose <strong>Open</strong>.</li>
+<li>Open Aterus once. This build is not yet notarized by Apple, so macOS stops it and says it cannot check the app. Choose <strong>Done</strong>.</li>
+<li>Only if you trust the download: open <strong>System Settings → Privacy &amp; Security</strong>, scroll down to the message about Aterus and choose <strong>Open Anyway</strong>. Confirm with <strong>Open</strong> (macOS may ask for your password). You do this once. <a href="https://support.apple.com/en-us/102445" target="_blank" rel="noopener noreferrer">Apple’s guide<span class="visually-hidden"> (opens in a new tab)</span></a></li>
 <li>Choose your workspace folder. Aterus opens in your browser on this computer.</li>
 </ol>
 <p class="small">The app includes its own runtime and the secure connector used for phone access. It does not include coding agents: install those below.</p>
 </section>
 
 <section class="wrap platform" id="windows" aria-labelledby="windows-title">
-<h2 id="windows-title">Windows <span class="badge">Experimental</span></h2>
-<p class="notice">Experimental: run from source. Windows has not been fully tested yet, and project file browsing and uploads are turned off on Windows.</p>
+<h2 id="windows-title">Windows</h2>
+<p><strong>Recommended: WSL.</strong> Install <a href="https://learn.microsoft.com/windows/wsl/install" target="_blank" rel="noopener noreferrer">Windows Subsystem for Linux<span class="visually-hidden"> (opens in a new tab)</span></a> with Ubuntu, install your coding agents inside it, then follow the <a class="text-link" href="#linux">Linux steps</a> in the Ubuntu terminal. Open the address Aterus prints in your Windows browser; WSL forwards it to this computer only. Project files and uploads work there.</p>
+<h3>Native Windows <span class="badge">Experimental</span></h3>
+<p class="notice">Experimental: run from source. Native Windows has not been fully tested yet, and project file browsing and uploads are turned off.</p>
 <ol class="steps">
 <li>Install Python 3.10 or later, with the <code>py</code> launcher.</li>
 <li>Download <a href="Aterus-host.zip" download>Aterus-host.zip</a> and extract it.</li>
@@ -95,7 +101,7 @@
 </section>
 </main>
 <footer class="site-footer wrap">
-<a class="brand" href="./"><img src="icon.svg" width="24" height="24" alt="">aterus</a>
+<a class="brand" href="./">aterus<span aria-hidden="true">↗</span></a>
 <span>Your coding agents, within reach.</span>
 <a class="push" href="RELEASE-NOTES.md">Build notes</a>
 <a href="https://github.com/allaboutaryan/Aterus" target="_blank" rel="noopener noreferrer">Source on GitHub<span class="visually-hidden"> (opens in a new tab)</span></a>
