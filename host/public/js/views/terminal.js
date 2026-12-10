@@ -203,6 +203,7 @@ function renderState(state, terminal) {
   $('terminal-status').replaceChildren(statusChip(state));
   $('terminal-input').disabled = !running;
   $('send-input').disabled = !running;
+  $('ref-open').disabled = !running;
   $('stop-session').disabled = !['running', 'viewing'].includes(state);
   setKeysEnabled(running);
   terminal.options.disableStdin = !running;

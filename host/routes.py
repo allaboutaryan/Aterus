@@ -21,7 +21,7 @@ import threading
 import time
 
 from errors import ApiError, safe_message
-from hub import AGENTS, WINDOWS_FILES_DISABLED
+from hub import AGENTS, WINDOWS_FILES_DISABLED, folder_parts
 
 ACCESS = ('public', 'device', 'owner')
 Route = collections.namedtuple('Route', 'method path access handler denied')
@@ -523,6 +523,34 @@ def files(h, request):
 def folders(h, request):
     # Folder picker for New session: workspace-relative, visible real folders only.
     return h.reply(200, h.hub.list_folders(_first(request.query, 'path')))
+
+
+def _ref_session(h, request):
+    try:
+        return h.hub.session(_first(request.query, 'id'))
+    except ValueError:
+        raise ApiError('Session not found', 'SESSION_NOT_FOUND') from None
+
+
+@route('GET', '/api/refs', 'device')
+def refs(h, request):
+    # + File picker: one page of names and kinds inside the session folder.
+    session = _ref_session(h, request)
+    path = '/'.join(folder_parts(_first(request.query, 'path')))
+    offset = h.hub.ref_offset(session['id'], path, _first(request.query, 'cursor'))
+    return h.reply(200, h.hub.list_refs(session, path, offset))
+
+
+REF_QUERY_LIMIT = 100
+
+
+@route('GET', '/api/refs/search', 'device')
+def refs_search(h, request):
+    session = _ref_session(h, request)
+    text = _first(request.query, 'q')
+    if not 2 <= len(text) <= REF_QUERY_LIMIT or not text.isprintable():
+        raise ApiError('Search for 2 to 100 characters on one line.', 'INVALID_QUERY')
+    return h.reply(200, h.hub.search_refs(session, text))
 
 
 @route('GET', '/api/preview', 'device')

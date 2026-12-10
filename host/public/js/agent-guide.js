@@ -77,3 +77,43 @@ export function guideNodes(guide) {
   const [before, after] = guide.text.split(guide.command);
   return [before, element('code', '', guide.command), after];
 }
+
+// ---- File references from + File. The default is a plain relative path, which every agent
+// understands and which sends nothing until the agent opens it. Some agents read an @ mention
+// into the conversation at once; that is a per-agent choice in Settings, offered only where the
+// agent's own documentation or source shows the form (research rows F1-02 to F1-04).
+export const MENTION_AGENTS = [
+  {id: 'claude', name: 'Claude Code'},
+  {id: 'gemini', name: 'Gemini CLI'},
+  {id: 'kiro', name: 'Kiro'},
+];
+
+// A path with white space is quoted; a name with a double quote takes single quotes, and one
+// with both kinds is left as it is.
+function plainPath(path) {
+  if (!/\s/.test(path)) return path;
+  if (!path.includes('"')) return '"' + path + '"';
+  return path.includes("'") ? path : "'" + path + "'";
+}
+
+// The @ forms below are documented only for ordinary names: letters, digits, . _ - and /
+// (plus a plain space where the agent documents how to write it). Anything else stays a plain
+// path, which every agent understands.
+const ORDINARY = /^[\w./-]+$/;
+const MENTION = {
+  // Quoting a path with spaces is not documented for Claude Code, so such a path stays plain.
+  claude: path => (ORDINARY.test(path) ? '@' + path : null),
+  gemini: path => (ORDINARY.test(path.replace(/ /g, '')) ? '@' + path.replace(/ /g, '\\ ') : null),
+  // "./" makes Kiro read a file, not a saved prompt with the same name.
+  kiro: path => (!ORDINARY.test(path.replace(/ /g, '')) ? null : / /.test(path) ? '@"./' + path + '"' : '@./' + path),
+};
+
+// The text to put in the message box, always with a space after it, so the agent's own
+// suggestion menu closes before Enter.
+// A folder is always a plain path: an @ mention of a folder makes some agents read every file
+// in it, including names + File never shows (keys and the like).
+export function formatReference(agent, path, kind, mention) {
+  const target = kind === 'dir' ? path + '/' : path;
+  const format = mention && kind !== 'dir' && MENTION[agent];
+  return ((format && format(target)) || plainPath(target)) + ' ';
+}

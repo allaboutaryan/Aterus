@@ -1,7 +1,9 @@
-// Settings page: theme choice and terminal text size, both stored on this device only.
+// Settings page: theme choice, terminal text size and + File @ mentions, all stored on this
+// device only.
 import {$, protect} from '../dom.js';
 import {onRoute} from '../router.js';
-import {setTerminalFontSize, setTerminalScreenReader, terminalFontSize, terminalScreenReader} from '../preferences.js';
+import {MENTION_AGENTS} from '../agent-guide.js';
+import {refMention, setRefMention, setTerminalFontSize, setTerminalScreenReader, terminalFontSize, terminalScreenReader} from '../preferences.js';
 import {setTerminalFontSize as applyTerminalFontSize, setTerminalScreenReader as applyScreenReader} from './terminal.js';
 
 export function bindSettings() {
@@ -25,4 +27,10 @@ export function bindSettings() {
   const reader = $('terminal-screen-reader');
   reader.checked = terminalScreenReader();
   reader.onchange = () => applyScreenReader(setTerminalScreenReader(reader.checked));
+
+  for (const {id} of MENTION_AGENTS) {
+    const box = $('ref-mention-' + id);
+    box.checked = refMention(id);
+    box.onchange = () => setRefMention(id, box.checked);
+  }
 }

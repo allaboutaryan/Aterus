@@ -966,6 +966,108 @@ h1 span {
   gap: 8px;
 }
 
+/* + File: a compact button beside the message box, still a 44 px target. */
+.ref-open {
+  flex: none;
+  align-self: flex-end;
+  min-width: var(--touch);
+  min-height: var(--touch);
+  padding: 0 10px;
+  white-space: nowrap;
+}
+
+.refs-sheet {
+  display: none;
+  flex-direction: column;
+  gap: 10px;
+  max-height: min(80vh, 640px);
+  /* The visible height, so the on-screen keyboard does not cover the list. */
+  max-height: min(80dvh, 640px);
+}
+
+.refs-sheet[open] {
+  display: flex;
+}
+
+.sheet-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.sheet-header h2 {
+  margin: 0;
+}
+
+.refs-sheet .muted {
+  margin: 0;
+}
+
+.refs-search-label {
+  display: grid;
+  gap: 6px;
+  font-size: var(--text-sm);
+}
+
+.refs-location {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.refs-path {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+.refs-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ref-entry {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: var(--touch);
+  padding: 0 12px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text);
+  font-size: var(--text-md);
+  text-align: left;
+}
+
+.ref-entry:hover {
+  background: var(--surface-subtle);
+}
+
+.ref-entry.dir .ref-name {
+  font-weight: 600;
+}
+
+.ref-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.ref-icon {
+  flex: none;
+  width: 1em;
+  color: var(--text-muted);
+}
+
 /* The message box grows with its text, up to four lines, then scrolls. */
 #terminal-input {
   resize: none;

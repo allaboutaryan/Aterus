@@ -6,6 +6,16 @@ Notable changes to Aterus. The host version lives in `host/VERSION`. Earlier ent
 
 The revamp: a new design and app layout, guided pairing and devices, welcome and sign-in, live output, problem codes, the dual license, and the new website and docs. The parts are listed below, newest first.
 
+### File references from the phone (phase 11)
+
+#### Security
+- Two read-only routes for any signed-in device, behind the existing host, origin and sign-in checks: `GET /api/refs` (one folder page) and `GET /api/refs/search`. They list names and file-or-folder only, inside the session's folder, never contents, sizes or dates. Every step opens folders from the pinned workspace descriptor without following links. Hidden names, `node_modules`, links, pipes and devices, names with control or direction-changing characters, and names that usually hold keys (`*.pem`, `id_rsa*`, `credentials*`, `secrets.*` and similar) are never listed. Page cursors are signed, so a client cannot ask for an offset it was not given. Search stops at 300 folders, 10,000 entries, 1.5 seconds or 50 matches.
+
+#### Added
+- **+ File** beside the message box: browse or search the session's folder and tap a file (or **Insert this folder**) to put its path at the cursor. Nothing is sent until you send the message.
+- Search matches file and folder names; type a / to match whole paths.
+- The path is plain by default, which every agent understands. In Settings, Claude Code, Gemini CLI and Kiro can use @ mentions instead, in each agent's own form; that makes the agent read the file into its conversation at once. Folders, and names with characters outside letters, digits, `.`, `_`, `-` and spaces, are always inserted as a plain path.
+
 ### Fast and easy to install (phase 10)
 
 #### Security

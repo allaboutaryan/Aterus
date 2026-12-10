@@ -409,3 +409,47 @@ test('sessions at a glance: needs you, rename, files insert path, archive, delet
   expect(fs.readFileSync(path.join(host.workspace, 'notes.txt'), 'utf8'), 'project files are never touched').toContain('hello');
   expect(problems).toEqual([]);
 });
+
+test('file references: + File browses, searches and inserts a path; key-like names never listed', async ({page, host}, testInfo) => {
+  const problems = watch(page);
+  fs.writeFileSync(path.join(host.workspace, 'app/src/index.ts'), 'export {};\n');
+  fs.writeFileSync(path.join(host.workspace, 'server.pem'), 'not a real key\n');
+  await signIn(page, await host.start());
+  await page.locator('#empty-new').click();
+  await page.locator('#create-dialog label.agent-card', {hasText: 'Codex'}).click();
+  await page.locator('#session-title').fill('Read a file');
+  await page.locator('#launch-button').click();
+  await expect(page.locator('#output')).toContainText('Fixture agent ready');
+
+  await page.locator('#terminal-input').fill('look at ');
+  await page.locator('#ref-open').click();
+  const sheet = page.locator('#refs-dialog');
+  await expect(sheet).toBeVisible();
+  await expect(page.locator('#refs-path')).toHaveText('Session folder');
+  await expect(sheet.getByRole('button', {name: 'Insert server.pem'})).toHaveCount(0);
+  for (const box of await sheet.locator('.ref-entry').evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect().toJSON()))) {
+    expect(box.height).toBeGreaterThanOrEqual(44);
+  }
+  await audit(page, testInfo, 'refs-browse');
+  await sheet.getByRole('button', {name: 'Open folder app'}).click();
+  await sheet.getByRole('button', {name: 'Open folder src'}).click();
+  await expect(page.locator('#refs-path')).toHaveText('app/src');
+  await sheet.getByRole('button', {name: 'Insert app/src/index.ts'}).click();
+  await expect(sheet).toBeHidden();
+  await expect(page.locator('#terminal-input')).toHaveValue('look at app/src/index.ts ');
+  await expect(page.locator('#terminal-input')).toBeFocused();
+  await page.locator('#terminal-input').press('Enter');
+  await expect(page.locator('#output')).toContainText('You said: look at app/src/index.ts');
+
+  // Search: a match by part of its path; a key-like name is not found.
+  await page.locator('#ref-open').click();
+  await page.locator('#refs-search').fill('pem');
+  await expect(page.locator('#refs-status')).toHaveText('No matches.');
+  await page.locator('#refs-search').fill('index');
+  await expect(sheet.getByRole('button', {name: 'Insert app/src/index.ts'})).toBeVisible();
+  await audit(page, testInfo, 'refs-search');
+  await page.locator('#refs-close').click();
+  await expect(sheet).toBeHidden();
+  await expect(page.locator('#ref-open')).toBeFocused();
+  expect(problems).toEqual([]);
+});
