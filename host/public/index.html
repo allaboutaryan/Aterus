@@ -186,15 +186,20 @@
 
     <section id="session-page" class="session-page" aria-labelledby="session-heading" hidden>
       <div class="session-header">
-        <button id="close-terminal" type="button" class="back-button"><span aria-hidden="true">←</span> Sessions</button>
+        <button id="close-terminal" type="button" class="back-button"><span aria-hidden="true">←</span> <span class="back-label">Sessions</span></button>
         <div class="session-identity">
           <p class="eyebrow" id="terminal-agent"></p>
           <h1 id="session-heading" tabindex="-1"></h1>
         </div>
         <div id="terminal-status" class="session-status" role="status" aria-live="polite"></div>
         <button id="stop-session" type="button" class="danger-button">End session</button>
+        <button id="session-menu-open" type="button" class="icon-button session-menu-open" aria-haspopup="dialog" aria-label="Session menu"><span aria-hidden="true">⋯</span></button>
       </div>
-      <p id="session-note" class="session-note">Going back keeps the agent running on your computer. Only <strong>End session</strong> stops it.</p>
+      <div id="session-note" class="session-note tip">
+        <p>Going back keeps the agent running on your computer. Only <strong>End session</strong> stops it.</p>
+        <button id="session-note-dismiss" type="button" class="link-button">Got it</button>
+      </div>
+      <p id="session-announce" class="visually-hidden" role="status"></p>
       <p id="session-problem-announce" class="visually-hidden" role="status"></p>
       <div id="session-problem" class="notice session-problem" hidden>
         <p id="session-problem-text"></p>
@@ -215,17 +220,10 @@
       <div id="terminal-help" class="terminal-help">Interactive terminal · tap the terminal for keyboard input, or use the prompt field below. F6 leaves the terminal. Normal agent approvals remain enabled.</div>
       <form id="input-form" class="composer">
         <label class="sr-only" for="terminal-input">Message or terminal response</label>
-        <input id="terminal-input" placeholder="Send a prompt or answer an approval…" autocomplete="off" enterkeyhint="send">
+        <textarea id="terminal-input" rows="1" placeholder="Message the agent…" autocomplete="off" enterkeyhint="send" spellcheck="true"></textarea>
         <button id="send-input" class="primary">Send <span aria-hidden="true">↵</span></button>
       </form>
-      <div id="terminal-keys" class="terminal-controls" role="group" aria-label="Terminal keys">
-        <button type="button" data-key="1\r" aria-label="1 then Enter">1 ↵</button><button type="button" data-key="2\r" aria-label="2 then Enter">2 ↵</button><button type="button" data-key="3\r" aria-label="3 then Enter">3 ↵</button>
-        <button type="button" data-key="\r">Enter</button><button type="button" data-key="\u001b[A" aria-label="Up arrow">↑</button><button type="button" data-key="\u001b[B" aria-label="Down arrow">↓</button>
-        <button type="button" data-key="\u0003">Ctrl+C</button>
-        <span id="opencode-keys" class="hidden"><button type="button" data-key="\u0013">Submit Ctrl+S</button><button type="button" data-key="\u000f">Models Ctrl+O</button><button type="button" data-key="\u0001">Sessions Ctrl+A</button><button type="button" data-key="\u0018">Cancel Ctrl+X</button></span>
-        <button type="button" data-key="\u001b">Esc</button><button type="button" data-key="\u001b[D" aria-label="Left arrow">←</button><button type="button" data-key="\u001b[C" aria-label="Right arrow">→</button><button type="button" data-key="\t">Tab</button>
-        <button type="button" id="handoff-open">Handoff…</button>
-      </div>
+      <div id="terminal-keys" class="terminal-controls" role="group" aria-label="Terminal keys"></div>
       <div id="session-ended" class="notice session-ended" hidden>
         <p id="session-ended-text"></p>
         <div class="notice-actions">
@@ -247,7 +245,7 @@
       </div>
       <div class="prose">
         <h2>Where your agents run</h2>
-        <p>Agents run on this computer, inside the workspace folder chosen when Aterus started. Your phone or browser only shows the terminal and sends your input. Closing a session view never stops the agent; only <strong>End session</strong> does.</p>
+        <p>Agents run on this computer, inside the workspace folder chosen when Aterus started. Your phone or browser only shows the terminal and sends your input. Closing a session view never stops the agent; only <strong>End session</strong> does. On a phone, End session, Project files, Copy text and the text size are in the session's <strong>⋯</strong> menu.</p>
         <h2>Using your phone</h2>
         <p>Open <a href="#/devices">Devices</a> on this computer, turn on phone access and scan the QR code with your phone. Your phone then shows a code: type the 6-digit code on this computer to approve it. You can revoke a device at any time.</p>
         <h2>Signing in to agents</h2>
@@ -395,6 +393,44 @@
   </form>
 </dialog>
 
+
+<dialog id="session-menu" class="menu-sheet" aria-labelledby="session-menu-title">
+  <h2 id="session-menu-title">Session</h2>
+  <div class="menu-items">
+    <button id="menu-files" type="button" class="menu-item">Project files</button>
+    <button id="menu-copy" type="button" class="menu-item">Copy text…</button>
+    <button id="menu-handoff" type="button" class="menu-item">Handoff…</button>
+    <div class="menu-size" role="group" aria-labelledby="menu-size-label">
+      <span id="menu-size-label">Text size</span>
+      <button id="font-smaller" type="button" class="secondary" aria-label="A− smaller text">A−</button>
+      <output id="font-size-value" aria-live="polite">13 px</output>
+      <button id="font-larger" type="button" class="secondary" aria-label="A+ larger text">A+</button>
+    </div>
+    <p class="muted menu-tip">Pinch the terminal to resize text. Turn your phone sideways for wider lines.</p>
+    <button id="menu-end" type="button" class="menu-item menu-danger">End session</button>
+  </div>
+  <div class="dialog-actions"><button id="session-menu-close" type="button" class="secondary">Close</button></div>
+</dialog>
+
+<dialog id="keys-dialog" class="menu-sheet" aria-labelledby="keys-title">
+  <h2 id="keys-title">More keys</h2>
+  <div id="more-keys" class="key-grid" role="group" aria-labelledby="keys-title"></div>
+  <div class="dialog-actions">
+    <button id="handoff-open" type="button" class="secondary">Handoff…</button>
+    <button id="keys-close" type="button" class="secondary">Close</button>
+  </div>
+</dialog>
+
+<dialog id="copy-dialog" class="copy-sheet" aria-labelledby="copy-title" aria-describedby="copy-help">
+  <h2 id="copy-title">Copy text</h2>
+  <p id="copy-help" class="muted">The last 500 lines of this terminal. Select part of it, or copy it all.</p>
+  <textarea id="copy-text" readonly spellcheck="false" aria-labelledby="copy-title"></textarea>
+  <p id="copy-status" role="status"></p>
+  <div class="dialog-actions">
+    <button id="copy-close" type="button" class="secondary">Close</button>
+    <button id="copy-all" type="button" class="primary">Copy all</button>
+  </div>
+</dialog>
 
 <dialog id="end-dialog" aria-labelledby="end-title" aria-describedby="end-text">
   <h2 id="end-title">End this session?</h2>

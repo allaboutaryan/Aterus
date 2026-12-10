@@ -6,6 +6,17 @@ Notable changes to Aterus. The host version lives in `host/VERSION`. Earlier ent
 
 The revamp: a new design and app layout, guided pairing and devices, welcome and sign-in, live output, problem codes, the dual license, and the new website and docs. The parts are listed below, newest first.
 
+### A terminal that fits a phone (phase 8)
+
+#### Changed
+- On a phone, the session header is one row: back, the title, its status and a **⋯** menu. The menu holds Project files (or Terminal), Copy text, Handoff, the text size and End session, which still asks first. The "going back keeps the agent running" note is a one-time tip with **Got it**; Help keeps the same advice. The F6 hint shows only on a desktop, and never on the Files tab. The terminal starts much higher on the screen.
+- The key bar is two rows of six equal 44 px keys, the same for every agent: Esc · Tab · ⇧Tab · ↑ · ↓ · Enter, then Ctrl+C · ← · → · y · n · ⋯. The ⋯ key opens a sheet with 1↵ 2↵ 3↵, Ctrl+D, Ctrl+Z, PgUp, PgDn, / and Handoff, plus the older OpenCode keys when that version is in use. On a phone or tablet, the bar steps aside when you type on a hardware keyboard, and comes back when you tap the message box or the terminal.
+- Text size: A− and A+ in the ⋯ menu, or pinch the terminal (12–16 px). The size is remembered on this device, and Settings shows it.
+- Copy text: the last 500 lines of the terminal as plain, selectable text, with Copy all. The text stays on the device and leaves the page when the sheet closes.
+- The message box grows to four lines and reads "Message the agent…". Enter sends and Shift+Enter adds a line. A message on several lines arrives as one: as a paste when the agent asks for pasted text, otherwise joined with spaces, so it is never sent early. A held or doubled Enter sends it once.
+- Screen readers hear "This session has finished" (or how it ended) when a session you are watching ends. Leaving a session closes any of its sheets.
+- The host's shell cache moves to `aterus-shell-v16`. The two new modules, `js/keys.js` and `js/views/session-tools.js`, are added to the host's explicit file list and to the offline shell.
+
 ### Trust the connection (phase 7)
 
 #### Security

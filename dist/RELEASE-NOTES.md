@@ -2,6 +2,8 @@
 
 ## 0.2.0 verification (9 December 2026)
 
+Phase 8 (10 December 2026): the isolated Docker run for source revision 6345a4f59b39cff9b826e8054386c6b13a2b67b5 reports 245 tests, OK (skipped=1): 244 passed, with only native Windows ConPTY execution skipped. `npm test` passes, and `npm run test:e2e` passes 42 of 42 (seven flows at 1440, 390 and 360 px, light and dark, axe-core clean on every page). The downloads were rebuilt from that revision.
+
 Phase 7 (10 December 2026): the isolated Docker run for source revision 107d1263e6be8165c11abccf66a165be1ddb23d5 reports 245 tests, OK (skipped=1): 244 passed, with only native Windows ConPTY execution skipped. `npm test` passes, and `npm run test:e2e` passes 36 of 36 (six flows at 1440, 390 and 360 px, light and dark, axe-core clean on every page). The downloads were rebuilt from that revision.
 
 The isolated Docker run (`scripts/check-security.sh`: no network, read-only root filesystem, all capabilities dropped, no host mounts) for source revision 9668636081c7c1264f6f536899e26e8f458424b6 reports 237 tests, OK (skipped=1): 236 passed, with only native Windows ConPTY execution skipped. `npm test` passes, and `npm run test:e2e` passes 20 of 20 (five flows at 1440 and 390 px, light and dark, axe-core clean on every page). The Mac app was built with Python 3.13.15 and PyInstaller 6.16.0 installed from hash-pinned requirements; its code signature is ad-hoc and it is not notarized. `releases.json` lists the downloads' sizes and SHA-256. Physical phone and native Windows runs are still not verified.
