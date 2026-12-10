@@ -1,6 +1,6 @@
 // Hash router and app shell navigation. Fixtures only.
 const assert = require('node:assert/strict');
-const {createHost, load, tick} = require('./fixtures/dom.cjs');
+const {createHost, fail, load, tick} = require('./fixtures/dom.cjs');
 
 function setGlobal(name, value) {
   Object.defineProperty(globalThis, name, {value, configurable: true, writable: true});
@@ -148,6 +148,9 @@ function browser(initial) {
     'GET /api/agent-controls': () => ({variant: 'standard', submit: '\r'}),
     'GET /api/output': () => ({data: '', offset: 0, state: 'running'}),
     'POST /api/stop': () => ({}),
+    // Older and archived sessions are not in the state; a deep link asks for one.
+    'GET /api/session': ({query}) => (query.get('id') === 'old'
+      ? {id: 'old', title: 'Last month', agent: 'claude', state: 'exited'} : fail(400, 'Session not found', 'BAD_REQUEST')),
   });
   bindTerminal({refresh: async () => {}, loadFiles: async () => {}});
   const page = h.$('session-page');
@@ -164,6 +167,12 @@ function browser(initial) {
   b.location.hash = '#/sessions/gone'; await tick();
   assert.equal(b.location.hash, '#/sessions', 'unknown sessions fall back to the list');
   assert.equal(open(), false);
+  assert.equal(h.$('toast').textContent, 'That session is no longer available.');
+  b.location.hash = '#/sessions/old'; await tick(); await tick();
+  assert.equal(open(), true, 'an older session opens from its link');
+  assert.equal(terminalState.selected.id, 'old');
+  assert.equal(h.$('session-heading').textContent, 'Last month');
+  b.location.hash = '#/sessions'; await tick();
 
   // Opening from a card pushes one entry; Close goes back instead of adding another,
   // so Back after Close never reopens the session.

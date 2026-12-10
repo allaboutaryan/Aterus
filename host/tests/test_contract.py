@@ -54,6 +54,7 @@ OWNER_ONLY = (
     ('POST', '/api/external/discover', {'origin': 'http://127.0.0.1:1'}),
     ('POST', '/api/external/attach', {'source': 'x', 'native': 'y'}),
     ('POST', '/api/external/view', {'reference': 'x'}),
+    ('POST', '/api/sessions/delete', {'id': 'x'}),
 )
 REQUIRED_CSP = {
     'default-src': "'self'",
@@ -487,6 +488,156 @@ class SessionLifetimeContract(ContractCase):
         self.hub.execute('UPDATE devices SET seen=?, renewed=? WHERE hash=?',
                          (time.time() - 31 * 86400, time.time(), self.digest(self.phone)))
         self.assertEqual(self.request('GET', '/api/state', cookie=self.phone).status, 401)
+
+
+class SessionListContract(ContractCase):
+    """The session list stays small: /api/state carries the active sessions and the 20 newest
+    finished ones; older and archived sessions come a page at a time. Phones may rename and
+    archive; only the owner may delete, and deleting removes Aterus's stored output only."""
+
+    def add(self, sid, state='exited', age=0, cwd=None):
+        self.hub.execute('INSERT INTO sessions VALUES(?,?,?,?,?,?,?,?,?)',
+                         (sid, 'claude', 'Title ' + sid, str(cwd or self.workspace), time.time() - age, state, 0, '', ''))
+        return sid
+
+    def state(self, cookie=None):
+        response = self.request('GET', '/api/state', cookie=cookie or self.phone)
+        self.assertEqual(response.status, 200)
+        return response.json()
+
+    def post(self, path, body, cookie=None):
+        return self.request('POST', path, body, cookie=cookie or self.phone)
+
+    def test_state_lists_active_sessions_and_the_twenty_newest_finished(self):
+        for index in range(25):
+            self.add('f%02d' % index, age=100 + index)
+        self.add('r1', 'running', age=10000)
+        self.add('v1', 'viewing', age=20000)
+        data = self.state()
+        ids = [session['id'] for session in data['sessions']]
+        self.assertIn('r1', ids)
+        self.assertIn('v1', ids)
+        self.assertEqual([i for i in ids if i.startswith('f')], ['f%02d' % i for i in range(20)])
+        self.assertIs(data['more_sessions'], True)
+        self.assertEqual(data['archived_count'], 0)
+        running = next(session for session in data['sessions'] if session['id'] == 'r1')
+        self.assertIs(running['attention'], False)
+        self.assertNotIn('attention', next(session for session in data['sessions'] if session['id'] == 'f00'))
+
+    def test_older_and_archived_sessions_come_a_page_at_a_time(self):
+        for index in range(45):
+            self.add('f%02d' % index, age=100 + index)
+        first = self.request('GET', '/api/sessions', cookie=self.phone).json()
+        self.assertEqual([s['id'] for s in first['sessions']], ['f%02d' % i for i in range(20)])
+        self.assertIs(first['more'], True)
+        second = self.page(first['sessions'][-1])
+        self.assertEqual([s['id'] for s in second['sessions']], ['f%02d' % i for i in range(20, 40)])
+        third = self.page(second['sessions'][-1])
+        self.assertEqual(len(third['sessions']), 5)
+        self.assertIs(third['more'], False)
+        self.assertEqual(self.post('/api/sessions/archive', {'id': 'f03'}).status, 200)
+        archived = self.request('GET', '/api/sessions?archived=1', cookie=self.phone).json()
+        self.assertEqual([s['id'] for s in archived['sessions']], ['f03'])
+        for bad in ('abc', 'nan', 'inf', '-1', '1e999', '9' * 40):
+            with self.subTest(before=bad):
+                response = self.request('GET', '/api/sessions?before_id=f01&before=' + bad, cookie=self.phone)
+                self.assertEqual((response.status, response.json()['code']), (400, 'INVALID_CURSOR'))
+        for bad in ('', '../x', 'a' * 65, 'a%20b'):
+            with self.subTest(before_id=bad):
+                response = self.request('GET', '/api/sessions?before=100&before_id=' + bad, cookie=self.phone)
+                self.assertEqual((response.status, response.json()['code']), (400, 'INVALID_CURSOR'))
+
+    def page(self, last, archived=False):
+        query = urllib.parse.urlencode({'before': repr(last['created']), 'before_id': last['id'], **({'archived': '1'} if archived else {})})
+        response = self.request('GET', '/api/sessions?' + query, cookie=self.phone)
+        self.assertEqual(response.status, 200)
+        return response.json()
+
+    def test_sessions_started_at_the_same_moment_are_never_skipped(self):
+        moment = time.time() - 500
+        for index in range(25):
+            self.hub.execute('INSERT INTO sessions VALUES(?,?,?,?,?,?,?,?,?)',
+                             ('t%02d' % index, 'claude', 'Tie', str(self.workspace), moment, 'exited', 0, '', ''))
+        first = self.request('GET', '/api/sessions', cookie=self.phone).json()
+        second = self.page(first['sessions'][-1])
+        ids = [s['id'] for s in first['sessions'] + second['sessions']]
+        self.assertEqual(sorted(ids), ['t%02d' % i for i in range(25)])
+        self.assertEqual(len(set(ids)), 25)
+
+    def test_sessions_outside_the_workspace_are_never_listed(self):
+        elsewhere = Path(self.temp.name) / 'elsewhere'
+        elsewhere.mkdir()
+        self.add('out', cwd=elsewhere)
+        self.add('in')
+        self.assertEqual([s['id'] for s in self.request('GET', '/api/sessions', cookie=self.phone).json()['sessions']], ['in'])
+        self.assertNotIn('out', [s['id'] for s in self.state()['sessions']])
+        outside = self.request('GET', '/api/session?id=out', cookie=self.phone)
+        missing = self.request('GET', '/api/session?id=nope', cookie=self.phone)
+        self.assertEqual((outside.status, outside.json()), (missing.status, missing.json()),
+                         'another workspace\'s session looks the same as one that does not exist')
+
+    def test_one_session_by_id(self):
+        self.add('old', age=99999)
+        response = self.request('GET', '/api/session?id=old', cookie=self.phone)
+        self.assertEqual(response.status, 200)
+        self.assertEqual(response.json()['title'], 'Title old')
+        self.assertEqual(self.request('GET', '/api/session?id=missing', cookie=self.phone).status, 400)
+
+    def test_phones_rename_a_session(self):
+        self.add('s1')
+        self.assertEqual(self.post('/api/sessions/rename', {'id': 's1', 'title': '  Fix the login bug  '}).status, 200)
+        self.assertEqual(self.hub.session('s1')['title'], 'Fix the login bug')
+        for title in ('', '   ', 'x' * 121, 'bad\x1b[31m', 'two\nlines', 7, None):
+            with self.subTest(title=title):
+                response = self.post('/api/sessions/rename', {'id': 's1', 'title': title})
+                self.assertEqual((response.status, response.json()['code']), (400, 'INVALID_TITLE'))
+        self.assertEqual(self.hub.session('s1')['title'], 'Fix the login bug')
+        self.assertEqual(self.post('/api/sessions/rename', {'id': 'missing', 'title': 'x'}).status, 400)
+
+    def test_archive_only_ended_sessions_and_restore(self):
+        self.add('r1', 'running')
+        self.add('e1')
+        refused = self.post('/api/sessions/archive', {'id': 'r1'})
+        self.assertEqual((refused.status, refused.json()['code']), (400, 'SESSION_ACTIVE'))
+        self.assertEqual(self.post('/api/sessions/archive', {'id': 'e1'}).status, 200)
+        data = self.state()
+        self.assertNotIn('e1', [s['id'] for s in data['sessions']])
+        self.assertEqual(data['archived_count'], 1)
+        for bad in ('false', 0, None, []):
+            with self.subTest(archived=bad):
+                self.assertEqual(self.post('/api/sessions/archive', {'id': 'e1', 'archived': bad}).status, 400)
+        self.assertEqual(self.post('/api/sessions/archive', {'id': 'e1', 'archived': False}).status, 200)
+        data = self.state()
+        self.assertIn('e1', [s['id'] for s in data['sessions']])
+        self.assertEqual(data['archived_count'], 0)
+
+    def test_owner_deletes_archived_sessions_and_their_output_only(self):
+        self.add('e1')
+        self.add('e2')
+        log = self.hub.data / 'e1.log'
+        log.write_bytes(b'output')
+        project = self.workspace / 'keep.txt'
+        project.write_text('project file')
+        self.hub.execute("INSERT INTO session_kinds VALUES('e1','login')")
+        not_archived = self.post('/api/sessions/delete', {'id': 'e1'}, cookie=self.owner)
+        self.assertEqual((not_archived.status, not_archived.json()['code']), (400, 'NOT_ARCHIVED'))
+        self.post('/api/sessions/archive', {'id': 'e1'})
+        self.assertEqual(self.post('/api/sessions/delete', {'id': 'e1'}).status, 403, 'phones cannot delete')
+        self.assertEqual(self.post('/api/sessions/delete', {'id': 'e1'}, cookie=self.owner).status, 200)
+        self.assertFalse(log.exists())
+        self.assertEqual(project.read_text(), 'project file')
+        self.assertTrue(self.workspace.is_dir())
+        for table, column in (('sessions', 'id'), ('session_kinds', 'session_id'), ('session_flags', 'session_id')):
+            self.assertEqual(self.hub.rows('SELECT * FROM %s WHERE %s=?' % (table, column), ('e1',)), [], table)
+        self.assertEqual(self.hub.session('e2')['id'], 'e2')
+        self.assertEqual(self.post('/api/sessions/delete', {'id': 'e1'}, cookie=self.owner).status, 400)
+
+    def test_a_running_session_is_never_deleted(self):
+        self.add('r1', 'running')
+        self.hub.execute("INSERT INTO session_flags(session_id, archived) VALUES('r1', 1)")
+        response = self.post('/api/sessions/delete', {'id': 'r1'}, cookie=self.owner)
+        self.assertEqual((response.status, response.json()['code']), (400, 'SESSION_ACTIVE'))
+        self.assertEqual(self.hub.session('r1')['id'], 'r1')
 
 
 class RequestCheckContract(ContractCase):

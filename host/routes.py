@@ -13,6 +13,7 @@ import hashlib
 import heapq
 import hmac
 import os
+import re
 from pathlib import Path
 import stat
 import sys
@@ -20,7 +21,7 @@ import threading
 import time
 
 from errors import ApiError, safe_message
-from hub import AGENTS, SESSION_ROWS, WINDOWS_FILES_DISABLED
+from hub import AGENTS, WINDOWS_FILES_DISABLED
 
 ACCESS = ('public', 'device', 'owner')
 Route = collections.namedtuple('Route', 'method path access handler denied')
@@ -288,10 +289,16 @@ def state(h, request):
         if time.monotonic() - stamp > 30 and not hub.status_refreshing:
             hub.status_refreshing = True
             threading.Thread(target=_refresh_agent_status, args=(hub,), daemon=True).start()
-    sessions = [session for session in hub.rows(SESSION_ROWS + ' ORDER BY created DESC')
-                if hub.session_allowed(session)]
+    # Active sessions, then the newest finished ones; older and archived ones come from /api/sessions.
+    active = hub.active_sessions()
+    for session in active:
+        # A fixed flag only: whether the agent asked a verified approval question since the last input.
+        session['attention'] = session['state'] == 'running' and hub.attention(session['id'], session['agent'])
+    finished, more = hub.session_page()
+    sessions = sorted(active + finished, key=lambda session: session['created'], reverse=True)
     device = request.device
-    result = {'agents': agents, 'sessions': sessions, 'workspace': hub.workspace, 'owner': bool(device['owner']),
+    result = {'agents': agents, 'sessions': sessions, 'more_sessions': more, 'archived_count': hub.archived_count(),
+              'workspace': hub.workspace, 'owner': bool(device['owner']),
               'device': device['name'], 'platform': sys.platform, 'terminal_view_enabled': hub.terminal_view.enabled,
               'instance': hub.instance}
     if device['owner']:
@@ -301,6 +308,70 @@ def state(h, request):
 
 
 # Device: terminal sessions.
+
+def _cursor(value):
+    try:
+        number = float(value)
+    except ValueError:
+        number = -1.0
+    if len(value) > 32 or not 0 <= number < 1e12:  # also refuses nan and inf
+        raise ApiError('That list position is not valid.', 'INVALID_CURSOR')
+    return number
+
+
+# A page continues after the last row shown: its created time and id (ties keep their order).
+_SESSION_ID = re.compile(r'[A-Za-z0-9_-]{1,64}')
+
+
+@route('GET', '/api/sessions', 'device')
+def session_list(h, request):
+    before, after_id = _first(request.query, 'before'), _first(request.query, 'before_id')
+    cursor = None
+    if before:
+        if not _SESSION_ID.fullmatch(after_id):
+            raise ApiError('That list position is not valid.', 'INVALID_CURSOR')
+        cursor = (_cursor(before), after_id)
+    sessions, more = h.hub.session_page(archived=_first(request.query, 'archived') == '1', before=cursor)
+    return h.reply(200, {'sessions': sessions, 'more': more})
+
+
+@route('GET', '/api/session', 'device')
+def session_one(h, request):
+    try:
+        session = h.hub.session(_first(request.query, 'id'))
+    except ValueError:
+        # One answer whether the id is unknown or belongs to another workspace.
+        raise ApiError('Session not found', 'SESSION_NOT_FOUND') from None
+    return h.reply(200, session)
+
+
+SESSION_TITLE_LIMIT = 120
+
+
+@route('POST', '/api/sessions/rename', 'device')
+def session_rename(h, request):
+    title = request.body.get('title')
+    title = title.strip() if isinstance(title, str) else ''
+    if not 0 < len(title) <= SESSION_TITLE_LIMIT or not title.isprintable():
+        raise ApiError('Use a name of 1 to %d characters on one line.' % SESSION_TITLE_LIMIT, 'INVALID_TITLE')
+    h.hub.rename(str(request.body.get('id', '')), title)
+    return h.reply(200, {'ok': True})
+
+
+# Phones may archive and restore; deleting is the owner's, and only of archived sessions.
+@route('POST', '/api/sessions/archive', 'device')
+def session_archive(h, request):
+    archived = request.body.get('archived', True)
+    if not isinstance(archived, bool):
+        raise ApiError('archived must be true or false.', 'BAD_REQUEST')
+    h.hub.archive(str(request.body.get('id', '')), archived)
+    return h.reply(200, {'ok': True})
+
+
+@route('POST', '/api/sessions/delete', 'owner', 'Only the owner computer can delete sessions')
+def session_delete(h, request):
+    h.hub.delete_session(str(request.body.get('id', '')))
+    return h.reply(200, {'ok': True})
 
 @route('GET', '/api/output', 'device')
 def output(h, request):

@@ -7,6 +7,7 @@ import {bindAuth, boot, bootFailed, claimPairCode, signedOut} from './views/auth
 import {bindCreate} from './views/create.js';
 import {bindDevices} from './views/devices.js';
 import {bindFiles, loadFiles} from './views/files.js';
+import {bindSessionList} from './views/session-list.js';
 import {bindSettings} from './views/settings.js';
 import {bindTerminal} from './views/terminal.js';
 import {bindWelcome, firstRun} from './views/welcome.js';
@@ -22,6 +23,7 @@ bindAuth({onApproved: start});
 bindCreate();
 bindTerminal({refresh, loadFiles});
 bindFiles();
+bindSessionList({refresh});
 bindDevices();
 bindWelcome();
 bindAttach();

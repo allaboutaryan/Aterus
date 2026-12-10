@@ -435,3 +435,51 @@ def problem_code(agent, transcript, typed=(), start=0):
             if all(part in own for part in parts):
                 found = code  # the latest line wins
     return found
+
+
+# "Needs you": an agent waiting on an approval question. Only prompt text verified in the
+# agent's own source at a pinned commit is listed. Claude Code and Kiro are closed source and Pi
+# has no built-in approval prompts, so they are never flagged. The page shows a fixed label;
+# nothing from the output is passed on.
+ATTENTION_PATTERNS = {
+    'codex': (
+        # https://github.com/openai/codex/blob/0f2f1d2c848b00d98373915bbeed986f4df56438/codex-rs/tui/src/bottom_pane/approval_overlay.rs#L298
+        'Would you like to run the following command?',
+        # https://github.com/openai/codex/blob/0f2f1d2c848b00d98373915bbeed986f4df56438/codex-rs/tui/src/bottom_pane/approval_overlay.rs#L319
+        'Would you like to grant these permissions?',
+        # https://github.com/openai/codex/blob/0f2f1d2c848b00d98373915bbeed986f4df56438/codex-rs/tui/src/bottom_pane/approval_overlay.rs#L323
+        'Would you like to make the following edits?',
+    ),
+    'gemini': (
+        # https://github.com/google-gemini/gemini-cli/blob/35ffa2f5c33482848418bda71b8e3585b93d2d6b/packages/cli/src/ui/components/messages/ToolConfirmationMessage.tsx#L696
+        'Apply this change?',
+        # https://github.com/google-gemini/gemini-cli/blob/35ffa2f5c33482848418bda71b8e3585b93d2d6b/packages/cli/src/ui/components/messages/ToolConfirmationMessage.tsx#L831
+        'Allow execution of',
+        # https://github.com/google-gemini/gemini-cli/blob/35ffa2f5c33482848418bda71b8e3585b93d2d6b/packages/cli/src/ui/components/messages/ToolConfirmationMessage.tsx#L893
+        'Do you want to proceed?',
+    ),
+    'opencode': (
+        # https://github.com/anomalyco/opencode/blob/cf48bfeaac277014fc632e83b091ca4848b2919b/packages/tui/src/routes/session/permission.tsx#L219
+        'Permission required',
+    ),
+}
+
+
+def needs_you(agent, transcript, start=0, since=0):
+    """Whether the last 8 KB of output ask the user an approval question after the last input.
+
+    `transcript` is the log from byte `start`; `since` is the log size when input last arrived,
+    so a question that was answered no longer counts. Lines are read without colour codes.
+    """
+    patterns = ATTENTION_PATTERNS.get(agent)
+    if not patterns:
+        return False
+    data = transcript[-PROBLEM_WINDOW:]
+    base = start + len(transcript) - len(data)
+    for match in re.finditer(rb'[^\r\n]+', data):
+        if base + match.start() < since:
+            continue
+        line = _TERMINAL_CODES.sub('', match.group().decode('utf-8', 'replace'))
+        if any(text in line for text in patterns):
+            return True
+    return False

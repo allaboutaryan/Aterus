@@ -12,7 +12,7 @@ This file is the single place to track the revamp's UX fixes (Phases 7–10) and
 
 **Cost.** Every row is free. Anything that would cost money is rejected and marked **REJECTED-COST**.
 
-Last updated: 2026-12-10 (Phases 7 and 8 in review).
+Last updated: 2026-12-10 (Phases 7, 8 and 9 in review).
 
 ## Phases 7–10: UX fixes
 
@@ -30,8 +30,13 @@ Last updated: 2026-12-10 (Phases 7 and 8 in review).
 | T3 | 8 | A− / A+ and pinch for text size (12–16 px), remembered per device | in review | |
 | T4 | 8 | Copy text sheet: last 500 lines, Copy all | in review | Never leaves the device |
 | T5 | 8 | Growing textarea composer, "Message the agent…", Enter sends, multi-line as one message | in review | Bracketed paste only when the agent enables it |
-| A1 | 8 | Session end announced to screen readers | in review | "Needs you" announcements come in Phase 9 |
-| N1, S1, S2, F1, A2, A3 | 9 | Sessions at a glance: "Needs you" (verified patterns only), grouped rows, rename/archive/delete, bounded state + paging, Files polish | planned | Delete is owner-only and removes stored output only |
+| A1 | 8 | Session end announced to screen readers | in review | "Needs you" announcements are N1 (Phase 9) |
+| N1 | 9 | "Needs you" from approval questions verified at pinned commits (Codex `approval_overlay.rs`, Gemini `ToolConfirmationMessage.tsx`, OpenCode `permission.tsx`); amber row and chip, nav dot, "(N)" title, app badge, one polite announcement per question | in review | Claude Code, Kiro and Pi are never flagged (no public wording or no prompt). The yes/no flag is the only thing sent. The optional sound is not built (off by default in the research; can be added later). Hooks stay in Phase 12 |
+| S1 | 9 | Compact rows grouped Needs you / Running / Finished (collapsed after 5), relative time, compact phone header | in review | |
+| S2 | 9 | Rename (any device), archive and restore (ended only), delete (owner, archived only, removes the saved output, never project files); bounded `/api/state` with `GET /api/sessions` paging; title search above 10 sessions | in review | Search runs on the device. Contract tests: `SessionListContract` |
+| F1 | 9 | Files: Download and Insert path named per file, a preview header with Close, a styled upload button with the 4 MiB limit, Insert path into message | in review | A plain relative path (F1-01). `@` mentions come with Feature 1 |
+| A2 | 9 | Download links named for their file | in review | The Settings hit areas are P4 (Phase 10) |
+| A3 | 9 | Preview labelled "Preview of <path>" | in review | |
 | SP1, SP2, W1–W3, P1, P3, P4 | 10 | Fast and easy to install: revalidated gzip shell, quiet polling when hidden, Gatekeeper wording, download button, aterus↗ logo, pairing scroll, sidebar, 44 px rows, OpenCode chip, WSL docs | planned | |
 
 ## Feature 1: file references (names only)

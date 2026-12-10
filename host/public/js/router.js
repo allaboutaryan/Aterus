@@ -1,6 +1,7 @@
 // Hash routes for the app shell: #/sessions, #/sessions/:id, #/devices, #/help, #/settings,
 // and #/welcome (owner only; it has no nav link).
 // Secret fragments (#owner=…, #pair=…) are never routes: auth.js strips them first.
+import {pageTitle} from './attention.js';
 import {$} from './dom.js';
 
 const PAGES = {sessions: 'Sessions', session: 'Session', devices: 'Devices', help: 'Help', settings: 'Settings', welcome: 'Welcome'};
@@ -39,7 +40,7 @@ function showPage(page, focus) {
     else link.removeAttribute('aria-current');
   });
   $('page-name').textContent = PAGES[page];
-  document.title = PAGES[page] + ' · Aterus';
+  pageTitle(PAGES[page] + ' · Aterus');
   if (focus) focusHeading(page);
 }
 
