@@ -1420,6 +1420,32 @@ class PushContract(ContractCase):
         self.assertFalse(state['subscribed'])
 
 
+class NativeSessionContract(ContractCase):
+    """Earlier sessions reach a phone as ids, times, an open flag and a name the user gave:
+    never a folder path, a model-written title or conversation text."""
+
+    def test_only_listed_fields_reach_a_phone(self):
+        import agents
+        leaky = {'supported': True, 'error': '', 'items': [
+            {'id': 'a', 'updated': 5.0, 'active': True, 'name': 'Mine', 'cwd': '/Users/someone/secret',
+             'title': 'Model title', 'path': '/Users/someone/.claude/x.jsonl', 'text': 'hello'},
+            {'id': 'latest', 'latest': True}, 'not a dict']}
+        with patch.object(agents, 'native_sessions', return_value=leaky) as listed:
+            response = self.request('GET', '/api/native-sessions?agent=claude', cookie=self.phone, host=PUBLIC_HOST)
+        self.assertEqual(response.status, 200)
+        self.assertEqual(response.json()['sessions'], [
+            {'id': 'a', 'updated': 5.0, 'active': True, 'name': 'Mine'}, {'id': 'latest', 'latest': True}])
+        self.assertNotIn('/Users/someone', response.body.decode())
+        self.assertEqual(listed.call_args[0][1], str(self.hub.workspace), 'the folder stays inside the workspace')
+
+    def test_a_folder_outside_the_workspace_is_refused(self):
+        import agents
+        with patch.object(agents, 'native_sessions') as listed:
+            response = self.request('GET', '/api/native-sessions?agent=claude&cwd=/etc', cookie=self.phone, host=PUBLIC_HOST)
+        self.assertEqual(response.status, 400)
+        listed.assert_not_called()
+
+
 class SafeErrorContract(ContractCase):
     """File and OS failures map to stable codes with human text; nothing local leaks."""
 

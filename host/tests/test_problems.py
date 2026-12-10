@@ -20,6 +20,10 @@ CODER = 'OPENCODE_CODER_MISSING'
 # One row per pattern: (agent, code, parts as in agents.PROBLEM_PATTERNS, a real line that must
 # match, a near miss that must not). Every pattern in agents.py needs a row here.
 CASES = [
+    # codex-rs/rollout/src/writer_lock.rs: a second Codex opening the same thread is refused.
+    ('codex', 'NATIVE_SESSION_BUSY', ('already has an active writer',),
+     'Error: thread 0199a213-81c0-7800-8aa1-bbab2a035a53 already has an active writer',
+     'The writer is already active'),
     ('claude', SIGN_IN, ('Please run /login',),
      'Not logged in · Please run /login', 'Please run /logout to switch accounts'),
     ('claude', SIGN_IN, ('Sign in again to continue',),

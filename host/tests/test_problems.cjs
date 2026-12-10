@@ -8,7 +8,8 @@ const {createHost, fail, load, tick} = require('./fixtures/dom.cjs');
   const {PROBLEMS, problemText, sessionProblem} = await load('problems.js');
 
   // Host error codes: fixed text, whatever message came with the code.
-  for (const code of ['AGENT_NOT_INSTALLED', 'WORKSPACE_MISSING', 'SESSION_LIMIT', 'AGENT_START_FAILED']) {
+  for (const code of ['AGENT_NOT_INSTALLED', 'WORKSPACE_MISSING', 'SESSION_LIMIT', 'AGENT_START_FAILED',
+    'NATIVE_SESSION_OPEN', 'NATIVE_SESSION_ACTIVE', 'NATIVE_SESSION_BUSY']) {
     assert.equal(typeof PROBLEMS[code], 'string', code + ' has fixed text');
     assert.equal(problemText({code, message: 'raw /Users/someone/secret'}), PROBLEMS[code]);
   }
@@ -29,6 +30,8 @@ const {createHost, fail, load, tick} = require('./fixtures/dom.cjs');
   const coder = sessionProblem('OPENCODE_CODER_MISSING', {id: 'opencode', name: 'OpenCode'});
   assert.match(coder.text, /coder agent/);
   assert.equal(coder.action, null);
+  // Codex refused a second writer on the same earlier session.
+  assert.deepEqual(sessionProblem('NATIVE_SESSION_BUSY', {id: 'codex', name: 'Codex'}), {text: PROBLEMS.NATIVE_SESSION_BUSY, action: null});
   assert.equal(sessionProblem('', {id: 'claude', name: 'Claude Code'}), null);
   assert.equal(sessionProblem('UNKNOWN_CODE', {id: 'claude', name: 'Claude Code'}), null, 'unknown codes show nothing');
 

@@ -581,3 +581,77 @@ test('notifications: turned on with a tap, a question sends one alert, the worke
   expect((await page.evaluate(() => fetch('/api/push').then(r => r.json()))).subscribed).toBe(false);
   expect(problems).toEqual([]);
 });
+
+test('continue laptop sessions: earlier sessions by time or name, a copy when recently used, one Aterus session each', async ({page, host}, testInfo) => {
+  const problems = watch(page);
+  // Fixture stores in the host's throwaway HOME, in each agent's own layout. Nothing real is read.
+  const folder = host.workspace + '/app';
+  const OLD = '11111111-1111-4111-8111-111111111111';
+  const RECENT = '22222222-2222-4222-8222-222222222222';
+  const CODEX = '33333333-3333-4333-8333-333333333333';
+  const claude = path.join(host.dir, 'home', '.claude', 'projects', folder.replace(/[^A-Za-z0-9]/g, '-'));
+  fs.mkdirSync(claude, {recursive: true});
+  for (const [id, hoursAgo] of [[OLD, 72], [RECENT, 1]]) {
+    const file = path.join(claude, id + '.jsonl');
+    fs.writeFileSync(file, '{"type":"user","message":"private words never shown"}\n');
+    const when = new Date(Date.now() - hoursAgo * 3600_000);
+    fs.utimesSync(file, when, when);
+  }
+  const codex = path.join(host.dir, 'home', '.codex');
+  fs.mkdirSync(path.join(codex, 'sessions', '2026', '12', '01'), {recursive: true});
+  const rollout = path.join(codex, 'sessions', '2026', '12', '01', 'rollout-2026-12-01T10-00-00-' + CODEX + '.jsonl');
+  fs.writeFileSync(rollout, JSON.stringify({type: 'session_meta', payload: {id: CODEX, cwd: folder}}) + '\n');
+  const old = new Date(Date.now() - 72 * 3600_000);
+  fs.utimesSync(rollout, old, old);
+  fs.writeFileSync(path.join(codex, 'session_index.jsonl'), JSON.stringify({id: CODEX, thread_name: 'Release prep'}) + '\n');
+
+  await signIn(page, await host.start());
+  async function pick(agent, label, title) {
+    await page.goto(page.url().replace(/#.*$/, '#/sessions'));
+    await page.locator('#new-session').click();
+    const dialog = page.locator('#create-dialog');
+    await dialog.locator('label.agent-card', {hasText: agent}).click();
+    await page.locator('#folder-list button', {hasText: 'app'}).click();
+    await expect(page.locator('#cwd')).toHaveValue(folder);
+    if (!await page.locator('#continue-earlier').evaluate(details => details.open)) await page.locator('#continue-earlier summary').click();
+    await page.locator('#discover-sessions').click();
+    await expect(page.locator('#native-status')).toContainText('found');
+    const options = await page.locator('#native-session option').allTextContents();
+    await page.locator('#native-session').selectOption({label: options.find(text => text.startsWith(label))});
+    await page.locator('#session-title').fill(title);
+    return options;
+  }
+
+  // Claude Code: listed by time, never by what was said; the older one continues as it is.
+  const options = await pick('Claude Code', 'Session from', 'Old one');
+  expect(options).toHaveLength(3);
+  expect(options.join(' ')).not.toContain('private words');
+  await audit(page, testInfo, 'continue-earlier');
+  await page.locator('#native-session').selectOption(OLD);
+  await page.locator('#launch-button').click();
+  await expect(page.locator('#output')).toContainText('Continuing: --resume ' + OLD);
+  await expect(page.locator('#output')).not.toContainText('--fork-session');
+
+  // A second Aterus session of the same one is refused with fixed text.
+  await pick('Claude Code', 'Session from', 'Again');
+  await page.locator('#native-session').selectOption(OLD);
+  await page.locator('#launch-button').click();
+  await expect(page.locator('#create-error')).toHaveText('That earlier session is already open in Aterus. Open it from the session list instead.');
+  await page.locator('#close-create').click();
+
+  // Used on the computer an hour ago: Aterus continues a copy and says so.
+  await pick('Claude Code', 'Session from', 'Recent one');
+  await page.locator('#native-session').selectOption(RECENT);
+  await page.locator('#launch-button').click();
+  await expect(page.locator('#output')).toContainText('Continuing: --resume ' + RECENT + ' --fork-session');
+  await expect(page.locator('#toast')).toContainText('continued a copy');
+
+  // Codex: the name the user gave, and a copy on request.
+  await pick('Codex', 'Release prep', 'Codex copy');
+  await page.locator('#resume-copy').check();
+  await page.locator('#launch-button').click();
+  await expect(page.locator('#output')).toContainText('Continuing: fork ' + CODEX);
+  // The one refused start (400) is expected; nothing else may fail.
+  expect(problems.filter(text => !/status of 400 \(Bad Request\)/.test(text))).toHaveLength(problems.length - 1);
+  expect(problems.filter(text => !/status of 400 \(Bad Request\)/.test(text))).toEqual([]);
+});

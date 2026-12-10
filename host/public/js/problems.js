@@ -8,6 +8,9 @@ export const PROBLEMS = {
   WORKSPACE_MISSING: 'That folder no longer exists on this computer. Choose another folder.',
   SESSION_LIMIT: 'Twelve sessions are running, the most Aterus allows. End one to start another.',
   AGENT_START_FAILED: 'The agent could not be started on this computer. Try again, or check the agent in a terminal on the computer.',
+  NATIVE_SESSION_OPEN: 'That earlier session is already open in Aterus. Open it from the session list instead.',
+  NATIVE_SESSION_ACTIVE: 'That earlier session is still open on the computer. Close it there first, then continue it here.',
+  NATIVE_SESSION_BUSY: 'Another program on the computer is still writing to that earlier session. Close it there, then try again.',
 };
 
 const OPENCODE_CODER = 'OpenCode could not find its coder agent. Check OpenCode\'s provider and coder-model configuration on the computer. Claude Code sign-in does not configure OpenCode.';
@@ -28,6 +31,7 @@ export function problemText(error) {
 // action is a sign-in session to start ({label, agent, kind}), or null.
 export function sessionProblem(code, agent) {
   if (code === 'OPENCODE_CODER_MISSING') return {text: OPENCODE_CODER, action: null};
+  if (code === 'NATIVE_SESSION_BUSY') return {text: PROBLEMS.NATIVE_SESSION_BUSY, action: null};
   if (code !== 'AGENT_SIGN_IN_REQUIRED') return null;
   const guide = signInGuide(agent.id, agent.name);
   if (guide.kind === 'login') {

@@ -43,7 +43,7 @@ const sessionRows = h => h.$('sessions').children.flatMap(group => (group.childr
 
 (async () => {
   const {refresh} = await load('views/workspace.js');
-  const {bindCreate} = await load('views/create.js');
+  const {bindCreate, COPY_NOTICE} = await load('views/create.js');
   const {bindFiles, loadFiles} = await load('views/files.js');
   const {bindAttach} = await load('views/attach.js');
   const {terminalState} = await load('views/terminal.js');
@@ -107,12 +107,23 @@ const sessionRows = h => h.$('sessions').children.flatMap(group => (group.childr
     assert.equal(h.$('login-agent').disabled, false, 'sign-in is offered when the agent supports it');
 
     // Native session discovery fills the picker, and choosing one fills the resume field.
-    h.route({'GET /api/native-sessions': () => ({sessions: [{id: 'n1', title: 'Yesterday'}]})});
+    // Labels are a name the user gave, else the time; a title from anywhere else is never shown.
+    h.route({'GET /api/native-sessions': () => ({sessions: [
+      {id: 'n1', name: 'Release prep', updated: 1700000000, active: true},
+      {id: 'n2', title: 'Model-written title', updated: 1700000000},
+      {id: 'n3'},
+    ]})});
+    assert.equal(h.$('resume-copy').disabled, false, 'Claude Code can continue a copy');
     await h.$('discover-sessions').onclick();
     const discovery = h.requests('GET /api/native-sessions')[0];
     assert.match(discovery.url, /agent=claude&cwd=%2Fw%2Fapp$/);
-    assert.deepEqual(h.$('native-session').children.map(o => o.value), ['', 'n1']);
-    assert.match(h.$('native-status').textContent, /^1 native sessions found/);
+    const labels = h.$('native-session').children.map(o => [o.value, o.textContent]);
+    assert.deepEqual(labels.map(l => l[0]), ['', 'n1', 'n2', 'n3']);
+    assert.equal(labels[1][1], 'Release prep · open on the computer');
+    assert.match(labels[2][1], /^Session from .*2023/);
+    assert.doesNotMatch(labels[2][1], /Model-written/);
+    assert.equal(labels[3][1], 'n3');
+    assert.match(h.$('native-status').textContent, /^3 earlier sessions found/);
     h.$('native-session').value = 'n1';
     h.$('native-session').onchange();
     assert.equal(h.$('resume').value, 'n1');
@@ -137,7 +148,7 @@ const sessionRows = h => h.$('sessions').children.flatMap(group => (group.childr
     created.resolve(SESSION);
     await launching;
     assert.deepEqual(h.requests('POST /api/sessions')[0].body,
-      {agent: 'claude', cwd: '/w/app', title: 'Fix the build', model: 'm1', resume: 'n1', kind: 'chat'});
+      {agent: 'claude', cwd: '/w/app', title: 'Fix the build', model: 'm1', resume: 'n1', kind: 'chat', mode: 'continue'});
     assert.equal(h.$('create-dialog').open, false);
     assert.equal(h.$('session-page').hidden, false, 'the session page opens');
     assert.equal(h.$('session-heading').textContent, 'Fix the build');
@@ -247,6 +258,47 @@ const sessionRows = h => h.$('sessions').children.flatMap(group => (group.childr
     await discovering;
     assert.deepEqual(h.$('native-session').children.map(o => o.value), [''], 'stale discovery results are dropped');
     assert.equal(h.$('discover-sessions').disabled, false);
+  }
+
+  {
+    // Continuing an earlier session: a chosen copy is asked for; a copy the host chose is said.
+    const h = host();
+    await openCreate(h);
+    h.$('agent-select').value = 'claude';
+    h.$('agent-select').onchange();
+    h.route({'GET /api/native-sessions': () => ({sessions: []})});
+    await h.$('discover-sessions').onclick();
+    assert.equal(h.$('native-status').textContent, 'No earlier sessions of this agent in this folder.');
+    h.route({'GET /api/native-sessions': () => ({sessions: [{id: 'n1', updated: 1700000000}]})});
+    await h.$('discover-sessions').onclick();
+    assert.match(h.$('native-status').textContent, /^1 earlier session found/);
+    h.$('native-session').value = 'n1';
+    h.$('native-session').onchange();
+    h.$('resume-copy').checked = true;
+    h.route({'POST /api/sessions': () => ({...SESSION, resume_mode: 'fork'})});
+    await submit(h.$('create-form'));
+    assert.equal(h.requests('POST /api/sessions')[0].body.mode, 'fork');
+    assert.notEqual(h.$('toast').textContent, COPY_NOTICE, 'no notice when the user asked for the copy');
+
+    await openCreate(h);
+    h.route({'GET /api/native-sessions': () => ({sessions: [{id: 'n1', updated: 1700000000}]})});
+    await h.$('discover-sessions').onclick();
+    h.$('native-session').value = 'n1';
+    h.$('native-session').onchange();
+    assert.equal(h.$('resume-copy').checked, false);
+    await submit(h.$('create-form'));
+    assert.equal(h.requests('POST /api/sessions')[1].body.mode, 'continue');
+    assert.equal(h.$('toast').textContent, COPY_NOTICE, 'the host continued a copy: say so');
+
+    // No mode without an earlier session; agents without copies cannot ask for one.
+    await openCreate(h);
+    h.$('resume-copy').checked = true;
+    await submit(h.$('create-form'));
+    assert.equal('mode' in h.requests('POST /api/sessions')[2].body, false);
+    h.$('agent-select').value = 'opencode';
+    h.$('agent-select').onchange();
+    assert.equal(h.$('resume-copy').disabled, true);
+    assert.equal(h.$('resume-copy').checked, false);
   }
 
   {

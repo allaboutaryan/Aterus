@@ -6,6 +6,36 @@ Notable changes to Aterus. The host version lives in `host/VERSION`. Earlier ent
 
 The revamp: a new design and app layout, guided pairing and devices, welcome and sign-in, live output, problem codes, the dual license, and the new website and docs. The parts are listed below, newest first.
 
+### Continue laptop sessions (phase 14)
+
+#### Added
+- New session has a "Continue an earlier session" section, no longer hidden under Advanced. It lists the sessions the chosen agent kept on the computer for that folder:
+  - Claude Code, Codex and Pi, read from their own session folders;
+  - OpenCode and Kiro, from their own list commands, as before;
+  - Gemini CLI, as "Latest session in this folder". Its own list command can call a model on your account, so it is not used.
+- Each session shows a name you gave it (Codex thread names), else the time it was last used, and "open on the computer" when it looks in use. Titles a model wrote and anything that was said are never shown.
+- "Continue in a copy" for Claude Code, Codex and Pi leaves the original untouched.
+- Aterus continues a copy by itself in two cases, and says so when it does:
+  - Claude Code, when the session was used in the last 24 hours or looks open;
+  - Pi, when it looks open.
+
+#### Security
+- Only file names, times and each file's first line are read, with no links followed, 64 KB at most, and capped counts. A layout or format Aterus does not recognise lists nothing, instead of guessing. Phones receive ids, times, the "open" flag and user-given names only, never folder paths.
+- The id to continue must be one the agent lists for that exact folder. Anything else, including option-like text, is refused before the agent starts. This now also applies to an id typed under Advanced. Every flag is still checked against the installed `--help`, and for Codex against the help of `resume` or `fork` itself.
+- A sign-in session never holds an earlier session's id.
+- A session already open in Aterus cannot be opened twice (`NATIVE_SESSION_OPEN`).
+- Gemini CLI, which has no lock, is refused while the original looks open on the computer (`NATIVE_SESSION_ACTIVE`).
+- Codex's own refusal of a second writer shows as fixed text (`NATIVE_SESSION_BUSY`).
+- "Looks open" means the session was written in the last 2 minutes, or a process of that agent, run by you, has that folder as its working folder. Only process names and working folders are checked, never their arguments. The check runs only when its answer can change what happens, looks at no more than 5 processes, and runs before the host's lock is taken, so a slow check never holds up other requests.
+- Listing Codex sessions looks at no more than 3,000 file names and reads at most 300 first lines, newest first. If none of those is in this folder, it says so.
+- Session names may not contain control, direction or invisible formatting characters.
+
+#### Limits
+- Gemini CLI runs as `node`, so for it only the 2-minute check applies.
+- Joining the original live process is not built, for OpenCode or any other agent.
+- Kiro's own refusal wording is not public, so no fixed text was added for it.
+- Claude Code names its project folders by replacing every character other than a letter or digit with `-`. Two folders such as `a/b-c` and `a/b/c` can therefore share a list. Telling them apart would mean reading the files, which Aterus does not do.
+
 ### Push to iPhone (phase 13)
 
 #### Security

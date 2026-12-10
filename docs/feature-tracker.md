@@ -69,31 +69,31 @@ Last updated: 2026-12-10 (Phases 7, 8 and 9 in review).
 
 | ID | Feature | Item | Status | Source link | Decision needed | Notes |
 |---|---|---|---|---|---|---|
-| F2-01 | F2 | Method A: OpenCode `session list --format json` | verified | O@packages/cli/src/commands/handlers/session/list.ts#L33-L45 | n | Already used by Aterus. The title is model-written from the first message (O@packages/core/src/session/title.ts#L37-L42) |
-| F2-02 | F2 | Method A: Kiro `--list-sessions` | researched | K chat/session-management | n | JSON output undocumented. Keep the existing help-gated check |
-| F2-03 | F2 | Method B: Claude metadata scan (file names + mtime only) | planned | CC sessions.md ("internal… changes between versions") | y (D2-3) | No content read. Fail closed on layout change |
-| F2-04 | F2 | Method B: Codex first line (`SessionMeta`) + `session_index.jsonl` names | planned | C@codex-rs/rollout/src/list.rs#L72-L85; C@codex-rs/rollout/src/session_index.rs#L23-L31 | y (D2-3) | 64 KB cap. Ignore `first_user_message` / `preview` |
-| F2-05 | F2 | Method B: Pi documented header line | planned | P@packages/coding-agent/docs/session-format.md#L3-L30 | y (D2-3) | Versioned v3 |
-| F2-06 | F2 | Method B: Gemini file names only, or "resume latest" | planned | G@packages/core/src/services/chatRecordingService.ts#L831-L837 | y (D2-3) | Project registry mapping needed |
+| F2-01 | F2 | Method A: OpenCode `session list --format json` | in review | O@packages/cli/src/commands/handlers/session/list.ts#L33-L45 | n | Already used by Aterus. Titles are dropped before they reach a phone (D2-1); ids and times only |
+| F2-02 | F2 | Method A: Kiro `--list-sessions` | in review | K chat/session-management | n | Kept as it was: the existing help-gated check, ids only |
+| F2-03 | F2 | Method B: Claude metadata scan (file names + mtime only) | in review | CC sessions.md ("internal… changes between versions") | y (D2-3) | Phase 14: `.claude/projects/<folder>/<uuid>.jsonl` names and times only; nothing inside a file is read. Fails closed (empty list) on any other layout |
+| F2-04 | F2 | Method B: Codex first line (`SessionMeta`) + `session_index.jsonl` names | in review | C@codex-rs/rollout/src/list.rs#L72-L85; C@codex-rs/rollout/src/session_index.rs#L23-L31 | y (D2-3) | Phase 14: first line only (64 KB cap, no links, regular files), at most 300 read of 3000 listed; `thread_name` only from the index, previews ignored. A changed format says so instead of guessing |
+| F2-05 | F2 | Method B: Pi documented header line | in review | P@packages/coding-agent/docs/session-format.md#L3-L30 | y (D2-3) | Phase 14: header line v1–3 only; other versions are counted as unknown |
+| F2-06 | F2 | Method B: Gemini file names only, or "resume latest" | in review | G@packages/core/src/services/chatRecordingService.ts#L831-L837 | y (D2-3) | Phase 14: "Latest session in this folder" (`--resume latest`) only. Mapping file names to full ids was not built: the files hold only part of the id |
 | F2-07 | F2 | Method C: parse transcripts for titles | rejected | — | n | Reads conversation content |
 | F2-08 | F2 | Method D: `gemini --list-sessions` | rejected | G@packages/cli/src/utils/sessions.ts#L20-L22 | n | Plain text, and it **may run a model call on your account** (cost to you) |
 | F2-09 | F2 | Show AI or first-prompt titles | researched | CC sessions.md; O@…/title.ts#L37-L42 | y (D2-1) | Off by default (conversation content) |
-| F2-10 | F2 | Resume flags: Claude `--resume`/`--fork-session` | verified | CC cli-reference.md | n | Checked against installed `--help` at runtime |
-| F2-11 | F2 | Resume: `codex resume` / `codex fork` | verified | C@codex-rs/cli/src/main.rs#L203-L228, #L354-L371 | n | |
-| F2-12 | F2 | Resume: OpenCode `-s`/`-c` | verified | O@packages/cli/src/commands/commands.ts#L82-L91 | n | |
-| F2-13 | F2 | Resume: Gemini `--resume` | verified | G@packages/cli/src/config/config.ts#L415-L468 | n | No fork |
-| F2-14 | F2 | Resume: Pi `--session` / `--fork` | verified | P@packages/coding-agent/src/cli/args.ts#L355-L366 | n | |
-| F2-15 | F2 | Resume: Kiro `--resume-id` | verified | K chat/session-management | n | Already supported |
-| F2-16 | F2 | Two writers: Codex refuses (writer lock) | verified | C@codex-rs/rollout/src/writer_lock.rs#L78-L84 | n | Map to `NATIVE_SESSION_BUSY` |
-| F2-17 | F2 | Two writers: Kiro 3.6+ refuses | verified | K chat/session-management | n | Map to `NATIVE_SESSION_BUSY` |
-| F2-18 | F2 | Two writers: Claude loses messages, so fork | verified | CC sessions.md | y (D2-2) | Fork if touched in the last 24 h |
-| F2-19 | F2 | Two writers: Gemini/Pi have no lock | researched | G@…/chatRecordingService.ts#L971; P@packages/coding-agent/src/core/session-manager.ts#L1216 | n | Inferred from the code. Pi forks; Gemini refuses when active |
-| F2-20 | F2 | Join the original process: OpenCode v2 shared server | researched | O@packages/cli/src/commands/commands.ts#L15-L28 | n | Live sharing inferred, needs a fake-server test |
+| F2-10 | F2 | Resume flags: Claude `--resume`/`--fork-session` | in review | CC cli-reference.md | n | Phase 14: `--fork-session` is added only when the installed `--help` lists it |
+| F2-11 | F2 | Resume: `codex resume` / `codex fork` | in review | C@codex-rs/cli/src/main.rs#L203-L228, #L354-L371 | n | Phase 14: `codex fork <id>` for a copy; each subcommand's own `--help` must name `SESSION_ID` |
+| F2-12 | F2 | Resume: OpenCode `-s`/`-c` | in review | O@packages/cli/src/commands/commands.ts#L82-L91 | n | Already supported; the id must now be one OpenCode lists for this folder |
+| F2-13 | F2 | Resume: Gemini `--resume` | in review | G@packages/cli/src/config/config.ts#L415-L468 | n | No copy: asking for one is refused |
+| F2-14 | F2 | Resume: Pi `--session` / `--fork` | in review | P@packages/coding-agent/src/cli/args.ts#L355-L366 | n | Phase 14: `--fork <id>` for a copy |
+| F2-15 | F2 | Resume: Kiro `--resume-id` | in review | K chat/session-management | n | Already supported; the id must now be one Kiro lists for this folder |
+| F2-16 | F2 | Two writers: Codex refuses (writer lock) | in review | C@codex-rs/rollout/src/writer_lock.rs#L78-L84 | n | Phase 14: the text "already has an active writer" is the stable code `NATIVE_SESSION_BUSY`, with fixed text |
+| F2-17 | F2 | Two writers: Kiro 3.6+ refuses | verified | K chat/session-management | n | Not built in phase 14. Kiro's refusal wording is not in a public source, so no pattern was added (N1: verified patterns only). Kiro still refuses on its own; its output shows as usual |
+| F2-18 | F2 | Two writers: Claude loses messages, so fork | in review | CC sessions.md | y (D2-2) | Phase 14: a copy if written in the last 24 h or open on the computer; the person is told when Aterus chose the copy |
+| F2-19 | F2 | Two writers: Gemini/Pi have no lock | in review | G@…/chatRecordingService.ts#L971; P@packages/coding-agent/src/core/session-manager.ts#L1216 | n | Phase 14: Pi continues a copy and Gemini is refused (`NATIVE_SESSION_ACTIVE`) while the original looks open |
+| F2-20 | F2 | Join the original process: OpenCode v2 shared server | researched | O@packages/cli/src/commands/commands.ts#L15-L28 | n | Not built in phase 14. Joining the live OpenCode process needs a fake-server test against OpenCode v2; left for later |
 | F2-21 | F2 | Join the original process: Claude background `claude attach` | researched | CC sessions.md | n | Later. Background sessions only |
 | F2-22 | F2 | Join the original process: Codex `--remote` | researched | C@codex-rs/cli/src/main.rs#L965-L970 | n | A second client joining is UNVERIFIED |
-| F2-23 | F2 | **Existing live attach broken on OpenCode v2** (`attach` removed?) | researched | O@packages/cli/src/commands/commands.ts | n | UNVERIFIED. The existing help check refuses cleanly. Replace with the `-s` shared-server path |
-| F2-24 | F2 | Aterus duplicate lock + "looks active" guard | planned | — | n | mtime < 120 s, or a same-user process with matching cwd |
-| F2-25 | F2 | Tests: synthetic stores, fake agents echo argv | planned | — | n | Phase 14 |
+| F2-23 | F2 | **Existing live attach broken on OpenCode v2** (`attach` removed?) | researched | O@packages/cli/src/commands/commands.ts | n | Not built in phase 14. UNVERIFIED and not changed: the existing `attach` help check still refuses cleanly on a version without it |
+| F2-24 | F2 | Aterus duplicate lock + "looks active" guard | in review | — | n | Phase 14: one Aterus session per earlier session (`NATIVE_SESSION_OPEN`); "open on the computer" is written in the last 2 minutes, or a same-user process of that agent in that folder (`ps` names, then `/proc` or `lsof` working folder; never arguments). Gemini runs as `node`, so only the 2-minute check applies to it |
+| F2-25 | F2 | Tests: synthetic stores, fake agents echo argv | in review | — | n | Phase 14: `test_native_sessions.py` (synthetic stores in a temp HOME), view and contract tests, and an e2e test with fake Claude/Codex that print the arguments they got |
 
 ## Feature 3: portable context JSON
 
@@ -161,7 +161,7 @@ Last updated: 2026-12-10 (Phases 7, 8 and 9 in review).
 | 11 · File references | F1-01, F1-02…F1-04 (opt-in), F1-08…F1-12 | in review |
 | 12 · "Needs you" signal (in-app) | F4-01…F4-03, F4-06, F4-07, F4-09, F4-10, F4-14, F4-15, F4-22 (page part), F4-24 | in review (F4-09 not built, see its row) |
 | 13 · Push to iPhone | F4-16, F4-22 (tap), F4-27, F4-28…F4-31, F4-33 | in review |
-| 14 · Continue laptop sessions | F2-01…F2-06, F2-10…F2-20, F2-23…F2-25 | planned |
+| 14 · Continue laptop sessions | F2-01…F2-06, F2-10…F2-20, F2-23…F2-25 | in review |
 | 15 · Portable context | F3-01, F3-03…F3-10, F3-13…F3-16 | planned |
 
 ## Decisions (made 2026-12-10)
