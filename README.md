@@ -19,7 +19,7 @@ Claude Code · Codex · Gemini CLI · OpenCode · Kiro · Pi
 
 </div>
 
-> **Development build (v0.2.0).** The Mac app is not yet notarized by Apple. On Windows, use WSL (native Windows is experimental), and Linux runs from source. See [what is verified](host/VALIDATION.md).
+> **Development build (v0.3.0).** The Mac app is not yet notarized by Apple. On Windows, use WSL (native Windows is experimental), and Linux runs from source. See [what is verified](host/VALIDATION.md).
 
 ## Why Aterus
 

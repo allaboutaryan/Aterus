@@ -2,9 +2,9 @@
 
 Notable changes to Aterus. The host version lives in `host/VERSION`. Earlier entries are kept as they were recorded at the time, so some describe environments or gaps that have since changed.
 
-## 0.2.0 (2026-12-09)
+## 0.3.0 (2026-12-10)
 
-The revamp: a new design and app layout, guided pairing and devices, welcome and sign-in, live output, problem codes, the dual license, and the new website and docs. The parts are listed below, newest first.
+Workspaces: the owner chooses which folders agents may use, and every device picks its project from the top bar. Also a new README, a contributing guide, a code of conduct and issue and pull request templates.
 
 ### Workspaces (phase 16)
 
@@ -24,6 +24,20 @@ The revamp: a new design and app layout, guided pairing and devices, welcome and
 #### Limits
 - Windows has no folder dialog yet: type the path.
 - Attaching to sessions already running outside Aterus still looks only in the folder Aterus started with.
+
+### Repository
+
+#### Added
+- A new README: what Aterus does, why, features, a three-step quick start, screenshots for phone and computer in light and dark, the supported agents, how it works, security and privacy, FAQ and a roadmap of planned work.
+- `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, bug and feature forms, and a pull request template.
+- `npm run media` captures the README images from the end-to-end harness, with made-up projects and a stand-in agent; `scripts/encode-media.py` encodes them.
+
+#### Changed
+- The README says plainly that phone traffic passes through Cloudflare's network while phone access is on.
+
+## 0.2.0 (2026-12-09)
+
+The revamp: a new design and app layout, guided pairing and devices, welcome and sign-in, live output, problem codes, the dual license, and the new website and docs. The parts are listed below, newest first.
 
 ### Portable context (phase 15)
 

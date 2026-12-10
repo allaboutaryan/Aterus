@@ -29,7 +29,7 @@ body:
     attributes:
       label: Aterus version
       description: From the release you downloaded, or host/VERSION in a source install.
-      placeholder: 0.2.0
+      placeholder: 0.3.0
     validations:
       required: true
   - type: dropdown

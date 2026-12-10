@@ -17,7 +17,7 @@
   ],
   "native_windows_verified": false,
   "physical_phone_verified": false,
-  "host_version": "0.2.0",
+  "host_version": "0.3.0",
   "security_regressions_passed": 8,
   "host_test_result": {
     "total": 447,
