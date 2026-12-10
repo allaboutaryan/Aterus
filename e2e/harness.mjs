@@ -10,7 +10,8 @@ import {fileURLToPath} from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const AXE = fs.readFileSync(path.join(ROOT, 'node_modules/axe-core/axe.min.js'), 'utf8');
-export const ARTIFACTS = path.join(ROOT, '.artifacts/phase-6');
+// Screenshots, axe results and logs go to the current phase's folder.
+export const ARTIFACTS = path.join(ROOT, '.artifacts', process.env.ATERUS_E2E_PHASE || 'phase-7');
 const PUBLIC_URL = 'https://phone.example.invalid';  // reserved name: never resolves
 
 // A stand-in for Claude Code: echoes what you type, and prints a real sign-in error on "trigger".

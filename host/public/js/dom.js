@@ -28,6 +28,12 @@ export function toast(text) {
   setTimeout(() => box.classList.add('hidden'), 4500);
 }
 
+// Hide the toast only if it still shows this text, so a newer message is never cut short.
+export function clearToast(text) {
+  const box = $('toast');
+  if (box.textContent === text) box.classList.add('hidden');
+}
+
 // Wrap an async handler so failures show in an alert region (or a toast).
 export function protect(handler, errorId) {
   return async event => {

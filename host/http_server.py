@@ -17,6 +17,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
 from errors import STATUS_CODES, ApiError, from_os_error, safe_message
+from hub import DEVICE_IDLE_LIMIT
 from routes import ROUTES, Request, public_paths
 
 PUBLIC = Path(__file__).resolve().parent / 'public'
@@ -215,7 +216,7 @@ class Handler(BaseHTTPRequestHandler):
     def hub(self):
         return self.server.hub
 
-    def reply(self, status, data, mime='application/json', cookie=None):
+    def reply(self, status, data, mime='application/json', cookie=None, max_age=DEVICE_IDLE_LIMIT, clear_cookie=False):
         if status >= 400 and isinstance(data, dict):
             # Every error has exactly this shape; the code is stable, the message is for people.
             # Defense in depth: text that looks like a local path or raw OS error is replaced.
@@ -228,9 +229,17 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header('Content-Type', mime)
         self.send_header('Content-Length', str(len(data)))
         self.security_headers()
-        if cookie:
+        renew, self.renew = getattr(self, 'renew', None), None
+        if clear_cookie:
+            # Signed out: the browser drops its copy too, and nothing is renewed.
+            cookie, max_age = '', 0
+        elif not cookie and renew and status < 400:
+            # Sliding sign-in: send the same cookie again, at most once a day (hub.renewal).
+            max_age = self.hub.renewal(renew[1])
+            cookie = renew[0] if max_age else None
+        if cookie or clear_cookie:
             secure = '; Secure' if self.headers.get('Host') in getattr(self.server, 'secure_hosts', {self.server.public_host}) else ''
-            self.send_header('Set-Cookie', 'aterus=' + cookie + '; HttpOnly; SameSite=Strict; Path=/; Max-Age=2592000' + secure)
+            self.send_header('Set-Cookie', 'aterus=' + cookie + '; HttpOnly; SameSite=Strict; Path=/; Max-Age=%d' % max_age + secure)
         self.end_headers()
         try:
             self.wfile.write(data)
@@ -368,7 +377,13 @@ class Handler(BaseHTTPRequestHandler):
         cookie = SimpleCookie()
         try:
             cookie.load(self.headers.get('Cookie', ''))
-            return self.hub.device(cookie['aterus'].value, touch=touch) if 'aterus' in cookie else None
+            if 'aterus' not in cookie:
+                return None
+            token = cookie['aterus'].value
+            device = self.hub.device(token, touch=touch)
+            if device and touch:
+                self.renew = (token, device)
+            return device
         except Exception:
             return None
 
@@ -379,6 +394,7 @@ class Handler(BaseHTTPRequestHandler):
         self.dispatch()
 
     def dispatch(self):
+        self.renew = None
         for header in SINGLE_HEADERS:
             if len(self.headers.get_all(header, [])) > 1:
                 return self.reply(400, {'error': 'Duplicate request header', 'code': 'DUPLICATE_HEADER'})

@@ -7,15 +7,32 @@ export function onUnauthorized(handler) {
   unauthorized = handler;
 }
 
+// The one message for "the request never got an answer from Aterus": the network is down,
+// the computer is asleep, or something in between (a tunnel) answered instead. The browser's
+// own wording ("Failed to fetch", "Load failed") never reaches the page.
+export const UNREACHABLE = "Couldn't reach Aterus on your computer.";
+const unreachable = () => Object.assign(new Error(UNREACHABLE), {code: 'UNREACHABLE', status: 0});
+
 export async function api(path, body, {signal, fallback = 'Request failed'} = {}) {
   const post = body !== undefined;
-  const response = await fetch(path, {
-    method: post ? 'POST' : 'GET',
-    headers: post ? {'Content-Type': 'application/json'} : {},
-    body: post ? JSON.stringify(body) : undefined,
-    signal,
-  });
-  const data = await response.json();
+  let response;
+  try {
+    response = await fetch(path, {
+      method: post ? 'POST' : 'GET',
+      headers: post ? {'Content-Type': 'application/json'} : {},
+      body: post ? JSON.stringify(body) : undefined,
+      signal,
+    });
+  } catch (error) {
+    if (error?.name === 'AbortError') throw error;
+    throw unreachable();
+  }
+  let data;
+  try {
+    data = await response.json();
+  } catch {
+    throw unreachable();
+  }
   if (!response.ok) {
     if (response.status === 401) unauthorized();
     // `code` is the host's stable error code; branch on it, not on the message text.

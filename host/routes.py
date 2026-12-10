@@ -20,7 +20,7 @@ import threading
 import time
 
 from errors import ApiError, safe_message
-from hub import AGENTS, WINDOWS_FILES_DISABLED
+from hub import AGENTS, SESSION_ROWS, WINDOWS_FILES_DISABLED
 
 ACCESS = ('public', 'device', 'owner')
 Route = collections.namedtuple('Route', 'method path access handler denied')
@@ -198,7 +198,7 @@ def revoke(h, request):
 @route('POST', '/api/logout', 'device')
 def logout(h, request):
     h.hub.execute('DELETE FROM devices WHERE hash=?', (request.device['hash'],))
-    return h.reply(200, {'ok': True}, cookie='')
+    return h.reply(200, {'ok': True}, clear_cookie=True)
 
 
 # Owner: external sessions.
@@ -288,7 +288,7 @@ def state(h, request):
         if time.monotonic() - stamp > 30 and not hub.status_refreshing:
             hub.status_refreshing = True
             threading.Thread(target=_refresh_agent_status, args=(hub,), daemon=True).start()
-    sessions = [session for session in hub.rows('SELECT sessions.*,attachments.kind AS attachment_kind FROM sessions LEFT JOIN attachments ON sessions.id=attachments.session_id ORDER BY created DESC')
+    sessions = [session for session in hub.rows(SESSION_ROWS + ' ORDER BY created DESC')
                 if hub.session_allowed(session)]
     device = request.device
     result = {'agents': agents, 'sessions': sessions, 'workspace': hub.workspace, 'owner': bool(device['owner']),

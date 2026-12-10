@@ -1,10 +1,9 @@
 // Aterus dashboard entry point. Loaded as a module after the xterm script.
 import {onUnauthorized} from './api.js';
-import {$} from './dom.js';
 import {startPwa} from './pwa.js';
 import {startRouter} from './router.js';
 import {bindAttach} from './views/attach.js';
-import {bindAuth, boot, claimPairCode, showAuth, signedOut} from './views/auth.js';
+import {bindAuth, boot, bootFailed, claimPairCode, signedOut} from './views/auth.js';
 import {bindCreate} from './views/create.js';
 import {bindDevices} from './views/devices.js';
 import {bindFiles, loadFiles} from './views/files.js';
@@ -28,7 +27,4 @@ bindWelcome();
 bindAttach();
 bindSettings();
 
-start().catch(error => {
-  showAuth();
-  $('auth-error').textContent = error.message;
-});
+start().catch(error => bootFailed(error, start));

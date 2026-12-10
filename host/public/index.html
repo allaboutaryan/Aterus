@@ -32,14 +32,32 @@
         <label>Pairing code<input id="pair-code" placeholder="Code from your computer" autocomplete="off" required></label>
         <button id="pair-submit" type="submit" class="primary">Connect device ↗</button>
       </div>
-      <div id="phone-waiting" class="phone-waiting" role="status" hidden>
-        <p id="pair-message"></p>
-        <p id="pair-verification" class="pair-verification"></p>
+      <div id="phone-waiting" class="phone-waiting" hidden>
+        <div role="status">
+          <p id="pair-message"></p>
+          <p id="pair-verification" class="pair-verification"></p>
+        </div>
+        <p id="pair-expiry" class="muted"></p>
       </div>
       <button id="pair-restart" type="button" class="secondary" hidden>Start again</button>
     </form>
-    <p class="muted">On your computer, open Aterus and go to Devices. Scan the QR code it shows, or open its phone link here.</p>
+    <p id="pair-hint" class="muted">On your computer, open Aterus and go to Devices. Scan the QR code it shows, or open its phone link here.</p>
     <p id="auth-error" role="alert"></p>
+  </div>
+</div>
+
+<div id="unreachable" class="auth hidden" role="main" aria-labelledby="unreachable-title">
+  <div class="auth-card">
+    <div class="wordmark">aterus<span>↗</span></div>
+    <h1 id="unreachable-title" tabindex="-1">Can't reach your computer</h1>
+    <p id="unreachable-detail"></p>
+    <ul class="unreachable-causes">
+      <li>Your computer is asleep or turned off.</li>
+      <li>Aterus is closed on your computer.</li>
+      <li>Phone access is turned off in Aterus on your computer.</li>
+    </ul>
+    <p id="unreachable-status" class="muted" role="status"></p>
+    <button id="unreachable-retry" type="button" class="primary">Retry now</button>
   </div>
 </div>
 
@@ -160,7 +178,7 @@
       </section>
       <section class="device-list-section" aria-labelledby="devices-list-title">
         <h2 id="devices-list-title" tabindex="-1">Paired devices</h2>
-        <p class="phone-note">Phones are signed out after 30 days without use. Revoke a device to sign it out right away.</p>
+        <p class="phone-note">Phones are signed out after 30 days without use, and every 90 days pair again with a new QR code. Revoke a device to sign it out right away.</p>
         <p id="devices-status" class="muted" role="status"></p>
         <ul id="devices-list" class="devices-list"></ul>
       </section>
@@ -176,7 +194,7 @@
         <div id="terminal-status" class="session-status" role="status" aria-live="polite"></div>
         <button id="stop-session" type="button" class="danger-button">End session</button>
       </div>
-      <p class="session-note">Going back keeps the agent running on your computer. Only <strong>End session</strong> stops it.</p>
+      <p id="session-note" class="session-note">Going back keeps the agent running on your computer. Only <strong>End session</strong> stops it.</p>
       <p id="session-problem-announce" class="visually-hidden" role="status"></p>
       <div id="session-problem" class="notice session-problem" hidden>
         <p id="session-problem-text"></p>
@@ -200,13 +218,21 @@
         <input id="terminal-input" placeholder="Send a prompt or answer an approval…" autocomplete="off" enterkeyhint="send">
         <button id="send-input" class="primary">Send <span aria-hidden="true">↵</span></button>
       </form>
-      <div class="terminal-controls" role="group" aria-label="Terminal keys">
+      <div id="terminal-keys" class="terminal-controls" role="group" aria-label="Terminal keys">
         <button type="button" data-key="1\r" aria-label="1 then Enter">1 ↵</button><button type="button" data-key="2\r" aria-label="2 then Enter">2 ↵</button><button type="button" data-key="3\r" aria-label="3 then Enter">3 ↵</button>
         <button type="button" data-key="\r">Enter</button><button type="button" data-key="\u001b[A" aria-label="Up arrow">↑</button><button type="button" data-key="\u001b[B" aria-label="Down arrow">↓</button>
         <button type="button" data-key="\u0003">Ctrl+C</button>
         <span id="opencode-keys" class="hidden"><button type="button" data-key="\u0013">Submit Ctrl+S</button><button type="button" data-key="\u000f">Models Ctrl+O</button><button type="button" data-key="\u0001">Sessions Ctrl+A</button><button type="button" data-key="\u0018">Cancel Ctrl+X</button></span>
         <button type="button" data-key="\u001b">Esc</button><button type="button" data-key="\u001b[D" aria-label="Left arrow">←</button><button type="button" data-key="\u001b[C" aria-label="Right arrow">→</button><button type="button" data-key="\t">Tab</button>
         <button type="button" id="handoff-open">Handoff…</button>
+      </div>
+      <div id="session-ended" class="notice session-ended" hidden>
+        <p id="session-ended-text"></p>
+        <div class="notice-actions">
+          <button id="ended-return" type="button" class="primary" hidden></button>
+          <button id="ended-again" type="button" class="primary">Start a new session like this</button>
+          <button id="ended-back" type="button" class="secondary">Back to sessions</button>
+        </div>
       </div>
       <p id="terminal-error" role="alert"></p>
     </section>

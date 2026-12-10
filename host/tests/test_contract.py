@@ -416,6 +416,79 @@ class PairingContract(ContractCase):
         self.assertEqual(self.request('GET', '/api/state', cookie=other).status, 401)
 
 
+class SessionLifetimeContract(ContractCase):
+    """A device in daily use keeps its sign-in (sliding renewal), but never beyond 90 days
+    from pairing; the 30-day idle limit and revoke are unchanged."""
+
+    def digest(self, token):
+        return hashlib.sha256(token.encode()).hexdigest()
+
+    def set_cookie(self, response):
+        return [value for name, value in response.headers.items() if name.lower() == 'set-cookie']
+
+    def max_age(self, header):
+        return int(header.split('Max-Age=')[1].split(';')[0])
+
+    def test_active_device_cookie_is_renewed_once_a_day(self):
+        self.hub.execute('UPDATE devices SET renewed=? WHERE hash=?', (time.time() - 2 * 86400, self.digest(self.phone)))
+        first = self.request('GET', '/api/state', cookie=self.phone, host=PUBLIC_HOST)
+        self.assertEqual(first.status, 200)
+        [header] = self.set_cookie(first)
+        self.assertTrue(header.startswith('aterus=' + self.phone + ';'), header)
+        for flag in ('HttpOnly', 'SameSite=Strict', 'Path=/', 'Secure'):
+            self.assertIn(flag, header)
+        self.assertGreater(self.max_age(header), 29 * 86400)
+        self.assertLessEqual(self.max_age(header), 30 * 86400)
+        # Renewed just now: the next requests do not set it again.
+        again = self.request('GET', '/api/state', cookie=self.phone, host=PUBLIC_HOST)
+        self.assertEqual(self.set_cookie(again), [])
+
+    def test_renewal_never_extends_past_ninety_days_from_pairing(self):
+        digest = self.digest(self.phone)
+        self.hub.execute('UPDATE devices SET created=?, renewed=? WHERE hash=?',
+                         (time.time() - 89 * 86400, time.time() - 2 * 86400, digest))
+        response = self.request('GET', '/api/state', cookie=self.phone)
+        self.assertEqual(response.status, 200)
+        [header] = self.set_cookie(response)
+        self.assertLessEqual(self.max_age(header), 86400)
+        self.hub.execute('UPDATE devices SET created=? WHERE hash=?', (time.time() - 91 * 86400, digest))
+        self.assertEqual(self.request('GET', '/api/state', cookie=self.phone).status, 401)
+
+    def test_devices_paired_before_the_created_column_use_the_recorded_start(self):
+        digest = self.digest(self.phone)
+        self.hub.execute("INSERT OR REPLACE INTO settings(key, value) VALUES('devices_created_since', ?)", (repr(time.time() - 91 * 86400),))
+        self.hub.execute('UPDATE devices SET created=NULL WHERE hash=?', (digest,))
+        self.assertEqual(self.request('GET', '/api/state', cookie=self.phone).status, 401)
+
+    def test_failed_and_signed_out_requests_never_renew(self):
+        stale = time.time() - 2 * 86400
+        self.hub.execute('UPDATE devices SET renewed=?', (stale,))
+        self.assertEqual(self.set_cookie(self.request('GET', '/api/state', cookie='not-a-device')), [])
+        bad = self.request('GET', '/api/preview?id=missing&path=x', cookie=self.phone)
+        self.assertGreaterEqual(bad.status, 400)
+        self.assertEqual(self.set_cookie(bad), [])
+        out = self.request('POST', '/api/logout', {}, cookie=self.phone)
+        self.assertEqual(out.status, 200)
+        self.assertFalse([h for h in self.set_cookie(out) if self.phone in h], 'signing out never re-sends the token')
+        self.assertEqual(len(self.set_cookie(out)), 1, 'signing out clears the cookie in the browser')
+        cleared = self.set_cookie(out)[0]
+        self.assertTrue(cleared.startswith('aterus=;'), cleared)
+        for flag in ('HttpOnly', 'SameSite=Strict', 'Path=/', 'Max-Age=0'):
+            self.assertIn(flag, cleared)
+
+    def test_renewal_is_due_once_even_for_requests_that_overlap(self):
+        # Two requests read the same stale row: only the first may renew.
+        row = self.hub.rows('SELECT * FROM devices WHERE hash=?', (self.digest(self.phone),))[0]
+        row['renewed'] = time.time() - 2 * 86400
+        self.assertTrue(self.hub.renewal(dict(row)))
+        self.assertIsNone(self.hub.renewal(dict(row)), 'the database, not the stale row, decides')
+
+    def test_idle_limit_still_applies_to_renewed_devices(self):
+        self.hub.execute('UPDATE devices SET seen=?, renewed=? WHERE hash=?',
+                         (time.time() - 31 * 86400, time.time(), self.digest(self.phone)))
+        self.assertEqual(self.request('GET', '/api/state', cookie=self.phone).status, 401)
+
+
 class RequestCheckContract(ContractCase):
     """Invariant 3: central request checks run before any handler."""
 

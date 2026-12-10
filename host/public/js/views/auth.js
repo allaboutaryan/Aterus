@@ -1,13 +1,14 @@
 // Sign-in: owner bootstrap from the startup URL, and phone pairing that waits for
 // approval on the computer. Pairing secrets stay in memory, never in storage.
 import {api} from '../api.js';
-import {startConnection, stopConnection} from '../connection.js';
+import {retryDelay, startConnection, stopConnection} from '../connection.js';
 import {$, protect} from '../dom.js';
 import {store} from '../store.js';
 import {closeTerminal} from './terminal.js';
 import {forgetDrawn, refresh} from './workspace.js';
 
 export function showAuth() {
+  hideUnreachable();
   $('shell').classList.add('hidden');
   $('auth').classList.remove('hidden');
   stopConnection();
@@ -70,6 +71,12 @@ const PROBLEMS = {
   PAIRING_INVALID: 'This pairing code is not valid any more. Create a new QR code on your computer and scan it.',
 };
 
+// m:ss left until the pairing request expires, never below 0:00.
+function remaining(deadline) {
+  const seconds = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+  return Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
+}
+
 export function createPhonePairing({onApproved = boot} = {}) {
   const form = $('pair-form');
   const fields = $('pair-fields');
@@ -78,13 +85,17 @@ export function createPhonePairing({onApproved = boot} = {}) {
   const message = $('pair-message');
   const verification = $('pair-verification');
   const restart = $('pair-restart');
+  const expiry = $('pair-expiry');
+  const hint = $('pair-hint');
   let pending = null;
   let generation = 0;
 
   const show = (text, code = '') => {
     message.textContent = text;
     verification.textContent = code ? code.slice(0, 3) + ' ' + code.slice(3) : '';
+    expiry.textContent = code && pending ? 'Code expires in ' + remaining(pending.deadline) : '';
     waiting.hidden = false;
+    hint.hidden = true;
   };
   // An end state: no code on screen, no more polling, one way to start again.
   const finish = text => {
@@ -101,6 +112,8 @@ export function createPhonePairing({onApproved = boot} = {}) {
     generation++;
     waiting.hidden = true;
     restart.hidden = true;
+    hint.hidden = false;
+    expiry.textContent = '';
     fields.hidden = false;
     submit.disabled = false;
     $('auth-error').textContent = '';
@@ -119,6 +132,7 @@ export function createPhonePairing({onApproved = boot} = {}) {
       if (result.state === 'approved') {
         pending = null;
         generation++;
+        restart.hidden = true;
         show('Approved. Opening your computer workspace…');
         submit.disabled = false;
         try {
@@ -127,6 +141,7 @@ export function createPhonePairing({onApproved = boot} = {}) {
           waiting.hidden = true;
           verification.textContent = '';
           fields.hidden = false;
+          hint.hidden = false;
         } catch (error) {
           $('auth-error').textContent = 'Paired, but the workspace could not load. Reload to reconnect. ' + error.message;
         }
@@ -163,7 +178,8 @@ export function createPhonePairing({onApproved = boot} = {}) {
       };
       $('pair-code').value = '';
       fields.hidden = true;
-      restart.hidden = true;
+      // Giving up is always one tap away; the request simply expires on the computer.
+      restart.hidden = false;
       show(waitingMessage(), pending.verification);
       const version = ++generation;
       setTimeout(() => poll(version), 1500);
@@ -180,4 +196,50 @@ export function bindAuth({onApproved = boot} = {}) {
     await api('/api/logout', {});
     forget();
   });
+}
+
+// Starting failed. Only "not paired" (401) or a rejected owner link (403) means sign in.
+// Anything else means the computer did not answer properly: a paired phone must not look
+// signed out, so say what is wrong and keep trying with the same backoff as the banner.
+const UNREACHABLE_DETAIL = "Aterus on your computer isn't answering. Nothing is lost: if this phone was paired, it still is.";
+const PROBLEM_DETAIL = 'Aterus on your computer had a problem answering. Nothing is lost.';
+let failures = 0;
+let retryTimer = 0;
+let retryNow = null;
+let listening = false;
+
+function hideUnreachable() {
+  clearTimeout(retryTimer);
+  retryNow = null;
+  failures = 0;
+  $('unreachable').classList.add('hidden');
+}
+
+export function bootFailed(error, retry) {
+  clearTimeout(retryTimer);
+  if (error?.status === 401 || error?.status === 403) {
+    showAuth();
+    $('auth-error').textContent = error.message;
+    return;
+  }
+  $('shell').classList.add('hidden');
+  $('auth').classList.add('hidden');
+  $('auth-error').textContent = '';
+  $('unreachable').classList.remove('hidden');
+  $('unreachable-detail').textContent = error?.code === 'UNREACHABLE' ? UNREACHABLE_DETAIL : PROBLEM_DETAIL;
+  const again = () => {
+    if (retryNow !== again) return;
+    clearTimeout(retryTimer);
+    $('unreachable-status').textContent = 'Trying again…';
+    retry().then(hideUnreachable, next => bootFailed(next, retry));
+  };
+  retryNow = again;
+  $('unreachable-retry').onclick = again;
+  const delay = retryDelay(failures++);
+  $('unreachable-status').textContent = 'Trying again in ' + Math.ceil(delay / 1000) + ' s.';
+  retryTimer = setTimeout(again, delay);
+  if (!listening) {
+    listening = true;
+    globalThis.addEventListener?.('online', () => retryNow?.());
+  }
 }
