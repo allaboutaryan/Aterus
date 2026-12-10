@@ -1,0 +1,61 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aterus.onrender.com/schemas/aterus.context.v1.json",
+  "title": "aterus.context version 1",
+  "description": "Context from one Aterus session, for the next agent. All paths are relative to the session folder; secrets are replaced with [REDACTED: <kind>]; file contents are never included. Readers refuse any other version.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "version", "created", "source", "goal", "state", "decisions", "files_touched", "commands",
+               "open_tasks", "next_steps", "snippets", "provenance", "redactions", "budget"],
+  "$defs": {
+    "text": {"type": "string", "maxLength": 4000},
+    "texts": {"type": "array", "maxItems": 200, "items": {"$ref": "#/$defs/text"}},
+    "count": {"type": "integer", "minimum": 0}
+  },
+  "properties": {
+    "schema": {"const": "aterus.context"},
+    "version": {"const": 1},
+    "created": {"type": "string", "maxLength": 40},
+    "source": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "agent": {"type": "string", "maxLength": 200},
+        "agent_version": {"type": "string", "maxLength": 200},
+        "model": {"type": "string", "maxLength": 200},
+        "session_title": {"type": "string", "maxLength": 200},
+        "folder": {"type": "string", "maxLength": 200},
+        "started": {"type": ["string", "null"], "maxLength": 40},
+        "ended": {"type": ["string", "null"], "maxLength": 40}
+      }
+    },
+    "goal": {"$ref": "#/$defs/text"},
+    "state": {"$ref": "#/$defs/text"},
+    "decisions": {"type": "array", "maxItems": 200, "items": {
+      "type": "object", "additionalProperties": false,
+      "properties": {"what": {"$ref": "#/$defs/text"}, "why": {"$ref": "#/$defs/text"}}}},
+    "files_touched": {"type": "array", "maxItems": 200, "items": {
+      "type": "object", "additionalProperties": false,
+      "properties": {"path": {"$ref": "#/$defs/text"}, "change": {"$ref": "#/$defs/text"}}}},
+    "commands": {"type": "array", "maxItems": 200, "items": {
+      "type": "object", "additionalProperties": false,
+      "properties": {"command": {"$ref": "#/$defs/text"}, "result": {"$ref": "#/$defs/text"},
+                     "exit_code": {"type": ["integer", "null"]}}}},
+    "open_tasks": {"$ref": "#/$defs/texts"},
+    "next_steps": {"$ref": "#/$defs/texts"},
+    "snippets": {"type": "array", "maxItems": 0},
+    "provenance": {
+      "type": "object", "additionalProperties": false,
+      "properties": {"skeleton": {"type": "string", "maxLength": 40},
+                     "agent_written": {"type": "array", "items": {"enum": ["goal", "state", "decisions", "open_tasks", "next_steps"]}}}
+    },
+    "redactions": {
+      "type": "object", "additionalProperties": false,
+      "properties": {"count": {"$ref": "#/$defs/count"}, "kinds": {"$ref": "#/$defs/texts"}}
+    },
+    "budget": {
+      "type": "object", "additionalProperties": false,
+      "properties": {"tokens_estimate": {"$ref": "#/$defs/count"}, "limit": {"$ref": "#/$defs/count"},
+                     "trimmed": {"$ref": "#/$defs/texts"}}
+    }
+  }
+}

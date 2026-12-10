@@ -655,3 +655,70 @@ test('continue laptop sessions: earlier sessions by time or name, a copy when re
   expect(problems.filter(text => !/status of 400 \(Bad Request\)/.test(text))).toHaveLength(problems.length - 1);
   expect(problems.filter(text => !/status of 400 \(Bad Request\)/.test(text))).toEqual([]);
 });
+
+test('portable context: build, secrets removed, the agent adds its reasons, hand off, the next agent confirms', async ({page, host}, testInfo) => {
+  const problems = watch(page);
+  await signIn(page, await host.start());
+  await page.locator('#empty-new').click();
+  await page.locator('#create-dialog label.agent-card', {hasText: 'Claude Code'}).click();
+  await page.locator('#folder-list button', {hasText: 'app'}).click();
+  await page.locator('#session-title').fill('Fix login');
+  await page.locator('#launch-button').click();
+  await expect(page.locator('#output')).toContainText('Fixture agent ready');
+  // A made-up token, new each run, that the context must never carry.
+  const token = 'ghp_' + crypto.randomBytes(27).toString('base64').replace(/[^A-Za-z0-9]/g, 'x').slice(0, 36);
+  await page.locator('#terminal-input').fill('export GITHUB_TOKEN=' + token);
+  await page.locator('#terminal-input').press('Enter');
+  await expect(page.locator('#output')).toContainText('You said: export GITHUB_TOKEN=');
+
+  const openHandoff = async () => {
+    await page.locator('#session-menu-open').click();
+    await page.locator('#menu-handoff').click();
+    await expect(page.locator('#handoff-dialog')).toBeVisible();
+  };
+  await openHandoff();
+  await page.locator('#context-build').click();
+  await expect(page.locator('#context-summary')).toContainText('removed (github-pat)');
+  expect(await page.locator('#context-json').textContent()).not.toContain(token);
+  expect(await page.locator('#context-json').textContent()).not.toContain(host.workspace);
+
+  // The agent writes its reasons to the file Aterus names; they are merged and redacted too.
+  await page.locator('#context-ask').click();
+  await expect(page.locator('#handoff-dialog')).toBeHidden();
+  await expect(page.locator('#terminal-input')).toHaveValue(/aterus-context\/[0-9a-f]{16}\.json/);
+  await page.locator('#terminal-input').press('Enter');
+  await expect(page.locator('#output')).toContainText('DONE');
+  await openHandoff();
+  await page.locator('#context-merge').click();
+  await expect(page.locator('#context-summary')).toContainText('reasons from the agent');
+  await expect(page.locator('#context-goal')).toHaveValue('Ship the login fix');
+  expect(await page.locator('#context-json').textContent()).not.toMatch(/ghp_[A-Za-z0-9]{36}/);
+  await page.locator('#context-json').evaluate(node => { node.parentElement.open = true; });
+  await audit(page, testInfo, 'handoff-context');
+
+  // Hand off to Codex: the context goes to aterus-context/ and a short prompt asks to read it.
+  await page.locator('#handoff-agent').selectOption('codex');
+  await page.locator('#handoff-submit').click();
+  await expect(page.locator('#handoff-dialog')).toBeHidden();
+  await expect(page.locator('#session-heading')).toContainText('Handoff: Fix login');
+  await expect(page.locator('#terminal-input')).toHaveValue(/^Read the file aterus-context\/\d{4}-\d{2}-\d{2}-ship-the-login-fix-[0-9a-f]{6}\.json/);
+  await expect(page.locator('#toast')).toContainText('add aterus-context/ to your .gitignore');
+  await page.locator('#terminal-input').press('Enter');
+  await expect(page.locator('#output')).toContainText('CONTEXT LOADED: Ship the login fix');
+  await expect(page.locator('#session-context')).toHaveText('Context loaded ✓', {timeout: 10_000});
+  await audit(page, testInfo, 'context-loaded');
+
+  // Neither the project copy nor the saved copy holds the token or an absolute path.
+  const folder = path.join(host.workspace, 'app', 'aterus-context');
+  const copies = fs.readdirSync(folder).filter(name => /^\d{4}-/.test(name));
+  expect(copies).toHaveLength(1);
+  const saved = fs.readdirSync(path.join(host.dir, 'data', 'contexts'));
+  expect(saved).toHaveLength(1);
+  for (const file of [path.join(folder, copies[0]), path.join(host.dir, 'data', 'contexts', saved[0])]) {
+    const text = fs.readFileSync(file, 'utf8');
+    expect(text).not.toContain(token);
+    expect(text).not.toMatch(/ghp_[A-Za-z0-9]{36}/);
+    expect(text).not.toContain(host.workspace);
+  }
+  expect(problems).toEqual([]);
+});

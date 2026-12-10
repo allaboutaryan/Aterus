@@ -12,6 +12,7 @@ import collections
 import hashlib
 import heapq
 import hmac
+import json
 import os
 import re
 from pathlib import Path
@@ -347,6 +348,8 @@ def state(h, request):
     for session in active:
         # A fixed flag only: whether the agent asked a verified approval question since the last input.
         session['attention'] = session['state'] == 'running' and hub.attention(session['id'], session['agent'])
+        # Sessions started with a saved context: whether the agent said CONTEXT LOADED yet.
+        session['context'] = hub.context_status(session['id'])
     finished, more = hub.session_page()
     sessions = sorted(active + finished, key=lambda session: session['created'], reverse=True)
     device = request.device
@@ -510,12 +513,86 @@ def session_start(h, request):
     return h.reply(201, session)
 
 
+@route('POST', '/api/context/draft', 'device')
+def context_draft(h, request):
+    body = request.body
+    budget = body.get('budget', 4000)
+    return h.reply(200, h.hub.context_draft(str(body.get('id', '')), body.get('sections'),
+                                            budget if isinstance(budget, int) and not isinstance(budget, bool) else 0))
+
+
+@route('POST', '/api/context/merge', 'device')
+def context_merge(h, request):
+    return h.reply(200, h.hub.context_merge(str(request.body.get('draft', ''))))
+
+
+@route('POST', '/api/context/save', 'device')
+def context_save(h, request):
+    body = request.body
+    return h.reply(201, h.hub.context_save(str(body.get('draft', '')), body.get('goal'), body.get('next_steps')))
+
+
+@route('GET', '/api/context', 'device')
+def context_list(h, request):
+    sid = _first(request.query, 'id')
+    with h.hub.lock:
+        h.hub.session(sid)
+        return h.reply(200, {'contexts': h.hub.contexts.list(sid)})
+
+
+@route('GET', '/api/context/file', 'device')
+def context_file(h, request):
+    # D3-2: any paired device may download a saved context, as it may read the transcript.
+    cid = _first(request.query, 'id')
+    _, doc = h.hub.context_document(cid)
+    data = json.dumps(doc, ensure_ascii=False, indent=2).encode()
+    return h.reply(200, data, 'application/json', attachment='aterus-context-' + cid + '.json')
+
+
+@route('POST', '/api/context/delete', 'owner')
+def context_delete(h, request):
+    cid = str(request.body.get('id', ''))
+    # The owner may delete any saved context, even one whose session is outside this workspace.
+    with h.hub.lock:
+        h.hub.contexts.delete(cid)
+    return h.reply(200, {'ok': True})
+
+
+def _context_handoff(h, body, instructions):
+    """Start the target with a saved context: written to the project folder with a short
+    loader prompt, or (inline, small documents only) sent in the first message."""
+    import context as portable
+    inline = body.get('inline') is True
+    source, path, hint, doc = h.hub.context_handoff(str(body['context_id']), inline)
+    prompt = (portable.inline_prompt(doc, source['agent'], instructions) if inline
+              else portable.loader_prompt(path, source['agent'], instructions))
+    try:
+        with h.hub.lock:
+            target = h.hub.start({'agent': body['agent'], 'cwd': source['cwd'], 'model': body.get('model', ''),
+                                  'title': 'Handoff: ' + source['title']})
+    except BaseException:
+        if path:
+            h.hub.drop_workspace_copy(source, path)  # no agent will read it
+        raise
+    h.hub.watch_context(target['id'])
+    target['context'] = 'waiting'
+    target['handoff_prompt'] = prompt
+    target['context_path'] = path
+    target['gitignore_hint'] = hint
+    return h.reply(201, target)
+
+
 @route('POST', '/api/handoff', 'device')
 def handoff(h, request):
     body = request.body
-    source = h.hub.session(str(body['id']))
     context = str(body.get('context', '')).strip()
-    if not context or len(context.encode()) > 8000:
+    if len(context.encode()) > 8000:
+        raise ValueError('Provide explicit handoff instructions (up to 8000 bytes)')
+    if body.get('context_id'):
+        # The instructions are optional here: the saved context says what was going on.
+        return _context_handoff(h, body, context)
+    source = h.hub.session(str(body['id']))
+    if not context:
         raise ValueError('Provide explicit handoff instructions (up to 8000 bytes)')
     log = h.hub.data / (source['id'] + '.log')
     transcript = b''

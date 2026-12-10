@@ -68,6 +68,11 @@ _CURSOR = re.compile(r'([0-9]{1,7})\.([0-9a-f]{32})')
 # pairing, so a lost phone cannot stay signed in forever.
 # Every session as the app sees it: whether it is an attachment, and whether it is a sign-in.
 # Archived sessions stay out of the main list until restored or deleted by the owner.
+def context_module():
+    import context
+    return context
+
+
 SESSION_ROWS = ("SELECT sessions.*,attachments.kind AS attachment_kind,COALESCE(session_kinds.kind,'chat') AS kind,"
                 'COALESCE(session_flags.archived,0) AS archived FROM sessions'
                 ' LEFT JOIN attachments ON sessions.id=attachments.session_id LEFT JOIN session_kinds ON sessions.id=session_kinds.session_id'
@@ -277,6 +282,12 @@ class Hub:
         self.push_tests = collections.defaultdict(collections.deque)
         # Runs a deferred check (seconds, callback); replaced in tests.
         self.push_timer = lambda seconds, callback: threading.Timer(seconds, callback).start()
+        # Portable context: saved documents (data folder, 0600), drafts being previewed (memory
+        # only, an hour at most), and sessions started with one, until they say CONTEXT LOADED.
+        import context
+        self.contexts = context.Store(self.data / 'contexts', self.db)
+        self.context_drafts = {}
+        self.context_watch = {}
         self._clear_signal_files()
         # Live output streams wait here; collectors and state changes wake them.
         self.output_signal = threading.Condition()
@@ -485,12 +496,14 @@ class Hub:
                 pass
             except OSError as error:
                 raise from_os_error(error) from None
+            self.contexts.forget_session(sid)
             for table, column in (('sessions', 'id'), ('attachments', 'session_id'),
                                   ('session_kinds', 'session_id'), ('session_flags', 'session_id')):
                 self.db.execute('DELETE FROM %s WHERE %s=?' % (table, column), (sid,))
             self.db.commit()
             self.ended_problems.pop(sid, None)
             self.external_records.pop(sid, None)
+            self.context_watch.pop(sid, None)
 
     def project_directory(self, session):
         if not self.session_allowed(session):
@@ -615,6 +628,204 @@ class Hub:
         finally:
             os.close(root)
         return {'matches': matches, 'partial': partial}
+
+    def changed_files(self, session, since):
+        """Relative paths of visible files in the session folder changed since `since`, oldest
+        change first: names only, by the same bounded walk as file references."""
+        if os.name == 'nt':
+            return []
+        found, scanned, visited = [], 0, 0
+        deadline = time.monotonic() + REF_SEARCH_SECONDS
+        queue = collections.deque([()])
+        root = self._session_folder(session)
+        try:
+            while queue and visited < REF_SEARCH_FOLDERS and time.monotonic() < deadline and scanned < REF_SEARCH_ENTRIES:
+                parts = queue.popleft()
+                visited += 1
+                try:
+                    directory = self._descend(os.dup(root), parts)
+                except (OSError, ApiError):
+                    continue
+                try:
+                    entries, _, seen = _ref_entries(directory, parts, REF_SEARCH_ENTRIES - scanned)
+                    scanned += seen
+                    for name, kind in entries:
+                        if kind == 'dir':
+                            if name != context_module().FOLDER:
+                                queue.append((*parts, name))
+                            continue
+                        try:
+                            changed = os.stat(name, dir_fd=directory, follow_symlinks=False).st_mtime
+                        except OSError:
+                            continue
+                        if changed >= since:
+                            found.append((changed, '/'.join((*parts, name))))
+                finally:
+                    os.close(directory)
+        finally:
+            os.close(root)
+        found.sort()
+        return [path for _, path in found[-context_module().MAX_ITEMS:]]
+
+    def _session_tail(self, sid, size=16384):
+        """The end of the session's output, starting at a line (a cut line could be part of a secret)."""
+        try:
+            with open(self.data / (sid + '.log'), 'rb') as stream:
+                start = max(0, os.fstat(stream.fileno()).st_size - size)
+                stream.seek(start)
+                data = stream.read(size)
+        except OSError:
+            return b''
+        return data[data.find(b'\n') + 1:] if start and b'\n' in data else data
+
+    def _context_draft(self, draft):
+        now = time.monotonic()
+        for key in [key for key, item in self.context_drafts.items() if now - item['made'] > 3600]:
+            self.context_drafts.pop(key, None)
+        item = self.context_drafts.get(draft) if isinstance(draft, str) else None
+        if not item:
+            raise ApiError('That context draft has expired. Build it again.', 'CONTEXT_NOT_FOUND')
+        self.session(item['sid'])
+        return item
+
+    def context_draft(self, sid, sections, budget):
+        """Build a context from Aterus's own record of the session, held for an hour to
+        preview, edit and save. Nothing is written yet."""
+        context = context_module()
+        if not isinstance(sections, list) or not all(isinstance(name, str) for name in sections):
+            raise ValueError('Choose the sections to include')
+        with self.lock:
+            session = self.session(sid)
+            typed = [text for _, text in self.typed.get(sid, ())]
+            versions = {agent['id']: agent.get('version') or '' for agent in self.status_cache[1]}
+        folder = str(Path(session['cwd']))
+        relative = Path(session['cwd']).resolve().relative_to(self.workspace).as_posix()
+        source = {'agent': session['agent'], 'agent_version': versions.get(session['agent'], ''),
+                  'model': session.get('model') or '', 'session_title': session['title'],
+                  'folder': '' if relative == '.' else relative.rsplit('/', 1)[-1],
+                  'started': session['created'], 'ended': None}
+        try:
+            files = self.changed_files(session, session['created'])
+        except ApiError:
+            files = []
+        doc = context.build(source, self._session_tail(sid), typed, files, folder, os.path.expanduser('~'),
+                            sections, budget, now=time.time())
+        draft = secrets.token_hex(8)
+        with self.lock:
+            self._context_draft_room(sid)
+            self.context_drafts[draft] = {'sid': sid, 'doc': doc, 'made': time.monotonic(), 'sections': list(sections)}
+        return {'draft': draft, 'context': doc, 'ask_prompt': context.ask_prompt(draft)}
+
+    def _context_draft_room(self, sid):
+        """At most 3 drafts per session and 20 in all; the oldest of this session goes first."""
+        mine = [key for key, item in self.context_drafts.items() if item['sid'] == sid]
+        while len(mine) >= 3 or len(self.context_drafts) >= 20:
+            pool = mine or list(self.context_drafts)
+            oldest = min(pool, key=lambda key: self.context_drafts[key]['made'])
+            self.context_drafts.pop(oldest)
+            if oldest in mine:
+                mine.remove(oldest)
+
+    def context_merge(self, draft):
+        """Add what the agent wrote to aterus-context/<draft>.json (its reasoning sections only)."""
+        context = context_module()
+        with self.lock:
+            item = self._context_draft(draft)
+            session = self.session(item['sid'])
+        folder = self._session_folder(session)
+        try:
+            written = context.read_agent_file(folder, draft, remove=True)
+        finally:
+            os.close(folder)
+        merged = context.merge(item['doc'], written, str(Path(session['cwd'])), os.path.expanduser('~'), item['sections'])
+        with self.lock:
+            item['doc'] = merged
+        return {'draft': draft, 'context': merged}
+
+    def context_save(self, draft, goal=None, next_steps=None):
+        """Save the draft, with the goal and next steps as the person edited them."""
+        context = context_module()
+        with self.lock:
+            item = self._context_draft(draft)
+            session = self.session(item['sid'])
+            doc = json.loads(json.dumps(item['doc']))
+        edits = {}
+        if goal is not None:
+            edits['goal'] = context.validate({'schema': context.SCHEMA, 'version': context.VERSION, 'goal': goal})['goal']
+        if next_steps is not None:
+            edits['next_steps'] = context.validate({'schema': context.SCHEMA, 'version': context.VERSION,
+                                                    'next_steps': next_steps})['next_steps']
+        if edits:
+            redacted, kinds = context.redact_document(edits, str(Path(session['cwd'])), os.path.expanduser('~'))
+            doc.update(redacted)
+            context._stamp(doc, kinds)
+            doc = context.fit(doc, doc['budget']['limit'] or context.BUDGETS[1])
+        with self.lock:
+            try:
+                saved = self.contexts.save(item['sid'], doc)
+            except OSError as error:
+                raise from_os_error(error) from None
+            self.context_drafts.pop(draft, None)
+        return {**saved, 'context': doc}
+
+    def context_document(self, cid):
+        """(session id, the saved document) for a saved context in this workspace."""
+        context = context_module()
+        with self.lock:
+            sid = self.contexts.session_of(cid)
+            self.session(sid)
+            return sid, context.validate(context.parse(self.contexts.read(cid)))
+
+    def context_handoff(self, cid, inline):
+        """For a handoff with a saved context: (source session, workspace path or None, whether
+        a .gitignore line could be suggested, the document)."""
+        context = context_module()
+        sid, doc = self.context_document(cid)
+        source = self.session(sid)
+        if inline:
+            return source, None, False, doc
+        folder = self._session_folder(source)
+        try:
+            written = context.write_workspace_copy(folder, doc, time.time())
+        except OSError as error:
+            raise from_os_error(error) from None
+        finally:
+            os.close(folder)
+        return source, written['path'], written['gitignore_hint'], doc
+
+    def drop_workspace_copy(self, source, path):
+        folder = self._session_folder(source)
+        try:
+            context_module().remove_workspace_copy(folder, path)
+        except ApiError:
+            pass
+        finally:
+            os.close(folder)
+
+    def watch_context(self, sid):
+        with self.lock:
+            self.context_watch[sid] = {'since': time.monotonic(), 'sent': False, 'loaded': False, 'carry': b''}
+
+    def context_output(self, sid, data):
+        """Called by the collector: look for the agent's CONTEXT LOADED answer."""
+        record = self.context_watch.get(sid)
+        if not record or record['loaded']:
+            return
+        window = record['carry'] + data
+        if context_module().loaded_marker(window):
+            record['loaded'] = True
+        record['carry'] = window[-256:]
+
+    def context_status(self, sid):
+        """'loaded', 'waiting' (up to 3 minutes) or 'unconfirmed' for a session started with a
+        context; None for any other."""
+        record = self.context_watch.get(sid)
+        if not record:
+            return None
+        if record['loaded']:
+            return 'loaded'
+        # The 3 minutes start when something is first typed (the prompt is only prepared).
+        return 'waiting' if not record['sent'] or time.monotonic() - record['since'] < 180 else 'unconfirmed'
 
     def list_folders(self, relative):
         """Visible, real sub-folders of a workspace folder, for the New session folder picker.
@@ -839,6 +1050,8 @@ class Hub:
                             log.write(data)
                             if sid in self.signal_sessions:
                                 self.signal_output(sid, data)
+                            if sid in self.context_watch:
+                                self.context_output(sid, data)
                             log.flush()
                             self.activity[sid] = time.monotonic()
                             self.output_changed()
@@ -900,6 +1113,9 @@ class Hub:
             except OSError:
                 size = 0
             self.last_input[sid] = size  # any input answers a question asked before it
+            watched = self.context_watch.get(sid)
+            if watched and not watched['sent']:
+                watched['sent'], watched['since'] = True, time.monotonic()
             self.asking.pop(sid, None)
             record = self.signal_sessions.get(sid)
             if record and record['events']:

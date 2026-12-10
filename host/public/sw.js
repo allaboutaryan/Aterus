@@ -4,13 +4,13 @@
 // Cache first: the shell opens without waiting for the computer. SHELL is a digest of every
 // file below (host/tests/test_sw_contract.cjs checks it), so any change to the shell makes a
 // new worker with a fresh cache; the page offers the update and reloads when the user agrees.
-const SHELL = 'b992930281001ae8';
+const SHELL = 'c8c0501808bdcd9c';
 const CACHE = 'aterus-shell-v18-' + SHELL;
 const PUBLIC = [
   '/', '/manifest.webmanifest', '/icon.svg', '/icon-180.png', '/icon-192.png', '/icon-512.png',
   '/css/tokens.css', '/css/base.css', '/css/components.css', '/css/views.css',
   '/js/theme.js', '/js/main.js', '/js/api.js', '/js/dom.js', '/js/store.js', '/js/pwa.js',
-  '/js/router.js', '/js/attention.js', '/js/preferences.js', '/js/keys.js', '/js/status.js', '/js/agent-guide.js', '/js/connection.js', '/js/problems.js', '/js/views/attach.js', '/js/views/auth.js', '/js/views/create.js', '/js/views/devices.js',
+  '/js/router.js', '/js/attention.js', '/js/preferences.js', '/js/keys.js', '/js/status.js', '/js/agent-guide.js', '/js/connection.js', '/js/problems.js', '/js/views/attach.js', '/js/views/auth.js', '/js/views/context.js', '/js/views/create.js', '/js/views/devices.js',
   '/js/views/files.js', '/js/views/push.js', '/js/views/refs.js', '/js/views/session-actions.js', '/js/views/session-list.js', '/js/views/session-tools.js', '/js/views/settings.js', '/js/views/terminal.js', '/js/views/welcome.js', '/js/views/workspace.js',
   '/vendor/xterm.js', '/vendor/xterm.css',
 ];
