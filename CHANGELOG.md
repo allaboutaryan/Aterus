@@ -2,7 +2,9 @@
 
 Notable changes to Aterus. The host version lives in `host/VERSION`. Earlier entries are kept as they were recorded at the time, so some describe environments or gaps that have since changed.
 
-## Unreleased
+## 0.2.0 (2026-12-09)
+
+The revamp: a new design and app layout, guided pairing and devices, welcome and sign-in, live output, problem codes, the dual license, and the new website and docs. The parts are listed below, newest first.
 
 ### File references from the phone (phase 11)
 
@@ -13,10 +15,6 @@ Notable changes to Aterus. The host version lives in `host/VERSION`. Earlier ent
 - **+ File** beside the message box: browse or search the session's folder and tap a file (or **Insert this folder**) to put its path at the cursor. Nothing is sent until you send the message.
 - Search matches file and folder names; type a / to match whole paths.
 - The path is plain by default, which every agent understands. In Settings, Claude Code, Gemini CLI and Kiro can use @ mentions instead, in each agent's own form; that makes the agent read the file into its conversation at once. Folders, and names with characters outside letters, digits, `.`, `_`, `-` and spaces, are always inserted as a plain path.
-
-## 0.2.0 (2026-12-09)
-
-The revamp: a new design and app layout, guided pairing and devices, welcome and sign-in, live output, problem codes, the dual license, and the new website and docs. The parts are listed below, newest first.
 
 ### Fast and easy to install (phase 10)
 
