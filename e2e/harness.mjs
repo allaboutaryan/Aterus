@@ -26,6 +26,9 @@ for line in sys.stdin:
     text = line.strip()
     if text == 'trigger':
         print('API Error: 401 authentication_error · Please run /login', flush=True)
+    elif text == 'ask':
+        # Codex's own approval question (agents.ATTENTION_PATTERNS), for "Needs you".
+        print('Would you like to run the following command?', flush=True)
     else:
         print('You said: ' + text, flush=True)
 `;
@@ -40,7 +43,8 @@ export class Host {
     // The real path: on macOS the temp folder is a link (/var -> /private/var) and the host resolves it.
     this.dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'aterus-e2e-')));
     for (const name of ['data', 'home', 'bin', 'workspace/app/src', 'workspace/docs']) fs.mkdirSync(path.join(this.dir, name), {recursive: true});
-    fs.writeFileSync(path.join(this.dir, 'bin/claude'), FAKE_AGENT, {mode: 0o755});
+    // The same fixture stands in for Codex, whose approval text marks a session "Needs you".
+    for (const name of ['claude', 'codex']) fs.writeFileSync(path.join(this.dir, 'bin', name), FAKE_AGENT, {mode: 0o755});
     this.port = 0;
     this.process = null;
     this.log = '';

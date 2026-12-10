@@ -66,7 +66,7 @@
     <a class="wordmark" href="#/sessions">aterus<span aria-hidden="true">↗</span></a>
     <div class="sidebar-label" aria-hidden="true">YOUR CONTROL ROOM</div>
     <nav class="app-nav" aria-label="Main">
-      <a class="nav" id="nav-sessions" href="#/sessions" data-route="sessions"><span aria-hidden="true">▦</span><span>Sessions</span></a>
+      <a class="nav" id="nav-sessions" href="#/sessions" data-route="sessions"><span aria-hidden="true">▦</span><span>Sessions</span><span id="sessions-dot" class="nav-dot" hidden></span></a>
       <a class="nav" id="nav-devices" href="#/devices" data-route="devices"><span aria-hidden="true">◈</span><span>Devices</span><span id="devices-badge" class="nav-badge" hidden></span></a>
       <a class="nav" id="nav-help" href="#/help" data-route="help"><span aria-hidden="true">?</span><span>Help</span></a>
       <a class="nav" id="nav-settings" href="#/settings" data-route="settings"><span aria-hidden="true">⚙</span><span>Settings</span></a>
@@ -103,6 +103,7 @@
       <div class="breadcrumb">Control room <span aria-hidden="true">/</span> <b id="page-name">Sessions</b></div>
       <div id="connection-chip" class="connection online"><span class="dot" aria-hidden="true"></span><span id="device-label">This computer</span><span class="connection-sep" aria-hidden="true">·</span><span id="connection-state">Online</span></div>
       <p id="connection-announce" class="visually-hidden" role="status"></p>
+      <p id="attention-announce" class="visually-hidden" role="status"></p>
     </header>
 
     <section id="sessions-page" aria-labelledby="sessions-title">
@@ -123,7 +124,15 @@
         <div class="summary-note">COMPUTER WORKSPACE <span id="workspace-path"></span></div>
       </div>
       <div class="section-title"><h2>Sessions <span id="session-count">0</span></h2><span class="muted">Live from your machine</span></div>
-      <div id="sessions" class="session-grid"></div>
+      <div id="session-search-box" class="session-search" role="search" hidden>
+        <label for="session-search">Find a session by name</label>
+        <input id="session-search" type="search" autocomplete="off" spellcheck="false" placeholder="Search titles">
+      </div>
+      <div id="sessions" class="session-list"></div>
+      <div class="session-list-footer">
+        <button id="sessions-older" type="button" class="secondary" hidden>Load older sessions</button>
+        <button id="sessions-archived" type="button" class="link-button" hidden>Archived (0)</button>
+      </div>
       <div id="empty" class="empty">
         <div class="empty-icon" aria-hidden="true">↗</div>
         <h2>Good work starts with a conversation.</h2>
@@ -213,9 +222,19 @@
       <div id="output" role="group" aria-label="Interactive terminal" aria-describedby="output-help"></div>
       <div id="file-list" class="hidden"></div>
       <div id="file-tools" class="hidden">
-        <label>Upload a project file (up to 4 MiB)<input id="upload-file" type="file"></label>
+        <div class="upload">
+          <input id="upload-file" type="file" class="upload-input" aria-describedby="upload-hint">
+          <label for="upload-file" class="upload-button">Upload a file</label>
+          <span id="upload-hint" class="muted">Up to 4 MiB. It goes into the uploads folder.</span>
+        </div>
         <p id="upload-status" role="status"></p>
-        <pre id="file-preview" class="hidden" tabindex="0"></pre>
+        <div id="file-preview-panel" class="file-preview-panel" hidden>
+          <div class="file-preview-header">
+            <span id="file-preview-name" class="file-preview-name"></span>
+            <button id="file-preview-close" type="button" class="secondary">Close preview</button>
+          </div>
+          <pre id="file-preview" tabindex="0"></pre>
+        </div>
       </div>
       <div id="terminal-help" class="terminal-help">Interactive terminal · tap the terminal for keyboard input, or use the prompt field below. F6 leaves the terminal. Normal agent approvals remain enabled.</div>
       <form id="input-form" class="composer">
@@ -230,6 +249,7 @@
           <button id="ended-return" type="button" class="primary" hidden></button>
           <button id="ended-again" type="button" class="primary">Start a new session like this</button>
           <button id="ended-back" type="button" class="secondary">Back to sessions</button>
+          <button id="ended-archive" type="button" class="secondary" hidden>Archive</button>
         </div>
       </div>
       <p id="terminal-error" role="alert"></p>
@@ -246,6 +266,8 @@
       <div class="prose">
         <h2>Where your agents run</h2>
         <p>Agents run on this computer, inside the workspace folder chosen when Aterus started. Your phone or browser only shows the terminal and sends your input. Closing a session view never stops the agent; only <strong>End session</strong> does. On a phone, End session, Project files, Copy text and the text size are in the session's <strong>⋯</strong> menu.</p>
+        <h2>When a session needs you</h2>
+        <p>When Codex, Gemini CLI or OpenCode asks you to approve something, its session moves to <strong>Needs you</strong>, and the Sessions tab shows a dot. Answer in the session to clear it. Claude Code, Kiro and Pi are not flagged, so check on those sessions yourself. Ended sessions can be archived from their page and brought back under <strong>Archived</strong>; only this computer can delete them, and deleting never touches your project files.</p>
         <h2>Using your phone</h2>
         <p>Open <a href="#/devices">Devices</a> on this computer, turn on phone access and scan the QR code with your phone. Your phone then shows a code: type the 6-digit code on this computer to approve it. You can revoke a device at any time.</p>
         <h2>Signing in to agents</h2>
@@ -398,6 +420,7 @@
   <h2 id="session-menu-title">Session</h2>
   <div class="menu-items">
     <button id="menu-files" type="button" class="menu-item">Project files</button>
+    <button id="menu-rename" type="button" class="menu-item">Rename…</button>
     <button id="menu-copy" type="button" class="menu-item">Copy text…</button>
     <button id="menu-handoff" type="button" class="menu-item">Handoff…</button>
     <div class="menu-size" role="group" aria-labelledby="menu-size-label">
@@ -462,6 +485,41 @@
       <button id="rename-save" class="primary">Save name</button>
     </div>
   </form>
+</dialog>
+
+<dialog id="session-rename-dialog" aria-labelledby="session-rename-title">
+  <form id="session-rename-form">
+    <h2 id="session-rename-title">Rename session</h2>
+    <label>Name<input id="session-rename-input" maxlength="120" autocomplete="off" aria-describedby="session-rename-hint session-rename-error" required></label>
+    <p id="session-rename-hint" class="muted">1 to 120 characters, on one line.</p>
+    <p id="session-rename-error" class="phone-error" role="alert"></p>
+    <div class="dialog-actions">
+      <button id="session-rename-cancel" type="button" class="secondary">Cancel</button>
+      <button id="session-rename-save" class="primary">Save name</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="archived-dialog" class="menu-sheet" aria-labelledby="archived-title">
+  <h2 id="archived-title">Archived sessions</h2>
+  <p class="muted">Restore puts a session back in the list.</p>
+  <div id="archived-list" class="archived-list"></div>
+  <p id="archived-empty" class="muted" hidden>Nothing is archived.</p>
+  <p id="archived-error" class="phone-error" role="alert"></p>
+  <div class="dialog-actions">
+    <button id="archived-more" type="button" class="secondary" hidden>Load more</button>
+    <button id="archived-close" type="button" class="secondary">Close</button>
+  </div>
+</dialog>
+
+<dialog id="delete-dialog" aria-labelledby="delete-title" aria-describedby="delete-text">
+  <h2 id="delete-title">Delete this session?</h2>
+  <p id="delete-text"></p>
+  <p id="delete-error" class="phone-error" role="alert"></p>
+  <div class="dialog-actions">
+    <button id="delete-cancel" type="button" class="secondary" autofocus>Keep it</button>
+    <button id="delete-confirm" type="button" class="danger-button">Delete</button>
+  </div>
 </dialog>
 
 <dialog id="handoff-dialog" aria-labelledby="handoff-title">

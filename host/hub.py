@@ -25,7 +25,7 @@ import threading
 import time
 import unicodedata
 
-from errors import ApiError
+from errors import ApiError, from_os_error
 
 ROOT = Path(__file__).resolve().parent
 AGENTS = {
@@ -49,8 +49,14 @@ FOLDER_SCAN_LIMIT = 5000
 # A device unused for 30 days is signed out; one in use is still signed out 90 days after
 # pairing, so a lost phone cannot stay signed in forever.
 # Every session as the app sees it: whether it is an attachment, and whether it is a sign-in.
-SESSION_ROWS = ("SELECT sessions.*,attachments.kind AS attachment_kind,COALESCE(session_kinds.kind,'chat') AS kind FROM sessions"
-                ' LEFT JOIN attachments ON sessions.id=attachments.session_id LEFT JOIN session_kinds ON sessions.id=session_kinds.session_id')
+# Archived sessions stay out of the main list until restored or deleted by the owner.
+SESSION_ROWS = ("SELECT sessions.*,attachments.kind AS attachment_kind,COALESCE(session_kinds.kind,'chat') AS kind,"
+                'COALESCE(session_flags.archived,0) AS archived FROM sessions'
+                ' LEFT JOIN attachments ON sessions.id=attachments.session_id LEFT JOIN session_kinds ON sessions.id=session_kinds.session_id'
+                ' LEFT JOIN session_flags ON sessions.id=session_flags.session_id')
+# Sessions with a process or view behind them; every other state is finished.
+ACTIVE_STATES = ('running', 'viewing', 'stopping')
+SESSION_PAGE = 20
 DEVICE_IDLE_LIMIT = 30 * 86400
 DEVICE_LIFETIME = 90 * 86400
 # Keys that are not text: arrow keys and other escape sequences sent by a terminal.
@@ -163,6 +169,7 @@ class Hub:
           cwd TEXT, created REAL, state TEXT, exit_code INTEGER, model TEXT, native_id TEXT);
         CREATE TABLE IF NOT EXISTS attachments(session_id TEXT PRIMARY KEY, kind TEXT, reference TEXT);
         CREATE TABLE IF NOT EXISTS session_kinds(session_id TEXT PRIMARY KEY, kind TEXT);
+        CREATE TABLE IF NOT EXISTS session_flags(session_id TEXT PRIMARY KEY, archived INTEGER);
         CREATE TABLE IF NOT EXISTS devices(hash TEXT PRIMARY KEY, name TEXT, owner INTEGER, seen REAL, created REAL);
         CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY, value TEXT);
         ''')
@@ -183,6 +190,7 @@ class Hub:
         self.typing = {}
         # The problem code each session had when it ended in this process (typed lines are freed then).
         self.ended_problems = {}
+        self.last_input = {}  # log size when input last arrived, per running session (memory only)
         self.login_sessions = set()  # sign-in sessions: their talk of signing in is not a problem
         # Names this host process (public, not a secret): a new value tells clients it restarted.
         self.instance = secrets.token_hex(8)
@@ -319,6 +327,86 @@ class Hub:
             return True
         except (OSError, RuntimeError, TypeError, ValueError):
             return False
+
+    def _allowed_folders(self):
+        """session_allowed for one listing: each distinct folder is resolved once per call."""
+        known = {}
+
+        def allowed(row):
+            if row['cwd'] not in known:
+                known[row['cwd']] = self.session_allowed(row)
+            return known[row['cwd']]
+        return allowed
+
+    def session_page(self, archived=False, before=None, limit=SESSION_PAGE):
+        """Finished sessions in this workspace, newest first, after the cursor `before`
+        ((created, id) of the last row already shown): (up to `limit` rows, whether there are more)."""
+        query = SESSION_ROWS + ' WHERE sessions.state NOT IN (?,?,?) AND COALESCE(session_flags.archived,0)=?'
+        args = [*ACTIVE_STATES, int(bool(archived))]
+        if before is not None:
+            created, sid = before
+            query += ' AND (sessions.created<? OR (sessions.created=? AND sessions.id<?))'
+            args += [created, created, sid]
+        allowed = self._allowed_folders()
+        found = []
+        for row in self.rows(query + ' ORDER BY sessions.created DESC, sessions.id DESC', args):
+            if allowed(row):
+                found.append(row)
+                if len(found) > limit:
+                    break
+        return found[:limit], len(found) > limit
+
+    def active_sessions(self):
+        allowed = self._allowed_folders()
+        return [row for row in self.rows(SESSION_ROWS + ' WHERE sessions.state IN (?,?,?) ORDER BY sessions.created DESC', ACTIVE_STATES)
+                if allowed(row)]
+
+    def archived_count(self):
+        rows = self.rows('SELECT sessions.cwd AS cwd, COUNT(*) AS count FROM sessions JOIN session_flags'
+                         ' ON sessions.id=session_flags.session_id WHERE session_flags.archived=1 GROUP BY sessions.cwd')
+        return sum(row['count'] for row in rows if self.session_allowed(row))
+
+    def _finished(self, sid):
+        """The session, if it has ended; call with the lock held."""
+        session = self.session(sid)
+        if sid in self.live or session['state'] in ACTIVE_STATES:
+            raise ApiError('End the session first.', 'SESSION_ACTIVE')
+        return session
+
+    def rename(self, sid, title):
+        with self.lock:
+            self.session(sid)
+            self.execute('UPDATE sessions SET title=? WHERE id=?', (title, sid))
+
+    def archive(self, sid, archived=True):
+        with self.lock:
+            if archived:
+                self._finished(sid)
+                self.execute('INSERT OR REPLACE INTO session_flags(session_id, archived) VALUES(?,1)', (sid,))
+            else:
+                self.session(sid)
+                self.execute('DELETE FROM session_flags WHERE session_id=?', (sid,))
+
+    def delete_session(self, sid):
+        """Forget an archived, ended session and remove its stored output. Project files are
+        never touched: only rows in Aterus's database and its own log in the data folder."""
+        with self.lock:
+            session = self._finished(sid)
+            if not session['archived']:
+                raise ApiError('Archive the session before deleting it.', 'NOT_ARCHIVED')
+            # The saved output goes first: if it cannot be removed, the session stays listed.
+            try:
+                os.unlink(self.data / (sid + '.log'))
+            except FileNotFoundError:
+                pass
+            except OSError as error:
+                raise from_os_error(error) from None
+            for table, column in (('sessions', 'id'), ('attachments', 'session_id'),
+                                  ('session_kinds', 'session_id'), ('session_flags', 'session_id')):
+                self.db.execute('DELETE FROM %s WHERE %s=?' % (table, column), (sid,))
+            self.db.commit()
+            self.ended_problems.pop(sid, None)
+            self.external_records.pop(sid, None)
 
     def project_directory(self, session):
         if not self.session_allowed(session):
@@ -556,6 +644,7 @@ class Hub:
                 size = (self.data / (sid + '.log')).stat().st_size
             except OSError:
                 size = 0
+            self.last_input[sid] = size  # any input answers a question asked before it
             start, line = self.typing.pop(sid, (size, ''))
             lines = self.typed.setdefault(sid, collections.deque(maxlen=20))
             for key in _INPUT_KEYS.sub('', str(text)):
@@ -588,6 +677,28 @@ class Hub:
                 return self.ended_problems.get(sid, '')
         return self._problem(sid, session['agent'])
 
+    def attention(self, sid, agent=None):
+        """Whether a running session's agent is waiting on an approval question asked after the
+        last input. Sign-in sessions and ended ones never need attention."""
+        import agents
+        with self.lock:
+            if sid not in self.live or sid in self.login_sessions:
+                return False
+            since = self.last_input.get(sid, 0)
+        if agent is None:
+            agent = self.session(sid)['agent']
+        if agent not in agents.ATTENTION_PATTERNS:
+            return False
+        log = self.data / (sid + '.log')
+        try:
+            with open(log, 'rb') as stream:
+                stream.seek(max(0, log.stat().st_size - agents.PROBLEM_WINDOW))
+                start = stream.tell()
+                tail = stream.read(agents.PROBLEM_WINDOW)
+        except OSError:
+            return False
+        return agents.needs_you(agent, tail, start, since)
+
     def _problem(self, sid, agent):
         import agents
         log = self.data / (sid + '.log')
@@ -610,6 +721,7 @@ class Hub:
                 self.ended_problems[sid] = code
             self.typed.pop(sid, None)
             self.typing.pop(sid, None)
+            self.last_input.pop(sid, None)
             self.login_sessions.discard(sid)
 
     def output_changed(self):

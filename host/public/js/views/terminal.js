@@ -1,6 +1,7 @@
 // Terminal view: xterm rendering, ordered input, live output and session controls.
 // Output streams over Server-Sent Events; polling is the fallback.
 import {api} from '../api.js';
+import {pageTitle} from '../attention.js';
 import {connectionTrouble, onReconnect, retryDelay} from '../connection.js';
 import {$, clearToast, option, protect, setText, toast} from '../dom.js';
 import {sessionProblem} from '../problems.js';
@@ -8,6 +9,7 @@ import {terminalFontSize, terminalScreenReader, tipSeen} from '../preferences.js
 import {currentHash, onEveryRoute, onRoute, reflect, showView} from '../router.js';
 import {statusChip} from '../status.js';
 import {agentById, store} from '../store.js';
+import {bindSessionActions} from './session-actions.js';
 import {bindSessionTools, closeSheets, renderKeys, resetComposer, setKeysEnabled} from './session-tools.js';
 import {refresh} from './workspace.js';
 
@@ -111,7 +113,7 @@ export async function showSession(session) {
   }
   placeNotices(true);
   $('session-heading').textContent = session.title;
-  document.title = session.title + ' · Aterus';
+  pageTitle(session.title + ' · Aterus');
   showView('session');
   $('session-heading').focus();
   try {
@@ -210,6 +212,7 @@ function renderState(state, terminal) {
   const active = document.activeElement;
   const lost = ended && !!active && ENDING.some(id => $(id) === active || $(id).contains?.(active));
   for (const id of ['input-form', 'terminal-keys', 'terminal-help', 'stop-session']) $(id).hidden = ended;
+  $('ended-archive').hidden = !ended;
   $('session-note').hidden = ended || tipSeen('session-note');
   $('session-ended').hidden = !ended;
   // Announced once, as it happens; a session that had already ended says so on the page.
@@ -562,17 +565,28 @@ export function bindTerminal({refresh, loadFiles}) {
   onRoute('session', protect(async ({id}) => {
     if (view.selected?.id === id) return;
     ownsEntry = false;
-    const session = store.state?.sessions.find(item => item.id === id);
+    let session = store.state?.sessions.find(item => item.id === id);
+    let failure = null;
+    if (!session) {
+      // Older and archived sessions are not in the state; ask for this one.
+      session = await api('/api/session?id=' + encodeURIComponent(id)).catch(error => {
+        if (error.code === 'UNREACHABLE' || error.status === 401) failure = error;
+        return null;
+      });
+      if (view.selected?.id === id || currentHash() !== '#/sessions/' + id) return;
+    }
     if (session) {
       $('session-heading').textContent = session.title;
-      document.title = session.title + ' · Aterus';
+      pageTitle(session.title + ' · Aterus');
     }
     if (!session) {
       closeTerminal();
       reflect('#/sessions', {replace: true});
       placeNotices(false);
       showView('sessions');
-      throw new Error('That session is no longer available.');
+      // After the lookup above, the router has already focused the hidden session heading.
+      $('sessions-title').focus();
+      throw failure || new Error('That session is no longer available.');
     }
     await openTerminal(session);
   }));
@@ -636,6 +650,7 @@ export function bindTerminal({refresh, loadFiles}) {
     openHandoff();
   };
   bindSessionTools({view, send, applyFontSize: setTerminalFontSize, showTab, openFiles: loadFiles, openHandoff, submit: submitPrompt});
+  bindSessionActions({view, refresh, leave: leaveSession});
   $('handoff-close').onclick = () => $('handoff-dialog').close();
   $('handoff-form').onsubmit = protect(async event => {
     event.preventDefault();

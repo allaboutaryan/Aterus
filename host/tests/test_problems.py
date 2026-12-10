@@ -128,7 +128,7 @@ class PatternTests(unittest.TestCase):
         self.assertEqual(agents.problem_code('codex', output), '')
 
 
-class HubProblemTests(unittest.TestCase):
+class HubFixture(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         root = Path(self.temp.name)
@@ -150,6 +150,8 @@ class HubProblemTests(unittest.TestCase):
     def lines(self):
         return [text for _, text in self.hub.typed.get('s1', ())]
 
+
+class HubProblemTests(HubFixture):
     def test_problem_reads_the_session_log(self):
         self.assertEqual(self.hub.problem('s1'), '')
         self.log('Not logged in · Please run /login\r\n'.encode())
@@ -262,6 +264,81 @@ class HubProblemTests(unittest.TestCase):
             self.hub.remember_input(sid, 'Please run /login\r')
         self.assertEqual(set(self.hub.typed), set())
         self.assertEqual(set(self.hub.typing), set())
+
+
+# "Needs you": only prompt text verified in each agent's pinned source (agents.ATTENTION_PATTERNS).
+# (agent, text, a real line that must match, a near miss that must not).
+ATTENTION_CASES = [
+    ('codex', 'Would you like to run the following command?', '  Would you like to run the following command?', 'Would you like to run the tests next'),
+    ('codex', 'Would you like to grant these permissions?', 'Would you like to grant these permissions?', 'Would you like to grant access'),
+    ('codex', 'Would you like to make the following edits?', 'Would you like to make the following edits?', 'Would you like to make edits'),
+    ('gemini', 'Apply this change?', '│ Apply this change?', 'Apply this change later'),
+    ('gemini', 'Allow execution of', "Allow execution of: 'git status'?", 'Allowed execution of git'),
+    ('gemini', 'Do you want to proceed?', 'Do you want to proceed?', 'Do you want to proceed later'),
+    ('opencode', 'Permission required', '△ Permission required', 'No permission required'),
+]
+
+
+class AttentionPatternTests(unittest.TestCase):
+    def test_each_verified_prompt_matches_and_near_misses_do_not(self):
+        for agent, _, line, miss in ATTENTION_CASES:
+            self.assertTrue(agents.needs_you(agent, (line + '\r\n').encode()), line)
+            self.assertFalse(agents.needs_you(agent, (miss + '\r\n').encode()), miss)
+
+    def test_every_pattern_has_a_case(self):
+        declared = {(agent, text) for agent, texts in agents.ATTENTION_PATTERNS.items() for text in texts}
+        self.assertEqual(declared, {(agent, text) for agent, text, _, _ in ATTENTION_CASES})
+
+    def test_agents_without_verified_text_never_match(self):
+        # Claude Code and Kiro prompt text is not in any public source; Pi has no built-in prompts.
+        everything = ''.join(line + '\r\n' for _, _, line, _ in ATTENTION_CASES).encode()
+        for agent in ('claude', 'kiro', 'pi', 'unknown'):
+            self.assertFalse(agents.needs_you(agent, everything), agent)
+
+    def test_colour_codes_are_ignored(self):
+        self.assertTrue(agents.needs_you('codex', b'\x1b[1mWould you like to \x1b[33mrun the following command?\x1b[0m'))
+
+    def test_only_a_prompt_after_the_last_input_counts(self):
+        prompt = b'Apply this change?\r\n'
+        answered = prompt + b'y\r\nApplied.\r\n'
+        self.assertTrue(agents.needs_you('gemini', answered, since=0))
+        self.assertFalse(agents.needs_you('gemini', answered, since=len(prompt)), 'answered: the prompt came before the input')
+        self.assertTrue(agents.needs_you('gemini', answered + prompt, since=len(prompt)), 'a new prompt after it')
+        # Offsets are positions in the whole log; the transcript is its tail from `start`.
+        self.assertFalse(agents.needs_you('gemini', prompt, start=1000, since=1000 + len(prompt)))
+        self.assertTrue(agents.needs_you('gemini', prompt, start=1000, since=1000))
+
+    def test_only_the_last_8_kb(self):
+        self.assertFalse(agents.needs_you('opencode', b'Permission required\r\n' + b'.' * 8192))
+
+
+class HubAttentionTests(HubFixture):
+    def setUp(self):
+        super().setUp()
+        self.hub.execute("UPDATE sessions SET agent='codex' WHERE id='s1'")
+
+    def test_attention_follows_the_session_log_and_input(self):
+        self.assertFalse(self.hub.attention('s1'))
+        self.log(b'Would you like to run the following command?\r\n')
+        self.assertTrue(self.hub.attention('s1'))
+        self.hub.remember_input('s1', 'y')  # answering: anything typed after the prompt
+        self.assertFalse(self.hub.attention('s1'))
+        self.log(b'Ran it.\r\nWould you like to make the following edits?\r\n')
+        self.assertTrue(self.hub.attention('s1'), 'the next question')
+
+    def test_only_running_sessions_and_never_sign_in_sessions(self):
+        self.log(b'Would you like to run the following command?\r\n')
+        self.hub.login_sessions.add('s1')
+        self.assertFalse(self.hub.attention('s1'))
+        self.hub.login_sessions.discard('s1')
+        self.hub.live.pop('s1')
+        self.assertFalse(self.hub.attention('s1'), 'an ended session needs nothing')
+
+    def test_the_last_input_position_is_memory_only(self):
+        self.hub.remember_input('s1', 'secret-ish answer\r')
+        self.assertIn('s1', self.hub.last_input)
+        self.hub.session_ended('s1', 'codex')
+        self.assertNotIn('s1', self.hub.last_input)
 
 
 if __name__ == '__main__':

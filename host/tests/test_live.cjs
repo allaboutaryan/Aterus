@@ -625,7 +625,7 @@ function setup({eventSource = true} = {}) {
     await clock.advance(4000);
     // True for a clean stop and for a crash; each card then shows its session's real state.
     const text = 'Aterus restarted on your computer. Sessions that were running have stopped.';
-    const chips = h.$('sessions').children.map(card => card.text);
+    const chips = h.$('sessions').children.flatMap(group => group.children.filter(child => child.classList?.contains('session-row'))).map(row => row.text);
     assert.match(chips[0], /Interrupted/);
     assert.match(chips[1], /Stopped/);
     assert.equal(h.$('connection-banner').hidden, false);

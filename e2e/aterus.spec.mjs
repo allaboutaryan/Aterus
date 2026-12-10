@@ -1,5 +1,7 @@
 // Aterus end to end: each test runs a real host on 127.0.0.1 with throwaway data and a fake
 // agent. The tunnel is never started; the phone is a second browser context on the same host.
+import fs from 'node:fs';
+import path from 'node:path';
 import {audit, expect, signIn, test, watch} from './harness.mjs';
 
 // End session lives in the header on a desktop and in the ⋯ session menu on a phone.
@@ -67,7 +69,7 @@ test('new session: folder picker, typing, Back keeps it running, End asks first'
   // Back leaves the agent running, and it is still there after a reload.
   await page.locator('#close-terminal').click();
   await expect(page).toHaveURL(/#\/sessions$/);
-  const row = page.locator('#sessions .session-card', {hasText: 'E2E session'});
+  const row = page.locator('#sessions .session-row', {hasText: 'E2E session'});
   await expect(row).toContainText('Running');
   await audit(page, testInfo, 'sessions-running');
   await page.reload();
@@ -250,8 +252,8 @@ test('sign-in hint: an agent sign-in error offers Sign in', async ({page, host},
   await expect(page.locator('#session-heading')).toHaveText('Needs sign-in');
   await expect(page.locator('#input-form')).toBeVisible();
   await page.locator('#close-terminal').click();
-  await expect(page.locator('#sessions .session-card')).toHaveCount(2);
-  await expect(page.locator('#sessions .session-card', {hasText: 'Needs sign-in'})).toContainText('Running');
+  await expect(page.locator('#sessions .session-row')).toHaveCount(2);
+  await expect(page.locator('#sessions .session-row', {hasText: 'Needs sign-in'})).toContainText('Running');
   expect(problems).toEqual([]);
 });
 
@@ -328,5 +330,82 @@ test('phone terminal: one-row header, two-row keys, menu, text size, copy text, 
   const chosen = (await page.locator('#font-size-value').textContent()).replace(' px', '');
   await page.evaluate(() => { location.hash = '#/settings'; });
   await expect(page.locator('#terminal-font-size')).toHaveValue(chosen);
+  expect(problems).toEqual([]);
+});
+
+test('sessions at a glance: needs you, rename, files insert path, archive, delete', async ({page, host}, testInfo) => {
+  const problems = watch(page);
+  fs.writeFileSync(path.join(host.workspace, 'notes.txt'), 'hello from a project file\n');
+  await signIn(page, await host.start());
+  await page.locator('#empty-new').click();
+  await page.locator('#create-dialog label.agent-card', {hasText: 'Codex'}).click();
+  await page.locator('#session-title').fill('Approve deploy');
+  await page.locator('#launch-button').click();
+  await expect(page.locator('#output')).toContainText('Fixture agent ready');
+
+  // The agent asks a verified approval question: the session needs you, in words and signals.
+  await page.locator('#terminal-input').fill('ask');
+  await page.locator('#terminal-input').press('Enter');
+  await expect(page.locator('#output')).toContainText('Would you like to run the following command?');
+  await page.locator('#close-terminal').click();
+  const waiting = page.locator('#group-attention .session-row', {hasText: 'Approve deploy'});
+  await expect(waiting).toContainText('Needs you', {timeout: 10_000});
+  await expect(page).toHaveTitle(/^\(1\) /);
+  await expect(page.locator('#sessions-dot')).toBeVisible();
+  await expect(page.locator('#attention-announce')).toHaveText('Approve deploy needs you.');
+  await audit(page, testInfo, 'sessions-needs-you');
+
+  // Answering clears it.
+  await waiting.click();
+  await page.locator('#terminal-input').fill('y');
+  await page.locator('#terminal-input').press('Enter');
+  await expect(page.locator('#output')).toContainText('You said: y');
+
+  // Rename from the ⋯ menu.
+  await page.locator('#session-menu-open').click();
+  await page.locator('#menu-rename').click();
+  await expect(page.locator('#session-rename-dialog')).toBeVisible();
+  await audit(page, testInfo, 'rename-session');
+  await page.locator('#session-rename-input').fill('Deploy checked');
+  await page.locator('#session-rename-save').click();
+  await expect(page.locator('#session-heading')).toHaveText('Deploy checked');
+
+  // Files: a named preview, links named for their file, and the path into the message box.
+  await page.locator('#session-menu-open').click();
+  await page.locator('#menu-files').click();
+  const file = page.locator('#file-list .project-file', {hasText: 'notes.txt'});
+  await file.locator('button.file-name').click();
+  await expect(page.locator('#file-preview-name')).toContainText('notes.txt');
+  await expect(page.locator('#file-preview')).toHaveAttribute('aria-label', 'Preview of notes.txt');
+  await expect(page.locator('#file-preview')).toContainText('hello from a project file');
+  await expect(file.getByRole('link', {name: 'Download notes.txt'})).toBeVisible();
+  for (const box of await file.locator('a, button.file-action').evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect().toJSON()))) {
+    expect(box.height).toBeGreaterThanOrEqual(44);
+  }
+  await audit(page, testInfo, 'files-preview');
+  await file.getByRole('button', {name: 'Insert path notes.txt into message'}).click();
+  await expect(page.locator('#terminal-input')).toHaveValue('notes.txt ');
+  await expect(page.locator('#terminal-input')).toBeFocused();
+  await page.locator('#terminal-input').fill('');
+
+  // End it, archive it from the ended card, then the owner deletes it.
+  await endSession(page);
+  await page.locator('#end-confirm').click();
+  await expect(page.locator('#ended-archive')).toBeVisible();
+  await page.locator('#ended-archive').click();
+  await expect(page).toHaveURL(/#\/sessions$/);
+  await expect(page.locator('#sessions-archived')).toHaveText('Archived (1)', {timeout: 10_000});
+  await expect(page).not.toHaveTitle(/^\(/);
+  await page.locator('#sessions-archived').click();
+  await expect(page.locator('#archived-dialog')).toBeVisible();
+  await audit(page, testInfo, 'archived');
+  await page.getByRole('button', {name: 'Delete Deploy checked'}).click();
+  await expect(page.locator('#delete-dialog')).toBeVisible();
+  await audit(page, testInfo, 'delete-confirm');
+  await page.locator('#delete-confirm').click();
+  await expect(page.locator('#archived-empty')).toBeVisible();
+  await page.locator('#archived-close').click();
+  await expect(page.locator('#sessions-archived')).toBeHidden({timeout: 10_000});
+  expect(fs.readFileSync(path.join(host.workspace, 'notes.txt'), 'utf8'), 'project files are never touched').toContain('hello');
   expect(problems).toEqual([]);
 });

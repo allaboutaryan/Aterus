@@ -6,6 +6,21 @@ Notable changes to Aterus. The host version lives in `host/VERSION`. Earlier ent
 
 The revamp: a new design and app layout, guided pairing and devices, welcome and sign-in, live output, problem codes, the dual license, and the new website and docs. The parts are listed below, newest first.
 
+### Sessions at a glance (phase 9)
+
+#### Security
+- New routes, all behind the existing host, origin and sign-in checks. Phones may rename a session and archive or restore one; only the owner computer may delete one. `GET /api/sessions` (a page of 20 finished or archived sessions) and `GET /api/session` list only sessions inside the current workspace. Rename takes 1 to 120 printable characters on one line. Archive refuses a session that is still running. Delete works only on an archived, ended session, and removes its row and the terminal output Aterus saved for it in its own data folder. Project files are never touched.
+- "Needs you" is decided on the computer, from approval questions verified in each agent's own source at a pinned commit: Codex, Gemini CLI and OpenCode. Claude Code, Kiro and Pi are never flagged, because their wording is not public or they have no such prompt. The page receives a yes or no only, never the agent's output. What you type is not stored; the host remembers only where the log ended when input last arrived, in memory.
+
+#### Changed
+- Sessions are compact rows grouped as **Needs you**, **Running** and **Finished**. Each row shows the title, agent, folder, a status chip in words and how long ago the session started. Finished collapses after five, with "Show all". On a phone, the page header is compact, so the first sessions show without scrolling.
+- `/api/state` stays small: running sessions plus the 20 newest finished ones. **Load older sessions** fetches the rest a page at a time. Above ten sessions, a search box filters titles on the device.
+- When an agent asks for approval, its row turns amber with a **Needs you** chip, the Sessions tab gets a dot, the page title starts with the count, the Home Screen app shows a badge where supported, and screen readers hear it once per question. Answering clears every signal.
+- Rename a session from the ⋯ menu. Archive an ended session from its card; **Archived (N)** at the foot of the list brings it back, and the owner can delete it there after a confirm.
+- A link to an older or archived session still opens it.
+- Files: each Download link and the new **Insert path** button name their file. The preview has a header with the file name, size and **Close preview**, and is labelled "Preview of …". Upload is a button that states the 4 MiB limit. Insert path puts the file's relative path into the message box; nothing is sent until you send it.
+- The host's shell cache moves to `aterus-shell-v17`. The new modules (`js/attention.js`, `js/views/session-list.js` and `js/views/session-actions.js`) are added to the host's explicit file list and to the offline shell.
+
 ### A terminal that fits a phone (phase 8)
 
 #### Changed

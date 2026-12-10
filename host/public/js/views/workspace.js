@@ -1,9 +1,9 @@
-// Workspace view: sidebar agents, session cards and the overview counters.
+// Workspace view: sidebar agents, the session list and the overview counters.
 import {api} from '../api.js';
-import {$, element, protect, toast} from '../dom.js';
-import {statusChip} from '../status.js';
-import {agentById, readinessMark, readinessText, store} from '../store.js';
-import {showSession} from './terminal.js';
+import {forgetAttention, showAttention} from '../attention.js';
+import {$, element, toast} from '../dom.js';
+import {readinessMark, readinessText, store} from '../store.js';
+import {renderSessionList, resetSessionList} from './session-list.js';
 
 function agentRow(agent) {
   const row = element('div', 'agent-item' + (agent.installed ? '' : ' offline'));
@@ -16,15 +16,6 @@ function agentRow(agent) {
   return row;
 }
 
-// A session's folder as the user chose it: relative to the workspace, or the full path if outside.
-function workspaceFolder(cwd) {
-  const root = (store.state.workspace || '').replace(/\/+$/, '');
-  if (!root || cwd === undefined) return cwd || '';
-  const folder = cwd.replace(/\/+$/, '');
-  if (folder === root) return 'Workspace root';
-  return folder.startsWith(root + '/') ? folder.slice(root.length + 1) : cwd;
-}
-
 const plural = (count, one, many) => (count === 1 ? one : many);
 
 // Phones waiting for the owner's approval, shown on the Devices link from any page.
@@ -35,31 +26,6 @@ function devicesBadge(count) {
   number.setAttribute('aria-hidden', 'true');
   badge.replaceChildren(...(count ? [number, element('span', 'visually-hidden',
     ', ' + count + (count === 1 ? ' phone' : ' phones') + ' waiting for approval')] : []));
-}
-
-function sessionCard(session) {
-  if (store.lastStates[session.id] === 'running' && session.state !== 'running') toast(session.title + ' · ' + session.state);
-  store.lastStates[session.id] = session.state;
-  const agent = agentById(session.agent);
-  const card = element('button', 'session-card');
-  card.id = 'card-' + session.id;
-  const chip = statusChip(session.state);
-  const top = element('span', 'card-top');
-  const identity = element('span', 'card-agent');
-  const avatar = element('span', 'agent-avatar', agent.name[0]);
-  avatar.setAttribute('aria-hidden', 'true');
-  identity.append(avatar, element('span', '', agent.name));
-  top.append(identity, chip);
-  const footer = element('span', 'card-footer');
-  const created = new Date(session.created * 1000).toLocaleDateString(undefined, {month: 'short', day: 'numeric'});
-  const action = element('span');
-  const arrow = element('span', '', ' ↗');
-  arrow.setAttribute('aria-hidden', 'true');
-  action.append(element('span', '', 'Open terminal'), arrow);
-  footer.append(element('span', '', created), action);
-  card.append(top, element('span', 'card-title', session.title), element('span', 'card-path', workspaceFolder(session.cwd)), footer);
-  card.onclick = protect(() => showSession(session));
-  return card;
 }
 
 // New session readiness cards: one radio per agent. The hidden #agent-select holds the choice.
@@ -102,6 +68,8 @@ let drawn = '';
 export function forgetDrawn() {
   drawn = '';
   pickerDrawn = '';
+  resetSessionList();
+  forgetAttention();
 }
 
 // The agents last drawn in the New session picker, which waits while the sheet is open.
@@ -118,6 +86,14 @@ export async function refresh() {
     pickerDrawn = agentsKey;
     renderAgentPicker(state.agents);
   }
+  // A session that stops running is mentioned once, wherever the user is.
+  for (const session of state.sessions) {
+    if (store.lastStates[session.id] === 'running' && session.state !== 'running') toast(session.title + ' · ' + session.state);
+    store.lastStates[session.id] = session.state;
+  }
+  showAttention(state.sessions);
+  // Relative times change by the minute, so the list decides for itself whether to redraw.
+  renderSessionList();
   const key = JSON.stringify(state);
   if (key === drawn) return;
   drawn = key;
@@ -130,11 +106,6 @@ export async function refresh() {
   $('agent-count').textContent = String(installed);
   $('agent-label').textContent = plural(installed, 'agent installed', 'agents installed');
   devicesBadge(state.owner ? state.pending_pairs || 0 : 0);
-  $('session-count').textContent = state.sessions.length;
   $('agent-list').replaceChildren(...state.agents.map(agentRow));
-  const focused = globalThis.document?.activeElement?.id || '';
-  $('sessions').replaceChildren(...state.sessions.map(sessionCard));
-  if (focused.startsWith('card-')) [...$('sessions').children].find(card => card.id === focused)?.focus();
-  $('empty').classList.toggle('hidden', state.sessions.length > 0);
   $('attach-existing').disabled = !state.owner;
 }

@@ -38,6 +38,8 @@ const cards = h => h.$('agent-cards').children.map(card => {
 });
 
 const submit = form => form.onsubmit({preventDefault() {}});
+// Session rows inside their groups (Needs you, Running, Finished).
+const sessionRows = h => h.$('sessions').children.flatMap(group => (group.children || []).filter(child => child.classList?.contains('session-row')));
 
 (async () => {
   const {refresh} = await load('views/workspace.js');
@@ -183,7 +185,7 @@ const submit = form => form.onsubmit({preventDefault() {}});
     // Session cards show the folder relative to the workspace; counts use the right plural.
     const h = host([{...SESSION, cwd: '/w/app/src'}, {...SESSION, id: 's8', cwd: '/w', state: 'stopped'}]);
     await refresh();
-    assert.deepEqual(h.$('sessions').children.map(card => card.children[2].textContent), ['app/src', 'Workspace root']);
+    assert.deepEqual(sessionRows(h).map(row => row.children[1].textContent.split(' · ')[1]), ['app/src', 'Workspace root']);
     assert.equal(h.$('active-count').textContent, '1');
     assert.equal(h.$('active-label').textContent, 'live session');
     assert.equal(h.$('agent-label').textContent, 'agents installed', 'two installed agents');
@@ -252,23 +254,22 @@ const submit = form => form.onsubmit({preventDefault() {}});
     const h = host([SESSION]);
     bindCreate();
     await refresh();
-    const card = h.$('sessions').children[0];
+    const card = sessionRows(h)[0];
     assert.equal(card.id, 'card-s9');
-    assert.equal(card.children[2].textContent, 'Workspace root', 'the root is named, not shown as an absolute path');
+    assert.equal(card.children[0].textContent, 'Fix the build');
+    assert.match(card.children[1].textContent, /^Claude Code · Workspace root · started /, 'the root is named, not shown as an absolute path');
     // WCAG 2.5.3: the name is the visible text, so voice control can say what it sees.
     assert.equal(card.attributes['aria-label'], undefined, 'no aria-label that hides the visible text');
-    const action = card.children[3].children[1];
-    assert.equal(action.children[0].textContent, 'Open terminal');
-    assert.equal(action.children[1].attributes['aria-hidden'], 'true', 'the arrow is decorative');
-    assert.equal(card.children[0].children[0].children[0].attributes['aria-hidden'], 'true', 'the avatar letter is decorative');
+    assert.equal(card.children[2].children[0].attributes['aria-hidden'], 'true', 'the status icon is decorative');
+    assert.equal(card.children[2].children[1].textContent, 'Running', 'the status is said in words');
     const agentCards = h.$('agent-cards').children;
     await refresh();
-    assert.equal(h.$('sessions').children[0], card, 'an unchanged refresh keeps the same nodes');
+    assert.equal(sessionRows(h)[0], card, 'an unchanged refresh keeps the same nodes');
     assert.equal(h.$('agent-cards').children, agentCards);
     globalThis.document.activeElement = card;
     h.route({'GET /api/state': () => state([{...SESSION, title: 'Renamed'}])});
     await refresh();
-    const rebuilt = h.$('sessions').children[0];
+    const rebuilt = sessionRows(h)[0];
     assert.notEqual(rebuilt, card);
     assert.equal(globalThis.document.activeElement, rebuilt, 'focus follows the rebuilt card');
     // Readiness cards are left alone while the New session sheet is open.
@@ -305,16 +306,27 @@ const submit = form => form.onsubmit({preventDefault() {}});
     const rows = h.$('file-list').children;
     assert.equal(rows.length, 2);
     assert.equal(rows[0].children[0].textContent, hostile + ' · 1 KB', 'file names are rendered as text');
-    const download = rows[1].children[1];
+    const download = rows[1].children[2];
     assert.equal(download.href, '/api/file?id=s1&path=dir%2Fa%20b%26c%23d.txt', 'paths are URL-encoded');
     assert.equal(download.download, 'a b&c#d.txt');
+    // A2: each link is named for its file, so a screen reader does not hear "Download, Download".
+    const name = node => node.text.replace(/\s+/g, ' ').trim();
+    assert.equal(name(download), 'Download dir/a b&c#d.txt');
+    assert.equal(name(rows[1].children[1]), 'Insert path dir/a b&c#d.txt into message');
 
     // Preview shows text and marks truncation.
     h.route({'GET /api/preview': () => ({text: 'hello', truncated: true})});
     await rows[0].children[0].onclick();
     assert.equal(h.requests('GET /api/preview')[0].url, '/api/preview?id=s1&path=' + encodeURIComponent(hostile));
     assert.equal(h.$('file-preview').textContent, 'hello\n[Preview truncated]');
-    assert.equal(h.$('file-preview').classList.contains('hidden'), false);
+    assert.equal(h.$('file-preview-panel').hidden, false);
+    // F1/A3: a header names the file, and the preview is labelled for screen readers.
+    assert.equal(h.$('file-preview-name').textContent, hostile + ' · 1 KB');
+    assert.equal(h.$('file-preview').attributes['aria-label'], 'Preview of ' + hostile);
+    h.$('file-preview-close').onclick();
+    assert.equal(h.$('file-preview-panel').hidden, true);
+    assert.equal(h.$('file-preview').textContent, '', 'a closed preview keeps no file text');
+    assert.equal(globalThis.document.activeElement, rows[0].children[0], 'focus returns to the file');
 
     // A preview that arrives after switching sessions is not shown.
     const late = deferred();
@@ -332,6 +344,18 @@ const submit = form => form.onsubmit({preventDefault() {}});
     h.route({'GET /api/preview': () => fail(400, 'Only regular files are supported.', 'NOT_A_FILE')});
     await rows[0].children[0].onclick();
     assert.equal(h.$('terminal-error').textContent, 'Only regular files are supported.');
+
+    // Insert path: the relative path goes into the message box, on this device only.
+    h.$('terminal-input').value = 'Look at';
+    const sent = h.calls.length;
+    rows[1].children[1].onclick();
+    assert.equal(h.$('terminal-input').value, 'Look at dir/a b&c#d.txt ');
+    assert.equal(h.calls.length, sent, 'nothing is sent until the user sends the message');
+    assert.equal(h.$('show-output').attributes['aria-pressed'], 'true', 'back to the terminal');
+    assert.equal(globalThis.document.activeElement, h.$('terminal-input'));
+    h.$('terminal-input').value = '';
+    rows[0].children[1].onclick();
+    assert.equal(h.$('terminal-input').value, hostile + ' ');
 
     h.route({'GET /api/files': () => []});
     await loadFiles();
