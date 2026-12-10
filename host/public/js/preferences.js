@@ -46,3 +46,19 @@ export function tipSeen(name) {
 export function markTipSeen(name) {
   try { localStorage.setItem(TIP_PREFIX + name, 'seen'); } catch (_) {}
 }
+
+// + File: whether to insert an @ mention for an agent (it reads the file into the agent's
+// conversation). Stored per agent as a yes or no only; off unless chosen in Settings.
+const REF_PREFIX = 'aterus.refMode.';
+
+export function refMention(agent) {
+  try { return localStorage.getItem(REF_PREFIX + agent) === 'on'; } catch (_) { return false; }
+}
+
+export function setRefMention(agent, on) {
+  try {
+    if (on) localStorage.setItem(REF_PREFIX + agent, 'on');
+    else localStorage.removeItem(REF_PREFIX + agent);
+  } catch (_) {}
+  return !!on;
+}

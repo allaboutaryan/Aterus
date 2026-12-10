@@ -8,7 +8,8 @@ function setGlobal(name, value) {
 
 function storage(initial = {}) {
   const data = {...initial};
-  return {data, getItem: key => (key in data ? data[key] : null), setItem: (key, value) => { data[key] = String(value); }};
+  return {data, getItem: key => (key in data ? data[key] : null), setItem: (key, value) => { data[key] = String(value); },
+    removeItem: key => { delete data[key]; }};
 }
 
 const phone = matches => () => ({matches});
@@ -84,6 +85,15 @@ const phone = matches => () => ({matches});
   assert.equal(terminalState.terminal.options.screenReaderMode, true, 'open terminal switches immediately');
   assert.equal(localStorage.getItem('aterus-terminal-screen-reader'), 'on');
   terminalState.terminal = null;
+
+  // + File @ mentions: one checkbox per verified agent, off by default, stored per agent.
+  for (const id of ['claude', 'gemini', 'kiro']) assert.equal(host.$('ref-mention-' + id).checked, false, id + ' starts off');
+  const claudeMention = host.$('ref-mention-claude');
+  claudeMention.checked = true; claudeMention.onchange();
+  assert.equal(localStorage.getItem('aterus.refMode.claude'), 'on');
+  assert.equal(localStorage.getItem('aterus.refMode.gemini'), null, 'other agents are untouched');
+  claudeMention.checked = false; claudeMention.onchange();
+  assert.equal(localStorage.getItem('aterus.refMode.claude'), null);
 
   // New terminals start with the stored choice.
   const {openTerminal} = await load('views/terminal.js');

@@ -1173,6 +1173,139 @@ class FolderPickerContract(ContractCase):
         self.assertEqual(str(folders_error.exception), str(files_error.exception))
 
 
+class RefsContract(ContractCase):
+    """GET /api/refs and /api/refs/search: names and kinds inside the session folder, never contents."""
+
+    def setUp(self):
+        super().setUp()
+        root = self.workspace / 'proj'
+        for name in ('app/src', 'docs', '.git', 'node_modules/pkg', 'Zeta'):
+            (root / name).mkdir(parents=True, exist_ok=True)
+        for name, text in (('readme.md', 'hello'), ('app/src/index.ts', 'x'), ('app/src/my file.ts', 'x'),
+                           ('docs/guide.md', 'x'), ('.env', 'SECRET=1'), ('server.pem', 'k'), ('id_rsa', 'k'),
+                           ('id_ed25519.pub', 'k'), ('Credentials.json', 'k'), ('secrets.yaml', 'k'),
+                           ('vault.kdbx', 'k'), ('cert.P12', 'k'), ('notes.txt', 'plain')):
+            (root / name).write_text(text)
+        (root / 'link-file').symlink_to(root / 'readme.md')
+        (root / 'link-dir').symlink_to(Path(self.temp.name), target_is_directory=True)
+        (root / 'evil‮txt.md').write_text('x')
+        for name in ('next\u0085line.md', 'para\u2029graph.md', 'key.ppk', 'deploy.tfstate', 'prod.env', 'service-account-1.json'):
+            (root / name).write_text('x')
+        os.mkfifo(root / 'pipe')
+        (self.workspace / 'outside.txt').write_text('not in the session folder')
+        self.sid = self.add_session('r1', root)
+
+    def refs(self, path=None, cursor=None, sid=None, cookie=DEFAULT, host=None):
+        query = {'id': sid or self.sid}
+        if path is not None:
+            query['path'] = path
+        if cursor is not None:
+            query['cursor'] = cursor
+        return self.request('GET', '/api/refs?' + urllib.parse.urlencode(query), host=host,
+                            cookie=self.phone if cookie is DEFAULT else cookie)
+
+    def search(self, q, sid=None, cookie=DEFAULT):
+        query = urllib.parse.urlencode({'id': sid or self.sid, 'q': q})
+        return self.request('GET', '/api/refs/search?' + query, cookie=self.phone if cookie is DEFAULT else cookie)
+
+    def test_lists_folders_first_then_files_names_and_kinds_only(self):
+        response = self.refs()
+        self.assertEqual(response.status, 200)
+        data = response.json()
+        self.assertEqual((data['path'], data['parent'], data['next'], data['truncated']), ('', None, None, False))
+        self.assertEqual([(e['name'], e['kind']) for e in data['entries']],
+                         [('app', 'dir'), ('docs', 'dir'), ('Zeta', 'dir'), ('notes.txt', 'file'), ('readme.md', 'file')])
+        for entry in data['entries']:
+            self.assertEqual(set(entry), {'name', 'path', 'kind'})
+        self.assertNotIn(b'hello', response.body, 'never file contents')
+        self.assertNotIn(str(self.workspace).encode(), response.body, 'no absolute paths')
+        self.assertNotIn(b'outside.txt', response.body, 'only the session folder')
+
+    def test_nested_paths_and_spaces(self):
+        data = self.refs('app/src').json()
+        self.assertEqual((data['path'], data['parent']), ('app/src', 'app'))
+        self.assertEqual(data['entries'], [{'name': 'index.ts', 'path': 'app/src/index.ts', 'kind': 'file'},
+                                           {'name': 'my file.ts', 'path': 'app/src/my file.ts', 'kind': 'file'}])
+
+    def test_escapes_links_and_missing_folders_are_refused(self):
+        for path in ('..', '../x', '/etc', '.git', 'node_modules', 'app/../..', 'a\x00b'):
+            with self.subTest(path=path):
+                self.assertEqual(self.refs(path).status, 400)
+        self.assertEqual(self.refs('link-dir').json()['code'], 'FILE_FORBIDDEN')
+        self.assertEqual(self.refs('missing').json()['code'], 'FILE_NOT_FOUND')
+        self.assertEqual(self.refs('readme.md').json()['code'], 'FILE_NOT_FOUND')
+
+    def test_paging_is_stable_and_cursors_cannot_be_forged(self):
+        many = self.workspace / 'proj' / 'many'
+        many.mkdir()
+        for index in range(250):
+            (many / ('f%03d.txt' % index)).write_text('')
+        first = self.refs('many').json()
+        self.assertEqual(len(first['entries']), 200)
+        self.assertTrue(first['next'])
+        second = self.refs('many', first['next']).json()
+        self.assertEqual([e['name'] for e in second['entries']], ['f%03d.txt' % i for i in range(200, 250)])
+        self.assertIsNone(second['next'])
+        offset, _, signature = first['next'].partition('.')
+        for forged in ('\u0661\u0662.' + signature, str(int(offset) + 10) + '.' + signature, offset + '.' + '0' * len(signature), 'abc', '9' * 80):
+            with self.subTest(cursor=forged[:20]):
+                response = self.refs('many', forged)
+                self.assertEqual((response.status, response.json()['code']), (400, 'INVALID_CURSOR'))
+        self.assertEqual(self.refs('', first['next']).json()['code'], 'INVALID_CURSOR', 'a cursor is bound to its folder')
+        other = self.add_session('r2', self.workspace / 'proj')
+        self.assertEqual(self.refs('many', first['next'], sid=other).json()['code'], 'INVALID_CURSOR', 'and to its session')
+
+    def test_search_matches_relative_paths_and_respects_filters(self):
+        data = self.search('INDEX').json()
+        self.assertEqual(data, {'matches': [{'path': 'app/src/index.ts', 'kind': 'file'}], 'partial': False})
+        names = [m['path'] for q in ('en', 'em', 'rs', 'id', 'ed', 'cr', 'se', 'va', 'ce', 'li', 'pi', 'no', 'ev', 'gu', 'my') for m in self.search(q).json()['matches']]
+        for hidden in ('.env', 'server.pem', 'id_rsa', 'id_ed25519', 'Credentials', 'secrets.yaml', 'vault.kdbx',
+                       'cert.P12', 'link-file', 'link-dir', 'pipe', 'node_modules', 'evil'):
+            self.assertFalse(any(hidden in name for name in names), hidden)
+        self.assertIn('docs/guide.md', names)
+        self.assertIn('app/src/my file.ts', names)
+        # Names match, so a folder's name does not pull in everything below it; a / searches paths.
+        self.assertEqual([m['path'] for m in self.search('app').json()['matches']], ['app'])
+        self.assertEqual([m['path'] for m in self.search('src/in').json()['matches']], ['app/src/index.ts'])
+
+    def test_search_stops_at_its_limits(self):
+        with patch('hub.REF_SEARCH_HITS', 2):
+            data = self.search('.t').json()
+        self.assertEqual(len(data['matches']), 2)
+        self.assertTrue(data['partial'])
+        with patch('hub.REF_SEARCH_FOLDERS', 1):
+            self.assertTrue(self.search('guide').json()['partial'])
+        with patch('hub.REF_SEARCH_SECONDS', 0):
+            self.assertTrue(self.search('guide').json()['partial'])
+
+    def test_search_text_is_checked(self):
+        for q in ('', 'a', 'x' * 101, 'a\nb', 'a\x00'):
+            with self.subTest(q=q[:10]):
+                response = self.search(q)
+                self.assertEqual((response.status, response.json()['code']), (400, 'INVALID_QUERY'))
+
+    def test_access_and_missing_session_folder(self):
+        self.assertEqual(self.refs(cookie=self.owner).status, 200)
+        self.assertEqual(self.refs(cookie=None).status, 401)
+        self.assertEqual(self.search('read', cookie=None).status, 401)
+        self.assertEqual(self.refs(host='evil.example').status, 403)
+        self.assertEqual(self.refs(sid='nope').json()['code'], 'SESSION_NOT_FOUND')
+        self.assertEqual(self.search('read', sid='nope').json()['code'], 'SESSION_NOT_FOUND')
+        gone = self.add_session('gone', self.workspace / 'deleted')
+        self.assertEqual(self.refs(sid=gone).json()['code'], 'WORKSPACE_MISSING')
+        self.assertEqual(self.search('read', sid=gone).json()['code'], 'WORKSPACE_MISSING')
+
+    def test_windows_uses_the_file_access_error(self):
+        session = self.hub.session(self.sid)
+        with patch('os.name', 'nt'):
+            with self.assertRaises(ValueError) as listing:
+                self.hub.list_refs(session, '', 0)
+            with self.assertRaises(ValueError) as found:
+                self.hub.search_refs(session, 'read')
+        self.assertIn('Windows', str(listing.exception))
+        self.assertEqual(str(listing.exception), str(found.exception))
+
+
 class SafeErrorContract(ContractCase):
     """File and OS failures map to stable codes with human text; nothing local leaks."""
 

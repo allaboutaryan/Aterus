@@ -239,6 +239,7 @@
       <div id="terminal-help" class="terminal-help">Interactive terminal · tap the terminal for keyboard input, or use the prompt field below. F6 leaves the terminal. Normal agent approvals remain enabled.</div>
       <form id="input-form" class="composer">
         <label class="sr-only" for="terminal-input">Message or terminal response</label>
+        <button id="ref-open" type="button" class="secondary ref-open" aria-haspopup="dialog"><span aria-hidden="true">+</span> File</button>
         <textarea id="terminal-input" rows="1" placeholder="Message the agent…" autocomplete="off" enterkeyhint="send" spellcheck="true"></textarea>
         <button id="send-input" class="primary">Send <span aria-hidden="true">↵</span></button>
       </form>
@@ -268,6 +269,8 @@
         <p>Agents run on this computer, inside the workspace folder chosen when Aterus started. Your phone or browser only shows the terminal and sends your input. Closing a session view never stops the agent; only <strong>End session</strong> does. On a phone, End session, Project files, Copy text and the text size are in the session's <strong>⋯</strong> menu.</p>
         <h2>When a session needs you</h2>
         <p>When Codex, Gemini CLI or OpenCode asks you to approve something, its session moves to <strong>Needs you</strong>, and the Sessions tab shows a dot. Answer in the session to clear it. Claude Code, Kiro and Pi are not flagged, so check on those sessions yourself. Ended sessions can be archived from their page and brought back under <strong>Archived</strong>; only this computer can delete them, and deleting never touches your project files.</p>
+        <h2>Pointing the agent at a file</h2>
+        <p>In a session, <strong>+ File</strong> lists the files and folders in the session's folder, by name only. Tap one, or search for it, to put its path in the message box; nothing is sent until you send the message. Names that usually hold keys, such as <code>*.pem</code> or <code>id_rsa</code>, are never listed. For Claude Code, Gemini CLI and Kiro you can choose @ mentions in Settings, which make the agent read the file at once.</p>
         <h2>Using your phone</h2>
         <p>Open <a href="#/devices">Devices</a> on this computer, turn on phone access and scan the QR code with your phone. Your phone then shows a code: type the 6-digit code on this computer to approve it. You can revoke a device at any time.</p>
         <h2>Signing in to agents</h2>
@@ -312,6 +315,13 @@
           </label>
           <label class="choice"><input id="terminal-screen-reader" type="checkbox"> Screen reader mode <span class="muted">(reads terminal output as text; uses more memory)</span></label>
         </div>
+        <fieldset class="setting">
+          <legend>File references</legend>
+          <p class="muted">+ File in a session inserts a file's path. These agents can read a file into their conversation instead when you insert it as an @ mention; that uses more of the agent's context and sends the file to the agent's model provider. Folders are always inserted as a path.</p>
+          <label class="choice"><input id="ref-mention-claude" type="checkbox"> Use @ mentions for Claude Code</label>
+          <label class="choice"><input id="ref-mention-gemini" type="checkbox"> Use @ mentions for Gemini CLI</label>
+          <label class="choice"><input id="ref-mention-kiro" type="checkbox"> Use @ mentions for Kiro</label>
+        </fieldset>
         <div class="setting">
           <h2>Install the app</h2>
           <p class="muted">Add Aterus to your Home Screen or dock for quick access. Agents still run on your computer.</p>
@@ -485,6 +495,24 @@
       <button id="rename-save" class="primary">Save name</button>
     </div>
   </form>
+</dialog>
+
+<dialog id="refs-dialog" class="menu-sheet refs-sheet" aria-labelledby="refs-title">
+  <div class="sheet-header">
+    <h2 id="refs-title">Insert a file or folder</h2>
+    <button id="refs-close" type="button" class="secondary">Close</button>
+  </div>
+  <p id="refs-mode" class="muted"></p>
+  <label class="refs-search-label">Search this session's folder<input id="refs-search" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" aria-describedby="refs-status"></label>
+  <div class="refs-location">
+    <button id="refs-up" type="button" class="secondary" hidden>Up one level</button>
+    <span id="refs-path" class="refs-path" tabindex="-1"></span>
+    <button id="refs-insert-folder" type="button" class="secondary" hidden>Insert this folder</button>
+  </div>
+  <ul id="refs-list" class="refs-list" aria-label="Files and folders"></ul>
+  <button id="refs-more" type="button" class="secondary" hidden>Show more</button>
+  <p id="refs-status" class="muted" role="status"></p>
+  <p id="refs-error" class="phone-error" role="alert"></p>
 </dialog>
 
 <dialog id="session-rename-dialog" aria-labelledby="session-rename-title">

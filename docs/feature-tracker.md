@@ -52,18 +52,18 @@ Last updated: 2026-12-10 (Phases 7, 8 and 9 in review).
 
 | ID | Feature | Item | Status | Source link | Decision needed | Notes |
 |---|---|---|---|---|---|---|
-| F1-01 | F1 | M1: insert a plain relative path (default, all agents) | planned | C@codex-rs/tui/src/bottom_pane/chat_composer.rs#L2931-L2941 | n | Codex's own picker produces a bare path. Universal. No token cost |
-| F1-02 | F1 | M2: `@` mention, Claude Code (reads content) | verified | CC common-workflows.md | y (D1 per-agent toggle) | Opt-in. Content goes into context. Space quoting UNVERIFIED |
-| F1-03 | F1 | M2: `@` mention, Gemini (`read_many_files`; backslash spaces) | verified | G@docs/reference/commands.md#L523-L550 | y | Enter-accepts-suggestion risk (G@packages/cli/src/ui/components/InputPrompt.tsx#L1074-L1098), so always add a trailing space |
-| F1-04 | F1 | M2: `@` mention, Kiro (`@./path`, `@"…"`, ≤250 KB) | verified | K chat/file-references | y | Prompts are matched first, so always use `@./` |
+| F1-01 | F1 | M1: insert a plain relative path (default, all agents) | in review | C@codex-rs/tui/src/bottom_pane/chat_composer.rs#L2931-L2941 | n | Phase 11. Plain relative path, quoted with "…" when it has spaces; a folder ends with /; always a trailing space |
+| F1-02 | F1 | M2: `@` mention, Claude Code (reads content) | in review | CC common-workflows.md | y (D1 per-agent toggle) | Phase 11. Opt-in in Settings. A path with spaces stays plain (quoting unverified) |
+| F1-03 | F1 | M2: `@` mention, Gemini (`read_many_files`; backslash spaces) | in review | G@docs/reference/commands.md#L523-L550 | y | Phase 11. Opt-in. `@` with backslash-escaped spaces, trailing space |
+| F1-04 | F1 | M2: `@` mention, Kiro (`@./path`, `@"…"`, ≤250 KB) | in review | K chat/file-references | y | Phase 11. Opt-in. `@./path`, `@"./path"` for spaces |
 | F1-05 | F1 | M2: `@` mention, OpenCode v2 | rejected | O@packages/tui/src/component/prompt/autocomplete.tsx#L258-L287 | n | Typed `@` stays plain text, so mention mode adds nothing |
 | F1-06 | F1 | M2: `@` mention, Pi | researched | P@packages/tui/src/autocomplete.ts#L129-L143 | n | Interactive expansion UNVERIFIED, so plain path only until verified |
 | F1-07 | F1 | M3: drive the TUI's own picker with keystrokes | rejected | — | n | Timing-dependent and fragile |
-| F1-08 | F1 | `GET /api/refs` (device), names + kind only, pinned fds, O_NOFOLLOW | planned | `host/hub.py:304` (list_folders) | n | Same filters as `/api/folders`, plus files |
-| F1-09 | F1 | `GET /api/refs/search` (device), bounded walk + deadline | planned | — | n | 300 folders / 10k entries / 1.5 s / 50 hits |
-| F1-10 | F1 | Sensitive-name deny-list (`*.pem`, `id_rsa*`, …) | planned | — | y (D1-1) | Plus an optional user "hide names matching…" setting |
-| F1-11 | F1 | HMAC-bound paging cursor | planned | — | n | Prevents forged offsets |
-| F1-12 | F1 | Contract, fixture and e2e tests (360/390, VoiceOver roles, axe) | planned | — | n | Phase 11 |
+| F1-08 | F1 | `GET /api/refs` (device), names + kind only, pinned fds, O_NOFOLLOW | in review | `host/hub.py:304` (list_folders) | n | Phase 11. `hub.list_refs`: pinned fds, O_NOFOLLOW, folders first, 200 per page, names + kind only |
+| F1-09 | F1 | `GET /api/refs/search` (device), bounded walk + deadline | in review | — | n | Phase 11. `hub.search_refs`: 300 folders / 10,000 entries / 1.5 s / 50 hits, `partial`; 2–100 characters (`INVALID_QUERY`) |
+| F1-10 | F1 | Sensitive-name deny-list (`*.pem`, `id_rsa*`, …) | in review | — | y (D1-1) | Phase 11. Default deny-list (D1-1): *.pem, *.key, *.p12, *.pfx, *.jks, *.keystore, *.kdbx, id_rsa*, id_dsa*, id_ecdsa*, id_ed25519*, credentials*, secrets.*. The optional user patterns are not built (D1-1: the default is enough) |
+| F1-11 | F1 | HMAC-bound paging cursor | in review | — | n | Phase 11. HMAC-SHA256 over session, folder and offset, keyed per process; `INVALID_CURSOR` otherwise |
+| F1-12 | F1 | Contract, fixture and e2e tests (360/390, VoiceOver roles, axe) | in review | — | n | Phase 11. `RefsContract`, `test_refs.cjs`, e2e "file references" at 1440/390/360 light and dark with axe. The picker is a list of buttons (native roles), not a listbox |
 
 ## Feature 2: continue laptop sessions
 
@@ -158,7 +158,7 @@ Last updated: 2026-12-10 (Phases 7, 8 and 9 in review).
 
 | Phase | Rows | Status |
 |---|---|---|
-| 11 · File references | F1-01, F1-02…F1-04 (opt-in), F1-08…F1-12 | planned |
+| 11 · File references | F1-01, F1-02…F1-04 (opt-in), F1-08…F1-12 | in review |
 | 12 · "Needs you" signal (in-app) | F4-01…F4-03, F4-06, F4-07, F4-09, F4-10, F4-14, F4-15, F4-22 (page part), F4-24 | planned |
 | 13 · Push to iPhone | F4-16, F4-27, F4-28…F4-31, F4-33 | planned |
 | 14 · Continue laptop sessions | F2-01…F2-06, F2-10…F2-20, F2-23…F2-25 | planned |

@@ -50,7 +50,7 @@ export function renderKeys(agent, controls) {
 
 // Leaving a session (or it ending) closes the sheets it opened; copied text leaves the page.
 export function closeSheets({all = true} = {}) {
-  for (const id of all ? ['session-menu', 'keys-dialog', 'copy-dialog'] : ['session-menu', 'keys-dialog']) {
+  for (const id of all ? ['session-menu', 'keys-dialog', 'copy-dialog', 'refs-dialog'] : ['session-menu', 'keys-dialog', 'refs-dialog']) {
     if ($(id).open) $(id).close();
   }
   if (all) $('copy-text').value = '';
@@ -130,6 +130,24 @@ function fitComposer(field) {
 // After a message is sent and the box emptied, it shrinks back to one line.
 export function resetComposer() {
   fitComposer($('terminal-input'));
+}
+
+// Put text where the cursor is in the message box (or at the end), with a space before it when
+// it would touch a word, and leave the cursor after it. Nothing is sent.
+export function insertAtCursor(text) {
+  const field = $('terminal-input');
+  const value = String(field.value || '');
+  const start = Number.isInteger(field.selectionStart) ? Math.min(field.selectionStart, value.length) : value.length;
+  const end = Number.isInteger(field.selectionEnd) ? Math.min(Math.max(field.selectionEnd, start), value.length) : start;
+  const before = value.slice(0, start);
+  const after = value.slice(end).replace(/^ +/, '');
+  const lead = before && !/\s$/.test(before) ? ' ' : '';
+  field.value = before + lead + text + after;
+  const caret = (before + lead + text).length;
+  field.selectionStart = field.selectionEnd = caret;
+  field.setSelectionRange?.(caret, caret);
+  fitComposer(field);
+  field.focus();
 }
 
 export function bindSessionTools(options) {

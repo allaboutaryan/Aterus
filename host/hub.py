@@ -6,7 +6,9 @@ http_server.py and routes.py; aterus.py is the entry point.
 import base64
 import collections
 import errno
+import fnmatch
 import hashlib
+import hmac
 import json
 import os
 import re
@@ -46,6 +48,17 @@ def agent_command(agent, model='', resume=''):
 WINDOWS_FILES_DISABLED = 'Windows project files are disabled until reparse-point-safe access is verified'
 FOLDER_LIMIT = 300
 FOLDER_SCAN_LIMIT = 5000
+# File references from the phone: names and kinds only, inside the session folder.
+REF_PAGE = 200
+REF_SEARCH_FOLDERS = 300
+REF_SEARCH_ENTRIES = 10000
+REF_SEARCH_SECONDS = 1.5
+REF_SEARCH_HITS = 50
+# Names that usually hold keys or passwords are never listed, even as names.
+SENSITIVE_NAMES = ('*.pem', '*.key', '*.p12', '*.pfx', '*.p8', '*.ppk', '*.jks', '*.keystore', '*.kdbx', '*.gpg',
+                   '*.env', '*.tfstate', '*.tfstate.*', 'id_rsa*', 'id_dsa*', 'id_ecdsa*', 'id_ed25519*',
+                   'credentials*', 'secrets.*', 'service-account*.json')
+_CURSOR = re.compile(r'([0-9]{1,7})\.([0-9a-f]{32})')
 # A device unused for 30 days is signed out; one in use is still signed out 90 days after
 # pairing, so a lost phone cannot stay signed in forever.
 # Every session as the app sees it: whether it is an attachment, and whether it is a sign-in.
@@ -82,7 +95,41 @@ def _listable(path):
         folder_parts(path)
     except ValueError:
         return False
-    return not any(ord(c) < 32 or ord(c) == 127 or unicodedata.category(c) == 'Cf' for c in path)
+    # Control characters (C0 and C1), line and paragraph separators, and format marks such as
+    # direction overrides could make a name pose as another or break a line.
+    return not any(unicodedata.category(c) in ('Cc', 'Cf', 'Zl', 'Zp') for c in path)
+
+
+def _referable(parts, name):
+    """True if a name may be shown as a file reference: listable, short, and not key-like."""
+    try:
+        size = len(name.encode('utf-8'))
+    except UnicodeEncodeError:
+        return False
+    folded = name.casefold()
+    return (size <= 255 and _listable('/'.join((*parts, name)))
+            and not any(fnmatch.fnmatchcase(folded, pattern) for pattern in SENSITIVE_NAMES))
+
+
+def _ref_entries(directory, parts, limit):
+    """(entries, truncated, scanned): real folders and regular files of an open folder, sorted folders
+    first. Links, devices, pipes and filtered names are left out."""
+    found, scanned, truncated = [], 0, False
+    with os.scandir(directory) as entries:
+        for entry in entries:
+            scanned += 1
+            if scanned > limit:
+                truncated = True
+                break
+            name = entry.name
+            if not _referable(parts, name):
+                continue
+            if entry.is_dir(follow_symlinks=False):
+                found.append((name, 'dir'))
+            elif entry.is_file(follow_symlinks=False):
+                found.append((name, 'file'))
+    found.sort(key=lambda item: (item[1] != 'dir', item[0].casefold(), item[0]))
+    return found, truncated, scanned
 
 
 def _is_link(name, directory):
@@ -194,6 +241,8 @@ class Hub:
         self.login_sessions = set()  # sign-in sessions: their talk of signing in is not a problem
         # Names this host process (public, not a secret): a new value tells clients it restarted.
         self.instance = secrets.token_hex(8)
+        # Signs + File page cursors so a client cannot ask for an offset it was not given.
+        self.ref_key = secrets.token_bytes(32)
         # Live output streams wait here; collectors and state changes wake them.
         self.output_signal = threading.Condition()
         self.closing = False
@@ -426,6 +475,111 @@ class Hub:
         except Exception:
             os.close(directory)
             raise
+
+    def _session_folder(self, session):
+        """An open descriptor for the session's folder, or WORKSPACE_MISSING if it is gone."""
+        try:
+            return self.project_directory(session)
+        except (FileNotFoundError, NotADirectoryError):
+            raise ApiError('That folder no longer exists on this computer.', 'WORKSPACE_MISSING') from None
+
+    @staticmethod
+    def _descend(directory, parts):
+        """Open parts below an open folder without following links; closes directory."""
+        try:
+            for part in parts:
+                try:
+                    child = os.open(part, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=directory)
+                except OSError as error:
+                    if error.errno in (errno.ENOTDIR, errno.ELOOP) and _is_link(part, directory):
+                        raise ApiError('Links are not followed.', 'FILE_FORBIDDEN') from None
+                    raise
+                os.close(directory)
+                directory = child
+            return directory
+        except Exception:
+            os.close(directory)
+            raise
+
+    def ref_cursor(self, sid, path, offset):
+        mac = hmac.new(self.ref_key, ('%s\0%s\0%d' % (sid, path, offset)).encode(), hashlib.sha256)
+        return '%d.%s' % (offset, mac.hexdigest()[:32])
+
+    def ref_offset(self, sid, path, cursor):
+        """The offset a cursor from ref_cursor stands for; anything else is INVALID_CURSOR."""
+        if not cursor:
+            return 0
+        match = _CURSOR.fullmatch(str(cursor))
+        if not match or not hmac.compare_digest(self.ref_cursor(sid, path, int(match[1])), match[0]):
+            raise ApiError('That page is no longer available. Open the folder again.', 'INVALID_CURSOR')
+        return int(match[1])
+
+    def list_refs(self, session, relative, offset=0):
+        """One page of a folder inside the session folder, for the + File picker: names,
+        relative paths and dir/file only. Never sizes, dates or contents."""
+        if os.name == 'nt':
+            raise ValueError(WINDOWS_FILES_DISABLED)
+        parts = folder_parts(relative)
+        directory = self._descend(self._session_folder(session), parts)
+        try:
+            found, truncated, _ = _ref_entries(directory, parts, FOLDER_SCAN_LIMIT)
+        finally:
+            os.close(directory)
+        path = '/'.join(parts)
+        page = found[offset:offset + REF_PAGE]
+        more = offset + REF_PAGE < len(found)
+        return {
+            'path': path,
+            'parent': '/'.join(parts[:-1]) if parts else None,
+            'entries': [{'name': name, 'path': path + '/' + name if path else name, 'kind': kind} for name, kind in page],
+            'next': self.ref_cursor(session['id'], path, offset + REF_PAGE) if more else None,
+            'truncated': truncated,
+        }
+
+    def search_refs(self, session, text):
+        """Relative paths inside the session folder whose name contains text (case ignored; the
+        whole path when text has a /), found by a bounded breadth-first walk. partial is true when
+        a limit stopped it early."""
+        if os.name == 'nt':
+            raise ValueError(WINDOWS_FILES_DISABLED)
+        needle = text.casefold()
+        whole = '/' in needle
+        deadline = time.monotonic() + REF_SEARCH_SECONDS
+        matches, partial, scanned, visited = [], False, 0, 0
+        queue = collections.deque([()])
+        root = self._session_folder(session)
+        try:
+            while queue:
+                if visited >= REF_SEARCH_FOLDERS or time.monotonic() >= deadline:
+                    partial = True
+                    break
+                parts = queue.popleft()
+                visited += 1
+                try:
+                    directory = self._descend(os.dup(root), parts)
+                except (OSError, ApiError):
+                    continue  # Changed or became a link since it was listed: skip it.
+                try:
+                    found, cut, seen = _ref_entries(directory, parts, REF_SEARCH_ENTRIES - scanned)
+                finally:
+                    os.close(directory)
+                scanned += seen
+                partial = partial or cut
+                for name, kind in found:
+                    path = '/'.join((*parts, name))
+                    if needle in (path if whole else name).casefold():
+                        if len(matches) == REF_SEARCH_HITS:
+                            partial = True
+                            queue.clear()
+                            break
+                        matches.append({'path': path, 'kind': kind})
+                    if kind == 'dir':
+                        queue.append((*parts, name))
+                if cut:
+                    break
+        finally:
+            os.close(root)
+        return {'matches': matches, 'partial': partial}
 
     def list_folders(self, relative):
         """Visible, real sub-folders of a workspace folder, for the New session folder picker.
