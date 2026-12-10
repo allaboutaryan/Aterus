@@ -836,6 +836,14 @@ h1 span {
   width: 100%;
 }
 
+.unreachable-causes {
+  margin: 14px 0 0;
+  padding-left: 20px;
+  font-size: var(--text-sm);
+  line-height: 1.7;
+  color: var(--text-muted);
+}
+
 @media (min-width: 1500px) {
   main {
     padding: 0 80px;

@@ -6,6 +6,24 @@ Notable changes to Aterus. The host version lives in `host/VERSION`. Earlier ent
 
 The revamp: a new design and app layout, guided pairing and devices, welcome and sign-in, live output, problem codes, the dual license, and the new website and docs. The parts are listed below, newest first.
 
+### Trust the connection (phase 7)
+
+#### Security
+- Phone sign-ins now renew while in use and still end. A paired device's cookie is renewed at most once a day, and only on a successful request. The 30-day limit without use is unchanged. Every device is signed out 90 days after pairing, however often it is used, and must be paired again with a new QR code and the 6-digit code. Devices paired before this change count from the date the host first recorded pairing times. A failed request, a bad cookie or signing out never renews anything, and two requests at the same moment renew only once. The 90 days apply to "This computer" as well: after that, open Aterus again with the link it prints at startup (the Mac app does this for you).
+- Signing out now also clears the cookie in the browser (an expiring `aterus=` cookie), not only on the computer.
+- Sign-in sessions are recorded as such (a new `session_kinds` table, added on start-up), so "Start a new session like this" is never offered for one, even after a reload.
+
+#### Fixed
+- If the computer does not answer (asleep, Aterus closed, or phone access off), a paired phone no longer looks signed out. It shows "Can't reach your computer", explains the likely causes, retries on its own with the same back-off as the connection banner, and has Retry now. Only a real 401 or 403 shows the pairing screen.
+- An ended session now says how it ended ("finished", "ended", "stopped with an error", "interrupted when Aterus closed") and offers "Start a new session like this" (same agent, folder, model and title) and "Back to sessions", in place of a disabled message box and keys. A detached live view offers no restart, because the original keeps running on the computer.
+- A sign-in session is labelled SIGN-IN. When it ends, it offers "Back to" the session that needed the sign-in.
+- While the phone shows its 6-digit code, it no longer repeats the earlier "scan the QR code" step. It shows "Code expires in m:ss" and a Start again button.
+- A phone's pairing request appears on the computer within about a second. Devices now checks every second while a QR code or a request is out, and every 3 seconds otherwise.
+- The Devices note now mentions the 90-day limit. The host's shell cache moves to `aterus-shell-v15`.
+
+#### Tests
+- Contract tests for cookie renewal, the 90-day cap and its pre-migration start, and no renewal on failures or sign-out. Fixture tests for the unreachable screen, the ended-session card, the sign-in way back, the phone countdown and the faster Devices check. A new end-to-end test reloads the app while the host is stopped and recovers without pairing again. End-to-end runs now also cover 360 px, in light and dark.
+
 ### End-to-end tests (phase 6)
 
 #### Added

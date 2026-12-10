@@ -445,7 +445,7 @@ export function createPhoneSetup() {
     }
   });
 
-  // Runs every few seconds: owner-only visibility, live status, QR expiry.
+  // Owner-only visibility, live status, QR expiry.
   async function followNewDevice() {
     const waiting = awaitingDevice;
     if (Date.now() > waiting.until) { awaitingDevice = null; return; }
@@ -463,10 +463,14 @@ export function createPhoneSetup() {
     }
   }
 
+  // Runs every second. A phone's request should show up at once while a QR code or a request
+  // is out; otherwise the owner checks every third tick, as before.
+  let ticks = 0;
   function tick() {
     const owner = !!store.state?.owner;
     panel.hidden = !owner;
-    if (owner && !$('devices-page').hidden) {
+    const busy = !!(expiresAt || rows.size || awaitingDevice);
+    if (owner && !$('devices-page').hidden && (busy || ticks++ % 3 === 0)) {
       refreshOwner();
       if (awaitingDevice) followNewDevice().catch(() => {});
     }
@@ -508,6 +512,6 @@ export function bindDevices() {
     await loadDevices();
   });
   onRoute('devices', show);
-  setInterval(phone.tick, 3000);
+  setInterval(phone.tick, 1000);
   return {phone, show};
 }

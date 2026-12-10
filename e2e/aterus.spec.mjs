@@ -82,8 +82,14 @@ test('new session: folder picker, typing, Back keeps it running, End asks first'
   await page.locator('#end-confirm').click();
   await expect(page.locator('#end-dialog')).toBeHidden();
   await expect(page.locator('#terminal-status')).toContainText(/Stopped|Finished/);
-  await expect(page.locator('#stop-session')).toBeDisabled();
-  await page.locator('#close-terminal').click();
+  // An ended session offers the next steps in place of the composer and keys.
+  await expect(page.locator('#session-ended')).toBeVisible();
+  await expect(page.locator('#session-ended-text')).toHaveText(/has (ended|finished)/);
+  await expect(page.locator('#input-form')).toBeHidden();
+  await expect(page.locator('#stop-session')).toBeHidden();
+  await audit(page, testInfo, 'session-ended');
+  await page.locator('#ended-back').click();
+  await expect(page).toHaveURL(/#\/sessions$/);
   await expect(row).toContainText(/Stopped|Finished/);
   expect(problems).toEqual([]);
 });
@@ -174,6 +180,34 @@ test('reconnects after the host restarts on the computer', async ({page, host}, 
   expect(problems).toEqual([]);
 });
 
+test('reloading while the computer is off says so, then recovers without pairing again', async ({page, host}, testInfo) => {
+  const problems = watch(page);
+  await signIn(page, await host.start());
+  // The cached shell is what an installed phone app opens when the computer does not answer.
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await page.reload();
+  await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
+  await expect(page.locator('#sessions-title')).toBeVisible();
+
+  const before = problems.length;
+  await host.stop();
+  await page.reload();
+  await expect(page.locator('#unreachable')).toBeVisible();
+  await expect(page.locator('#unreachable-title')).toHaveText("Can't reach your computer");
+  await expect(page.locator('#unreachable-detail')).toContainText('Nothing is lost');
+  await expect(page.locator('#auth')).toBeHidden();  // still paired: never the pairing form
+  await expect(page.locator('#unreachable-status')).toContainText('Trying again in');
+  await audit(page, testInfo, 'unreachable');
+
+  await host.start();
+  await page.locator('#unreachable-retry').click();
+  await expect(page.locator('#unreachable')).toBeHidden({timeout: 15_000});
+  await expect(page.locator('#sessions-title')).toBeVisible();
+  const down = problems.splice(before);
+  expect(down.filter(text => !/net::ERR_(CONNECTION_REFUSED|EMPTY_RESPONSE|CONNECTION_RESET|FAILED)\b/.test(text))).toEqual([]);
+  expect(problems).toEqual([]);
+});
+
 test('sign-in hint: an agent sign-in error offers Sign in', async ({page, host}, testInfo) => {
   const problems = watch(page);
   await signIn(page, await host.start());
@@ -198,6 +232,17 @@ test('sign-in hint: an agent sign-in error offers Sign in', async ({page, host},
   await expect(page).toHaveURL(/#\/sessions\/[A-Za-z0-9_-]+$/);
   await expect(page.locator('#session-heading')).not.toHaveText('Needs sign-in');
   await expect(page.locator('#session-problem')).toBeHidden();
+  await expect(page.locator('#terminal-agent')).toHaveText('CLAUDE CODE · SIGN-IN');
+
+  // Once the sign-in session ends, it leads back to the session that needed it.
+  await page.locator('#stop-session').click();
+  await page.locator('#end-confirm').click();
+  await expect(page.locator('#ended-return')).toHaveText('Back to “Needs sign-in”');
+  await expect(page.locator('#ended-again')).toBeHidden();
+  await audit(page, testInfo, 'sign-in-ended');
+  await page.locator('#ended-return').click();
+  await expect(page.locator('#session-heading')).toHaveText('Needs sign-in');
+  await expect(page.locator('#input-form')).toBeVisible();
   await page.locator('#close-terminal').click();
   await expect(page.locator('#sessions .session-card')).toHaveCount(2);
   await expect(page.locator('#sessions .session-card', {hasText: 'Needs sign-in'})).toContainText('Running');

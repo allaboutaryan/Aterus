@@ -80,6 +80,11 @@ const load = file => import(pathToFileURL(path.join(PUBLIC, 'js', file)).href);
   assert.equal(f.$('pair-verification').textContent, '042 917', 'the code to type on the computer, grouped for reading');
   assert.match(f.$('pair-message').textContent, /Type this code on your computer/);
   assert.doesNotMatch(f.$('pair-message').textContent + f.$('pair-verification').textContent, /private-poll-secret/);
+  // The waiting screen shows only this step: the earlier "scan the QR" hint goes, the code's
+  // lifetime counts down, and the phone can give up and start again.
+  assert.equal(f.$('pair-hint').hidden, true, 'the previous step is not repeated while the code shows');
+  assert.match(f.$('pair-expiry').textContent, /^Code expires in (10:00|9:59)$/);
+  assert.equal(f.$('pair-restart').hidden, false, 'Start again is offered while waiting');
   f.timers.shift()(); await tick(); assert.equal(boots, 0);
   f.timers.shift()(); await tick(); assert.equal(boots, 1);
   assert.equal(f.$('pair-submit').disabled, false);
@@ -88,6 +93,9 @@ const load = file => import(pathToFileURL(path.join(PUBLIC, 'js', file)).href);
   assert.equal(f.$('phone-waiting').hidden, true, 'no stale approval panel');
   assert.equal(f.$('pair-fields').hidden, false, 'pairing form ready for next time');
   assert.equal(f.$('pair-verification').textContent, '');
+  assert.equal(f.$('pair-restart').hidden, true, 'no stray Start again under the form next time');
+  assert.equal(f.$('pair-expiry').textContent, '');
+  assert.equal(f.$('pair-hint').hidden, false);
   assert.equal(f.calls.filter(([url]) => url === '/api/pair').length, 0, 'approval gate cannot call legacy direct pairing');
 
   // An in-flight QR response cannot resurrect a stopped connection.
@@ -108,6 +116,29 @@ const load = file => import(pathToFileURL(path.join(PUBLIC, 'js', file)).href);
   assert.equal(raced.$('phone-qr').hidden, true, 'in-flight QR response cannot resurrect stopped connection');
   assert.equal(raced.$('phone-code').textContent, '');
 
+  // Devices checks for a phone's request every second while a QR code is out, so the code the
+  // phone shows appears on the computer almost at once; otherwise every three seconds.
+  {
+    const quick = setup(store);
+    quick.setHandler(async url => {
+      if (url === '/api/connect') return {connection: {state: 'ready', installed: true}, public_origin: 'https://example.trycloudflare.com'};
+      if (url === '/api/pair-requests') return [];
+      if (url === '/api/pairing') return {code: 'QUICK1', expires_in: 600, url: 'https://example.trycloudflare.com/#pair=QUICK1'};
+      if (url === '/api/devices') return [];
+      return {};
+    });
+    await bindDevices().show(); await tick();
+    const loop = quick.intervals.at(-1);
+    const checks = () => quick.calls.filter(([url]) => url === '/api/pair-requests').length;
+    let before = checks();
+    for (let i = 0; i < 3; i++) { loop(); await tick(); }
+    assert.equal(checks() - before, 1, 'no QR code: one check every 3 s');
+    await quick.$('phone-create').onclick(); await tick();
+    before = checks();
+    for (let i = 0; i < 3; i++) { loop(); await tick(); }
+    assert.equal(checks() - before, 3, 'QR code out: a check every second');
+  }
+
   // Rejected or expired: say why, and offer one clear way to start again.
   for (const [state, pattern] of [['rejected', /not approved/], ['expired', /expired/]]) {
     const ended = setup(store);
@@ -116,12 +147,14 @@ const load = file => import(pathToFileURL(path.join(PUBLIC, 'js', file)).href);
     await ended.$('pair-form').onsubmit({preventDefault() {}}); ended.timers.shift()(); await tick();
     assert.match(ended.$('pair-message').textContent, pattern);
     assert.equal(ended.$('pair-verification').textContent, '', 'a dead code is not left on screen');
+    assert.equal(ended.$('pair-expiry').textContent, '', 'no countdown for a dead code');
     assert.equal(ended.$('pair-restart').hidden, false);
     assert.equal(ended.timers.length, 0, 'no more polling');
     ended.$('pair-restart').onclick();
     assert.equal(ended.$('pair-fields').hidden, false);
     assert.equal(ended.$('phone-waiting').hidden, true);
     assert.equal(ended.$('pair-restart').hidden, true);
+    assert.equal(ended.$('pair-hint').hidden, false, 'the how-to hint is back with the form');
     assert.equal(ended.$('pair-submit').disabled, false);
     assert.equal(globalThis.document.activeElement, ended.$('pair-code'), 'ready for the new code');
   }

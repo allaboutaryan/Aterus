@@ -46,6 +46,13 @@ def agent_command(agent, model='', resume=''):
 WINDOWS_FILES_DISABLED = 'Windows project files are disabled until reparse-point-safe access is verified'
 FOLDER_LIMIT = 300
 FOLDER_SCAN_LIMIT = 5000
+# A device unused for 30 days is signed out; one in use is still signed out 90 days after
+# pairing, so a lost phone cannot stay signed in forever.
+# Every session as the app sees it: whether it is an attachment, and whether it is a sign-in.
+SESSION_ROWS = ("SELECT sessions.*,attachments.kind AS attachment_kind,COALESCE(session_kinds.kind,'chat') AS kind FROM sessions"
+                ' LEFT JOIN attachments ON sessions.id=attachments.session_id LEFT JOIN session_kinds ON sessions.id=session_kinds.session_id')
+DEVICE_IDLE_LIMIT = 30 * 86400
+DEVICE_LIFETIME = 90 * 86400
 # Keys that are not text: arrow keys and other escape sequences sent by a terminal.
 _INPUT_KEYS = re.compile(r'\x1b(?:\[[0-?]*[ -/]*[@-~]|O.|.)?')
 
@@ -155,6 +162,7 @@ class Hub:
         CREATE TABLE IF NOT EXISTS sessions(id TEXT PRIMARY KEY, agent TEXT, title TEXT,
           cwd TEXT, created REAL, state TEXT, exit_code INTEGER, model TEXT, native_id TEXT);
         CREATE TABLE IF NOT EXISTS attachments(session_id TEXT PRIMARY KEY, kind TEXT, reference TEXT);
+        CREATE TABLE IF NOT EXISTS session_kinds(session_id TEXT PRIMARY KEY, kind TEXT);
         CREATE TABLE IF NOT EXISTS devices(hash TEXT PRIMARY KEY, name TEXT, owner INTEGER, seen REAL, created REAL);
         CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY, value TEXT);
         ''')
@@ -194,14 +202,17 @@ class Hub:
     def _migrate_devices(self):
         """Additive only: older databases gain devices.created, and existing rows keep NULL."""
         columns = {row[1] for row in self.db.execute('PRAGMA table_info(devices)')}
-        if 'created' in columns:
-            return
-        # Devices already present were paired before this moment; remember it once, and before
-        # the column exists, so a crash in between cannot lose the date.
-        self.db.execute("INSERT OR IGNORE INTO settings(key, value) VALUES('devices_created_since', ?)", (repr(time.time()),))
-        self.db.commit()
-        self.db.execute('ALTER TABLE devices ADD COLUMN created REAL')
-        self.db.commit()
+        if 'created' not in columns:
+            # Devices already present were paired before this moment; remember it once, and before
+            # the column exists, so a crash in between cannot lose the date.
+            self.db.execute("INSERT OR IGNORE INTO settings(key, value) VALUES('devices_created_since', ?)", (repr(time.time()),))
+            self.db.commit()
+            self.db.execute('ALTER TABLE devices ADD COLUMN created REAL')
+            self.db.commit()
+        if 'renewed' not in columns:
+            # When the sign-in cookie was last sent again; NULL means never since pairing.
+            self.db.execute('ALTER TABLE devices ADD COLUMN renewed REAL')
+            self.db.commit()
 
     def setting(self, key):
         rows = self.rows('SELECT value FROM settings WHERE key=?', (key,))
@@ -248,11 +259,38 @@ class Hub:
         """The signed-in device for a token, or None. touch=False checks without counting as activity."""
         digest = hashlib.sha256(token.encode()).hexdigest()
         rows = self.rows('SELECT * FROM devices WHERE hash=?', (digest,))
-        if not rows or time.time() - rows[0]['seen'] > 30 * 86400:
+        now = time.time()
+        if not rows or now - rows[0]['seen'] > DEVICE_IDLE_LIMIT or now - self.paired_at(rows[0]) > DEVICE_LIFETIME:
             return None
         if touch:
-            self.execute('UPDATE devices SET seen=? WHERE hash=?', (time.time(), digest))
+            self.execute('UPDATE devices SET seen=? WHERE hash=?', (now, digest))
         return rows[0]
+
+    def paired_at(self, row):
+        """When a device was paired. Rows older than the created column use the recorded start."""
+        if row.get('created') is not None:
+            return row['created']
+        since = self.setting('devices_created_since')
+        return float(since) if since else row['seen']
+
+    def renewal(self, row):
+        """Seconds the sign-in cookie should live if it is due to be sent again (once a day
+        at most), else None. Never past DEVICE_LIFETIME from pairing; the server-side idle
+        limit and revoke still decide whether the cookie is accepted."""
+        now = time.time()
+        last = row.get('renewed') or self.paired_at(row)
+        if now - last < 86400:
+            return None
+        remaining = int(self.paired_at(row) + DEVICE_LIFETIME - now)
+        if remaining <= 0:
+            return None
+        with self.lock:
+            # Due-check in the UPDATE itself, so overlapping requests renew once; a revoked or
+            # signed-out device has no row and is never renewed.
+            changed = self.db.execute('UPDATE devices SET renewed=? WHERE hash=? AND (renewed IS NULL OR renewed <= ?)',
+                                      (now, row['hash'], now - 86400)).rowcount
+            self.db.commit()
+        return min(DEVICE_IDLE_LIMIT, remaining) if changed else None
 
     def rotate_bootstrap(self):
         """Issue a fresh one-use owner token; any unused earlier token stops working."""
@@ -268,7 +306,7 @@ class Hub:
         return token
 
     def session(self, sid):
-        rows = self.rows('SELECT sessions.*,attachments.kind AS attachment_kind FROM sessions LEFT JOIN attachments ON sessions.id=attachments.session_id WHERE sessions.id=?', (sid,))
+        rows = self.rows(SESSION_ROWS + ' WHERE sessions.id=?', (sid,))
         if not rows:
             raise ValueError('Session not found')
         if not self.session_allowed(rows[0]):
@@ -389,6 +427,9 @@ class Hub:
         sid = secrets.token_hex(12)
         self.execute('INSERT INTO sessions VALUES(?,?,?,?,?,?,?,?,?)',
                      (sid, agent, title, str(cwd), time.time(), 'running', None, model, native))
+        if kind == 'login':
+            # Only sign-in sessions are marked; every other session (and every older one) is 'chat'.
+            self.execute('INSERT INTO session_kinds VALUES(?,?)', (sid, kind))
         try:
             worker_argv = [sys.executable,'--aterus-worker','windows' if os.name=='nt' else 'posix'] if getattr(sys,'frozen',False) else [sys.executable,str(ROOT / ('windows_worker.py' if os.name=='nt' else 'pty_worker.py'))]
             worker = subprocess.Popen(worker_argv, stdin=subprocess.PIPE,

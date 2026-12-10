@@ -213,12 +213,14 @@ function browser(initial) {
   assert.equal(h.$('terminal-status').children[0], chip, 'an unchanged state keeps the same status node');
   assert.equal(errorWrites, 0, 'an unchanged message is not rewritten');
 
-  // When the session stops while End session has focus, focus moves to Back.
+  // When the session stops while End session has focus, the button goes and focus moves to
+  // the first next step on the ended card.
   h.route({'GET /api/output': () => ({data: '', offset: 0, state: 'stopped'})});
   globalThis.document.activeElement = h.$('stop-session');
   await pollOutput(); await settle();
   assert.equal(h.$('terminal-status').children[0].children[1].textContent, 'Stopped');
-  assert.equal(globalThis.document.activeElement, h.$('close-terminal'), 'focus leaves the disabled End session button');
+  assert.equal(h.$('stop-session').hidden, true);
+  assert.equal(globalThis.document.activeElement, h.$('ended-again'), 'focus leaves the hidden End session button');
   h.route({'GET /api/output': () => ({data: '', offset: 0, state: 'running'})});
   b.location.hash = '#/sessions'; await settle();
 

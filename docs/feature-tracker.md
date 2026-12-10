@@ -1,0 +1,161 @@
+# Aterus feature tracker (Phases 7–15)
+
+This file is the single place to track the revamp's UX fixes (Phases 7–10) and Features 1–4 (Phases 11–15) from research through implementation. The research notes stay local, outside the repository (`.artifacts/research/ux-research.md` and `feature-research.md`). The source keys (C@, O@, G@, P@, GL@, CC, K, BCD) are defined at the top of that file. All are pinned to a commit SHA, a tag, or a docs page with its fetch date (2026-12-10).
+
+**Status values:**
+- **researched**: looked at, but the source is incomplete.
+- **verified**: confirmed in a pinned source.
+- **rejected**: not doing it (the reason is in Notes).
+- **planned**: chosen and scheduled into a phase.
+- **in review**: built and tested; its pull request is waiting for review.
+- **done**: merged into main.
+
+**Cost.** Every row is free. Anything that would cost money is rejected and marked **REJECTED-COST**.
+
+Last updated: 2026-12-10 (Phase 7 in review).
+
+## Phases 7–10: UX fixes
+
+| ID | Phase | Item | Status | Notes |
+|---|---|---|---|---|
+| R1 | 7 | A network failure is not a sign-out: `api()` maps a failed fetch or a non-JSON reply to `UNREACHABLE` | in review | A 401 still signs out |
+| R2 | 7 | "Can't reach your computer" screen at start, with causes, backoff and Retry now | in review | 401/403 still show pairing. e2e: offline reload |
+| R3 | 7 | Sliding cookie renewal (at most once a day, 30-day idle limit kept), 90-day cap from pairing | in review | Never on a failed or signed-out request. Contract tests |
+| S3 | 7 | Ended-session card: plain end text, "Start a new session like this", Back to sessions | in review | Live views get no "start again" |
+| E1 | 7 | The sign-in session is labelled and leads back to the session that needed it | in review | |
+| P2 | 7 | Phone waiting screen: only this step, "Code expires in m:ss", Start again | in review | The countdown is kept out of the live region |
+| R4 | 7 | Devices checks for a request every 1 s while a QR code or request is out, else every 3 s | in review | |
+| T1–T5, A1 | 8 | Phone terminal: compact header + ⋯ menu, two-row key bar (⋯ sheet: Ctrl+D, Ctrl+Z, PgUp, PgDn, /), text size, copy mode, growing composer, announcements | planned | |
+| N1, S1, S2, F1, A2, A3 | 9 | Sessions at a glance: "Needs you" (verified patterns only), grouped rows, rename/archive/delete, bounded state + paging, Files polish | planned | Delete is owner-only and removes stored output only |
+| SP1, SP2, W1–W3, P1, P3, P4 | 10 | Fast and easy to install: revalidated gzip shell, quiet polling when hidden, Gatekeeper wording, download button, aterus↗ logo, pairing scroll, sidebar, 44 px rows, OpenCode chip, WSL docs | planned | |
+
+## Feature 1: file references (names only)
+
+| ID | Feature | Item | Status | Source link | Decision needed | Notes |
+|---|---|---|---|---|---|---|
+| F1-01 | F1 | M1: insert a plain relative path (default, all agents) | planned | C@codex-rs/tui/src/bottom_pane/chat_composer.rs#L2931-L2941 | n | Codex's own picker produces a bare path. Universal. No token cost |
+| F1-02 | F1 | M2: `@` mention, Claude Code (reads content) | verified | CC common-workflows.md | y (D1 per-agent toggle) | Opt-in. Content goes into context. Space quoting UNVERIFIED |
+| F1-03 | F1 | M2: `@` mention, Gemini (`read_many_files`; backslash spaces) | verified | G@docs/reference/commands.md#L523-L550 | y | Enter-accepts-suggestion risk (G@packages/cli/src/ui/components/InputPrompt.tsx#L1074-L1098), so always add a trailing space |
+| F1-04 | F1 | M2: `@` mention, Kiro (`@./path`, `@"…"`, ≤250 KB) | verified | K chat/file-references | y | Prompts are matched first, so always use `@./` |
+| F1-05 | F1 | M2: `@` mention, OpenCode v2 | rejected | O@packages/tui/src/component/prompt/autocomplete.tsx#L258-L287 | n | Typed `@` stays plain text, so mention mode adds nothing |
+| F1-06 | F1 | M2: `@` mention, Pi | researched | P@packages/tui/src/autocomplete.ts#L129-L143 | n | Interactive expansion UNVERIFIED, so plain path only until verified |
+| F1-07 | F1 | M3: drive the TUI's own picker with keystrokes | rejected | — | n | Timing-dependent and fragile |
+| F1-08 | F1 | `GET /api/refs` (device), names + kind only, pinned fds, O_NOFOLLOW | planned | `host/hub.py:304` (list_folders) | n | Same filters as `/api/folders`, plus files |
+| F1-09 | F1 | `GET /api/refs/search` (device), bounded walk + deadline | planned | — | n | 300 folders / 10k entries / 1.5 s / 50 hits |
+| F1-10 | F1 | Sensitive-name deny-list (`*.pem`, `id_rsa*`, …) | planned | — | y (D1-1) | Plus an optional user "hide names matching…" setting |
+| F1-11 | F1 | HMAC-bound paging cursor | planned | — | n | Prevents forged offsets |
+| F1-12 | F1 | Contract, fixture and e2e tests (360/390, VoiceOver roles, axe) | planned | — | n | Phase 11 |
+
+## Feature 2: continue laptop sessions
+
+| ID | Feature | Item | Status | Source link | Decision needed | Notes |
+|---|---|---|---|---|---|---|
+| F2-01 | F2 | Method A: OpenCode `session list --format json` | verified | O@packages/cli/src/commands/handlers/session/list.ts#L33-L45 | n | Already used by Aterus. The title is model-written from the first message (O@packages/core/src/session/title.ts#L37-L42) |
+| F2-02 | F2 | Method A: Kiro `--list-sessions` | researched | K chat/session-management | n | JSON output undocumented. Keep the existing help-gated check |
+| F2-03 | F2 | Method B: Claude metadata scan (file names + mtime only) | planned | CC sessions.md ("internal… changes between versions") | y (D2-3) | No content read. Fail closed on layout change |
+| F2-04 | F2 | Method B: Codex first line (`SessionMeta`) + `session_index.jsonl` names | planned | C@codex-rs/rollout/src/list.rs#L72-L85; C@codex-rs/rollout/src/session_index.rs#L23-L31 | y (D2-3) | 64 KB cap. Ignore `first_user_message` / `preview` |
+| F2-05 | F2 | Method B: Pi documented header line | planned | P@packages/coding-agent/docs/session-format.md#L3-L30 | y (D2-3) | Versioned v3 |
+| F2-06 | F2 | Method B: Gemini file names only, or "resume latest" | planned | G@packages/core/src/services/chatRecordingService.ts#L831-L837 | y (D2-3) | Project registry mapping needed |
+| F2-07 | F2 | Method C: parse transcripts for titles | rejected | — | n | Reads conversation content |
+| F2-08 | F2 | Method D: `gemini --list-sessions` | rejected | G@packages/cli/src/utils/sessions.ts#L20-L22 | n | Plain text, and it **may run a model call on your account** (cost to you) |
+| F2-09 | F2 | Show AI or first-prompt titles | researched | CC sessions.md; O@…/title.ts#L37-L42 | y (D2-1) | Off by default (conversation content) |
+| F2-10 | F2 | Resume flags: Claude `--resume`/`--fork-session` | verified | CC cli-reference.md | n | Checked against installed `--help` at runtime |
+| F2-11 | F2 | Resume: `codex resume` / `codex fork` | verified | C@codex-rs/cli/src/main.rs#L203-L228, #L354-L371 | n | |
+| F2-12 | F2 | Resume: OpenCode `-s`/`-c` | verified | O@packages/cli/src/commands/commands.ts#L82-L91 | n | |
+| F2-13 | F2 | Resume: Gemini `--resume` | verified | G@packages/cli/src/config/config.ts#L415-L468 | n | No fork |
+| F2-14 | F2 | Resume: Pi `--session` / `--fork` | verified | P@packages/coding-agent/src/cli/args.ts#L355-L366 | n | |
+| F2-15 | F2 | Resume: Kiro `--resume-id` | verified | K chat/session-management | n | Already supported |
+| F2-16 | F2 | Two writers: Codex refuses (writer lock) | verified | C@codex-rs/rollout/src/writer_lock.rs#L78-L84 | n | Map to `NATIVE_SESSION_BUSY` |
+| F2-17 | F2 | Two writers: Kiro 3.6+ refuses | verified | K chat/session-management | n | Map to `NATIVE_SESSION_BUSY` |
+| F2-18 | F2 | Two writers: Claude loses messages, so fork | verified | CC sessions.md | y (D2-2) | Fork if touched in the last 24 h |
+| F2-19 | F2 | Two writers: Gemini/Pi have no lock | researched | G@…/chatRecordingService.ts#L971; P@packages/coding-agent/src/core/session-manager.ts#L1216 | n | Inferred from the code. Pi forks; Gemini refuses when active |
+| F2-20 | F2 | Join the original process: OpenCode v2 shared server | researched | O@packages/cli/src/commands/commands.ts#L15-L28 | n | Live sharing inferred, needs a fake-server test |
+| F2-21 | F2 | Join the original process: Claude background `claude attach` | researched | CC sessions.md | n | Later. Background sessions only |
+| F2-22 | F2 | Join the original process: Codex `--remote` | researched | C@codex-rs/cli/src/main.rs#L965-L970 | n | A second client joining is UNVERIFIED |
+| F2-23 | F2 | **Existing live attach broken on OpenCode v2** (`attach` removed?) | researched | O@packages/cli/src/commands/commands.ts | n | UNVERIFIED. The existing help check refuses cleanly. Replace with the `-s` shared-server path |
+| F2-24 | F2 | Aterus duplicate lock + "looks active" guard | planned | — | n | mtime < 120 s, or a same-user process with matching cwd |
+| F2-25 | F2 | Tests: synthetic stores, fake agents echo argv | planned | — | n | Phase 14 |
+
+## Feature 3: portable context JSON
+
+| ID | Feature | Item | Status | Source link | Decision needed | Notes |
+|---|---|---|---|---|---|---|
+| F3-01 | F3 | Method (a): the agent writes the summary | planned | — | n | Opt-in button. Uses your own agent tokens (no Aterus cost) |
+| F3-02 | F3 | Method (b): native session data as the base | rejected | CC sessions.md L273; C@codex-rs/history/src/lib.rs#L701-L708 | n | Internal formats. Pi v3 / `opencode export --sanitize` maybe later |
+| F3-03 | F3 | Method (c): Aterus transcript skeleton | planned | `host/routes.py:371` (handoff) | n | Base, always available |
+| F3-04 | F3 | Method (d): mix (c)+(a) | planned | — | n | Chosen |
+| F3-05 | F3 | Schema `aterus.context` v1 + JSON Schema file | planned | https://agents.md (no interchange standard exists) | n | Versioned. Unknown major version rejected |
+| F3-06 | F3 | Context control: sections, budget at 3 characters/token, trim order | planned | help.openai.com/en/articles/4936856; platform.claude.com glossary | n | 3 characters/token is our conservative pick |
+| F3-07 | F3 | Secret redaction from gitleaks rules (MIT) | verified | GL@config/gitleaks.toml; GL@LICENSE | n | Attribution in THIRD_PARTY_NOTICES |
+| F3-08 | F3 | Vendor-confirmed prefixes: GitHub, AWS, Slack, Stripe | verified | github.blog 2021-04-05; AWS IAM identifiers; Slack tokens; Stripe keys | n | Anthropic / OpenAI / Google prefixes come from gitleaks only |
+| F3-09 | F3 | Import: workspace file + loader prompt | planned | per-agent context docs (research §3) | y (D3-1) | Writes `aterus-context/*.json` |
+| F3-10 | F3 | Import: inline first prompt | planned | — | n | Fallback for ≤4k tokens |
+| F3-11 | F3 | Import: edit AGENTS.md or CLAUDE.md | rejected | — | n | Edits your files |
+| F3-12 | F3 | Import: `opencode import` | researched | O@services/site/src/docs/v1/content/cli.mdx#L496-L502 | n | Cross-version compatibility UNVERIFIED |
+| F3-13 | F3 | Storage in the data dir, 0600, 256 KB cap, last 20 | planned | — | n | |
+| F3-14 | F3 | Phone download of the context | planned | — | y (D3-2) | Delete is owner only |
+| F3-15 | F3 | `CONTEXT LOADED:` confirmation marker | planned | — | n | Best effort |
+| F3-16 | F3 | Tests: redaction corpus, schema, budget, fake-agent loader | planned | — | n | Phase 15 |
+
+## Feature 4: notification when an agent asks
+
+| ID | Feature | Item | Status | Source link | Decision needed | Notes |
+|---|---|---|---|---|---|---|
+| F4-01 | F4 | Detection (a): Codex prompt text | verified | C@codex-rs/tui/src/bottom_pane/approval_overlay.rs#L298, #L319, #L323 | n | Fallback |
+| F4-02 | F4 | Detection (a): Gemini prompt text | verified | G@packages/cli/src/ui/components/messages/ToolConfirmationMessage.tsx#L696, #L831, #L893 | n | Fallback |
+| F4-03 | F4 | Detection (a): OpenCode "Permission required" | verified | O@packages/tui/src/routes/session/permission.tsx#L219 | n | Fallback |
+| F4-04 | F4 | Detection (a): Claude prompt text | researched | — | n | UNVERIFIED (closed source), so no pattern |
+| F4-05 | F4 | Detection (a): Kiro prompt text | researched | — | n | UNVERIFIED, so no pattern |
+| F4-06 | F4 | Detection (b1): Codex OSC 9 via `-c tui.notification_*` per run | verified | C@codex-rs/config/src/types.rs#L787-L877; C@codex-rs/tui/src/tui.rs#L849 | y (D4-3) | Needs `condition=always` (the TUI starts "focused") |
+| F4-07 | F4 | Detection (b1): Gemini BEL/OSC via `GEMINI_CLI_SYSTEM_DEFAULTS_PATH` | verified | G@packages/cli/src/utils/terminalNotifications.ts#L16-L18; G@packages/cli/src/config/settings.ts#L125 | y (D4-3) | The defaults file never overrides admin settings |
+| F4-08 | F4 | Detection (b1): OpenCode built-in notifications | researched | O@packages/tui/src/feature-plugins/system/notifications.ts#L58-L65 | n | Escape type and per-run enabling UNVERIFIED |
+| F4-09 | F4 | Detection (b1/b2): Pi `-e` extension (OSC 777) | verified | P@packages/coding-agent/examples/extensions/notify.ts#L26-L54; P@packages/coding-agent/src/cli/args.ts#L90-L91 | y (D4-3) | Aterus ships a small extension |
+| F4-10 | F4 | Detection (b2): Claude `--settings` hooks (PermissionRequest, AskUserQuestion, Stop) | verified | CC cli-reference.md L133; CC hooks.md | y (D4-3) | **Merge with the user's own hooks UNVERIFIED**. You check once with a real Claude |
+| F4-11 | F4 | Detection (b2): Codex `notify` | rejected | C@codex-rs/hooks/src/legacy_notify.rs#L18-L30 | n | Fires on turn-complete only, not on approvals |
+| F4-12 | F4 | Detection (b2): Kiro hooks | researched | kiro.dev/docs/hooks/types | n | No per-run setup, so not used |
+| F4-13 | F4 | Detection (b3): edit agent config files | rejected | — | n | Forbidden (config edits) |
+| F4-14 | F4 | Hook transport = append to a per-session file (no network listener) | planned | — | n | 0600, strict parser |
+| F4-15 | F4 | Attention state machine, one alert per episode | planned | — | n | No duplicates |
+| F4-16 | F4 | Web Push on iPhone Home Screen PWA, iOS 16.4+ | verified | webkit.org/blog/13878; BCD api/PushManager.json#L146 | n | **Free, no Apple Developer account** |
+| F4-17 | F4 | Apple Developer Program | rejected | webkit.org/blog/13878 ("You do not need to be a member") | n | **REJECTED-COST** (and not needed) |
+| F4-18 | F4 | Third-party push relays (OneSignal and similar) | rejected | — | n | **REJECTED-COST** / privacy |
+| F4-19 | F4 | Firebase project for Chrome | rejected | firebase.google.com/pricing | n | Free ("No-cost") but not needed for VAPID (inference). Avoids an account |
+| F4-20 | F4 | iOS notification action buttons / vibrate | rejected | BCD api/ServiceWorkerRegistration.json#L528; api/Navigator.json#L5895 | n | Not supported on iOS |
+| F4-21 | F4 | Answer from a notification (buttons / inline reply) | rejected | WHATWG Notifications (no text action) | n | Not on iOS. Stale or accidental approve risk. Tap opens the app |
+| F4-22 | F4 | Tap → session: SW `openWindow` + page-side `/api/attention` jump | planned | WebKit bugs 282935, 263687 | n | iOS click unreliable, so a fallback is needed |
+| F4-23 | F4 | Declarative Web Push (iOS 18.4+) | researched | webkit.org/blog/16535; WebKit bug 319860 | n | Later. Coalescing bug |
+| F4-24 | F4 | Badging API (`setAppBadge`) on iOS | verified | BCD api/Navigator.json#L5153 | n | In-app fallback |
+| F4-25 | F4 | Crypto option A: system `openssl` + Python GHASH/HKDF | rejected | local LibreSSL 3.3.6 check (GCM CLI unsupported, CTR/ECDH/ECDSA OK); RFC 8291 | n | Not chosen (D4-1) |
+| F4-26 | F4 | Crypto option B: pure-Python EC/AES | rejected | python-ecdsa README (side channels) | n | Too much crypto to own |
+| F4-27 | F4 | Crypto option C: `cryptography` package | planned | pywebpush pyproject.toml#L26-L31 | n | Chosen (D4-1): exact-pinned with hashes, bundled in the desktop build; push is off with a clear message if it is missing from a source install |
+| F4-28 | F4 | Push endpoint allowlist + SSRF guards | planned | RFC 8030 §8; MDN PushSubscription/endpoint | n | Apple, FCM, Mozilla and WNS hosts only |
+| F4-29 | F4 | Payload: generic text by default; question text opt-in | planned | RFC 8291 (encrypted) | y (D4-2) | Lock-screen privacy |
+| F4-30 | F4 | One subscription per device; removed on revoke, expiry or 410 | planned | Apple docs (410); BCD pushsubscriptionchange (iOS false) | n | Upsert on every launch |
+| F4-31 | F4 | Quiet hours, rate limits, Topic replace, Urgency high | planned | RFC 8030 §5.3-5.4 | n | |
+| F4-32 | F4 | iOS subscription after remove / re-add | researched | — (third-party only) | n | UNVERIFIED. Covered by upsert-on-launch |
+| F4-33 | F4 | Tests: RFC vectors, fake push service, fake agent, Chromium e2e, your manual iPhone test | planned | RFC 8291 App. A | n | Phases 12–13 |
+
+## Phases 11–15 (planned; they start after Phases 7–10 are merged)
+
+| Phase | Rows | Status |
+|---|---|---|
+| 11 · File references | F1-01, F1-02…F1-04 (opt-in), F1-08…F1-12 | planned |
+| 12 · "Needs you" signal (in-app) | F4-01…F4-03, F4-06, F4-07, F4-09, F4-10, F4-14, F4-15, F4-22 (page part), F4-24 | planned |
+| 13 · Push to iPhone | F4-16, F4-27, F4-28…F4-31, F4-33 | planned |
+| 14 · Continue laptop sessions | F2-01…F2-06, F2-10…F2-20, F2-23…F2-25 | planned |
+| 15 · Portable context | F3-01, F3-03…F3-10, F3-13…F3-16 | planned |
+
+## Decisions (made 2026-12-10)
+
+| ID | Question | Decision |
+|---|---|---|
+| D4-1 | Push crypto | The `cryptography` package, exact-pinned with hashes, bundled in the desktop build; a hash-checked wheel in the Docker suite |
+| D4-2 | Question text on the lock screen? | Off by default |
+| D4-3 | Per-run agent flags/env? | Only for agents you turned on, shown in the UI |
+| D2-1 | Show AI or first-prompt titles? | Hide (id, time and folder only) |
+| D2-2 | Claude `--fork-session`? | Always fork if the original ran in the last 24 h |
+| D2-3 | Phones may list laptop sessions? | Yes, metadata only, and resume them |
+| D3-1 | Write `aterus-context/*.json` into the project? | Yes; warn that it may contain code and suggest `.gitignore` (Aterus never edits it) |
+| D3-2 | Phones may download contexts? | Yes, redacted |
+| D1-1 | Custom "hide names" setting? | The default deny-list for now |
+| UX | R3, N1, S2, T2, W3, notarization, Windows, snippets | Defaults: sliding renewal with a 90-day cap; in-app "Needs you" first; delete is owner-only; T2 keys as planned; the aterus↗ logo; no notarization; WSL is the main Windows path; snippets later |

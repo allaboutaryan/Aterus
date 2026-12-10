@@ -2,7 +2,7 @@
 // Output streams over Server-Sent Events; polling is the fallback.
 import {api} from '../api.js';
 import {connectionTrouble, onReconnect, retryDelay} from '../connection.js';
-import {$, option, protect, setText, toast} from '../dom.js';
+import {$, clearToast, option, protect, setText, toast} from '../dom.js';
 import {sessionProblem} from '../problems.js';
 import {terminalFontSize, terminalScreenReader} from '../preferences.js';
 import {currentHash, onEveryRoute, onRoute, reflect, showView} from '../router.js';
@@ -35,6 +35,16 @@ const view = terminalState;
 let ownsEntry = false;
 // The id of the control that opened the session page; Back returns focus there.
 let returnFocusId = null;
+// The sign-in session started from a session's "Sign in" hint, and the session that needed it:
+// {id, from: {id, title}}. Kept in memory only, so a reload simply forgets the way back.
+let signIn = null;
+const ENDED = {
+  stopped: 'This session has ended.',
+  exited: 'This session has finished.',
+  failed: 'This session stopped with an error.',
+  interrupted: 'This session was interrupted when Aterus closed.',
+  detached: 'Detached. The original session keeps running on your computer.',
+};
 
 const HELP = {
   'terminal-view': 'Read-only Terminal snapshot. Input is unavailable; Detach leaves the original agent running.',
@@ -183,8 +193,52 @@ function renderState(state, terminal) {
   $('stop-session').disabled = !['running', 'viewing'].includes(state);
   document.querySelectorAll('[data-key]').forEach(button => { button.disabled = !running; });
   terminal.options.disableStdin = !running;
+  // Once it has ended, the composer, keys and running-only notes give way to the next steps.
+  const ended = !['running', 'viewing', 'stopping'].includes(state);
+  const ENDING = ['input-form', 'terminal-input', 'send-input', 'terminal-keys', 'stop-session'];
+  const active = document.activeElement;
+  const lost = ended && !!active && ENDING.some(id => $(id) === active || $(id).contains?.(active));
+  for (const id of ['input-form', 'terminal-keys', 'terminal-help', 'session-note', 'stop-session']) $(id).hidden = ended;
+  $('session-ended').hidden = !ended;
+  if (ended) {
+    renderEnded(state);
+    for (const text of ['Ending session…', 'Detaching…']) clearToast(text);
+    // Focus was on a control that just went away: move it to the first next step.
+    if (lost) ['ended-return', 'ended-again', 'ended-back'].map(id => $(id)).find(button => !button.hidden)?.focus();
+  }
   // End session becomes disabled once the session stops; do not leave focus on it.
   if (previous && document.activeElement === $('stop-session') && $('stop-session').disabled) $('close-terminal').focus();
+}
+
+function renderEnded(state) {
+  const session = view.selected;
+  setText($('session-ended-text'), ENDED[state] || 'This session is no longer running.');
+  const from = signIn?.id === session.id ? signIn.from : null;
+  const back = $('ended-return');
+  back.hidden = !from;
+  if (from) {
+    back.textContent = 'Back to “' + from.title + '”';
+    back.onclick = protect(async () => {
+      const original = store.state?.sessions?.find(item => item.id === from.id);
+      if (!original) throw new Error('That session is no longer listed.');
+      signIn = null;
+      await showSession(original);
+    }, 'terminal-error');
+  }
+  const again = $('ended-again');
+  // A live view's original is still running, and after a sign-in the next step is going back.
+  // A sign-in session (also one reopened later) is not one to start again as an ordinary session.
+  again.hidden = !!session.attachment_kind || !!from || session.kind === 'login';
+  again.onclick = protect(async () => {
+    again.disabled = true;
+    try {
+      const next = await api('/api/sessions', {agent: session.agent, cwd: session.cwd, model: session.model || '', title: session.title});
+      await refresh();
+      await showSession(next);
+    } finally {
+      again.disabled = false;
+    }
+  }, 'terminal-error');
 }
 
 // Fetch output after the last consumed offset. The offset only advances once
@@ -247,9 +301,11 @@ function renderProblem(code) {
   action.textContent = problem.action.label;
   action.onclick = protect(async () => {
     const current = view.generation;
+    const from = {id: view.selected.id, title: view.selected.title};
     action.disabled = true;
     try {
       const session = await api('/api/sessions', {agent: agent.id, cwd: store.state.workspace, title: agent.name + ' sign-in', kind});
+      signIn = {id: session.id, from};
       await refresh();
       // Moved on meanwhile: the sign-in session is on the Sessions page; do not pull them into it.
       if (view.generation === current) await showSession(session);
@@ -425,7 +481,7 @@ export async function openTerminal(session) {
   $('output').replaceChildren();
   $('terminal-error').textContent = '';
   $('session-heading').textContent = session.title;
-  $('terminal-agent').textContent = agentById(session.agent).name.toUpperCase();
+  $('terminal-agent').textContent = agentById(session.agent).name.toUpperCase() + (signIn?.id === session.id ? ' · SIGN-IN' : '');
   view.renderedState = null;
   showTab('output');
   if (typeof globalThis.Terminal === 'undefined') throw new Error('Terminal library could not load. Reload the app.');
@@ -483,6 +539,7 @@ function openHandoff() {
 
 export function bindTerminal({refresh, loadFiles}) {
   $('close-terminal').onclick = leaveSession;
+  $('ended-back').onclick = leaveSession;
   // Deep links and Back/Forward: #/sessions/:id opens that session; any other route closes
   // the page. Neither ever stops the agent.
   onRoute('session', protect(async ({id}) => {
@@ -524,7 +581,10 @@ export function bindTerminal({refresh, loadFiles}) {
   let ending = null;
   const stop = async id => {
     await api('/api/stop', {id});
-    toast(view.selected?.attachment_kind ? 'Detaching…' : 'Ending session…');
+    // The end card may already be showing; then the toast would only cover it.
+    if (view.selected?.id === id && ['running', 'viewing', 'stopping'].includes(view.renderedState)) {
+      toast(view.selected.attachment_kind ? 'Detaching…' : 'Ending session…');
+    }
   };
   $('stop-session').onclick = protect(async () => {
     if (!view.selected) return;

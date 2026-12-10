@@ -145,6 +145,33 @@ class HubTests(unittest.TestCase):
         self.assertNotIn(session['id'], self.hub.live)
         self.assertEqual(self.hub.session(session['id'])['state'], 'stopped')
 
+    def test_sessions_record_whether_they_are_sign_in_sessions(self):
+        # The app offers "Start a new session like this" only for ordinary sessions, even after a reload.
+        with patch.object(hub_module, 'agent_command', return_value=['/usr/bin/true']):
+            chat = self.hub.start({'agent': 'kiro'})
+        with patch.object(hub_module, 'agent_command', return_value=['/usr/bin/true']), \
+                patch.object(agents, 'login_command', return_value=['/usr/bin/true']):
+            login = self.hub.start({'agent': 'kiro', 'kind': 'login'})
+        self.assertEqual(self.hub.session(chat['id'])['kind'], 'chat')
+        self.assertEqual(self.hub.session(login['id'])['kind'], 'login')
+        deadline = time.time() + 5
+        while self.hub.live and time.time() < deadline:
+            time.sleep(.03)
+
+    def test_older_session_tables_gain_kind(self):
+        import sqlite3
+        data = self.root / 'old-data'
+        data.mkdir()
+        db = sqlite3.connect(data / 'aterus.db')
+        db.execute('CREATE TABLE sessions(id TEXT PRIMARY KEY, agent TEXT, title TEXT, cwd TEXT, created REAL, state TEXT, exit_code INTEGER, model TEXT, native_id TEXT)')
+        db.execute("INSERT INTO sessions VALUES('old','kiro','Old',?,1,'exited',0,'','')", (str(self.project),))
+        db.commit(); db.close()
+        hub = aterus.Hub(data, self.project)
+        try:
+            self.assertEqual(hub.session('old')['kind'], 'chat', 'sessions from before the column count as ordinary')
+        finally:
+            hub.close()
+
     def test_unrequested_agent_failure_stays_failed(self):
         with patch.object(hub_module, 'agent_command', return_value=['/usr/bin/false']):
             session = self.hub.start({'agent': 'kiro'})
