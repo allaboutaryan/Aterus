@@ -386,6 +386,22 @@ main {
   display: none;
 }
 
+/* Quiet hours: two time fields side by side, each inside its label. */
+.setting .push-quiet {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  margin: 0 0 12px 32px;
+}
+
+.setting .push-quiet label {
+  width: auto;
+}
+
+.setting .push-quiet[hidden] {
+  display: none;
+}
+
 header {
   height: 91px;
   border-bottom: 1px solid var(--border);

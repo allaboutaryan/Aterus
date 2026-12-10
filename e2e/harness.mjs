@@ -64,12 +64,20 @@ export class Host {
   get workspace() { return path.join(this.dir, 'workspace'); }
   get base() { return 'http://127.0.0.1:' + this.port; }
 
+  // Push alerts the host would have sent: endpoint, size and header flags only.
+  pushes() {
+    const file = path.join(this.dir, 'push.log');
+    return fs.existsSync(file) ? fs.readFileSync(file, 'utf8').trim().split('\n').filter(Boolean).map(line => JSON.parse(line)) : [];
+  }
+
   // Starts the host and resolves with its one-use owner link. A restart keeps the port and data.
   async start() {
-    const args = ['host/aterus.py', '--port', String(this.port), '--workspace', this.workspace,
+    // e2e/push-host.py is the shipped host with push alerts recorded, never sent.
+    const args = ['e2e/push-host.py', '--port', String(this.port), '--workspace', this.workspace,
       '--data-dir', path.join(this.dir, 'data'), '--public-url', PUBLIC_URL];
     // Only the fake agent and the system tools are on PATH, so no real agent is ever found or run.
-    const env = {HOME: path.join(this.dir, 'home'), PATH: path.join(this.dir, 'bin') + ':/usr/bin:/bin', LANG: 'en_US.UTF-8'};
+    const env = {HOME: path.join(this.dir, 'home'), PATH: path.join(this.dir, 'bin') + ':/usr/bin:/bin', LANG: 'en_US.UTF-8',
+      ATERUS_E2E_PUSH_LOG: path.join(this.dir, 'push.log')};
     const child = spawn(process.env.ATERUS_E2E_PYTHON || 'python3', args, {cwd: ROOT, env, stdio: ['ignore', 'pipe', 'pipe']});
     this.process = child;
     running.add(child);

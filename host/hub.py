@@ -70,6 +70,13 @@ SESSION_ROWS = ("SELECT sessions.*,attachments.kind AS attachment_kind,COALESCE(
 # Sessions with a process or view behind them; every other state is finished.
 ACTIVE_STATES = ('running', 'viewing', 'stopping')
 SESSION_PAGE = 20
+# Push to iPhone: at most one alert per session every 2 minutes and 20 per device per hour;
+# 3 test alerts per device per hour. Alerts not delivered within an hour are dropped.
+PUSH_SESSION_GAP = 120
+PUSH_DEVICE_HOURLY = 20
+PUSH_TESTS_HOURLY = 3
+PUSH_TTL = 3600
+PUSH_GENERIC = ('Aterus', 'A session needs you.')
 DEVICE_IDLE_LIMIT = 30 * 86400
 DEVICE_LIFETIME = 90 * 86400
 # Keys that are not text: arrow keys and other escape sequences sent by a terminal.
@@ -219,6 +226,9 @@ class Hub:
         CREATE TABLE IF NOT EXISTS session_flags(session_id TEXT PRIMARY KEY, archived INTEGER);
         CREATE TABLE IF NOT EXISTS devices(hash TEXT PRIMARY KEY, name TEXT, owner INTEGER, seen REAL, created REAL);
         CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY, value TEXT);
+        CREATE TABLE IF NOT EXISTS push_subscriptions(device TEXT PRIMARY KEY, endpoint TEXT UNIQUE, p256dh TEXT,
+          auth TEXT, origin TEXT, created REAL, show_text INTEGER DEFAULT 0, quiet_start INTEGER,
+          quiet_end INTEGER, tz INTEGER DEFAULT 0);
         ''')
         self._migrate_devices()
         self.db.execute("UPDATE sessions SET state='interrupted' WHERE state IN ('running','stopping')")
@@ -248,6 +258,19 @@ class Hub:
         self.signal_sessions = {}
         self.asking = {}
         self.episodes = collections.Counter()
+        # Push to iPhone. push_sender and push_async are replaced in tests; current_origins is set
+        # by the server, so alerts go only to addresses it still answers on. Memory only.
+        self.push_sender = None
+        self.push_async = True
+        self.current_origins = None
+        self.push_topic_key = secrets.token_bytes(32)
+        self.push_key = None
+        self.push_episode_sent = {}
+        self.push_session_sent = {}
+        self.push_device_sent = collections.defaultdict(collections.deque)
+        self.push_tests = collections.defaultdict(collections.deque)
+        # Runs a deferred check (seconds, callback); replaced in tests.
+        self.push_timer = lambda seconds, callback: threading.Timer(seconds, callback).start()
         self._clear_signal_files()
         # Live output streams wait here; collectors and state changes wake them.
         self.output_signal = threading.Condition()
@@ -918,7 +941,9 @@ class Hub:
                 return
             self.episodes[sid] += 1
             self.asking[sid] = {'kind': kind, 'since': time.time(), 'episode': self.episodes[sid]}
+            episode = self.episodes[sid]
         self.output_changed()
+        self.notify_question(sid, episode)
 
     def signal_output(self, sid, data):
         """Scan a chunk of the session's output. Called only by its collector thread, so the
@@ -932,6 +957,12 @@ class Hub:
         found, carry = agents.scan_signals(agent, data, carry)
         with self.lock:
             record['carry'] = carry
+            # A hook file (Claude Code) is read here too, at most twice a second, so a question
+            # reaches a phone's lock screen even when no page is open to ask.
+            now = time.monotonic()
+            if record['events'] and now - record.get('checked', 0) >= 0.5:
+                record['checked'] = now
+                found += self._read_signal_file(sid)
         for kind in found[:1]:
             self._raise_question(sid, kind)
 
@@ -976,6 +1007,8 @@ class Hub:
             record = self.signal_sessions.pop(sid, None)
             self.asking.pop(sid, None)
             self.episodes.pop(sid, None)
+            self.push_episode_sent.pop(sid, None)
+            self.push_session_sent.pop(sid, None)
         for path in (record or {}).get('files', ()):
             try:
                 os.unlink(path)
@@ -987,6 +1020,231 @@ class Hub:
                     os.unlink(self.data / 'signals' / (sid + suffix))
                 except OSError:
                     pass
+
+    # Push to iPhone.
+
+    def _push_signing_key(self):
+        """The host's VAPID key, made on first use in the data folder (0600, never via a link)."""
+        import push
+        with self.lock:
+            if self.push_key is None:
+                self.push_key = push.load_key(self.data / 'vapid.pem')
+            return self.push_key
+
+    def push_status(self, device):
+        import push
+        key = None
+        if push.available():
+            try:
+                key = push.public_key(self._push_signing_key())
+            except Exception:  # noqa: BLE001 - any unreadable key means push is off, never a crash
+                key = None
+        rows = self.rows('SELECT show_text, quiet_start, quiet_end FROM push_subscriptions WHERE device=?', (device,))
+        row = rows[0] if rows else {}
+        return {'available': key is not None, 'key': key, 'subscribed': bool(rows),
+                'show_text': bool(row.get('show_text')), 'quiet_start': row.get('quiet_start'),
+                'quiet_end': row.get('quiet_end')}
+
+    def push_subscribe(self, device, endpoint, p256dh, auth, origin):
+        """One subscription per device and per endpoint; a device's settings stay when its
+        browser hands out a new endpoint (every launch sends it again)."""
+        import push
+        if not push.available():
+            raise ApiError('Push is not available on this computer.', 'PUSH_UNAVAILABLE')
+        try:
+            push.check_endpoint(endpoint)
+        except ValueError:
+            raise ApiError('That push service is not one Aterus sends to.', 'PUSH_ENDPOINT_REJECTED') from None
+        try:
+            push.check_keys(p256dh, auth)
+        except ValueError:
+            raise ApiError('The browser sent push keys Aterus cannot use.', 'PUSH_KEYS_INVALID') from None
+        with self.lock:
+            if not self.db.execute('SELECT 1 FROM devices WHERE hash=?', (device,)).fetchone():
+                raise ApiError('That device is no longer paired.', 'DEVICE_NOT_FOUND')
+            # A browser keeps its endpoint when paired again as a new device: the newer one wins.
+            self.db.execute('DELETE FROM push_subscriptions WHERE endpoint=? AND device<>?', (endpoint, device))
+            self.db.execute('INSERT INTO push_subscriptions(device, endpoint, p256dh, auth, origin, created) VALUES(?,?,?,?,?,?)'
+                            ' ON CONFLICT(device) DO UPDATE SET endpoint=excluded.endpoint, p256dh=excluded.p256dh,'
+                            ' auth=excluded.auth, origin=excluded.origin',
+                            (device, endpoint, p256dh, auth, origin, time.time()))
+            self.db.commit()
+        return self.push_status(device)
+
+    def push_unsubscribe(self, device):
+        self._drop_subscription(device)
+        return self.push_status(device)
+
+    def _drop_subscription(self, device, endpoint=None):
+        """Delete a device's subscription (only at that endpoint, if given) and its counters."""
+        with self.lock:
+            if endpoint is None:
+                self.db.execute('DELETE FROM push_subscriptions WHERE device=?', (device,))
+            else:
+                self.db.execute('DELETE FROM push_subscriptions WHERE device=? AND endpoint=?', (device, endpoint))
+            self.db.commit()
+            self.push_device_sent.pop(device, None)
+            if not self.push_tests.get(device):
+                self.push_tests.pop(device, None)
+
+    def push_settings(self, device, show_text, quiet_start, quiet_end, tz):
+        """show_text: agent and session name on the lock screen. quiet_start/quiet_end: minutes
+        after midnight on the phone, both or neither. tz: the phone's getTimezoneOffset()."""
+        def minute(value):
+            return isinstance(value, int) and not isinstance(value, bool) and 0 <= value < 1440
+        if not isinstance(show_text, bool):
+            raise ApiError('show_text must be true or false.', 'PUSH_SETTINGS_INVALID')
+        if (quiet_start, quiet_end) != (None, None) and not (minute(quiet_start) and minute(quiet_end) and quiet_start != quiet_end):
+            raise ApiError('Quiet hours need a start and an end time that differ.', 'PUSH_SETTINGS_INVALID')
+        if not isinstance(tz, int) or isinstance(tz, bool) or not -840 <= tz <= 840:
+            raise ApiError('Unknown time zone offset.', 'PUSH_SETTINGS_INVALID')
+        with self.lock:
+            changed = self.db.execute('UPDATE push_subscriptions SET show_text=?, quiet_start=?, quiet_end=?, tz=? WHERE device=?',
+                                      (int(show_text), quiet_start, quiet_end, tz, device)).rowcount
+            self.db.commit()
+        if not changed:
+            raise ApiError('Turn on notifications on this device first.', 'PUSH_NOT_SUBSCRIBED')
+        return self.push_status(device)
+
+    def push_test(self, device):
+        """Send a test alert to this device: False once 3 were sent in the last hour."""
+        import push
+        if not push.available():
+            raise ApiError('Push is not available on this computer.', 'PUSH_UNAVAILABLE')
+        rows = self.rows('SELECT * FROM push_subscriptions WHERE device=?', (device,))
+        if not rows:
+            raise ApiError('Turn on notifications on this device first.', 'PUSH_NOT_SUBSCRIBED')
+        now = time.time()
+        with self.lock:
+            sent = self.push_tests[device]
+            while sent and now - sent[0] >= 3600:
+                sent.popleft()
+            for other in [key for key, times in self.push_tests.items() if key != device and times and now - times[-1] >= 3600]:
+                del self.push_tests[other]
+            if len(sent) >= PUSH_TESTS_HOURLY:
+                return False
+            sent.append(now)
+        message = {'v': 1, 'kind': 'test', 'title': 'Aterus', 'body': 'Notifications work on this device.'}
+        self._push_dispatch([(rows[0], message, None)])
+        return True
+
+    def forget_device(self, digest):
+        """Sign a device out for good: revoke and sign-out both end here."""
+        with self.lock:
+            self.db.execute('DELETE FROM devices WHERE hash=?', (digest,))
+            self.db.execute('DELETE FROM push_subscriptions WHERE device=?', (digest,))
+            self.db.commit()
+            self.push_device_sent.pop(digest, None)
+            self.push_tests.pop(digest, None)
+
+    @staticmethod
+    def _quiet(row, now):
+        start, end = row['quiet_start'], row['quiet_end']
+        if start is None or end is None:
+            return False
+        local = (int(now // 60) - int(row['tz'] or 0)) % 1440
+        return start <= local < end if start < end else (local >= start or local < end)
+
+    def notify_question(self, sid, episode):
+        """Alert subscribed devices that a session asks a question: once per question, at most
+        once per session every 2 minutes and 20 times per device per hour, never in a device's
+        quiet hours. A question asked within the 2 minutes is alerted when they end, if it is
+        still open then. The question itself is never sent."""
+        import push
+        if not push.available():
+            return
+        now = time.time()
+        targets = []
+        with self.lock:
+            if self.push_episode_sent.get(sid) == episode:
+                return
+            self.push_episode_sent[sid] = episode
+            last = self.push_session_sent.get(sid)
+            if last is not None and now - last < PUSH_SESSION_GAP:
+                self.push_timer(PUSH_SESSION_GAP - (now - last), lambda: self._notify_later(sid, episode))
+                return
+            session = self.db.execute('SELECT agent, title FROM sessions WHERE id=?', (sid,)).fetchone()
+            rows = [dict(row) for row in self.db.execute(
+                'SELECT push_subscriptions.*, devices.seen AS seen, devices.created AS paired, devices.hash AS hash'
+                ' FROM push_subscriptions LEFT JOIN devices ON devices.hash=push_subscriptions.device')]
+            origins = self.current_origins() if self.current_origins else None
+            for row in rows:
+                if row['hash'] is None or now - row['seen'] > DEVICE_IDLE_LIMIT or \
+                        now - self.paired_at({'seen': row['seen'], 'created': row['paired']}) > DEVICE_LIFETIME:
+                    # Signed out by time: the subscription goes with it.
+                    self.db.execute('DELETE FROM push_subscriptions WHERE device=?', (row['device'],))
+                    self.push_device_sent.pop(row['device'], None)
+                    continue
+                if origins is not None and row['origin'] not in origins:
+                    continue
+                if self._quiet(row, now):
+                    continue
+                sent = self.push_device_sent[row['device']]
+                while sent and now - sent[0] >= 3600:
+                    sent.popleft()
+                for other in [key for key, times in self.push_device_sent.items() if not times]:
+                    if other != row['device']:
+                        del self.push_device_sent[other]
+                if len(sent) >= PUSH_DEVICE_HOURLY:
+                    continue
+                sent.append(now)
+                if row['show_text'] and session:
+                    title = AGENTS.get(session['agent'], (session['agent'],))[0] + ' needs you'
+                    body = (session['title'] or 'A session')[:80] + ' is waiting for your answer.'
+                else:
+                    title, body = PUSH_GENERIC
+                targets.append((row, {'v': 1, 'kind': 'question', 'title': title, 'body': body, 'session': sid},
+                                push.topic(self.push_topic_key, sid)))
+            self.db.commit()
+            if targets:
+                self.push_session_sent[sid] = now
+        self._push_dispatch(targets)
+
+    def _notify_later(self, sid, episode):
+        """End of a session's 2-minute gap: alert the question asked during it, if still open."""
+        with self.lock:
+            if getattr(self, 'closing', False) or (self.asking.get(sid) or {}).get('episode') != episode:
+                return
+            self.push_episode_sent.pop(sid, None)
+        self.notify_question(sid, episode)
+
+    def _push_dispatch(self, targets):
+        """Encrypt and send outside the lock, on a thread of its own unless push_async is off.
+        A subscription the push service says is gone (404, 410) is deleted."""
+        import http.client
+        import push
+        if not targets:
+            return
+
+        def run():
+            sender = self.push_sender or push.send
+            for row, message, topic in targets:
+                # Revoked, signed out or turned off since this alert was chosen: not sent.
+                try:
+                    if not self.rows('SELECT 1 FROM push_subscriptions WHERE device=? AND endpoint=?',
+                                     (row['device'], row['endpoint'])):
+                        continue
+                except sqlite3.ProgrammingError:
+                    return  # the hub closed meanwhile
+                try:
+                    key = self._push_signing_key()
+                    body = push.encrypt(json.dumps(message, separators=(',', ':')).encode(), row['p256dh'], row['auth'])
+                    headers = {'TTL': str(PUSH_TTL), 'Urgency': 'high',
+                               'Authorization': push.vapid_header(key, row['endpoint'], row['origin'])}
+                    if topic:
+                        headers['Topic'] = topic
+                    status = sender(row['endpoint'], body, headers)
+                except (OSError, ValueError, http.client.HTTPException):
+                    continue
+                if status in (404, 410):
+                    try:
+                        self._drop_subscription(row['device'], row['endpoint'])
+                    except sqlite3.ProgrammingError:
+                        pass  # the hub closed meanwhile
+        if self.push_async:
+            threading.Thread(target=run, name='aterus-push', daemon=True).start()
+        else:
+            run()
 
     def attention(self, sid, agent=None):
         """Whether a running session's agent is waiting on a question: an opt-in signal, or an

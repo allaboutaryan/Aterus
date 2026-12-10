@@ -202,14 +202,54 @@ def agent_signals(h, request):
 def revoke(h, request):
     if request.body.get('hash') == request.device['hash']:
         raise ValueError('Use sign out for the current device')
-    h.hub.execute('DELETE FROM devices WHERE hash=?', (str(request.body['hash']),))
+    h.hub.forget_device(str(request.body['hash']))
     return h.reply(200, {'ok': True})
 
 
 @route('POST', '/api/logout', 'device')
 def logout(h, request):
-    h.hub.execute('DELETE FROM devices WHERE hash=?', (request.device['hash'],))
+    h.hub.forget_device(request.device['hash'])
     return h.reply(200, {'ok': True}, clear_cookie=True)
+
+
+# Push to iPhone: each signed-in device manages only its own subscription. The browser's push
+# endpoint must belong to a known push service; the page's origin (already checked centrally)
+# is kept so alerts go only to an address this host still answers on.
+
+@route('GET', '/api/push', 'device')
+def push_state(h, request):
+    return h.reply(200, h.hub.push_status(request.device['hash']))
+
+
+@route('POST', '/api/push/subscribe', 'device')
+def push_subscribe(h, request):
+    keys = request.body.get('keys')
+    if not isinstance(keys, dict):
+        raise ApiError('The browser sent push keys Aterus cannot use.', 'PUSH_KEYS_INVALID')
+    origin = h.headers.get('Origin', '')
+    if not origin:
+        raise ApiError('This request did not say which page sent it.', 'ORIGIN_REJECTED')
+    return h.reply(200, h.hub.push_subscribe(request.device['hash'], request.body.get('endpoint'),
+                                             keys.get('p256dh'), keys.get('auth'), origin))
+
+
+@route('POST', '/api/push/unsubscribe', 'device')
+def push_unsubscribe(h, request):
+    return h.reply(200, h.hub.push_unsubscribe(request.device['hash']))
+
+
+@route('POST', '/api/push/settings', 'device')
+def push_settings(h, request):
+    body = request.body
+    return h.reply(200, h.hub.push_settings(request.device['hash'], body.get('show_text'), body.get('quiet_start'),
+                                            body.get('quiet_end'), body.get('tz', 0)))
+
+
+@route('POST', '/api/push/test', 'device')
+def push_test(h, request):
+    if not h.hub.push_test(request.device['hash']):
+        return h.reply(429, {'error': 'Three test alerts were sent in the last hour. Try again later.', 'code': 'PUSH_TEST_LIMIT'})
+    return h.reply(200, {'ok': True})
 
 
 # Owner: external sessions.

@@ -1340,6 +1340,86 @@ class SignalContract(ContractCase):
             self.hub.live.pop(sid, None)
 
 
+class PushContract(ContractCase):
+    """Push to iPhone: each device manages only its own subscription, with checked endpoints
+    and keys; revoke and sign-out remove it."""
+
+    def setUp(self):
+        super().setUp()
+        import push
+        if not push.available():
+            self.skipTest('cryptography is not installed')
+        from cryptography.hazmat.primitives import serialization
+        from cryptography.hazmat.primitives.asymmetric import ec
+        point = ec.generate_private_key(ec.SECP256R1()).public_key().public_bytes(
+            serialization.Encoding.X962, serialization.PublicFormat.UncompressedPoint)
+        self.keys = {'p256dh': push.b64e(point), 'auth': push.b64e(os.urandom(16))}
+        self.sent = []
+        self.hub.push_sender = lambda endpoint, body, headers: self.sent.append(endpoint) or 201
+        self.hub.push_async = False
+
+    def subscribe(self, cookie, endpoint='https://web.push.apple.com/abc', keys=None):
+        return self.request('POST', '/api/push/subscribe', {'endpoint': endpoint, 'keys': keys or self.keys},
+                            cookie=cookie, host=PUBLIC_HOST)
+
+    def test_state_and_subscribe(self):
+        state = self.request('GET', '/api/push', cookie=self.phone).json()
+        self.assertEqual((state['available'], state['subscribed'], state['show_text']), (True, False, False))
+        self.assertEqual(len(base64.urlsafe_b64decode(state['key'] + '=')), 65)
+        self.assertEqual(self.request('GET', '/api/push').status, 401)
+        response = self.subscribe(self.phone)
+        self.assertEqual((response.status, response.json()['subscribed']), (200, True))
+        rows = self.hub.rows('SELECT origin FROM push_subscriptions')
+        self.assertEqual(rows, [{'origin': PUBLIC_ORIGIN}], 'the checked page origin is kept')
+        self.assertFalse(self.request('GET', '/api/push', cookie=self.owner).json()['subscribed'], 'per device')
+
+    def test_bad_subscriptions_are_refused(self):
+        cases = [
+            ({'endpoint': 'https://evil.example/x', 'keys': self.keys}, 'PUSH_ENDPOINT_REJECTED'),
+            ({'endpoint': 'https://127.0.0.1/x', 'keys': self.keys}, 'PUSH_ENDPOINT_REJECTED'),
+            ({'endpoint': 'https://web.push.apple.com/abc', 'keys': {'p256dh': 'x', 'auth': self.keys['auth']}}, 'PUSH_KEYS_INVALID'),
+            ({'endpoint': 'https://web.push.apple.com/abc', 'keys': 'nope'}, 'PUSH_KEYS_INVALID'),
+            ({'endpoint': 'https://web.push.apple.com/abc'}, 'PUSH_KEYS_INVALID'),
+        ]
+        for body, code in cases:
+            with self.subTest(code=code, body=str(body)[:60]):
+                response = self.request('POST', '/api/push/subscribe', body, cookie=self.phone, host=PUBLIC_HOST)
+                self.assertEqual((response.status, response.json()['code']), (400, code))
+        self.assertEqual(self.hub.rows('SELECT * FROM push_subscriptions'), [])
+
+    def test_settings(self):
+        refused = self.request('POST', '/api/push/settings', {'show_text': True}, cookie=self.phone)
+        self.assertEqual((refused.status, refused.json()['code']), (400, 'PUSH_NOT_SUBSCRIBED'))
+        self.subscribe(self.phone)
+        body = {'show_text': True, 'quiet_start': 1320, 'quiet_end': 420, 'tz': -330}
+        state = self.request('POST', '/api/push/settings', body, cookie=self.phone).json()
+        self.assertEqual((state['show_text'], state['quiet_start'], state['quiet_end']), (True, 1320, 420))
+        bad = self.request('POST', '/api/push/settings', dict(body, quiet_end=1320), cookie=self.phone)
+        self.assertEqual((bad.status, bad.json()['code']), (400, 'PUSH_SETTINGS_INVALID'))
+
+    def test_test_alerts_are_limited(self):
+        self.subscribe(self.phone)
+        for _ in range(3):
+            self.assertEqual(self.request('POST', '/api/push/test', {}, cookie=self.phone).status, 200)
+        limited = self.request('POST', '/api/push/test', {}, cookie=self.phone)
+        self.assertEqual((limited.status, limited.json()['code']), (429, 'PUSH_TEST_LIMIT'))
+        self.assertEqual(self.sent, ['https://web.push.apple.com/abc'] * 3)
+
+    def test_revoke_and_sign_out_remove_the_subscription(self):
+        self.subscribe(self.phone)
+        phone = self.hub.device(self.phone)['hash']
+        self.assertEqual(self.request('POST', '/api/revoke', {'hash': phone}, cookie=self.owner).status, 200)
+        self.assertEqual(self.hub.rows('SELECT * FROM push_subscriptions'), [])
+        self.subscribe(self.owner, 'https://fcm.googleapis.com/fcm/send/x')
+        self.assertEqual(self.request('POST', '/api/logout', {}, cookie=self.owner).status, 200)
+        self.assertEqual(self.hub.rows('SELECT * FROM push_subscriptions'), [])
+
+    def test_unsubscribe(self):
+        self.subscribe(self.phone)
+        state = self.request('POST', '/api/push/unsubscribe', {}, cookie=self.phone).json()
+        self.assertFalse(state['subscribed'])
+
+
 class SafeErrorContract(ContractCase):
     """File and OS failures map to stable codes with human text; nothing local leaks."""
 

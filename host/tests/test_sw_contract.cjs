@@ -193,5 +193,49 @@ function remoteProblems(html, css) {
   assert.notDeepEqual(remoteProblems('', [['x.css', 'a { background: url(https://cdn.example/a.png) }']]), [], 'remote CSS url');
   assert.notDeepEqual(remoteProblems('', [['x.css', '@import "//cdn.example/a.css";']]), [], 'remote CSS import');
   assert.doesNotMatch(html, /\son[a-z]+=/, 'no inline event handlers');
-  console.log('PASS: service workers cache only the public shell, remove stale shell caches and match the served shell');
+
+  // Push: every message shows a notification with bounded text; a tap focuses Aterus or opens
+  // the session; a bad session id never reaches a link; nothing touches Cache Storage.
+  {
+    const handlers = {};
+    const shown = [];
+    const opened = [];
+    const posted = [];
+    const cacheCalls = [];
+    let windows = [];
+    const self = {
+      location: {origin: ORIGIN},
+      addEventListener: (type, fn) => { handlers[type] = fn; },
+      // Objects from the worker's realm are copied plainly before comparing.
+      registration: {showNotification: async (title, options) => { shown.push(JSON.parse(JSON.stringify({title, ...options}))); }},
+      clients: {claim: async () => {}, matchAll: async () => windows, openWindow: async url => { opened.push(url); }},
+      skipWaiting() {},
+    };
+    const caches = new Proxy({}, {get: (_, name) => () => { cacheCalls.push(name); return Promise.resolve(); }});
+    vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../public/sw.js'), 'utf8'), {self, caches, URL, Response: {}, fetch: async () => ({})});
+    const run = async (type, event) => { let wait; handlers[type]({...event, waitUntil: p => { wait = p; }}); await wait; };
+    const message = value => ({data: {json: () => value}});
+    await run('push', message({title: 'Codex needs you', body: 'Fix login is waiting for your answer.', session: 'abc123'}));
+    assert.deepEqual(shown.at(-1), {title: 'Codex needs you', body: 'Fix login is waiting for your answer.', tag: 'aterus-abc123', icon: '/icon-192.png', data: {session: 'abc123'}});
+    await run('push', {data: {json: () => { throw new Error('not JSON'); }}});
+    assert.deepEqual([shown.at(-1).title, shown.at(-1).body, shown.at(-1).tag], ['Aterus', 'A session needs you.', 'aterus'], 'unreadable messages still show the generic alert');
+    await run('push', message({title: 'x'.repeat(500), body: 'y'.repeat(500), session: '../../evil'}));
+    assert.equal(shown.at(-1).title.length, 80);
+    assert.equal(shown.at(-1).body.length, 200);
+    assert.deepEqual(shown.at(-1).data, {session: ''});
+    const notification = data => ({data, close() { this.closed = true; }});
+    await run('notificationclick', {notification: notification({session: 'abc123'})});
+    assert.deepEqual(opened, ['/#/sessions/abc123'], 'cold start opens the session');
+    await run('notificationclick', {notification: notification({session: 'javascript:alert(1)'})});
+    assert.deepEqual(opened.at(-1), '/#/sessions');
+    let focused = false;
+    windows = [{url: 'https://other.example/', postMessage() { throw new Error('never another origin'); }},
+      {url: ORIGIN + '/#/settings', postMessage: data => posted.push(JSON.parse(JSON.stringify(data))), focus: async () => { focused = true; }}];
+    await run('notificationclick', {notification: notification({session: 'abc123'})});
+    assert.deepEqual(posted, [{type: 'ATERUS_PUSH_TAP', session: 'abc123'}]);
+    assert.equal(focused, true);
+    assert.equal(opened.length, 2, 'an open Aterus window is reused');
+    assert.deepEqual(cacheCalls, [], 'push and taps never touch Cache Storage');
+  }
+  console.log('PASS: service workers cache only the public shell, remove stale shell caches and match the served shell; push shows bounded text and taps open the checked session');
 })().catch(error => { console.error(error); process.exit(1); });

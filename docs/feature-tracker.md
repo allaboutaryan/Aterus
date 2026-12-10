@@ -135,24 +135,24 @@ Last updated: 2026-12-10 (Phases 7, 8 and 9 in review).
 | F4-13 | F4 | Detection (b3): edit agent config files | rejected | — | n | Forbidden (config edits) |
 | F4-14 | F4 | Hook transport = append to a per-session file (no network listener) | in review | — | n | Phase 12. `<data>/signals/<sid>.events` (0600, folder 0700), env `ATERUS_SIGNAL_FILE`; lines `permission` or `question` only, 4 KB per read; removed when the session ends and at start-up |
 | F4-15 | F4 | Attention state machine, one alert per episode | in review | — | n | Phase 12. Memory only: idle → asking on a signal, back on any input or when the session ends; an episode number per question (for Phase 13 push) |
-| F4-16 | F4 | Web Push on iPhone Home Screen PWA, iOS 16.4+ | verified | webkit.org/blog/13878; BCD api/PushManager.json#L146 | n | **Free, no Apple Developer account** |
+| F4-16 | F4 | Web Push on iPhone Home Screen PWA, iOS 16.4+ | in review | webkit.org/blog/13878; BCD api/PushManager.json#L146 | n | **Free, no Apple Developer account**. Phase 13: Settings → Notifications on this device; Safari outside the Home Screen app says where it works |
 | F4-17 | F4 | Apple Developer Program | rejected | webkit.org/blog/13878 ("You do not need to be a member") | n | **REJECTED-COST** (and not needed) |
 | F4-18 | F4 | Third-party push relays (OneSignal and similar) | rejected | — | n | **REJECTED-COST** / privacy |
 | F4-19 | F4 | Firebase project for Chrome | rejected | firebase.google.com/pricing | n | Free ("No-cost") but not needed for VAPID (inference). Avoids an account |
 | F4-20 | F4 | iOS notification action buttons / vibrate | rejected | BCD api/ServiceWorkerRegistration.json#L528; api/Navigator.json#L5895 | n | Not supported on iOS |
 | F4-21 | F4 | Answer from a notification (buttons / inline reply) | rejected | WHATWG Notifications (no text action) | n | Not on iOS. Stale or accidental approve risk. Tap opens the app |
-| F4-22 | F4 | Tap → session: SW `openWindow` + page-side `/api/attention` jump | in review | WebKit bugs 282935, 263687 | n | Phase 12: `GET /api/attention` (device) with id, agent, kind and time, never text. The jump after a notification tap comes with push in Phase 13 |
+| F4-22 | F4 | Tap → session: SW `openWindow` + page-side `/api/attention` jump | in review | WebKit bugs 282935, 263687 | n | Phase 13: an open window gets a message and jumps once visible (the one waiting session, else the tapped one, else the list); a closed one opens `/#/sessions/<id>` with the id checked |
 | F4-23 | F4 | Declarative Web Push (iOS 18.4+) | researched | webkit.org/blog/16535; WebKit bug 319860 | n | Later. Coalescing bug |
 | F4-24 | F4 | Badging API (`setAppBadge`) on iOS | in review | BCD api/Navigator.json#L5153 | n | Badge since Phase 9; signals feed it too |
 | F4-25 | F4 | Crypto option A: system `openssl` + Python GHASH/HKDF | rejected | local LibreSSL 3.3.6 check (GCM CLI unsupported, CTR/ECDH/ECDSA OK); RFC 8291 | n | Not chosen (D4-1) |
 | F4-26 | F4 | Crypto option B: pure-Python EC/AES | rejected | python-ecdsa README (side channels) | n | Too much crypto to own |
-| F4-27 | F4 | Crypto option C: `cryptography` package | planned | pywebpush pyproject.toml#L26-L31 | n | Chosen (D4-1): exact-pinned with hashes, bundled in the desktop build; push is off with a clear message if it is missing from a source install |
-| F4-28 | F4 | Push endpoint allowlist + SSRF guards | planned | RFC 8030 §8; MDN PushSubscription/endpoint | n | Apple, FCM, Mozilla and WNS hosts only |
-| F4-29 | F4 | Payload: generic text by default; question text opt-in | planned | RFC 8291 (encrypted) | y (D4-2) | Lock-screen privacy |
-| F4-30 | F4 | One subscription per device; removed on revoke, expiry or 410 | planned | Apple docs (410); BCD pushsubscriptionchange (iOS false) | n | Upsert on every launch |
-| F4-31 | F4 | Quiet hours, rate limits, Topic replace, Urgency high | planned | RFC 8030 §5.3-5.4 | n | |
+| F4-27 | F4 | Crypto option C: `cryptography` package | in review | pywebpush pyproject.toml#L26-L31 | n | D4-1: `host/requirements-push.txt` pins cryptography 51.0.1, cffi 2.1.1, pycparser 3.12 by SHA-256; bundled in the desktop app (build refuses without it); Docker installs wheels at build time and keeps `--network none`; a source install without it shows push as off. Licenses in `host/vendor/push-licenses/` and THIRD_PARTY_NOTICES |
+| F4-28 | F4 | Push endpoint allowlist + SSRF guards | in review | RFC 8030 §8; MDN PushSubscription/endpoint | n | Apple, FCM, Mozilla and WNS hosts only; HTTPS on 443; every resolved address public, connection pinned to it; no redirects; 5 s timeouts; 4 KB answer cap |
+| F4-29 | F4 | Payload: generic text by default; question text opt-in | in review | RFC 8291 (encrypted) | y (D4-2) | Generic "A session needs you." by default; opt-in shows agent and session name. The question text itself is never kept or sent (stricter than planned) |
+| F4-30 | F4 | One subscription per device; removed on revoke, expiry or 410 | in review | Apple docs (410); BCD pushsubscriptionchange (iOS false) | n | Also removed on sign-out and 404; one per endpoint too; sent again at each launch when turned on here |
+| F4-31 | F4 | Quiet hours, rate limits, Topic replace, Urgency high | in review | RFC 8030 §5.3-5.4 | n | 1 per question, 1 per session per 2 min, 20 per device per hour, 3 tests per hour; Topic is a keyed hash per session; TTL 3600 |
 | F4-32 | F4 | iOS subscription after remove / re-add | researched | — (third-party only) | n | UNVERIFIED. Covered by upsert-on-launch |
-| F4-33 | F4 | Tests: RFC vectors, fake push service, fake agent, Chromium e2e, your manual iPhone test | planned | RFC 8291 App. A | n | Phases 12–13 |
+| F4-33 | F4 | Tests: RFC vectors, fake push service, fake agent, Chromium e2e, your manual iPhone test | in review | RFC 8291 App. A | n | RFC 8291 Appendix A vector, VAPID verify, local fake push service, hub rules, contract, SW contract, Chromium e2e with recorded alerts; iPhone test is yours |
 
 ## Phases 11–15 (planned; they start after Phases 7–10 are merged)
 
@@ -160,7 +160,7 @@ Last updated: 2026-12-10 (Phases 7, 8 and 9 in review).
 |---|---|---|
 | 11 · File references | F1-01, F1-02…F1-04 (opt-in), F1-08…F1-12 | in review |
 | 12 · "Needs you" signal (in-app) | F4-01…F4-03, F4-06, F4-07, F4-09, F4-10, F4-14, F4-15, F4-22 (page part), F4-24 | in review (F4-09 not built, see its row) |
-| 13 · Push to iPhone | F4-16, F4-27, F4-28…F4-31, F4-33 | planned |
+| 13 · Push to iPhone | F4-16, F4-22 (tap), F4-27, F4-28…F4-31, F4-33 | in review |
 | 14 · Continue laptop sessions | F2-01…F2-06, F2-10…F2-20, F2-23…F2-25 | planned |
 | 15 · Portable context | F3-01, F3-03…F3-10, F3-13…F3-16 | planned |
 

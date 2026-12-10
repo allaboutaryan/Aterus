@@ -10,7 +10,7 @@ data = [(str(root / 'public'), 'public'),(str(root/'vendor'), 'vendor')]
 data += [(str(root.parent / name), '.') for name in ('LICENSE', 'LICENSE-MIT', 'LICENSE-APACHE', 'THIRD_PARTY_NOTICES.md')]
 # Optional user-provided tunnel executable must retain its own third-party notices.
 # vendor includes the verified connector, QR encoder and third-party notices.
-imports = ['aterus', 'hub', 'http_server', 'routes', 'errors', 'agents', 'terminal_view', 'live_attach', 'connectivity', 'lifecycle', 'startup']
+imports = ['aterus', 'hub', 'http_server', 'routes', 'errors', 'agents', 'terminal_view', 'live_attach', 'connectivity', 'lifecycle', 'startup', 'push']
 imports += ['windows_worker'] if sys.platform == 'win32' else ['pty_worker']
 imports += [p.stem for p in root.glob('*pair*.py')]
 binaries = []

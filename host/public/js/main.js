@@ -7,6 +7,7 @@ import {bindAuth, boot, bootFailed, claimPairCode, signedOut} from './views/auth
 import {bindCreate} from './views/create.js';
 import {bindDevices} from './views/devices.js';
 import {bindFiles, loadFiles} from './views/files.js';
+import {bindPush, bindPushTaps, renewPush} from './views/push.js';
 import {bindRefs} from './views/refs.js';
 import {bindSessionList} from './views/session-list.js';
 import {bindSettings} from './views/settings.js';
@@ -19,7 +20,8 @@ startPwa();
 claimPairCode();
 // Routes render only after sign-in, so a session link can find its session.
 // On first run the owner lands on the welcome page instead of Sessions.
-const start = () => boot().then(firstRun).then(startRouter);
+// Once signed in, notifications turned on here are sent to the host again (never a prompt).
+const start = () => boot().then(firstRun).then(startRouter).then(() => { renewPush(); });
 bindAuth({onApproved: start});
 bindCreate();
 bindTerminal({refresh, loadFiles});
@@ -30,5 +32,7 @@ bindDevices();
 bindWelcome();
 bindAttach();
 bindSettings();
+bindPush();
+bindPushTaps();
 
 start().catch(error => bootFailed(error, start));

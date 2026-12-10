@@ -6,6 +6,7 @@ import {onRoute} from '../router.js';
 import {store} from '../store.js';
 import {MENTION_AGENTS} from '../agent-guide.js';
 import {refMention, setRefMention, setTerminalFontSize, setTerminalScreenReader, terminalFontSize, terminalScreenReader} from '../preferences.js';
+import {showPush} from './push.js';
 import {setTerminalFontSize as applyTerminalFontSize, setTerminalScreenReader as applyScreenReader} from './terminal.js';
 
 // Question signals: the owner turns them on per agent; the host passes a flag or a setting to
@@ -57,6 +58,7 @@ export function bindSettings() {
   onRoute('settings', () => {
     size.value = String(terminalFontSize());
     showSignals();
+    showPush();
   });
   bindSignals();
 

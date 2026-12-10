@@ -20,6 +20,8 @@ def main():
         parser.error('Build with Python ' + PYTHON_VERSION + ' (the version THIRD_PARTY_NOTICES.md names); this is Python ' + platform.python_version() + '.')
     if importlib.util.find_spec('PyInstaller') is None:
         parser.error('PyInstaller is not installed. In your chosen build environment, install requirements-build.txt first.')
+    if importlib.util.find_spec('cryptography') is None:
+        parser.error('Push to iPhone needs cryptography in the app. In your chosen build environment, install requirements-push.txt first.')
     if sys.platform == 'win32' and importlib.util.find_spec('winpty') is None:
         parser.error('Windows builds require pywinpty from requirements-build.txt.')
     root = Path(__file__).resolve().parent

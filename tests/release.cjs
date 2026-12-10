@@ -138,4 +138,23 @@ for (const line of requirements.split('\n').filter(line => /^[A-Za-z]/.test(line
   assert.match(line, /^[A-Za-z0-9_.-]+==[0-9][^ ;]*(?: ?; [^\\]+)? \\$/, 'exact pin with hashes: ' + line);
 }
 assert.ok(requirements.includes('--hash=sha256:' + sdist[1]), 'the pywinpty sdist hash is one of the pinned hashes');
-console.log('PASS: release ' + version + ': releases.json matches the downloads, both are built from this tree with the license files, notices name the bundled Python, cloudflared and pywinpty, build inputs pinned by SHA-256');
+
+// ---- Push packages: exact pins with hashes, and notices that name the same source packages.
+const pushRequirements = read('host/requirements-push.txt');
+const pushPins = pushRequirements.split('\n').filter(line => /^[A-Za-z]/.test(line));
+assert.deepEqual(pushPins, ['cryptography==51.0.1 \\', 'cffi==2.1.1 \\', 'pycparser==3.12 \\'], 'push needs exactly cryptography, cffi and pycparser, pinned');
+assert.doesNotMatch(pushRequirements, /^\s*--hash=(?!sha256:[0-9a-f]{64}( \\)?$)/m, 'every push hash is a SHA-256');
+for (const [name, license, file] of [['cryptography', 'Apache-2.0 OR BSD-3-Clause', 'cryptography-LICENSE'], ['cffi', 'MIT-0', 'cffi-LICENSE'], ['pycparser', 'BSD-3-Clause', 'pycparser-LICENSE']]) {
+  const row = notices.split('\n').find(line => line.startsWith('| [' + name + ']'));
+  assert(row, 'notices list ' + name);
+  const digest = row.match(new RegExp('`' + name + '-[0-9.]+\\.tar\\.gz` SHA-256 `([0-9a-f]{64})`'));
+  assert(digest && pushRequirements.includes('--hash=sha256:' + digest[1]), name + ': the notices name a pinned source package');
+  assert.ok(row.includes('| ' + license + ' ') && row.includes('(host/vendor/push-licenses/' + file + ')'), name + ' license and file');
+  assert.ok(read('host/vendor/push-licenses/NOTICE.md').includes(digest[1]), name + ' is in the push licenses notice');
+}
+const macWheel = notices.match(/`cryptography-51\.0\.1-cp311-abi3-macosx_11_0_arm64\.whl` SHA-256 `([0-9a-f]{64})`/);
+assert(macWheel && pushRequirements.includes('--hash=sha256:' + macWheel[1]), 'the Mac cryptography wheel is pinned');
+assert.match(read('host/vendor/push-licenses/cryptography-LICENSE.APACHE'), /Apache License\s+Version 2\.0/);
+assert.match(read('host/vendor/push-licenses/cffi-LICENSE'), /MIT No Attribution/);
+assert.match(read('host/vendor/push-licenses/pycparser-LICENSE'), /Redistribution and use in source and binary forms/);
+console.log('PASS: release ' + version + ': releases.json matches the downloads, both are built from this tree with the license files, notices name the bundled Python, cloudflared, pywinpty and the push packages, build inputs pinned by SHA-256');

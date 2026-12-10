@@ -268,7 +268,7 @@
         <h2>Where your agents run</h2>
         <p>Agents run on this computer, inside the workspace folder chosen when Aterus started. Your phone or browser only shows the terminal and sends your input. Closing a session view never stops the agent; only <strong>End session</strong> does. On a phone, End session, Project files, Copy text and the text size are in the session's <strong>⋯</strong> menu.</p>
         <h2>When a session needs you</h2>
-        <p>When Codex, Gemini CLI or OpenCode asks you to approve something, its session moves to <strong>Needs you</strong>, and the Sessions tab shows a dot. Answer in the session to clear it. Claude Code, Kiro and Pi are not flagged by their wording. On this computer, <strong>Settings → Question signals</strong> can ask Codex, Gemini CLI and Claude Code to signal their questions directly, for sessions started afterwards. Ended sessions can be archived from their page and brought back under <strong>Archived</strong>; only this computer can delete them, and deleting never touches your project files.</p>
+        <p>When Codex, Gemini CLI or OpenCode asks you to approve something, its session moves to <strong>Needs you</strong>, and the Sessions tab shows a dot. Answer in the session to clear it. Claude Code, Kiro and Pi are not flagged by their wording. On this computer, <strong>Settings → Question signals</strong> can ask Codex, Gemini CLI and Claude Code to signal their questions directly, for sessions started afterwards. With a signal on, <strong>Settings → Notifications on this device</strong> can also send an alert to this device or your iPhone's Home Screen app, so you hear about a question while Aterus is closed. Ended sessions can be archived from their page and brought back under <strong>Archived</strong>; only this computer can delete them, and deleting never touches your project files.</p>
         <h2>Pointing the agent at a file</h2>
         <p>In a session, <strong>+ File</strong> lists the files and folders in the session's folder, by name only. Tap one, or search for it, to put its path in the message box; nothing is sent until you send the message. Names that usually hold keys, such as <code>*.pem</code> or <code>id_rsa</code>, are never listed. For Claude Code, Gemini CLI and Kiro you can choose @ mentions in Settings, which make the agent read the file at once.</p>
         <h2>Using your phone</h2>
@@ -333,6 +333,26 @@
           <p id="signal-claude-how" class="muted setting-detail">Adds <code>--settings</code> with two hooks that note a permission request or a question in Aterus's data folder. Check once that your own Claude Code hooks still run with it on.</p>
           <p id="signals-status" class="muted" role="status"></p>
           <p id="signals-error" class="phone-error" role="alert"></p>
+        </fieldset>
+        <fieldset id="push-settings" class="setting">
+          <legend>Notifications on this device</legend>
+          <p class="muted">Get an alert on this device when a session needs your answer, even when Aterus is closed. On iPhone, add Aterus to your Home Screen and open it from there first. Alerts go through this device's push service (Apple, Google, Mozilla or Microsoft), encrypted so only this device can read them.</p>
+          <p id="push-status" class="muted" role="status"></p>
+          <div class="phone-actions">
+            <button id="push-enable" type="button" hidden>Turn on notifications</button>
+            <button id="push-test" type="button" class="secondary" hidden>Send a test alert</button>
+            <button id="push-disable" type="button" class="secondary" hidden>Turn off</button>
+          </div>
+          <div id="push-options" hidden>
+            <label class="choice"><input id="push-show-text" type="checkbox" aria-describedby="push-show-text-how"> Show agent and session name on the lock screen</label>
+            <p id="push-show-text-how" class="muted setting-detail">When off, alerts say only "A session needs you." The question itself is never sent.</p>
+            <label class="choice"><input id="push-quiet" type="checkbox" aria-controls="push-quiet-times"> Quiet hours</label>
+            <div id="push-quiet-times" class="push-quiet" hidden>
+              <label>From <input id="push-quiet-start" type="time" value="22:00"></label>
+              <label>To <input id="push-quiet-end" type="time" value="07:00"></label>
+            </div>
+          </div>
+          <p id="push-error" class="phone-error" role="alert"></p>
         </fieldset>
         <div class="setting">
           <h2>Install the app</h2>
