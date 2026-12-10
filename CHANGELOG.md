@@ -6,6 +6,15 @@ Notable changes to Aterus. The host version lives in `host/VERSION`. Earlier ent
 
 The revamp: a new design and app layout, guided pairing and devices, welcome and sign-in, live output, problem codes, the dual license, and the new website and docs. The parts are listed below, newest first.
 
+### Question signals (phase 12)
+
+#### Security
+- `POST /api/agent-signals` is owner-only; `GET /api/attention` is for any signed-in device and lists which running sessions wait for an answer, with the agent, a kind and a time, never the question text.
+- Signals are off until the owner turns one on per agent. They change only the argv or environment of sessions started afterwards, and only when the agent's own `--help` lists the flag. No agent settings file is written. Files Aterus creates for this (a Gemini defaults file, a Claude settings file, the hook file) are 0600 in its data folder, and removed when the session ends or Aterus restarts. The hook file is read strictly: one known word per line, 4 KB at a time. The terminal workers' environment allowlist gains exactly two names for this, `GEMINI_CLI_SYSTEM_DEFAULTS_PATH` and `ATERUS_SIGNAL_FILE`; any other name is still dropped (macOS and Linux) or refused (Windows). Output is scanned outside the host's lock with a pattern that stays fast on hostile input.
+
+#### Added
+- **Settings → Question signals** (this computer only): Codex, Gemini CLI and Claude Code can tell Aterus the moment they ask something, so the session shows **Needs you** without depending on their wording. Each switch says exactly what it adds. A question stays open until you type anything in that session.
+
 ### File references from the phone (phase 11)
 
 #### Security

@@ -12,6 +12,11 @@ import sys
 import termios
 import time
 
+# The only variables a session may add to the agent's environment: the OpenCode live-attach
+# sign-in, and the per-run question signals (hub.signal_launch). Anything else is dropped.
+AGENT_ENVIRONMENT = ('OPENCODE_SERVER_USERNAME', 'OPENCODE_SERVER_PASSWORD',
+                     'GEMINI_CLI_SYSTEM_DEFAULTS_PATH', 'ATERUS_SIGNAL_FILE')
+
 
 def main():
     if len(sys.argv) > 1:
@@ -29,7 +34,7 @@ def main():
         os.chdir(config['cwd'])
         os.environ.update(TERM='xterm-256color', COLUMNS='100', LINES='30')
         for key, value in config.get('environment', {}).items():
-            if key in ('OPENCODE_SERVER_USERNAME', 'OPENCODE_SERVER_PASSWORD') and isinstance(value, str):
+            if key in AGENT_ENVIRONMENT and isinstance(value, str) and '\0' not in value:
                 os.environ[key] = value
         os.execv(config['argv'][0], config['argv'])
     fcntl.ioctl(master, termios.TIOCSWINSZ, struct.pack('HHHH', 30, 100, 0, 0))

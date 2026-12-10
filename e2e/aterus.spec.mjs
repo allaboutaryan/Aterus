@@ -453,3 +453,34 @@ test('file references: + File browses, searches and inserts a path; key-like nam
   await expect(page.locator('#ref-open')).toBeFocused();
   expect(problems).toEqual([]);
 });
+
+test('question signals: switched on per agent by the owner, a signal marks the session Needs you', async ({page, host}, testInfo) => {
+  const problems = watch(page);
+  await signIn(page, await host.start());
+  await page.goto(page.url().replace(/#.*$/, '#/settings'));
+  const signals = page.locator('#signal-settings');
+  await expect(signals).toBeVisible();
+  await page.locator('#signal-codex').check();
+  await expect(page.locator('#signals-status')).toHaveText('Codex: on for sessions you start from now.');
+  await page.locator('#signal-claude').check();
+  await expect(page.locator('#signals-status')).toHaveText('Claude Code: on for sessions you start from now.');
+  await audit(page, testInfo, 'question-signals');
+
+  for (const [agent, title] of [['Codex', 'Signal from Codex'], ['Claude Code', 'Hook from Claude']]) {
+    await page.goto(page.url().replace(/#.*$/, '#/sessions'));
+    await page.locator('#new-session').click();
+    await page.locator('#create-dialog label.agent-card', {hasText: agent}).click();
+    await page.locator('#session-title').fill(title);
+    await page.locator('#launch-button').click();
+    await expect(page.locator('#output')).toContainText('Fixture agent ready');
+    await page.locator('#terminal-input').fill('signal');
+    await page.locator('#terminal-input').press('Enter');
+    await expect(page.locator('#output')).toContainText('Waiting for your answer.');
+    await page.locator('#close-terminal').click();
+    // No approval wording was printed: only the signal marks it.
+    await expect(page.locator('#group-attention .session-row', {hasText: title})).toContainText('Needs you', {timeout: 10_000});
+    const waiting = await page.evaluate(() => fetch('/api/attention').then(response => response.json()));
+    expect(waiting.sessions.map(item => item.kind)).toContain('question');
+  }
+  expect(problems).toEqual([]);
+});

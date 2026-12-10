@@ -483,3 +483,104 @@ def needs_you(agent, transcript, start=0, since=0):
         if any(text in line for text in patterns):
             return True
     return False
+
+
+# ---- Question signals (opt-in per agent, per run). Agents that can announce a question send an
+# escape sequence on purpose when asked to; Aterus asks only through this run's argv or env and
+# never edits the agent's own settings files. Sources (pinned):
+# - Codex: tui.notifications takes a list of types; approval-requested, async-question and
+#   plan-mode-prompt are questions, agent-turn-complete is not. Texts "Approval requested: …",
+#   "Codex wants to edit …", "Approval requested by …", "Plan mode prompt: …", "Question: …".
+#   https://github.com/openai/codex/blob/0f2f1d2c848b00d98373915bbeed986f4df56438/codex-rs/tui/src/chatwidget/notifications.rs
+#   https://github.com/openai/codex/blob/0f2f1d2c848b00d98373915bbeed986f4df56438/codex-rs/config/src/types.rs
+# - Gemini CLI: general.enableNotifications (default false) and general.notificationMethod; the
+#   "attention" message is "Gemini CLI needs your attention", completion is "… session complete".
+#   A system defaults file never overrides the user's own settings.
+#   https://github.com/google-gemini/gemini-cli/blob/35ffa2f5c33482848418bda71b8e3585b93d2d6b/packages/cli/src/utils/terminalNotifications.ts
+#   https://github.com/google-gemini/gemini-cli/blob/35ffa2f5c33482848418bda71b8e3585b93d2d6b/packages/cli/src/config/settingsSchema.ts
+# - Claude Code: --settings for this session, with PermissionRequest and PreToolUse
+#   (AskUserQuestion) hooks that append one fixed word to a file Aterus names in the environment.
+#   Whether these hooks add to the user's own hooks is not verified, so it stays opt-in.
+SIGNAL_AGENTS = ('codex', 'gemini', 'claude')
+SIGNAL_CARRY = 600
+CODEX_SIGNAL_TYPES = ('approval-requested', 'async-question', 'plan-mode-prompt')
+# At most two ESC bytes before ] (tmux doubles them): a run of ESC bytes cannot make the scan slow.
+_SIGNAL = re.compile(rb'\x1b{1,2}\](?:9;(?!4;)|777;notify;)([^\x07\x1b]{0,512})(?:\x07|\x1b{1,2}\\)')
+_SIGNAL_START = re.compile(rb'\x1b{1,2}\](?:9|777)[^\x07]*\Z')
+_QUESTION_TEXT = {
+    'codex': (b'Approval requested', b'Codex wants to edit', b'Plan mode prompt:', b'Question:'),
+    'gemini': (b'Gemini CLI needs your attention',),
+}
+_HOOK_WORDS = {b'permission': 'question', b'question': 'question'}
+
+
+def scan_signals(agent, data, carry=b''):
+    """(['question', …], carry): question signals in a chunk of output. carry holds the start of
+    a sequence cut off at the end of the chunk; pass it back with the next chunk."""
+    texts = _QUESTION_TEXT.get(agent)
+    if not texts:
+        return [], b''
+    buffer = carry + data
+    if b'\x1b' not in buffer:
+        return [], b''
+    found, end = [], 0
+    for match in _SIGNAL.finditer(buffer):
+        end = match.end()
+        if match.group(1).lstrip().startswith(texts):
+            found.append('question')
+    return found, _pending_signal(buffer[end:])
+
+
+_OPENERS = (b']9;', b']777;notify;')
+
+
+def _pending_signal(rest):
+    """The start of a signal at the end of the output, to scan again with the next chunk: an
+    unfinished sequence, or just its first bytes (ESC, ESC ], ESC ]7 …)."""
+    start = rest.rfind(b'\x1b]')
+    if start >= 0:
+        start -= rest[start - 1:start] == b'\x1b'
+        if _SIGNAL_START.match(rest, start):
+            return rest[start:][-SIGNAL_CARRY:]
+    at = rest.rfind(b'\x1b', max(0, len(rest) - 16))
+    if at < 0:
+        return b''
+    at -= rest[at - 1:at] == b'\x1b'
+    core = rest[at:].lstrip(b'\x1b')
+    return rest[at:] if any(opener.startswith(core) for opener in _OPENERS) else b''
+
+
+def signal_events(data):
+    """Signals from a hook file: complete lines holding exactly one known word. Anything else,
+    and a line still being written, is ignored."""
+    return [_HOOK_WORDS[line] for line in data.split(b'\n')[:-1] if line in _HOOK_WORDS]
+
+
+def _private_file(path, text):
+    descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, 'O_NOFOLLOW', 0), 0o600)
+    with os.fdopen(descriptor, 'w', encoding='utf-8') as stream:
+        stream.write(text)
+    return Path(path)
+
+
+def signal_launch(agent, argv, events, folder, sid):
+    """(argv, env, files) for one run with question signals on. Global flags go right after the
+    executable; files are 0600 in Aterus's own data folder and removed when the session ends."""
+    help_output = help_text(agent) if agent in ('codex', 'claude') else ''
+    if agent == 'codex' and (_flag(help_output, '-c') or _flag(help_output, '--config')):
+        kinds = ','.join('"%s"' % kind for kind in CODEX_SIGNAL_TYPES)
+        extra = ['-c', 'tui.notifications=[%s]' % kinds, '-c', 'tui.notification_method="osc9"',
+                 '-c', 'tui.notification_condition="always"']
+        return [argv[0], *extra, *argv[1:]], {}, []
+    if agent == 'gemini' and 'GEMINI_CLI_SYSTEM_DEFAULTS_PATH' not in os.environ:
+        path = _private_file(Path(folder) / (sid + '-gemini.json'),
+                             json.dumps({'general': {'enableNotifications': True, 'notificationMethod': 'osc9'}}))
+        return list(argv), {'GEMINI_CLI_SYSTEM_DEFAULTS_PATH': str(path)}, [path]
+    if agent == 'claude' and _flag(help_output, '--settings'):
+        def hook(word):
+            return {'type': 'command', 'command': "printf '%s\\n' >> \"$ATERUS_SIGNAL_FILE\"" % word}
+        settings = {'hooks': {'PermissionRequest': [{'hooks': [hook('permission')]}],
+                              'PreToolUse': [{'matcher': 'AskUserQuestion', 'hooks': [hook('question')]}]}}
+        path = _private_file(Path(folder) / (sid + '-claude.json'), json.dumps(settings))
+        return [argv[0], '--settings', str(path), *argv[1:]], {'ATERUS_SIGNAL_FILE': str(events)}, [path]
+    return list(argv), {}, []

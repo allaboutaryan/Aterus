@@ -208,6 +208,11 @@ class WindowsContractTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             worker.read_config(['windows_worker.py'], io.BytesIO(b'x' * (worker.MAX_LINE + 1)))
 
+    def test_signal_environment_is_passed(self):
+        self.config['environment'].update(ATERUS_SIGNAL_FILE='C:\\data\\signals\\a.events',
+                                          GEMINI_CLI_SYSTEM_DEFAULTS_PATH='C:\\data\\signals\\a-gemini.json')
+        worker.validate_environment(self.config['environment'])
+
     def test_environment_allowlist(self):
         self.config['environment']['PATH'] = 'untrusted'
         with self.assertRaisesRegex(ValueError, 'Unsupported agent environment'):

@@ -34,15 +34,24 @@ def validate_config(config):
     return argv, cwd
 
 
+# The only variables a session may add to the agent's environment: the OpenCode live-attach
+# sign-in, and the per-run question signals (hub.signal_launch). Anything else is refused.
+AGENT_ENVIRONMENT = ('OPENCODE_SERVER_USERNAME', 'OPENCODE_SERVER_PASSWORD',
+                     'GEMINI_CLI_SYSTEM_DEFAULTS_PATH', 'ATERUS_SIGNAL_FILE')
+
+
+def validate_environment(supplied):
+    if not isinstance(supplied, dict) or any(
+            key not in AGENT_ENVIRONMENT or not isinstance(value, str) or '\0' in value or len(value) > 16384
+            for key, value in supplied.items()):
+        raise ValueError('Unsupported agent environment')
+    return supplied
+
+
 def run(config, spawn, backend, source, sink, external_stop=None, stop_grace=2):
     """Run the verified pywinpty public contract (injectable for platform fixtures)."""
     argv, cwd = validate_config(config)
-    supplied_env = config.get('environment', {})
-    if not isinstance(supplied_env, dict) or any(
-            key not in ('OPENCODE_SERVER_USERNAME', 'OPENCODE_SERVER_PASSWORD')
-            or not isinstance(value, str) or '\0' in value or len(value) > 16384
-            for key, value in supplied_env.items()):
-        raise ValueError('Unsupported agent environment')
+    supplied_env = validate_environment(config.get('environment', {}))
     environment = os.environ.copy()
     environment.update(supplied_env)
     environment.update(TERM='xterm-256color', COLUMNS='100', LINES='30', PYWINPTY_BACKEND=str(int(backend)))

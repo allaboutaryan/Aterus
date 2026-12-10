@@ -55,6 +55,7 @@ OWNER_ONLY = (
     ('POST', '/api/external/attach', {'source': 'x', 'native': 'y'}),
     ('POST', '/api/external/view', {'reference': 'x'}),
     ('POST', '/api/sessions/delete', {'id': 'x'}),
+    ('POST', '/api/agent-signals', {'agent': 'codex', 'enabled': True}),
 )
 REQUIRED_CSP = {
     'default-src': "'self'",
@@ -1304,6 +1305,39 @@ class RefsContract(ContractCase):
                 self.hub.search_refs(session, 'read')
         self.assertIn('Windows', str(listing.exception))
         self.assertEqual(str(listing.exception), str(found.exception))
+
+
+class SignalContract(ContractCase):
+    """Question signals: the owner switches them per agent; any device reads who needs an answer."""
+
+    def test_owner_switches_signals_per_agent(self):
+        state = self.request('GET', '/api/state', cookie=self.owner).json()
+        self.assertEqual(state['agent_signals'], {'codex': False, 'gemini': False, 'claude': False})
+        self.assertNotIn('agent_signals', self.request('GET', '/api/state', cookie=self.phone).json(), 'phones do not see the switches')
+        response = self.request('POST', '/api/agent-signals', {'agent': 'gemini', 'enabled': True}, cookie=self.owner)
+        self.assertEqual(response.status, 200)
+        self.assertEqual(response.json(), {'codex': False, 'gemini': True, 'claude': False})
+        for body in ({'agent': 'kiro', 'enabled': True}, {'agent': 'codex', 'enabled': 'yes'}, {'agent': 'codex'}):
+            with self.subTest(body=body):
+                self.assertEqual(self.request('POST', '/api/agent-signals', body, cookie=self.owner).status, 400)
+        denied = self.request('POST', '/api/agent-signals', {'agent': 'codex', 'enabled': True}, cookie=self.phone)
+        self.assertEqual((denied.status, denied.json()['code']), (403, 'OWNER_ONLY'))
+
+    def test_attention_lists_running_sessions_waiting_for_an_answer(self):
+        sid = self.add_session('a1')
+        self.hub.execute("UPDATE sessions SET agent='codex', state='running' WHERE id='a1'")
+        self.hub.live[sid] = object()
+        try:
+            self.assertEqual(self.request('GET', '/api/attention', cookie=self.phone).json(), {'sessions': []})
+            self.hub.signal_sessions[sid] = {'agent': 'codex', 'events': None, 'offset': 0, 'carry': b'', 'files': []}
+            self.hub.signal_output(sid, b'\x1b]9;Approval requested: rm build\x07')
+            data = self.request('GET', '/api/attention', cookie=self.phone).json()
+            self.assertEqual([(s['id'], s['agent'], s['kind']) for s in data['sessions']], [('a1', 'codex', 'question')])
+            self.assertIsInstance(data['sessions'][0]['since'], float)
+            self.assertNotIn(b'rm build', self.request('GET', '/api/attention', cookie=self.phone).body, 'never the question text')
+            self.assertEqual(self.request('GET', '/api/attention', cookie=None).status, 401)
+        finally:
+            self.hub.live.pop(sid, None)
 
 
 class SafeErrorContract(ContractCase):

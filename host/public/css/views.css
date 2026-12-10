@@ -376,6 +376,16 @@ main {
   margin: 0 0 14px;
 }
 
+/* The exact change a setting makes, under its switch. */
+.setting .setting-detail {
+  margin: -4px 0 12px 32px;
+  font-size: var(--text-xs);
+}
+
+.setting[hidden] {
+  display: none;
+}
+
 header {
   height: 91px;
   border-bottom: 1px solid var(--border);

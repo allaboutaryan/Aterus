@@ -17,15 +17,26 @@ const PUBLIC_URL = 'https://phone.example.invalid';  // reserved name: never res
 // A stand-in for Claude Code: echoes what you type, and prints a real sign-in error on "trigger".
 const FAKE_AGENT = `#!/usr/bin/env python3
 # Fake agent for end-to-end tests only. No network, no files.
-import sys
+import os, sys
 if any(a in ('--help', '-h', '--version', '-v', 'help') for a in sys.argv[1:]):
-    print('claude fake 0.0.0 (fixture)\\nUsage: claude [--model MODEL] [--resume ID]')
+    print('claude fake 0.0.0 (fixture)\\nUsage: claude [--model MODEL] [--resume ID] [-c, --config KEY=VALUE] [--settings FILE]')
     sys.exit(0)
+# Question signals, the way Aterus asks for them per run: a terminal notification (Codex -c)
+# or a hook line in the file Aterus names (Claude --settings).
+SIGNAL = 'tui.notification_condition="always"' in sys.argv
+HOOK = os.environ.get('ATERUS_SIGNAL_FILE')
 print('Fixture agent ready. Type a message and press Enter.', flush=True)
 for line in sys.stdin:
     text = line.strip()
     if text == 'trigger':
         print('API Error: 401 authentication_error · Please run /login', flush=True)
+    elif text == 'signal':
+        if SIGNAL:
+            sys.stdout.write('\\x1b]9;Approval requested: make deploy\\x07')
+        if HOOK:
+            with open(HOOK, 'a') as hook:
+                hook.write('permission\\n')
+        print('Waiting for your answer.', flush=True)
     elif text == 'ask':
         # Codex's own approval question (agents.ATTENTION_PATTERNS), for "Needs you".
         print('Would you like to run the following command?', flush=True)

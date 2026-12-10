@@ -120,30 +120,30 @@ Last updated: 2026-12-10 (Phases 7, 8 and 9 in review).
 
 | ID | Feature | Item | Status | Source link | Decision needed | Notes |
 |---|---|---|---|---|---|---|
-| F4-01 | F4 | Detection (a): Codex prompt text | verified | C@codex-rs/tui/src/bottom_pane/approval_overlay.rs#L298, #L319, #L323 | n | Fallback |
-| F4-02 | F4 | Detection (a): Gemini prompt text | verified | G@packages/cli/src/ui/components/messages/ToolConfirmationMessage.tsx#L696, #L831, #L893 | n | Fallback |
-| F4-03 | F4 | Detection (a): OpenCode "Permission required" | verified | O@packages/tui/src/routes/session/permission.tsx#L219 | n | Fallback |
+| F4-01 | F4 | Detection (a): Codex prompt text | in review | C@codex-rs/tui/src/bottom_pane/approval_overlay.rs#L298, #L319, #L323 | n | Phase 9 patterns, kept as the fallback in Phase 12 |
+| F4-02 | F4 | Detection (a): Gemini prompt text | in review | G@packages/cli/src/ui/components/messages/ToolConfirmationMessage.tsx#L696, #L831, #L893 | n | Phase 9 patterns, kept as the fallback in Phase 12 |
+| F4-03 | F4 | Detection (a): OpenCode "Permission required" | in review | O@packages/tui/src/routes/session/permission.tsx#L219 | n | Phase 9 pattern, kept as the fallback in Phase 12 |
 | F4-04 | F4 | Detection (a): Claude prompt text | researched | — | n | UNVERIFIED (closed source), so no pattern |
 | F4-05 | F4 | Detection (a): Kiro prompt text | researched | — | n | UNVERIFIED, so no pattern |
-| F4-06 | F4 | Detection (b1): Codex OSC 9 via `-c tui.notification_*` per run | verified | C@codex-rs/config/src/types.rs#L787-L877; C@codex-rs/tui/src/tui.rs#L849 | y (D4-3) | Needs `condition=always` (the TUI starts "focused") |
-| F4-07 | F4 | Detection (b1): Gemini BEL/OSC via `GEMINI_CLI_SYSTEM_DEFAULTS_PATH` | verified | G@packages/cli/src/utils/terminalNotifications.ts#L16-L18; G@packages/cli/src/config/settings.ts#L125 | y (D4-3) | The defaults file never overrides admin settings |
+| F4-06 | F4 | Detection (b1): Codex OSC 9 via `-c tui.notification_*` per run | in review | C@codex-rs/config/src/types.rs#L787-L877; C@codex-rs/tui/src/tui.rs#L849 | y (D4-3) | Phase 12. Opt-in (D4-3). `-c tui.notifications=["approval-requested","async-question","plan-mode-prompt"]`, `notification_method="osc9"`, `notification_condition="always"`; agent-turn-complete is left out. The method and condition values and the exact bytes come from a summary of the pinned source, not a verbatim read: **check once with a real Codex**. Added only when `--help` lists `-c` |
+| F4-07 | F4 | Detection (b1): Gemini BEL/OSC via `GEMINI_CLI_SYSTEM_DEFAULTS_PATH` | in review | G@packages/cli/src/utils/terminalNotifications.ts#L16-L18; G@packages/cli/src/config/settings.ts#L125 | y (D4-3) | Phase 12. Opt-in. A 0600 defaults file with `general.enableNotifications` and `notificationMethod: osc9`; only "Gemini CLI needs your attention" counts, never "session complete". Skipped if you already set the variable |
 | F4-08 | F4 | Detection (b1): OpenCode built-in notifications | researched | O@packages/tui/src/feature-plugins/system/notifications.ts#L58-L65 | n | Escape type and per-run enabling UNVERIFIED |
-| F4-09 | F4 | Detection (b1/b2): Pi `-e` extension (OSC 777) | verified | P@packages/coding-agent/examples/extensions/notify.ts#L26-L54; P@packages/coding-agent/src/cli/args.ts#L90-L91 | y (D4-3) | Aterus ships a small extension |
-| F4-10 | F4 | Detection (b2): Claude `--settings` hooks (PermissionRequest, AskUserQuestion, Stop) | verified | CC cli-reference.md L133; CC hooks.md | y (D4-3) | **Merge with the user's own hooks UNVERIFIED**. You check once with a real Claude |
+| F4-09 | F4 | Detection (b1/b2): Pi `-e` extension (OSC 777) | planned | P@packages/coding-agent/examples/extensions/notify.ts#L26-L54; P@packages/coding-agent/src/cli/args.ts#L90-L91 | y (D4-3) | Not built in Phase 12: the verified Pi example notifies when a turn settles, which is not a question. Revisit if Pi gains a question event |
+| F4-10 | F4 | Detection (b2): Claude `--settings` hooks (PermissionRequest, AskUserQuestion, Stop) | in review | CC cli-reference.md L133; CC hooks.md | y (D4-3) | Phase 12. Opt-in. `--settings` file with `PermissionRequest` and `PreToolUse[AskUserQuestion]` hooks; `Stop` left out (a finished turn is not a question). **Merge with your own hooks UNVERIFIED: check once with a real Claude.** Added only when `--help` lists `--settings` |
 | F4-11 | F4 | Detection (b2): Codex `notify` | rejected | C@codex-rs/hooks/src/legacy_notify.rs#L18-L30 | n | Fires on turn-complete only, not on approvals |
 | F4-12 | F4 | Detection (b2): Kiro hooks | researched | kiro.dev/docs/hooks/types | n | No per-run setup, so not used |
 | F4-13 | F4 | Detection (b3): edit agent config files | rejected | — | n | Forbidden (config edits) |
-| F4-14 | F4 | Hook transport = append to a per-session file (no network listener) | planned | — | n | 0600, strict parser |
-| F4-15 | F4 | Attention state machine, one alert per episode | planned | — | n | No duplicates |
+| F4-14 | F4 | Hook transport = append to a per-session file (no network listener) | in review | — | n | Phase 12. `<data>/signals/<sid>.events` (0600, folder 0700), env `ATERUS_SIGNAL_FILE`; lines `permission` or `question` only, 4 KB per read; removed when the session ends and at start-up |
+| F4-15 | F4 | Attention state machine, one alert per episode | in review | — | n | Phase 12. Memory only: idle → asking on a signal, back on any input or when the session ends; an episode number per question (for Phase 13 push) |
 | F4-16 | F4 | Web Push on iPhone Home Screen PWA, iOS 16.4+ | verified | webkit.org/blog/13878; BCD api/PushManager.json#L146 | n | **Free, no Apple Developer account** |
 | F4-17 | F4 | Apple Developer Program | rejected | webkit.org/blog/13878 ("You do not need to be a member") | n | **REJECTED-COST** (and not needed) |
 | F4-18 | F4 | Third-party push relays (OneSignal and similar) | rejected | — | n | **REJECTED-COST** / privacy |
 | F4-19 | F4 | Firebase project for Chrome | rejected | firebase.google.com/pricing | n | Free ("No-cost") but not needed for VAPID (inference). Avoids an account |
 | F4-20 | F4 | iOS notification action buttons / vibrate | rejected | BCD api/ServiceWorkerRegistration.json#L528; api/Navigator.json#L5895 | n | Not supported on iOS |
 | F4-21 | F4 | Answer from a notification (buttons / inline reply) | rejected | WHATWG Notifications (no text action) | n | Not on iOS. Stale or accidental approve risk. Tap opens the app |
-| F4-22 | F4 | Tap → session: SW `openWindow` + page-side `/api/attention` jump | planned | WebKit bugs 282935, 263687 | n | iOS click unreliable, so a fallback is needed |
+| F4-22 | F4 | Tap → session: SW `openWindow` + page-side `/api/attention` jump | in review | WebKit bugs 282935, 263687 | n | Phase 12: `GET /api/attention` (device) with id, agent, kind and time, never text. The jump after a notification tap comes with push in Phase 13 |
 | F4-23 | F4 | Declarative Web Push (iOS 18.4+) | researched | webkit.org/blog/16535; WebKit bug 319860 | n | Later. Coalescing bug |
-| F4-24 | F4 | Badging API (`setAppBadge`) on iOS | verified | BCD api/Navigator.json#L5153 | n | In-app fallback |
+| F4-24 | F4 | Badging API (`setAppBadge`) on iOS | in review | BCD api/Navigator.json#L5153 | n | Badge since Phase 9; signals feed it too |
 | F4-25 | F4 | Crypto option A: system `openssl` + Python GHASH/HKDF | rejected | local LibreSSL 3.3.6 check (GCM CLI unsupported, CTR/ECDH/ECDSA OK); RFC 8291 | n | Not chosen (D4-1) |
 | F4-26 | F4 | Crypto option B: pure-Python EC/AES | rejected | python-ecdsa README (side channels) | n | Too much crypto to own |
 | F4-27 | F4 | Crypto option C: `cryptography` package | planned | pywebpush pyproject.toml#L26-L31 | n | Chosen (D4-1): exact-pinned with hashes, bundled in the desktop build; push is off with a clear message if it is missing from a source install |
@@ -159,7 +159,7 @@ Last updated: 2026-12-10 (Phases 7, 8 and 9 in review).
 | Phase | Rows | Status |
 |---|---|---|
 | 11 · File references | F1-01, F1-02…F1-04 (opt-in), F1-08…F1-12 | in review |
-| 12 · "Needs you" signal (in-app) | F4-01…F4-03, F4-06, F4-07, F4-09, F4-10, F4-14, F4-15, F4-22 (page part), F4-24 | planned |
+| 12 · "Needs you" signal (in-app) | F4-01…F4-03, F4-06, F4-07, F4-09, F4-10, F4-14, F4-15, F4-22 (page part), F4-24 | in review (F4-09 not built, see its row) |
 | 13 · Push to iPhone | F4-16, F4-27, F4-28…F4-31, F4-33 | planned |
 | 14 · Continue laptop sessions | F2-01…F2-06, F2-10…F2-20, F2-23…F2-25 | planned |
 | 15 · Portable context | F3-01, F3-03…F3-10, F3-13…F3-16 | planned |
