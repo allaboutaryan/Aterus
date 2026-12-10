@@ -722,3 +722,107 @@ test('portable context: build, secrets removed, the agent adds its reasons, hand
   }
   expect(problems).toEqual([]);
 });
+
+test('workspaces: the owner adds and pins a folder, switches project, runs a session there; phones see names only', async ({page, host, browser}, testInfo) => {
+  const problems = watch(page);
+  const site = path.join(host.dir, 'site');
+  fs.mkdirSync(path.join(site, 'web'), {recursive: true});
+  await signIn(page, await host.start());
+  await expect(page.locator('#project-name')).toHaveText('workspace');
+
+  // Workspaces page: refused folders say why; a typed path is added and pinned.
+  await page.evaluate(() => { location.hash = '#/workspaces'; });
+  await expect(page.locator('#workspaces-title')).toBeVisible();
+  await page.locator('#workspace-input').fill(path.join(host.dir, 'home'));
+  await page.locator('#workspace-form button[type="submit"]').click();
+  await expect(page.locator('#workspace-error')).toHaveText('Choose a project folder, not your home folder or a folder that holds it.');
+  await page.locator('#workspace-input').fill(site);
+  await page.locator('#workspace-form button[type="submit"]').click();
+  await expect(page.locator('#workspace-status')).toHaveText('site added.');
+  await expect(page.locator('#workspace-error')).toHaveText('');
+  const row = page.locator('#workspace-list li', {hasText: 'site'});
+  await expect(row.locator('code')).toHaveText(site);
+  await row.getByRole('button', {name: 'Pin site'}).click();
+  await expect(row).toContainText('Pinned');
+  await audit(page, testInfo, 'workspaces');
+
+  // Top bar: switch to site. New sessions start there; the cards show both projects.
+  await page.locator('#project-switch').click();
+  await expect(page.locator('#project-dialog')).toBeVisible();
+  await audit(page, testInfo, 'project-switcher');
+  await page.locator('#project-options button', {hasText: 'site'}).click();
+  await expect(page.locator('#project-name')).toHaveText('site');
+  await page.evaluate(() => { location.hash = '#/sessions'; });
+  await page.locator('#empty-new').click();
+  await expect(page.locator('#create-projects button[aria-pressed="true"]')).toContainText('site');
+  await expect(page.locator('#create-projects button')).toHaveCount(2);
+  await page.locator('#create-dialog label.agent-card', {hasText: 'Claude Code'}).click();
+  await page.locator('#folder-list button', {hasText: 'web'}).click();
+  await expect(page.locator('#folder-current')).toHaveText('web');
+  await audit(page, testInfo, 'new-session-projects');
+  await page.locator('#session-title').fill('Site work');
+  await page.locator('#launch-button').click();
+  await expect(page.locator('#output')).toContainText('Fixture agent ready');
+
+  // A folder with a running session cannot be removed.
+  await page.evaluate(() => { location.hash = '#/workspaces'; });
+  await row.getByRole('button', {name: 'Remove site'}).click();
+  await expect(page.locator('#workspace-remove-dialog')).toBeVisible();
+  await audit(page, testInfo, 'workspace-remove');
+  await page.locator('#workspace-remove-confirm').click();
+  await expect(page.locator('#workspace-error')).toHaveText('Sessions are still running in that folder. End them first, then remove it.');
+
+  // A phone sees the projects by name and the session by project and folder; never a path.
+  await page.locator('#nav-devices').click();
+  await page.locator('#phone-create').click();
+  await expect(page.locator('#phone-qr')).toBeVisible();
+  const pairUrl = (await page.locator('#phone-address').textContent()).trim();
+  const phoneContext = await browser.newContext({viewport: {width: 390, height: 844}, isMobile: true, hasTouch: true,
+    colorScheme: testInfo.project.use.colorScheme});
+  try {
+    const phone = await phoneContext.newPage();
+    const phoneProblems = watch(phone);
+    await phone.goto(host.base + '/' + new URL(pairUrl).hash);
+    await phone.locator('#device-name').fill('E2E phone');
+    await phone.locator('#pair-submit').click();
+    await expect(phone.locator('#pair-verification')).toHaveText(/^\s*\d{3}\s*\d{3}\s*$/);
+    const code = (await phone.locator('#pair-verification').textContent()).replace(/\s/g, '');
+    const request = page.locator('#phone-requests li', {hasText: 'E2E phone'});
+    await request.locator('input').fill(code);
+    await request.getByRole('button', {name: 'Approve phone'}).click();
+    await expect(phone.locator('#shell')).toBeVisible();
+    await expect(phone.locator('#project-name')).toHaveText('workspace', {timeout: 10_000});
+    await expect(phone.locator('#nav-workspaces')).toBeHidden();
+    await expect(phone.locator('.session-row', {hasText: 'Site work'})).toContainText('site/web');
+    const state = await phone.evaluate(async () => (await fetch('/api/state')).text());
+    expect(state).not.toContain(host.dir);
+    expect(state).toContain('"name": "site"');
+    await phone.locator('#project-switch').click();
+    await phone.locator('#project-options button', {hasText: 'site'}).click();
+    await phone.locator('#new-session').click();
+    await expect(phone.locator('#cwd-field')).toBeHidden();
+    await expect(phone.locator('#folder-list button', {hasText: 'web'})).toBeVisible();
+    await audit(phone, testInfo, 'phone-new-session-projects');
+    await phone.locator('#close-create').click();
+    // Before pairing the phone is not signed in yet (401); nothing else may fail.
+    expect(phoneProblems.filter(text => !/401 \(Unauthorized\)/.test(text))).toEqual([]);
+  } finally {
+    await phoneContext.close();
+  }
+
+  // Once the session ends, the folder can be removed; nothing in it is touched.
+  await page.evaluate(() => { location.hash = '#/sessions'; });
+  await page.locator('#sessions .session-row', {hasText: 'Site work'}).click();
+  await endSession(page);
+  await page.locator('#end-confirm').click();
+  await expect(page.locator('#session-ended')).toBeVisible();
+  await page.evaluate(() => { location.hash = '#/workspaces'; });
+  await row.getByRole('button', {name: 'Remove site'}).click();
+  await page.locator('#workspace-remove-confirm').click();
+  await expect(page.locator('#workspace-status')).toHaveText('site removed.');
+  await expect(page.locator('#workspace-list li')).toHaveCount(1);
+  await expect(page.locator('#project-name')).toHaveText('workspace');
+  expect(fs.existsSync(path.join(site, 'web'))).toBe(true);
+  // The expected refusals: the home folder, and removing while a session ran.
+  expect(problems.filter(text => !/400 \(Bad Request\)/.test(text))).toEqual([]);
+});

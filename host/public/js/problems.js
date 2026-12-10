@@ -6,6 +6,9 @@ import {signInGuide} from './agent-guide.js';
 export const PROBLEMS = {
   AGENT_NOT_INSTALLED: 'This agent is not installed on this computer, or Aterus cannot find it. Install it, then try again.',
   WORKSPACE_MISSING: 'That folder no longer exists on this computer. Choose another folder.',
+  WORKSPACE_OUTSIDE: 'That folder is not inside any of your workspaces. Choose a project, or add the folder under Workspaces on the computer.',
+  WORKSPACE_UNKNOWN: 'That project is no longer on the computer\'s list. Choose another project.',
+  WORKSPACE_BUSY: 'Sessions are still running in that folder. End them first, then remove it.',
   SESSION_LIMIT: 'Twelve sessions are running, the most Aterus allows. End one to start another.',
   AGENT_START_FAILED: 'The agent could not be started on this computer. Try again, or check the agent in a terminal on the computer.',
   NATIVE_SESSION_OPEN: 'That earlier session is already open in Aterus. Open it from the session list instead.',

@@ -81,6 +81,22 @@ function setup(sessions, output) {
     closeTerminal();
   }
 
+  // On a phone a session has no path, only its project and folder: "one like this" starts there.
+  {
+    const phone = {id: 'p1', agent: 'claude', title: 'Phone fix', workspace: 'w2', project: 'site', folder: 'app', model: '',
+      state: 'exited', created: 1767225600};
+    const h = setup([phone], () => ({state: 'exited', problem: ''}));
+    store.state.owner = false;
+    await openTerminal(phone);
+    await pollOutput();
+    let started = null;
+    h.route({'POST /api/sessions': ({body}) => { started = body; return {...phone, id: 'p2', state: 'running'}; }});
+    await h.$('ended-again').onclick();
+    await tick();
+    assert.deepEqual(started, {agent: 'claude', workspace: 'w2', folder: 'app', model: '', title: 'Phone fix'});
+    closeTerminal();
+  }
+
   // Each end state reads plainly.
   for (const [ended, text] of [['stopped', /ended/i], ['failed', /stopped with an error/i], ['interrupted', /interrupted/i]]) {
     const h = setup([FIX], () => ({state: ended, problem: ''}));

@@ -32,6 +32,11 @@ def main():
     pid, master = pty.fork()
     if pid == 0:
         os.chdir(config['cwd'])
+        # The host checked this real path inside a workspace; a link swapped into it since then
+        # would put the agent somewhere else, so the agent is not started (getcwd has no links).
+        if os.getcwd() != os.path.normpath(config['cwd']):
+            os.write(1, b'Aterus did not start the agent: its folder changed after it was checked.\r\n')
+            os._exit(126)
         os.environ.update(TERM='xterm-256color', COLUMNS='100', LINES='30')
         for key, value in config.get('environment', {}).items():
             if key in AGENT_ENVIRONMENT and isinstance(value, str) and '\0' not in value:

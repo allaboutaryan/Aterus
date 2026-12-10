@@ -6,6 +6,25 @@ Notable changes to Aterus. The host version lives in `host/VERSION`. Earlier ent
 
 The revamp: a new design and app layout, guided pairing and devices, welcome and sign-in, live output, problem codes, the dual license, and the new website and docs. The parts are listed below, newest first.
 
+### Workspaces (phase 16)
+
+#### Added
+- **Workspaces** page on the computer: the folders agents may use. Add one with the computer's own folder dialog (macOS, or Linux with zenity) or by typing its path; pin it; remove it after a confirmation. The folder Aterus started with is always listed.
+- The top bar shows the project this device works in. Tap it to switch; sessions already running keep their own folder.
+- New session shows project cards, pinned first and then the most recently used, with a search over all of them. The folder picker browses the chosen project.
+- Each session remembers its workspace. Sessions from before this change belong to the folder Aterus started with.
+
+#### Security
+- Phones see workspace ids and names, and each session's project and folder. They never receive a full path, and cannot add, pin or remove folders.
+- Folders can be added only from a browser on the computer itself, not through the tunnel or a proxy.
+- Refused folders: the home folder and folders that hold it, system folders, hidden folders, links (even to an allowed folder), and the Aterus data folder or any folder inside or around it. The reason is given without repeating the path.
+- Files, folders, + File, uploads and context stay inside the session's own workspace, through a descriptor opened when the folder was added, never following links.
+- A workspace cannot be removed while a session runs in it. Once removed, its ended sessions and their files are out of reach until it is added again; nothing in the folder is changed.
+
+#### Limits
+- Windows has no folder dialog yet: type the path.
+- Attaching to sessions already running outside Aterus still looks only in the folder Aterus started with.
+
 ### Portable context (phase 15)
 
 #### Added

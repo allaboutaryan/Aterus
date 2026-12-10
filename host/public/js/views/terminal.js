@@ -12,6 +12,7 @@ import {agentById, store} from '../store.js';
 import {bindContext, contextForHandoff, handoffDone, handoffNotice, hasContext, openContext, renderContextStatus} from './context.js';
 import {bindSessionActions} from './session-actions.js';
 import {bindSessionTools, closeSheets, renderKeys, resetComposer, setKeysEnabled} from './session-tools.js';
+import {projectPlace} from './projects.js';
 import {refresh} from './workspace.js';
 
 // Mutable view state. `generation` increases whenever the open terminal changes,
@@ -252,7 +253,9 @@ function renderEnded(state) {
   again.onclick = protect(async () => {
     again.disabled = true;
     try {
-      const next = await api('/api/sessions', {agent: session.agent, cwd: session.cwd, model: session.model || '', title: session.title});
+      // The same place: the project and folder (phones never get the path), else the path.
+      const where = session.workspace ? {workspace: session.workspace, folder: session.folder || ''} : {cwd: session.cwd};
+      const next = await api('/api/sessions', {agent: session.agent, ...where, model: session.model || '', title: session.title});
       await refresh();
       await showSession(next);
     } finally {
@@ -326,7 +329,7 @@ function renderProblem(code) {
     const from = {id: view.selected.id, title: view.selected.title};
     action.disabled = true;
     try {
-      const session = await api('/api/sessions', {agent: agent.id, cwd: store.state.workspace, title: agent.name + ' sign-in', kind});
+      const session = await api('/api/sessions', {agent: agent.id, ...projectPlace(), title: agent.name + ' sign-in', kind});
       signIn = {id: session.id, from};
       await refresh();
       // Moved on meanwhile: the sign-in session is on the Sessions page; do not pull them into it.

@@ -4,7 +4,7 @@ from pathlib import Path
 import zipfile
 
 FILES = ('aterus.py','hub.py','http_server.py','routes.py','errors.py','agents.py','pty_worker.py','windows_worker.py','terminal_view.py',
-         'live_attach.py','lifecycle.py','connectivity.py','pairing.py','desktop.py','startup.py','push.py','context.py','schemas/aterus.context.v1.json',
+         'live_attach.py','lifecycle.py','connectivity.py','pairing.py','desktop.py','startup.py','push.py','context.py','workspaces.py','schemas/aterus.context.v1.json',
          'vendor/qrcodegen.py','vendor/NOTICE.md','vendor/gitleaks-LICENSE.txt','download_connector.py','build-desktop.py','desktop.spec','requirements-build.txt','requirements-push.txt','requirements-windows.txt','Start-Aterus.command',
          'Start-Aterus.cmd','Setup-Mac.command','Setup-Windows.ps1','CONNECT.md','Caddyfile.example','VERSION',
          # License files of the push packages (host/requirements-push.txt).

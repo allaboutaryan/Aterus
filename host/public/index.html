@@ -69,6 +69,7 @@
       <a class="nav" id="nav-sessions" href="#/sessions" data-route="sessions"><span aria-hidden="true">▦</span><span>Sessions</span><span id="sessions-dot" class="nav-dot" hidden></span></a>
       <a class="nav" id="nav-devices" href="#/devices" data-route="devices"><span aria-hidden="true">◈</span><span>Devices</span><span id="devices-badge" class="nav-badge" hidden></span></a>
       <a class="nav" id="nav-help" href="#/help" data-route="help"><span aria-hidden="true">?</span><span>Help</span></a>
+      <a class="nav" id="nav-workspaces" href="#/workspaces" data-route="workspaces" hidden><span aria-hidden="true">▤</span><span>Workspaces</span></a>
       <a class="nav" id="nav-settings" href="#/settings" data-route="settings"><span aria-hidden="true">⚙</span><span>Settings</span></a>
     </nav>
     <h2 class="sidebar-label agents-label">Agents on this computer</h2>
@@ -101,6 +102,7 @@
     </section>
     <header>
       <div class="breadcrumb">Control room <span aria-hidden="true">/</span> <b id="page-name">Sessions</b></div>
+      <button id="project-switch" type="button" class="project-switch" hidden><span class="project-switch-label">Project</span> <b id="project-name"></b><span aria-hidden="true"> ▾</span></button>
       <div id="connection-chip" class="connection online"><span class="dot" aria-hidden="true"></span><span id="device-label">This computer</span><span class="connection-sep" aria-hidden="true">·</span><span id="connection-state">Online</span></div>
       <p id="connection-announce" class="visually-hidden" role="status"></p>
       <p id="attention-announce" class="visually-hidden" role="status"></p>
@@ -121,7 +123,7 @@
       <div class="summary">
         <div><span id="active-count">0</span> <span id="active-label">live sessions</span></div>
         <div><span id="agent-count">0</span> <span id="agent-label">agents installed</span></div>
-        <div class="summary-note">COMPUTER WORKSPACE <span id="workspace-path"></span></div>
+        <div class="summary-note">PROJECT <span id="workspace-path"></span></div>
       </div>
       <div class="section-title"><h2>Sessions <span id="session-count">0</span></h2><span class="muted">Live from your machine</span></div>
       <div id="session-search-box" class="session-search" role="search" hidden>
@@ -267,7 +269,7 @@
       </div>
       <div class="prose">
         <h2>Where your agents run</h2>
-        <p>Agents run on this computer, inside the workspace folder chosen when Aterus started. Your phone or browser only shows the terminal and sends your input. Closing a session view never stops the agent; only <strong>End session</strong> does. On a phone, End session, Project files, Copy text and the text size are in the session's <strong>⋯</strong> menu.</p>
+        <p>Agents run on this computer, inside the folders the owner added under <strong>Workspaces</strong> (on this computer). The project at the top of the page is where new sessions start; tap it to switch. Sessions already running keep their own folder. Your phone or browser only shows the terminal and sends your input. Closing a session view never stops the agent; only <strong>End session</strong> does. On a phone, End session, Project files, Copy text and the text size are in the session's <strong>⋯</strong> menu.</p>
         <h2>When a session needs you</h2>
         <p>When Codex, Gemini CLI or OpenCode asks you to approve something, its session moves to <strong>Needs you</strong>, and the Sessions tab shows a dot. Answer in the session to clear it. Claude Code, Kiro and Pi are not flagged by their wording. On this computer, <strong>Settings → Question signals</strong> can ask Codex, Gemini CLI and Claude Code to signal their questions directly, for sessions started afterwards. With a signal on, <strong>Settings → Notifications on this device</strong> can also send an alert to this device or your iPhone's Home Screen app, so you hear about a question while Aterus is closed. Ended sessions can be archived from their page and brought back under <strong>Archived</strong>; only this computer can delete them, and deleting never touches your project files.</p>
         <h2>Pointing the agent at a file</h2>
@@ -285,6 +287,34 @@
           <li><a href="https://aterus.onrender.com/" target="_blank" rel="noopener noreferrer">Aterus website and downloads<span class="visually-hidden"> (opens in a new tab)</span></a></li>
           <li><a href="https://github.com/allaboutaryan/Aterus/issues" target="_blank" rel="noopener noreferrer">Report an issue on GitHub<span class="visually-hidden"> (opens in a new tab)</span></a>. Never include sign-in links, pairing codes or private project content.</li>
         </ul>
+      </div>
+    </section>
+
+    <section id="workspaces-page" aria-labelledby="workspaces-title" hidden>
+      <div class="page-heading">
+        <div>
+          <p class="eyebrow">WORKSPACES</p>
+          <h1 id="workspaces-title" tabindex="-1">Where agents may work.</h1>
+          <p class="subtitle">Agents can only open folders on this list.</p>
+        </div>
+      </div>
+      <div id="workspace-owner" class="workspaces">
+        <div class="form-actions"><button id="workspace-choose" type="button" class="primary">Add folder…</button></div>
+        <form id="workspace-form" class="workspace-form">
+          <label for="workspace-input">Or type a folder path</label>
+          <div class="workspace-form-row">
+            <input id="workspace-input" autocomplete="off" spellcheck="false" placeholder="/Users/you/Projects/my-project">
+            <button type="submit" class="secondary">Add</button>
+          </div>
+        </form>
+        <p class="muted">Your home folder itself, system folders, hidden folders and links cannot be added. Phones choose from this list by name and never see the paths.</p>
+        <p id="workspace-status" class="muted" role="status"></p>
+        <p id="workspace-error" class="form-error" role="alert"></p>
+        <h2>Folders</h2>
+        <ul id="workspace-list" class="workspace-list"></ul>
+      </div>
+      <div id="workspace-phone" class="prose" hidden>
+        <p>Folders are added on the computer that runs Aterus. Choose the project you work in from the top of the page.</p>
       </div>
     </section>
 
@@ -389,10 +419,10 @@
           <p>Aterus starts coding agents here, on this computer. A paired phone only shows their terminal and sends what you type. Your code stays on this computer.</p>
         </li>
         <li class="welcome-step">
-          <h2>They work in one folder</h2>
-          <p>Agents can only open folders inside this workspace:</p>
+          <h2>They work in folders you choose</h2>
+          <p>Agents can only open folders inside your workspaces. The first one is the folder Aterus started with:</p>
           <p class="welcome-path"><code id="welcome-workspace"></code></p>
-          <p class="muted">To use a different folder, choose <strong>Choose workspace…</strong> in the Aterus desktop app, or start Aterus with <code>--workspace</code> and the folder path. It cannot be changed from this page.</p>
+          <p class="muted">Add more project folders under <a href="#/workspaces">Workspaces</a> on this computer. Phones choose among them by name and never see the paths.</p>
         </li>
         <li class="welcome-step">
           <h2>Sign in to your agents</h2>
@@ -425,9 +455,17 @@
     <input type="hidden" id="agent-select">
     <p id="agent-health" class="muted" aria-live="polite"></p>
 
+    <fieldset id="create-project-field" class="project-field">
+      <legend>Project</legend>
+      <label class="visually-hidden" for="create-project-search">Find a project by name</label>
+      <input id="create-project-search" type="search" autocomplete="off" spellcheck="false" placeholder="Find a project">
+      <ul id="create-projects" class="project-options" aria-label="Projects"></ul>
+      <p id="create-project-status" class="muted" role="status"></p>
+    </fieldset>
+
     <fieldset class="folder-field">
       <legend>Folder</legend>
-      <p id="folder-selected" class="folder-selected" tabindex="-1">Runs in <strong id="folder-current">Workspace root</strong></p>
+      <p id="folder-selected" class="folder-selected" tabindex="-1">Runs in <span id="folder-project"></span><strong id="folder-current">Workspace root</strong></p>
       <div id="folder-picker" class="folder-picker">
         <button id="folder-up" type="button" class="secondary"><span aria-hidden="true">↑</span> Up one level</button>
         <ul id="folder-list" class="folder-list" aria-label="Folders inside this one"></ul>
@@ -448,7 +486,7 @@
 
     <details id="advanced" class="advanced">
       <summary>Advanced</summary>
-      <label>Folder path<input id="cwd" required placeholder="/Users/you/Projects/my-project" autocomplete="off"></label>
+      <label id="cwd-field">Folder path<input id="cwd" placeholder="/Users/you/Projects/my-project" autocomplete="off"></label>
       <div class="two-fields">
         <label>Model <span class="muted">optional</span><input id="model" list="available-models" placeholder="Use CLI default"><datalist id="available-models"></datalist></label>
         <label>Native session ID <span class="muted">optional</span><input id="resume" placeholder="An earlier session's ID"></label>
@@ -520,6 +558,28 @@
   <div class="dialog-actions">
     <button id="revoke-cancel" type="button" class="secondary" autofocus>Keep access</button>
     <button id="revoke-confirm" type="button" class="danger-button">Revoke access</button>
+  </div>
+</dialog>
+
+<dialog id="project-dialog" class="menu-sheet" aria-labelledby="project-title">
+  <h2 id="project-title">Switch project</h2>
+  <p class="muted">New sessions start here. Sessions already running keep their own folder.</p>
+  <label for="project-search">Find a project by name</label>
+  <input id="project-search" type="search" autocomplete="off" spellcheck="false">
+  <ul id="project-options" class="project-options" aria-label="Projects"></ul>
+  <p id="project-search-status" class="muted" role="status"></p>
+  <p><a id="project-manage" href="#/workspaces" hidden>Manage workspaces</a></p>
+  <div class="dialog-actions">
+    <button id="project-close" type="button" class="secondary">Close</button>
+  </div>
+</dialog>
+
+<dialog id="workspace-remove-dialog" aria-labelledby="workspace-remove-title" aria-describedby="workspace-remove-text">
+  <h2 id="workspace-remove-title">Remove this folder?</h2>
+  <p id="workspace-remove-text"></p>
+  <div class="dialog-actions">
+    <button id="workspace-remove-cancel" type="button" class="secondary" autofocus>Keep it</button>
+    <button id="workspace-remove-confirm" type="button" class="danger-button">Remove</button>
   </div>
 </dialog>
 

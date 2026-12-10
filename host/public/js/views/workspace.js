@@ -115,7 +115,6 @@ export async function refresh() {
   if (key === drawn) return;
   drawn = key;
   $('device-label').textContent = state.device;
-  $('workspace-path').textContent = state.workspace;
   const live = state.sessions.filter(s => s.state === 'running' || s.state === 'viewing').length;
   const installed = state.agents.filter(agent => agent.installed).length;
   $('active-count').textContent = String(live);

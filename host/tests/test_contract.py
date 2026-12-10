@@ -57,6 +57,10 @@ OWNER_ONLY = (
     ('POST', '/api/sessions/delete', {'id': 'x'}),
     ('POST', '/api/agent-signals', {'agent': 'codex', 'enabled': True}),
     ('POST', '/api/context/delete', {'id': 'x'}),
+    ('POST', '/api/workspaces/add', {'path': '/tmp'}),
+    ('POST', '/api/workspaces/choose', {}),
+    ('POST', '/api/workspaces/remove', {'id': 'x'}),
+    ('POST', '/api/workspaces/pin', {'id': 'x', 'pinned': True}),
 )
 REQUIRED_CSP = {
     'default-src': "'self'",
@@ -1173,6 +1177,273 @@ class FolderPickerContract(ContractCase):
             with self.assertRaises(ValueError) as folders_error:
                 self.hub.list_folders('')
         self.assertEqual(str(folders_error.exception), str(files_error.exception))
+
+
+class WorkspaceContract(ContractCase):
+    """Phase 16: the owner's list of folders agents may use. Sessions run inside one and every
+    file and folder API is bounded to the session's own workspace. Phones never see a path."""
+
+    def setUp(self):
+        super().setUp()
+        self.other = Path(self.temp.name).resolve() / 'other'
+        (self.other / 'src').mkdir(parents=True)
+        (self.workspace / 'app').mkdir()
+        (self.other / 'notes.txt').write_text('other notes')
+        # A link inside the second workspace that points into the first.
+        (self.other / 'jump').symlink_to(self.workspace / 'app', target_is_directory=True)
+        # And one that points outside every workspace.
+        (Path(self.temp.name) / 'secret').mkdir()
+        (self.other / 'out').symlink_to(Path(self.temp.name) / 'secret', target_is_directory=True)
+
+    def add(self, path, cookie=DEFAULT, **kwargs):
+        return self.request('POST', '/api/workspaces/add', {'path': str(path)},
+                            cookie=self.owner if cookie is DEFAULT else cookie, **kwargs)
+
+    def added(self, path=None):
+        response = self.add(path or self.other)
+        self.assertEqual(response.status, 201, response.body)
+        return response.json()['workspace']
+
+    def state(self, cookie):
+        response = self.request('GET', '/api/state', cookie=cookie)
+        self.assertEqual(response.status, 200)
+        return response
+
+    def start(self, body, cookie=None):
+        with patch.object(agents.shutil, 'which', return_value='/bin/echo'):
+            return self.request('POST', '/api/sessions', {'agent': 'claude', **body}, cookie=cookie or self.phone)
+
+    def paths(self):
+        return [str(self.workspace), str(self.other), self.temp.name, str(Path(self.temp.name).resolve())]
+
+    def assert_no_paths(self, response):
+        for path in self.paths():
+            self.assertNotIn(path.encode(), response.body, 'a phone never sees a full path')
+
+    def wait_ended(self, sid):
+        self.assertTrue(self.wait_for(lambda: sid not in self.hub.live, 5))
+
+    def test_the_owner_adds_folders_and_phones_see_ids_and_names_only(self):
+        entry = self.added()
+        self.assertEqual((entry['name'], entry['path']), ('other', str(self.other)))
+        owner = self.state(self.owner).json()
+        self.assertEqual(sorted(item['name'] for item in owner['workspaces']), ['other', 'workspace'])
+        self.assertEqual(owner['workspace'], str(self.workspace))
+        self.assertTrue(all(Path(item['path']).is_absolute() for item in owner['workspaces']))
+        phone = self.state(self.phone)
+        self.assert_no_paths(phone)
+        data = phone.json()
+        self.assertNotIn('workspace', data)
+        self.assertEqual({item['name'] for item in data['workspaces']}, {'workspace', 'other'})
+        self.assertEqual(data['default_workspace'], [item['id'] for item in data['workspaces'] if item['default']][0])
+        for item in data['workspaces']:
+            self.assertEqual(set(item), {'id', 'name', 'pinned', 'used', 'default', 'missing'})
+
+    def test_changing_the_list_is_the_owner_computers_alone(self):
+        entry = self.added()
+        for method, path, body in (('POST', '/api/workspaces/add', {'path': str(self.other)}),
+                                   ('POST', '/api/workspaces/choose', {}),
+                                   ('POST', '/api/workspaces/remove', {'id': entry['id']}),
+                                   ('POST', '/api/workspaces/pin', {'id': entry['id'], 'pinned': True})):
+            with self.subTest(path=path):
+                self.assertEqual(self.request(method, path, body, cookie=self.phone).status, 403)
+                self.assertEqual(self.request(method, path, body).status, 401)
+        # The owner's own cookie from outside this computer (a proxy or the tunnel) cannot add.
+        for headers in ((('X-Forwarded-For', '203.0.113.9'),), (('CF-Connecting-IP', '203.0.113.9'),),
+                        (('Forwarded', 'for=203.0.113.9'),), (('Via', '1.1 proxy'),), (('X-Real-IP', '203.0.113.9'),),
+                        (('X-Forwarded-Host', 'localhost'),), (('True-Client-IP', '203.0.113.9'),)):
+            response = self.add(self.other / 'src', headers=headers)
+            self.assertEqual((response.status, response.json()['code']), (400, 'LOCAL_ONLY'))
+        self.assertEqual(len(self.hub.workspaces.list()), 2)
+
+    def test_refused_folders_say_why_without_the_path(self):
+        hidden = Path(self.temp.name) / '.hidden'
+        hidden.mkdir()
+        link = Path(self.temp.name) / 'link'
+        link.symlink_to(self.other, target_is_directory=True)
+        for path, code in ((self.hub.data, 'WORKSPACE_REFUSED'), (Path(self.temp.name), 'WORKSPACE_REFUSED'),
+                           (hidden, 'WORKSPACE_REFUSED'), (link, 'WORKSPACE_REFUSED'), ('/', 'WORKSPACE_REFUSED'),
+                           ('/etc', 'WORKSPACE_REFUSED'), ('relative', 'WORKSPACE_REFUSED'),
+                           (self.other / 'gone', 'WORKSPACE_MISSING'), (self.other / 'notes.txt', 'WORKSPACE_MISSING')):
+            with self.subTest(path=str(path)):
+                response = self.add(path)
+                self.assertEqual((response.status, response.json()['code']), (400, code))
+        self.assertEqual(self.request('POST', '/api/workspaces/add', {'path': 7}, cookie=self.owner).json()['code'],
+                         'WORKSPACE_REFUSED')
+
+    def test_the_folder_dialog_adds_what_was_chosen(self):
+        with patch('workspaces.choose_folder', return_value=str(self.other) + '/'):
+            response = self.request('POST', '/api/workspaces/choose', {}, cookie=self.owner)
+        self.assertEqual(response.status, 201, response.body)
+        self.assertEqual(response.json()['workspace']['path'], str(self.other))
+        with patch('workspaces.choose_folder', return_value=None):
+            response = self.request('POST', '/api/workspaces/choose', {}, cookie=self.owner)
+        self.assertEqual((response.status, response.json()['cancelled']), (200, True))
+        with patch('workspaces.choose_folder', return_value=str(self.hub.data)):
+            self.assertEqual(self.request('POST', '/api/workspaces/choose', {}, cookie=self.owner).json()['code'],
+                             'WORKSPACE_REFUSED', 'a chosen folder passes the same checks')
+        with patch.object(routes, 'PICKER', Mock(acquire=Mock(return_value=False))):
+            self.assertEqual(self.request('POST', '/api/workspaces/choose', {}, cookie=self.owner).json()['code'],
+                             'PICKER_OPEN')
+
+    def test_pin_and_remove(self):
+        entry = self.added()
+        response = self.request('POST', '/api/workspaces/pin', {'id': entry['id'], 'pinned': True}, cookie=self.owner)
+        self.assertEqual(response.json()['workspaces'][0]['id'], entry['id'])
+        self.assertEqual(self.request('POST', '/api/workspaces/pin', {'id': entry['id'], 'pinned': 'yes'},
+                                      cookie=self.owner).json()['code'], 'BAD_REQUEST')
+        default = self.hub.workspaces.default_id
+        self.assertEqual(self.request('POST', '/api/workspaces/remove', {'id': default}, cookie=self.owner).json()['code'],
+                         'WORKSPACE_DEFAULT')
+        response = self.request('POST', '/api/workspaces/remove', {'id': entry['id']}, cookie=self.owner)
+        self.assertEqual(response.status, 200)
+        self.assertEqual([item['id'] for item in response.json()['workspaces']], [default])
+        self.assertEqual(self.request('POST', '/api/workspaces/remove', {'id': entry['id']}, cookie=self.owner).json()['code'],
+                         'WORKSPACE_UNKNOWN')
+
+    def test_a_phone_starts_a_session_by_workspace_and_folder(self):
+        entry = self.added()
+        response = self.start({'workspace': entry['id'], 'folder': 'src'})
+        self.assertEqual(response.status, 201, response.body)
+        self.assert_no_paths(response)
+        session = response.json()
+        self.assertEqual((session['workspace'], session['project'], session['folder']), (entry['id'], 'other', 'src'))
+        self.assertNotIn('cwd', session)
+        self.assertNotIn('root', session)
+        self.wait_ended(session['id'])
+        row = self.hub.session(session['id'])
+        self.assertEqual((row['cwd'], row['root']), (str(self.other / 'src'), str(self.other)))
+        self.assertIsNotNone(self.hub.workspaces.get(entry['id'])['used'], 'recently used')
+        # The owner computer also gets the path.
+        owner = self.request('GET', '/api/session?id=' + session['id'], cookie=self.owner).json()
+        self.assertEqual(owner['cwd'], str(self.other / 'src'))
+        for listing in (self.request('GET', '/api/sessions', cookie=self.phone), self.state(self.phone),
+                        self.request('GET', '/api/session?id=' + session['id'], cookie=self.phone)):
+            self.assert_no_paths(listing)
+
+    def test_folders_outside_every_workspace_are_refused(self):
+        entry = self.added()
+        for body, code in (({'workspace': entry['id'], 'folder': '../workspace'}, 'BAD_REQUEST'),
+                           ({'workspace': entry['id'], 'folder': 'jump'}, 'WORKSPACE_OUTSIDE'),
+                           ({'workspace': 'unknown-id'}, 'WORKSPACE_UNKNOWN'),
+                           ({'workspace': entry['id'], 'folder': 'gone'}, 'WORKSPACE_MISSING'),
+                           ({'cwd': self.temp.name}, 'WORKSPACE_OUTSIDE'),
+                           ({'cwd': 'relative/path'}, 'WORKSPACE_OUTSIDE'),
+                           ({'cwd': str(self.other / 'out')}, 'WORKSPACE_OUTSIDE')):
+            with self.subTest(body=body):
+                response = self.start(body)
+                self.assertEqual(response.status, 400, response.body)
+                self.assertEqual(response.json()['code'], code)
+        self.assertEqual(self.hub.rows('SELECT id FROM sessions'), [])
+
+    def test_phones_get_the_folder_pickers_rules_for_a_full_path_too(self):
+        for name in ('.ssh', 'node_modules', 'app/.git'):
+            (self.workspace / name).mkdir(parents=True, exist_ok=True)
+            with self.subTest(name=name):
+                response = self.start({'cwd': str(self.workspace / name)})
+                self.assertEqual((response.status, response.json()['code']), (400, 'BAD_REQUEST'))
+                with patch.object(agents, 'native_sessions', return_value={'items': []}):
+                    listed = self.request('GET', '/api/native-sessions?agent=claude&cwd='
+                                          + urllib.parse.quote(str(self.workspace / name)), cookie=self.phone)
+                self.assertEqual(listed.status, 400)
+        response = self.start({'cwd': str(self.workspace / '.ssh')}, cookie=self.owner)
+        self.assertEqual(response.status, 201, 'the owner computer may type any folder inside a workspace')
+        self.wait_ended(response.json()['id'])
+        response = self.start({'cwd': str(self.workspace / 'app')})
+        self.assertEqual(response.status, 201, 'a visible folder by full path still works from a phone')
+        self.wait_ended(response.json()['id'])
+
+    def test_agent_error_text_never_carries_a_path(self):
+        with patch.object(agents, 'available_models', return_value={'items': [], 'error': 'failed reading ' + str(self.workspace) + '/x'}):
+            result = self.request('GET', '/api/models?agent=claude', cookie=self.phone).json()
+        self.assertEqual(result['error'], 'The agent could not answer that.')
+        with patch.object(agents, 'available_models', return_value={'items': [], 'error': 'Not signed in.'}):
+            self.assertEqual(self.request('GET', '/api/models?agent=claude', cookie=self.phone).json()['error'], 'Not signed in.')
+
+    def test_a_typed_path_belongs_to_the_deepest_workspace(self):
+        inner = self.added(self.other / 'src')
+        response = self.start({'cwd': str(self.other / 'src')}, cookie=self.owner)
+        self.assertEqual(response.status, 201, response.body)
+        self.assertEqual((response.json()['workspace'], response.json()['folder']), (inner['id'], ''))
+        self.wait_ended(response.json()['id'])
+
+    def test_files_folders_and_refs_stay_in_the_sessions_own_workspace(self):
+        entry = self.added()
+        sid = self.start({'workspace': entry['id']}).json()['id']
+        self.wait_ended(sid)
+        files = self.request('GET', '/api/files?id=' + sid, cookie=self.phone)
+        self.assertEqual([item['path'] for item in files.json()], ['notes.txt'])
+        refs = self.request('GET', '/api/refs?id=' + sid, cookie=self.phone).json()
+        self.assertIn('src', json.dumps(refs))
+        listing = self.request('GET', '/api/folders?workspace=' + entry['id'], cookie=self.phone).json()
+        self.assertEqual([item['name'] for item in listing['folders']], ['src'], 'the link is not listed')
+        self.assertEqual(self.request('GET', '/api/folders?workspace=' + entry['id'] + '&path=jump',
+                                      cookie=self.phone).json()['code'], 'FILE_FORBIDDEN')
+        self.assertEqual(self.request('GET', '/api/folders?workspace=nope', cookie=self.phone).json()['code'],
+                         'WORKSPACE_UNKNOWN')
+        default = self.request('GET', '/api/folders', cookie=self.phone).json()
+        self.assertEqual([item['name'] for item in default['folders']], ['app'], 'no id: the default workspace')
+
+    def test_removing_a_workspace_hides_its_sessions_until_added_again(self):
+        entry = self.added()
+        sid = self.start({'workspace': entry['id']}).json()['id']
+        self.wait_ended(sid)
+        self.request('POST', '/api/workspaces/remove', {'id': entry['id']}, cookie=self.owner)
+        self.assertEqual(self.request('GET', '/api/session?id=' + sid, cookie=self.phone).json()['code'],
+                         'SESSION_NOT_FOUND')
+        self.assertEqual(self.request('GET', '/api/files?id=' + sid, cookie=self.phone).status, 400)
+        self.assertNotIn(sid, [s['id'] for s in self.state(self.phone).json()['sessions']])
+        self.added()
+        self.assertEqual(self.request('GET', '/api/session?id=' + sid, cookie=self.phone).status, 200)
+
+    def test_a_workspace_with_a_running_session_cannot_be_removed(self):
+        entry = self.added()
+        self.add_session('live', self.other)
+        self.hub.execute("UPDATE sessions SET state='running' WHERE id='live'")
+        self.hub.execute('INSERT INTO session_roots VALUES(?,?)', ('live', str(self.other)))
+        response = self.request('POST', '/api/workspaces/remove', {'id': entry['id']}, cookie=self.owner)
+        self.assertEqual(response.json()['code'], 'WORKSPACE_BUSY')
+        self.assertTrue(self.hub.workspaces.allowed(str(self.other)))
+
+    def test_sessions_from_before_workspaces_belong_to_the_default(self):
+        sid = self.add_session('old', self.workspace / 'app')
+        session = self.request('GET', '/api/session?id=' + sid, cookie=self.phone).json()
+        self.assertEqual((session['workspace'], session['project'], session['folder']),
+                         (self.hub.workspaces.default_id, 'workspace', 'app'))
+        # A session whose folder is in another workspace but was recorded in the default one stays out.
+        self.add_session('odd', self.other)
+        self.assertEqual(self.request('GET', '/api/session?id=odd', cookie=self.phone).json()['code'], 'SESSION_NOT_FOUND')
+
+    def test_handoff_stays_in_the_source_workspace(self):
+        entry = self.added()
+        sid = self.start({'workspace': entry['id'], 'folder': 'src'}).json()['id']
+        self.wait_ended(sid)
+        with patch.object(agents.shutil, 'which', return_value='/bin/echo'):
+            response = self.request('POST', '/api/handoff', {'id': sid, 'agent': 'codex', 'context': 'Carry on'},
+                                    cookie=self.phone)
+        self.assertEqual(response.status, 201, response.body)
+        self.assert_no_paths(response)
+        target = response.json()
+        self.assertEqual((target['workspace'], target['folder']), (entry['id'], 'src'))
+        self.wait_ended(target['id'])
+
+    def test_earlier_sessions_and_models_take_a_workspace_and_folder(self):
+        entry = self.added()
+        with patch.object(agents, 'native_sessions', return_value={'items': []}) as listed:
+            response = self.request('GET', '/api/native-sessions?agent=claude&workspace=%s&folder=src' % entry['id'],
+                                    cookie=self.phone)
+        self.assertEqual(response.status, 200, response.body)
+        self.assertEqual(listed.call_args[0][1], str(self.other / 'src'))
+        with patch.object(agents, 'available_models', return_value={'items': []}) as models:
+            self.request('GET', '/api/models?agent=claude&workspace=%s' % entry['id'], cookie=self.phone)
+        self.assertEqual(models.call_args[0][1], str(self.other))
+        outside = self.request('GET', '/api/native-sessions?agent=claude&cwd=' + urllib.parse.quote(self.temp.name),
+                               cookie=self.phone)
+        self.assertEqual(outside.json()['code'], 'WORKSPACE_OUTSIDE')
+
+    def test_errors_never_carry_an_added_workspace_path(self):
+        self.added()
+        self.assertIn(str(self.other), self.hub.private_paths())
 
 
 class RefsContract(ContractCase):

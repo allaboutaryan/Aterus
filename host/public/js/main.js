@@ -7,6 +7,7 @@ import {bindAuth, boot, bootFailed, claimPairCode, signedOut} from './views/auth
 import {bindCreate} from './views/create.js';
 import {bindDevices} from './views/devices.js';
 import {bindFiles, loadFiles} from './views/files.js';
+import {bindProjects} from './views/projects.js';
 import {bindPush, bindPushTaps, renewPush} from './views/push.js';
 import {bindRefs} from './views/refs.js';
 import {bindSessionList} from './views/session-list.js';
@@ -24,6 +25,7 @@ claimPairCode();
 const start = () => boot().then(firstRun).then(startRouter).then(() => { renewPush(); });
 bindAuth({onApproved: start});
 bindCreate();
+bindProjects();
 bindTerminal({refresh, loadFiles});
 bindFiles();
 bindRefs();

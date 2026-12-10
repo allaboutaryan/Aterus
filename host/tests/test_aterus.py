@@ -271,7 +271,7 @@ class HubTests(unittest.TestCase):
 
     def test_workspace_upload_and_single_instance_boundaries(self):
         with patch.object(hub_module, 'agent_command', return_value=['/bin/echo']):
-            with self.assertRaisesRegex(ValueError, 'inside the root'):
+            with self.assertRaisesRegex(ValueError, 'inside one of your workspaces'):
                 self.hub.start({'agent': 'kiro', 'cwd': str(self.root)})
         with self.assertRaisesRegex(ValueError, 'Another Aterus'):
             aterus.Hub(self.root / 'data', self.project)

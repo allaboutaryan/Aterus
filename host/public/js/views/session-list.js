@@ -55,7 +55,14 @@ export function workspaceFolder(cwd) {
   return folder.startsWith(root + '/') ? folder.slice(root.length + 1) : cwd;
 }
 
-const metaText = (session, now) => [agentById(session.agent)?.name || session.agent, workspaceFolder(session.cwd),
+// Where a session runs, without a path: its project and the folder inside it (hosts from before
+// workspaces send only the full path, shown relative to the one workspace).
+export function sessionPlace(session) {
+  if (session.project) return session.folder ? session.project + '/' + session.folder : session.project;
+  return workspaceFolder(session.cwd);
+}
+
+const metaText = (session, now) => [agentById(session.agent)?.name || session.agent, sessionPlace(session),
   'started ' + relativeTime(session.created, now)].join(' · ');
 
 // Amber, with a word and an icon, so colour is never the only signal.

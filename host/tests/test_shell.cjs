@@ -50,7 +50,7 @@ assert.match(html, /<section id="phone-setup" class="phone-setup" aria-labelledb
 assert.match(html, /<ol class="pair-steps">/);
 
 // Navigation: real links to every top-level route, with an icon hidden from screen readers.
-for (const route of ['sessions', 'devices', 'help', 'settings']) {
+for (const route of ['sessions', 'devices', 'help', 'settings', 'workspaces']) {
   const link = html.match(new RegExp(`<a [^>]*id="nav-${route}"[^>]*>([\\s\\S]*?)</a>`));
   assert(link, 'nav link for ' + route);
   assert.match(link[0], new RegExp(`href="#/${route}"`));
@@ -61,7 +61,7 @@ for (const route of ['sessions', 'devices', 'help', 'settings']) {
 assert.doesNotMatch(html, /id="(workspace|devices)-nav"/, 'buttons are replaced by links');
 
 // Every page has a focusable heading for focus management.
-for (const page of ['sessions', 'devices', 'help', 'settings', 'welcome']) {
+for (const page of ['sessions', 'devices', 'help', 'settings', 'welcome', 'workspaces']) {
   assert.match(html, new RegExp(`<section id="${page}-page"`), page + ' page');
   assert.match(html, new RegExp(`<h1 id="${page}-title" tabindex="-1"`), page + ' heading can take focus');
 }
@@ -87,8 +87,21 @@ assert.match(welcome, /^<section id="welcome-page" aria-labelledby="welcome-titl
 assert.match(welcome, /<button id="welcome-skip" type="button" class="secondary">Skip for now<\/button>/);
 assert(welcome.indexOf('id="welcome-skip"') < welcome.indexOf('<ol'), 'Skip comes before the steps');
 assert.match(welcome, /<code id="welcome-workspace"><\/code>/);
-assert.match(welcome, /Choose workspace…/);
-assert.match(welcome, /--workspace/);
+assert.match(welcome, /<a href="#\/workspaces">Workspaces<\/a>/, 'more folders are added under Workspaces');
+
+// Workspaces (Phase 16): an owner-only nav link, the computer's folder dialog or a typed path,
+// a confirmation before removing, and the project switcher in the top bar.
+assert.match(html, /<a class="nav" id="nav-workspaces" href="#\/workspaces" data-route="workspaces" hidden>/);
+assert.match(html, /<button id="workspace-choose" type="button" class="primary">Add folder…<\/button>/);
+assert.match(html, /<label for="workspace-input">Or type a folder path<\/label>/);
+assert.match(html, /<p id="workspace-status" class="muted" role="status"><\/p>/);
+assert.match(html, /<p id="workspace-error" class="form-error" role="alert"><\/p>/);
+assert.match(html, /<dialog id="workspace-remove-dialog" aria-labelledby="workspace-remove-title" aria-describedby="workspace-remove-text">/);
+assert.match(html, /<button id="workspace-remove-cancel" type="button" class="secondary" autofocus>Keep it<\/button>/);
+assert.match(html, /<button id="project-switch" type="button" class="project-switch" hidden>/);
+assert.match(html, /<dialog id="project-dialog" class="menu-sheet" aria-labelledby="project-title">/);
+assert.match(html, /<label class="visually-hidden" for="create-project-search">Find a project by name<\/label>/);
+assert.doesNotMatch(html, /<input id="cwd"[^>]*required/, 'phones have no typed path to fill in');
 assert.match(welcome, /<ul id="welcome-agents" class="guide-list"><\/ul>/);
 assert.match(welcome, /<p id="welcome-error" class="form-error" role="alert"><\/p>/);
 assert.match(welcome, /<button id="welcome-start" type="button" class="primary">Start your first session<\/button>/);
