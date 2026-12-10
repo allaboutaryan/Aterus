@@ -30,7 +30,9 @@ const REPORT = REPO + '/security/advisories/new';
   assert.match(style, /:focus-visible/, 'visible focus');
   assert.match(style, /(^|\n)pre\s*\{[^}]*white-space:\s*pre-wrap/, 'command blocks wrap instead of scrolling, so keyboard users can read them');
 
-  const allowedExternal = new Set([REPO, REPO + '/issues', REPORT, 'https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/downloads/',
+  const APPLE_OPEN = 'https://support.apple.com/en-us/102445';
+  const WSL_INSTALL = 'https://learn.microsoft.com/windows/wsl/install';
+  const allowedExternal = new Set([REPO, REPO + '/issues', REPORT, 'https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/downloads/', APPLE_OPEN, WSL_INSTALL,
     ...Object.values(INSTALL).flatMap(entry => [entry.page, entry.noteSource].filter(Boolean))]);
 
   for (const page of PAGES) {
@@ -106,6 +108,39 @@ const REPORT = REPO + '/security/advisories/new';
   assert.match(section('windows'), /from source/i);
   assert.match(section('linux'), /from source/i);
   assert.match(section('linux'), /install cloudflared yourself/i);
+  // W2: one large Download button with the version; its size and SHA-256 come from releases.json.
+  const button = install.match(/<a [^>]*id="mac-download"[^>]*>([\s\S]*?)<\/a>/);
+  assert(button, 'install.html has the Mac download button');
+  assert.match(button[0], /class="button download"/);
+  assert.match(button[0], /href="Aterus-mac-arm64\.zip"/);
+  assert.match(button[0], /\sdownload[\s>]/);
+  assert.match(button[1], new RegExp('Download for Mac \\(Apple Silicon\\)[\\s\\S]*v' + VERSION.replace(/\./g, '\\.')));
+  assert.match(install, /id="mac-size"/);
+  assert.match(install, /id="mac-sha"/);
+  const installScript = read('dist/install.js');
+  assert.match(installScript, /releases\.json/, 'install.js reads the size and SHA-256 from releases.json');
+  assert.match(installScript, /mac-sha/);
+  assert.doesNotMatch(install, /<span class="badge ok">Download<\/span>/, 'no download label that is not a link');
+  assert.match(style, /\.toc a[^{]*\{[^}]*min-height:\s*var\(--touch\)/, 'section links are 44 px');
+  // W1: since macOS 15, Control-click no longer opens an app that is not notarized:
+  // System Settings → Privacy & Security → Open Anyway does (Apple Support 102445).
+  for (const file of ['README.md', 'dist/install.html', 'docs/USAGE.md']) {
+    const text = read(file);
+    assert.doesNotMatch(text, /Control-click/, file + ' no longer suggests Control-click');
+    assert.match(text, /Privacy &(amp;)? Security/, file + ' names Privacy & Security');
+    assert.match(text, /Open Anyway/, file + ' names Open Anyway');
+    assert.match(text, /trust the download/, file + ' keeps the trust warning');
+  }
+  // WSL is the main Windows path; native Windows stays experimental.
+  assert.match(section('windows'), /WSL/);
+  assert.match(section('windows'), new RegExp('href="' + WSL_INSTALL + '"'));
+  assert.match(read('README.md'), /WSL/);
+  // W3: one logo everywhere, the app's aterus↗ wordmark (the arrow is decoration).
+  for (const page of PAGES) {
+    const brands = [...read('dist/' + page).matchAll(/<a class="brand"[^>]*>([\s\S]*?)<\/a>/g)].map(m => m[1]);
+    assert(brands.length >= 1, page + ' has the wordmark');
+    for (const brand of brands) assert.equal(brand, 'aterus<span aria-hidden="true">↗</span>', page + ' uses the aterus↗ wordmark');
+  }
   // The agent table is exactly the host's INSTALL table: same agents, same commands, same pages.
   const codes = text => [...text.matchAll(/<code>([^<]*)<\/code>/g)].map(m => m[1]);
   const rows = [...install.slice(install.indexOf('<tbody>'), install.indexOf('</tbody>')).matchAll(/<tr><th scope="row">([^<]+)<\/th>(.*?)<\/tr>/g)];
@@ -139,7 +174,7 @@ const REPORT = REPO + '/security/advisories/new';
 
   // ---- Service worker: the new pages are part of the public shell; downloads never are.
   const sw = read('dist/sw.js');
-  assert.match(sw, /const CACHE = 'aterus-portal-v3';/);
+  assert.match(sw, /const CACHE = 'aterus-portal-v4';/);
   for (const file of ['/install.html', '/security.html', '/tokens.css', '/theme.js']) assert(sw.includes("'" + file + "'"), 'sw.js caches ' + file);
   assert.doesNotMatch(sw, /\.zip|releases\.json|\.md'/, 'sw.js never caches downloads or documents');
 

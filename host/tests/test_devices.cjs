@@ -158,6 +158,9 @@ const DAY = 86400;
     assert.equal(h.$('phone-qr').hidden, true, 'a used QR code is removed');
     assert.equal(h.$('phone-link').hidden, true);
     assert.equal(h.$('phone-address').textContent, '', 'the used link is not kept on screen');
+    assert.ok(h.$('pair-step-approve').scrolled, 'the code step scrolls into view when a phone asks');
+    assert.equal(h.$('pair-step-approve').scrolled.block, 'nearest');
+    assert.match(h.$('pair-result').textContent, /Aryan phone wants to pair\. Type the 6-digit code/);
     const row = h.$('phone-requests').children[0];
     assert.match(row.text, /Aryan phone/);
     const [form] = row.children.filter(child => child.tag === 'form');
@@ -229,6 +232,41 @@ const DAY = 86400;
     phone.tick(); await tick();
     phone.tick(); await tick();
     assert.equal(h.requests('GET /api/devices').length, settled, 'checking stops once the phone appears');
+  }
+
+  // ---- A second phone asking while the owner types a code: no jump away from the field.
+  {
+    let requests = [{id: 'q1', name: 'First', expires_at: now + 300}];
+    const h = owner({'GET /api/pair-requests': () => requests});
+    const {phone, show} = bindDevices();
+    await show(); await tick();
+    await phone.refreshOwner();
+    const input = h.$('phone-requests').children[0].children.find(child => child.tag === 'form').children[0].children[0];
+    input.tagName = 'INPUT';
+    input.focus();
+    delete h.$('pair-step-approve').scrolled;
+    requests = [...requests, {id: 'q2', name: 'Second', expires_at: now + 300}];
+    await phone.refreshOwner();
+    assert.equal(h.$('pair-step-approve').scrolled, undefined, 'typing in a field is never interrupted by a scroll');
+    assert.equal(globalThis.document.activeElement, input);
+    assert.match(h.$('pair-result').textContent, /Second wants to pair/, 'the new request is still announced');
+  }
+
+  // ---- A hidden page does not poll for requests every second; it catches up when shown.
+  {
+    const h = owner();
+    const {phone, show} = bindDevices();
+    await show(); await tick();
+    const polls = () => h.requests('GET /api/pair-requests').length;
+    const before = polls();
+    globalThis.document.hidden = true;
+    for (let i = 0; i < 6; i++) phone.tick();
+    await tick();
+    assert.equal(polls(), before, 'no polling while the page is hidden');
+    globalThis.document.hidden = false;
+    phone.tick(); phone.tick(); phone.tick();
+    await tick();
+    assert.ok(polls() > before, 'polling resumes when the page is visible');
   }
 
   // ---- Three wrong codes: the request is rejected and a new QR code is the way back.

@@ -16,7 +16,7 @@ You need an Apple Silicon Mac, a project folder, and an installed agent CLI with
 4. Open Aterus and use **Choose workspace…** to select your project folder.
 5. The browser dashboard should open. If it does not, select **Open Aterus** in the app's control window.
 
-The packaged app includes its runtime and HTTPS connector. It does not include your coding agents or their subscriptions. This is an ad-hoc signed development build without Apple notarization. If macOS prevents opening it, review its security message yourself; if you trust the download, Control-click the app and choose **Open**. Source setup below is an alternative.
+The packaged app includes its runtime and HTTPS connector. It does not include your coding agents or their subscriptions. This is an ad-hoc signed development build without Apple notarization. If macOS prevents opening it, review its security message yourself; if you trust the download, open **System Settings → Privacy & Security** and choose **Open Anyway** (on macOS 15 and later, opening it from the context menu no longer skips this check). Source setup below is an alternative.
 
 Choose the narrowest useful project folder. Sessions must stay within that folder or its subfolders. Choosing a different workspace restarts the host, so finish active work first.
 

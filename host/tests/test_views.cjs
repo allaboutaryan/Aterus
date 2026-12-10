@@ -290,6 +290,39 @@ const sessionRows = h => h.$('sessions').children.flatMap(group => (group.childr
     assert.equal(kiro.children[0].disabled, false, 'an agent installed meanwhile becomes selectable');
   }
 
+  // ---- Sidebar agents: installed ones, then a single link to the rest in Help ----
+  {
+    const h = host();
+    await refresh();
+    const items = h.$('agent-list').children;
+    assert.deepEqual(items.filter(item => item.classList.contains('agent-item')).map(item => item.children[1].children[0].textContent),
+      ['Claude Code', 'OpenCode'], 'only installed agents are listed');
+    const more = items.at(-1);
+    assert.equal(more.tag, 'a');
+    assert.equal(more.attributes.href, '#/help');
+    assert.equal(more.textContent, '1 more agent you can install →');
+    assert.equal(cards(h).length, 3, 'New session still shows every agent');
+  }
+
+  // ---- OpenCode above major version 1: a neutral "Untested version" chip, not an error ----
+  {
+    const h = createHost();
+    const newer = state();
+    newer.agents[2] = {...newer.agents[2], version: '2.0.1'};
+    newer.agents[1] = {...newer.agents[1], version: '3.0.0'};
+    h.route({'GET /api/state': () => newer, 'GET /api/agent-controls': () => ({login: true, variant: 'standard'})});
+    await refresh();
+    const [claude, opencode] = h.$('agent-list').children;
+    assert.doesNotMatch(claude.text, /Untested/, 'only OpenCode has a tested-version range');
+    assert.match(opencode.text, /Untested version/);
+    const chip = opencode.children[1].children.find(child => child.classList?.contains('chip'));
+    assert.ok(chip, 'the note is a chip');
+    assert.ok(chip.classList.contains('neutral'));
+    const card = h.$('agent-cards').children[2];
+    assert.match(card.text, /Untested version/);
+    assert.doesNotMatch(h.$('agent-cards').children[1].text, /Untested/);
+  }
+
   // ---- Files ----
   {
     const h = host();

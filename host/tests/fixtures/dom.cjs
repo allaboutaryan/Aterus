@@ -39,6 +39,7 @@ class Element {
   // Browsers fire 'close' as a separate task, not inside close().
   close() { if (!this.open) return; this.open = false; queueMicrotask(() => this.dispatch('close')); }
   focus() { globalThis.document.activeElement = this; }
+  scrollIntoView(options = {}) { this.scrolled = options; }
   querySelector() { return null; }
   // All text under this element, the way a screen reader or user would read it.
   get text() { return [this.textContent, ...this.children.map(child => child.text ?? String(child))].filter(Boolean).join(' '); }

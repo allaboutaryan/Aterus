@@ -122,6 +122,11 @@ main section:last-child { border-bottom: 0; }
 
 /* Install page */
 .toc { display: flex; flex-wrap: wrap; gap: 0 20px; list-style: none; padding: 0; margin: 24px 0 0; }
+.toc a { display: inline-flex; align-items: center; min-height: var(--touch); min-width: var(--touch); padding: 0 6px; }
+.brand span { color: var(--ok); }
+.download-box { margin: 16px 0 8px; }
+.button.download { font-size: var(--text-md); padding: 14px 22px; }
+#mac-sha { overflow-wrap: anywhere; }
 .platform h2 { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .steps { counter-reset: step; list-style: none; padding: 0; margin: 0 0 20px; }
 .steps li { counter-increment: step; position: relative; padding-left: 44px; margin-bottom: 14px; }

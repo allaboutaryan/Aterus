@@ -643,6 +643,42 @@ function setup({eventSource = true} = {}) {
     connection.stopConnection();
   }
 
+  // SP2: while the app is hidden, the state is checked every 30 s (so "Needs you" still
+  // arrives) and terminal output is not polled; coming back checks at once.
+  {
+    const {h, clock} = setup({eventSource: false});
+    const documentListeners = {};
+    globalThis.document.addEventListener = (type, fn) => { (documentListeners[type] ||= []).push(fn); };
+    const visibility = hidden => { globalThis.document.hidden = hidden; (documentListeners.visibilitychange || []).forEach(fn => fn()); };
+    globalThis.document.hidden = false;
+    await refresh();
+    connection.startConnection(refresh);
+    await openTerminal(SESSION);
+    const states = () => h.requests('GET /api/state').length;
+    const outputs = () => h.requests('GET /api/output').length;
+    await clock.advance(4000);
+    assert.equal(states(), 2, 'every 4 s while visible');
+    assert.ok(outputs() > 5, 'output polls every 500 ms while visible');
+    visibility(true);
+    const [hiddenStates, hiddenOutputs] = [states(), outputs()];
+    await clock.advance(29_000);
+    assert.equal(states(), hiddenStates, 'no state check for 30 s while hidden');
+    assert.equal(outputs(), hiddenOutputs, 'no output polling while hidden');
+    await clock.advance(1000);
+    assert.equal(states(), hiddenStates + 1, 'one check after 30 s');
+    await clock.advance(10_000);
+    visibility(false);
+    await tick();
+    assert.equal(states(), hiddenStates + 2, 'visible again: checked at once');
+    await clock.advance(500);
+    assert.ok(outputs() > hiddenOutputs, 'output polling resumes');
+    await clock.advance(4000);
+    assert.equal(states(), hiddenStates + 3, 'and back to every 4 s');
+    closeTerminal();
+    connection.stopConnection();
+    delete globalThis.document.hidden;
+  }
+
   // Stopping (sign-out, pairing screen) cancels every pending check.
   {
     const {h, clock} = setup();

@@ -24,7 +24,7 @@ function load(file, existingKeys = []) {
     skipWaiting() {},
   };
   const caches = {
-    open: async name => { opened.push(name); return {addAll: async paths => cached.push(...paths), put: async () => {}}; },
+    open: async name => { opened.push(name); return {addAll: async paths => cached.push(...paths), put: async () => {}, match: async () => undefined}; },
     keys: async () => [...existingKeys, ...opened],
     delete: async key => { deleted.push(key); return true; },
     match: async () => undefined,
@@ -117,8 +117,45 @@ function remoteProblems(html, css) {
   await settle(new Promise((resolve, reject) => host.handlers.install({waitUntil: p => p.then(resolve, reject)})));
   await settle(new Promise((resolve, reject) => host.handlers.activate({waitUntil: p => p.then(resolve, reject)})));
   assert.notEqual(host.opened[0], 'aterus-shell-v4');
-  // Bumped whenever the shell changes, so installed apps fetch the new files.
-  assert.equal(host.opened[0], 'aterus-shell-v17');
+  // The cache name carries a digest of every shell file, so any change to the shell makes a
+  // new worker and a fresh cache: the cache-first worker can never serve a stale mix.
+  const crypto = require('node:crypto');
+  const digest = crypto.createHash('sha256');
+  for (const entry of host.cached) {
+    const name = entry === '/' ? 'index.html' : entry.slice(1);
+    digest.update(entry + '\0').update(fs.readFileSync(path.join(__dirname, '../public', name))).update('\0');
+  }
+  const expected = digest.digest('hex').slice(0, 16);
+  assert.equal(host.opened[0], 'aterus-shell-v18-' + expected,
+    'the shell changed: set SHELL in host/public/sw.js to ' + expected);
+
+  // Cache first: a cached shell file is answered without the network, and a miss goes to the
+  // network and is kept. Nothing outside the list is ever stored.
+  {
+    let fetched = 0;
+    const stored = [];
+    const handlers = {};
+    const cache = {match: async key => (key === '/js/main.js' ? 'cached main' : undefined), put: async key => { stored.push(key); }, addAll: async () => {}};
+    vm.runInNewContext(fs.readFileSync(WORKERS[0].file, 'utf8'), {
+      self: {location: {origin: ORIGIN}, addEventListener: (type, fn) => { handlers[type] = fn; }, clients: {claim: async () => {}}, skipWaiting() {}},
+      caches: {open: async () => cache, keys: async () => [], delete: async () => true},
+      URL, Response: {error: () => 'error'},
+      fetch: async () => { fetched++; return {ok: true, clone() { return 'copy'; }}; },
+    });
+    const answer = async pathname => {
+      let reply;
+      const waits = [];
+      handlers.fetch({request: {method: 'GET', url: ORIGIN + pathname}, respondWith: value => { reply = value; }, waitUntil: p => waits.push(p)});
+      const result = await reply;
+      await Promise.all(waits);
+      return result;
+    };
+    assert.equal(await answer('/js/main.js'), 'cached main');
+    assert.equal(fetched, 0, 'a cached shell file needs no network');
+    await answer('/js/api.js');
+    assert.equal(fetched, 1);
+    assert.deepEqual(stored, ['/js/api.js'], 'a miss is fetched and kept');
+  }
   assert.deepEqual(host.deleted, ['aterus-shell-v4'], 'activation removes the old aterus-shell-v4 cache');
   const server = fs.readFileSync(path.join(__dirname, '../http_server.py'), 'utf8');
   const shell = [...server.match(/SHELL_FILES = \(([\s\S]*?)\)/)[1].matchAll(/'([^']+)'/g)].map(match => '/' + match[1]);

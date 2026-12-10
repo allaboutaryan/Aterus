@@ -6,6 +6,21 @@ Notable changes to Aterus. The host version lives in `host/VERSION`. Earlier ent
 
 The revamp: a new design and app layout, guided pairing and devices, welcome and sign-in, live output, problem codes, the dual license, and the new website and docs. The parts are listed below, newest first.
 
+### Fast and easy to install (phase 10)
+
+#### Security
+- No new routes. Every API answer is still `no-store`. Only the public shell files get an ETag and `no-cache`, and the service worker still caches only those files. The host compresses a shell file once and keeps it in memory; nothing else is compressed.
+
+#### Changed
+- The app opens faster: shell files are sent gzipped and revalidated with an ETag, and the installed app serves them from its cache first. The cache name is a digest of every shell file, so an update is never a mix of old and new files; the update toast still asks before it takes over.
+- In the background the app is quiet: the state poll slows to every 30 seconds, terminal output and pairing checks stop, and all of them catch up when you come back.
+- The install page has a download button with the file size and SHA-256, the macOS 15 Gatekeeper steps (System Settings → Privacy & Security → Open Anyway), and WSL as the main Windows path. Native Windows is marked experimental.
+- The site uses the aterus↗ logo.
+- When a phone asks to pair, the Devices page says so and scrolls to the code step, unless you are typing in a field.
+- The sidebar lists the agents installed on this computer, then a link to Help for the rest. OpenCode newer than version 1 shows a neutral "Untested version" note.
+- Every Settings row is one 44 px label, so a tap anywhere on it works.
+- The host's shell cache is now `aterus-shell-v18-<digest>`; the site's cache is `aterus-portal-v4`.
+
 ### Sessions at a glance (phase 9)
 
 #### Security

@@ -5,10 +5,25 @@ import {$, element, toast} from '../dom.js';
 import {readinessMark, readinessText, store} from '../store.js';
 import {renderSessionList, resetSessionList} from './session-list.js';
 
+// Aterus is tested with OpenCode 1.x. A newer major version may still work, so it gets a
+// neutral note, never an error.
+export function untestedVersion(agent) {
+  if (agent.id !== 'opencode' || !agent.installed) return false;
+  const major = Number.parseInt(String(agent.version || ''), 10);
+  return Number.isFinite(major) && major > 1;
+}
+
+function untestedChip() {
+  const chip = element('span', 'chip neutral', 'Untested version');
+  chip.title = 'Aterus is tested with OpenCode 1. This version may still work.';
+  return chip;
+}
+
 function agentRow(agent) {
   const row = element('div', 'agent-item' + (agent.installed ? '' : ' offline'));
   const info = element('span', 'agent-info');
   info.append(element('span', '', agent.name), element('small', '', agent.installed ? readinessText(agent) : 'Not installed'));
+  if (untestedVersion(agent)) info.append(untestedChip());
   row.append(element('span', 'agent-avatar', agent.name[0]), info, element('span', 'dot'));
   row.title = agent.installed
     ? [agent.version || agent.executable, readinessText(agent)].join(' · ')
@@ -49,6 +64,7 @@ function agentCard(agent, selected) {
   const card = element('label', 'agent-card');
   card.append(radio, element('span', 'agent-card-name', agent.name),
     element('span', 'agent-card-meta', agent.installed ? (agent.version || agent.executable || '') : agent.executable || ''), readiness);
+  if (untestedVersion(agent)) card.append(untestedChip());
   return card;
 }
 
@@ -106,6 +122,14 @@ export async function refresh() {
   $('agent-count').textContent = String(installed);
   $('agent-label').textContent = plural(installed, 'agent installed', 'agents installed');
   devicesBadge(state.owner ? state.pending_pairs || 0 : 0);
-  $('agent-list').replaceChildren(...state.agents.map(agentRow));
+  // Installed agents only; the rest are one link away in Help, where each has its install steps.
+  const missing = state.agents.length - installed;
+  const more = [];
+  if (missing) {
+    const link = element('a', 'agent-more', plural(missing, '1 more agent', missing + ' more agents') + ' you can install →');
+    link.setAttribute('href', '#/help');
+    more.push(link);
+  }
+  $('agent-list').replaceChildren(...state.agents.filter(agent => agent.installed).map(agentRow), ...more);
   $('attach-existing').disabled = !state.owner;
 }

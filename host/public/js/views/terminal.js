@@ -262,6 +262,8 @@ function renderEnded(state) {
 // Fetch output after the last consumed offset. The offset only advances once
 // xterm has consumed the bytes, so a reconnect never skips or repeats output.
 export async function pollOutput() {
+  // Hidden: no output requests; the next tick after the app shows again catches up.
+  if (globalThis.document?.hidden === true) return;
   if (!view.selected || view.polling) return;
   view.polling = true;
   const sid = view.selected.id;
