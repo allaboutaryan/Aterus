@@ -106,18 +106,10 @@ Each agent has its own account and terms. Aterus never reads, stores or sends yo
 
 ## How it works
 
-```mermaid
-flowchart LR
-  phone["Phone or another browser<br/>(paired, Home Screen app)"]
-  subgraph computer["Your computer"]
-    host["Aterus<br/>127.0.0.1 only"]
-    agents["Coding agents<br/>in your workspace folders"]
-  end
-  providers["Each agent's own provider"]
-  phone -- "HTTPS tunnel, only after<br/>you enable phone access" --> host
-  host -- "terminal" --> agents
-  agents -- "the agent's own connection" --> providers
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/media/how-it-works-dark.svg">
+  <img src="docs/media/how-it-works-light.svg" alt="A paired phone reaches Aterus on your computer through an HTTPS tunnel that starts only when you enable phone access. Aterus runs coding agents in a terminal in your workspace folders, and each agent connects to its own provider." width="900">
+</picture>
 
 1. Aterus listens only on `127.0.0.1`. On the computer you open it with a one-use owner link.
 2. Each agent runs in its own terminal, starting in a workspace folder you added.

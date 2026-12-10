@@ -15,5 +15,6 @@ python3 -m venv /tmp/media-venv && /tmp/media-venv/bin/pip install pillow
 | `phone-flow-{light,dark}.gif` | The hero: a session that needs you, answered from a phone (390 px wide, scaled to 360) |
 | `phone-sessions-*.webp`, `phone-question-*.webp`, `phone-done-*.webp` | iPhone-size screens (390 × 844 at 2×) |
 | `mac-sessions-*.webp`, `mac-session-*.webp` | The computer at 1440 × 900 |
+| `how-it-works-*.svg` | The README diagram, a plain SVG with a title and description |
 | `social-preview.png` | GitHub social preview, 1280 × 640 |
 | `og-image.png` | Website share image, 1200 × 630 |
