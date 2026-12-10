@@ -5,14 +5,14 @@
     {
       "file": "Aterus-mac-arm64.zip",
       "platform": "macOS Apple Silicon",
-      "size_bytes": 32909387,
-      "sha256": "ea0d130d071b79ca152c1ced110176d117ffe8f5e86235d39dd06ec6d9703315"
+      "size_bytes": 36890151,
+      "sha256": "838709ed976a485791c191084a23260074c5e842b014b7d3dda828bd5340d017"
     },
     {
       "file": "Aterus-host.zip",
       "platform": "source / Windows setup",
-      "size_bytes": 330828,
-      "sha256": "f5b875d82537a10925353624598b0e6ea978918f2d25f623048f4d2b22d2ab3f"
+      "size_bytes": 367712,
+      "sha256": "e6e71d43122f6dfd69eac5d49d61ef94d7f0f59ffd16529ac6f432faefb557d0"
     }
   ],
   "native_windows_verified": false,
@@ -20,10 +20,10 @@
   "host_version": "0.2.0",
   "security_regressions_passed": 8,
   "host_test_result": {
-    "total": 301,
-    "passed": 300,
+    "total": 343,
+    "passed": 342,
     "skipped": 1,
-    "source_revision": "9487a2903e4daf91e925291286ad510b2a200d25",
+    "source_revision": "e1c1c0a1c95d4febe8d1e1e7b37ee0080f43febf",
     "environment": "isolated Docker (scripts/check-security.sh: no network, read-only, all capabilities dropped)"
   }
 }
