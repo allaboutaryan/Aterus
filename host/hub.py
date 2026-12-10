@@ -40,9 +40,14 @@ AGENTS = {
 }
 
 
-def agent_command(agent, model='', resume=''):
+def agent_command(agent, model='', resume='', fork=False):
     import agents
-    return agents.command(agent, model, resume)
+    return agents.command(agent, model, resume, fork=fork)
+
+
+# Continuing a laptop session: copy (fork) Claude Code if it was used in the last day, since two
+# writers lose its messages (D2-2).
+FORK_SECONDS = 24 * 3600
 
 
 WINDOWS_FILES_DISABLED = 'Windows project files are disabled until reparse-point-safe access is verified'
@@ -224,6 +229,7 @@ class Hub:
         CREATE TABLE IF NOT EXISTS attachments(session_id TEXT PRIMARY KEY, kind TEXT, reference TEXT);
         CREATE TABLE IF NOT EXISTS session_kinds(session_id TEXT PRIMARY KEY, kind TEXT);
         CREATE TABLE IF NOT EXISTS session_flags(session_id TEXT PRIMARY KEY, archived INTEGER);
+        CREATE TABLE IF NOT EXISTS session_resume(session_id TEXT PRIMARY KEY, mode TEXT);
         CREATE TABLE IF NOT EXISTS devices(hash TEXT PRIMARY KEY, name TEXT, owner INTEGER, seen REAL, created REAL);
         CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY, value TEXT);
         CREATE TABLE IF NOT EXISTS push_subscriptions(device TEXT PRIMARY KEY, endpoint TEXT UNIQUE, p256dh TEXT,
@@ -671,14 +677,26 @@ class Hub:
             raise ValueError('File not found')
         return _open_regular_file(self.project_directory(session), path.parts)
 
-    def start(self, request, *, launch=None, environment=None):
+    def plan_start(self, request):
+        """The slow part of continuing an earlier session (reading the agent's store, looking
+        for its process), done before the hub lock is taken: a plan for start(), or None."""
+        native = str(request.get('resume', ''))[:200]
+        if not native or request.get('kind', 'chat') != 'chat':
+            return None
+        cwd = self.workspace_path(str(request.get('cwd') or ''))
+        return self.resume_plan(request.get('agent', ''), str(cwd), native, request.get('mode', 'continue'),
+                                str(request.get('model', ''))[:200], check_open=False)
+
+    def start(self, request, *, launch=None, environment=None, plan=None):
         if len(self.live) >= 12:
             raise ApiError('Twelve sessions are running, the most Aterus allows. End one to start another.', 'SESSION_LIMIT')
         agent = request.get('agent', '')
         model = str(request.get('model', ''))[:200]
-        native = str(request.get('resume', ''))[:200]
-        argv = launch if launch is not None else agent_command(agent, model, native)
         kind = request.get('kind', 'chat')
+        # A sign-in session continues nothing, so it never holds an earlier session's id.
+        native = str(request.get('resume', ''))[:200] if kind == 'chat' else ''
+        mode = request.get('mode', 'continue')
+        argv = launch if launch is not None or native else agent_command(agent, model, native)
         if kind == 'login':
             import agents
             argv = agents.login_command(agent)
@@ -691,9 +709,12 @@ class Hub:
             cwd.relative_to(self.workspace)
         except ValueError:
             raise ValueError('Workspace must be inside the root chosen when launching Aterus')
+        resume_mode = None
         if native:
-            import agents
-            agents.validate_resume(agent, str(cwd), native)
+            resume_mode, planned = plan or self.resume_plan(agent, str(cwd), native, mode, model, check_open=False)
+            if resume_mode == 'continue':
+                self._refuse_open(agent, native)
+            argv = argv if launch is not None else planned
         title = str(request.get('title') or AGENTS[agent][0] + (' sign-in' if kind == 'login' else ' session'))[:120]
         sid = secrets.token_hex(12)
         self.execute('INSERT INTO sessions VALUES(?,?,?,?,?,?,?,?,?)',
@@ -704,6 +725,8 @@ class Hub:
         if kind == 'login':
             # Only sign-in sessions are marked; every other session (and every older one) is 'chat'.
             self.execute('INSERT INTO session_kinds VALUES(?,?)', (sid, kind))
+        if resume_mode:
+            self.execute('INSERT INTO session_resume VALUES(?,?)', (sid, resume_mode))
         try:
             worker_argv = [sys.executable,'--aterus-worker','windows' if os.name=='nt' else 'posix'] if getattr(sys,'frozen',False) else [sys.executable,str(ROOT / ('windows_worker.py' if os.name=='nt' else 'pty_worker.py'))]
             worker = subprocess.Popen(worker_argv, stdin=subprocess.PIPE,
@@ -727,7 +750,48 @@ class Hub:
         collector = threading.Thread(target=self.collect, args=(sid, worker), daemon=True)
         self.collectors.add(collector)
         collector.start()
-        return self.session(sid)
+        session = self.session(sid)
+        if resume_mode:
+            session['resume_mode'] = resume_mode
+        return session
+
+    def _refuse_open(self, agent, native):
+        """One Aterus session continues an earlier session at a time (copies do not count)."""
+        with self.lock:
+            for sid in list(self.live):
+                rows = self.db.execute('SELECT s.agent, s.native_id, r.mode FROM sessions s '
+                                       'LEFT JOIN session_resume r ON r.session_id = s.id WHERE s.id=?', (sid,)).fetchall()
+                if rows and rows[0]['agent'] == agent and rows[0]['native_id'] == native and rows[0]['mode'] != 'fork':
+                    raise ApiError('That session is already open in Aterus. Switch to it in Sessions.', 'NATIVE_SESSION_OPEN')
+
+    def resume_plan(self, agent, cwd, native, mode='continue', model='', check_open=True):
+        """How to continue one of the agent's own sessions: ('continue' or 'fork', argv).
+
+        The id must be the one session with it that the agent's store lists for this folder.
+        It is refused if an Aterus session of it is open. While the original looks open on the
+        laptop (written in the last 2 minutes, or the agent running in this folder), Pi
+        continues a copy and Gemini, which has neither a lock nor copies, is refused; Codex and
+        Kiro refuse a second writer themselves. Claude Code continues a copy if it was used in
+        the last day."""
+        import agents
+        if mode not in ('continue', 'fork'):
+            raise ValueError('mode must be continue or fork')
+        item = agents.validate_resume(agent, cwd, native)
+        fork = mode == 'fork'
+        # Looking for the agent's process costs a ps and a few lsof calls: only where the answer
+        # can change what happens (Codex and Kiro refuse a second writer themselves).
+        def active():
+            return bool(item.get('active')) or agents.agent_running_in(agent, cwd)
+        if agent == 'claude':
+            fork = fork or time.time() - item.get('updated', 0) < FORK_SECONDS or active()
+        elif agent == 'pi':
+            fork = fork or active()
+        elif agent == 'gemini' and active():
+            raise ApiError('Gemini is still open in this folder on the computer. Close it there first, then continue here.',
+                           'NATIVE_SESSION_ACTIVE')
+        if check_open and not fork:
+            self._refuse_open(agent, native)
+        return ('fork' if fork else 'continue'), agent_command(agent, model, native, fork=fork)
 
     def discover_live(self, origin, password='', username='opencode'):
         import live_attach

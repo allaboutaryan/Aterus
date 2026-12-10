@@ -19,13 +19,19 @@ const FAKE_AGENT = `#!/usr/bin/env python3
 # Fake agent for end-to-end tests only. No network, no files.
 import os, sys
 if any(a in ('--help', '-h', '--version', '-v', 'help') for a in sys.argv[1:]):
-    print('claude fake 0.0.0 (fixture)\\nUsage: claude [--model MODEL] [--resume ID] [-c, --config KEY=VALUE] [--settings FILE]')
+    if sys.argv[1] in ('resume', 'fork'):
+        print('Usage: codex ' + sys.argv[1] + ' [SESSION_ID]')
+    else:
+        print('claude fake 0.0.0 (fixture)\\nUsage: claude [--model MODEL] [--resume ID] [--fork-session] [-c, --config KEY=VALUE] [--settings FILE]')
     sys.exit(0)
 # Question signals, the way Aterus asks for them per run: a terminal notification (Codex -c)
 # or a hook line in the file Aterus names (Claude --settings).
 SIGNAL = 'tui.notification_condition="always"' in sys.argv
 HOOK = os.environ.get('ATERUS_SIGNAL_FILE')
 print('Fixture agent ready. Type a message and press Enter.', flush=True)
+# Which earlier session it was asked to continue, and whether as a copy (no paths printed).
+if {'--resume', 'resume', 'fork'} & set(sys.argv):
+    print('Continuing: ' + ' '.join(a for a in sys.argv[1:] if not a.startswith('/')), flush=True)
 for line in sys.stdin:
     text = line.strip()
     if text == 'trigger':

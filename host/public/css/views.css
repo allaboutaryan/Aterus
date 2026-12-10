@@ -2031,6 +2031,21 @@ body:has(#session-page:not([hidden])) #install-banner {
   color: var(--text-muted);
 }
 
+/* A checkbox in the new-session sheet sits beside its words, with a full-height target. */
+.sheet label.choice {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: var(--touch);
+  cursor: pointer;
+}
+
+.sheet label.choice input {
+  width: 24px;
+  margin: 0;
+  flex: none;
+}
+
 .advanced {
   margin: 18px 0 0;
   border-top: 1px solid var(--border);

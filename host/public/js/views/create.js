@@ -1,13 +1,36 @@
-// New-session sheet: agent readiness cards, a workspace folder picker, and (under Advanced)
-// a typed folder path, models and native session discovery, then launch.
+// New-session sheet: agent readiness cards, a workspace folder picker, earlier sessions of the
+// agent in that folder, and (under Advanced) a typed folder path and models, then launch.
 import {api} from '../api.js';
 import {CREDENTIALS_NOTE, guideNodes, installGuide, installNodes, signInGuide} from '../agent-guide.js';
-import {$, element, option, protect, setText} from '../dom.js';
+import {$, element, option, protect, setText, toast} from '../dom.js';
 import {agentById, readinessText, store} from '../store.js';
 import {showSession} from './terminal.js';
 import {refresh} from './workspace.js';
 
 const newSessionOption = () => option('Start a new session', '');
+
+// Agents whose own CLI can continue a copy of a session (Claude Code, Codex, Pi).
+const COPIES = new Set(['claude', 'codex', 'pi']);
+export const COPY_NOTICE = 'That session was used recently or is still open on the computer, so Aterus continued a copy of it. The original is unchanged.';
+
+// What a phone sees for an earlier session: a name the user gave, else its time; never text.
+export function earlierLabel(session) {
+  if (session.latest) return 'Latest session in this folder';
+  let label = session.name || session.id;
+  if (!session.name && typeof session.updated === 'number') {
+    label = 'Session from ' + new Date(session.updated * 1000).toLocaleString([], {dateStyle: 'medium', timeStyle: 'short'});
+  }
+  return session.active ? label + ' · open on the computer' : label;
+}
+
+function resetEarlier() {
+  $('native-session').replaceChildren(newSessionOption());
+  $('resume').value = '';
+  const agent = $('agent-select').value;
+  $('resume-copy').checked = false;
+  $('resume-copy').disabled = !COPIES.has(agent);
+  $('native-status').textContent = 'Find the sessions this agent kept for this folder.';
+}
 
 async function configureAgentControls(base) {
   const agent = $('agent-select').value;
@@ -42,9 +65,7 @@ function agentHealth() {
   $('agent-signin').replaceChildren(...(!agent ? [] : agent.installed
     ? [...guideNodes(signInGuide(agent.id, agent.name)), ' ' + CREDENTIALS_NOTE]
     : installNodes(installGuide(agent.id, agent.name))));
-  $('native-session').replaceChildren(newSessionOption());
-  $('resume').value = '';
-  $('native-status').textContent = 'Refresh to discover native sessions in this workspace.';
+  resetEarlier();
   $('available-models').replaceChildren();
   $('model-status').textContent = '';
   configureAgentControls(base);
@@ -125,9 +146,11 @@ async function discoverSessions() {
   try {
     const result = await api('/api/native-sessions?' + scope());
     if (!scopeUnchanged(agent, cwd)) return;
-    $('native-session').replaceChildren(newSessionOption(), ...result.sessions.map(s => option(s.title || s.id, s.id)));
-    $('native-status').textContent = result.error
-      || (result.sessions.length + ' native sessions found. Resuming creates a new managed terminal; it does not attach an external terminal.');
+    $('native-session').replaceChildren(newSessionOption(), ...result.sessions.map(s => option(earlierLabel(s), s.id)));
+    const count = result.sessions.length;
+    $('native-status').textContent = result.error || (count
+      ? (count === 1 ? '1 earlier session' : count + ' earlier sessions') + ' found. Continuing opens it in a new Aterus terminal.'
+      : 'No earlier sessions of this agent in this folder.');
   } finally {
     $('discover-sessions').disabled = false;
   }
@@ -155,11 +178,15 @@ async function launch(kind) {
   $('launch-button').disabled = true;
   $('login-agent').disabled = true;
   try {
-    const session = await api('/api/sessions', {
+    const request = {
       agent: $('agent-select').value, cwd: $('cwd').value, title: $('session-title').value,
       model: $('model').value, resume: $('resume').value, kind,
-    });
+    };
+    const copy = $('resume-copy').checked && !$('resume-copy').disabled;
+    if (request.resume && kind === 'chat') request.mode = copy ? 'fork' : 'continue';
+    const session = await api('/api/sessions', request);
     $('create-dialog').close();
+    if (session.resume_mode === 'fork' && !copy) toast(COPY_NOTICE);
     await refresh();
     await showSession(session);
   } finally {

@@ -86,7 +86,9 @@ def _flag(text, flag):
     return re.search(r'(?<![\w-])' + re.escape(flag) + r'(?![\w-])', text) is not None
 
 
-def command(agent, model='', resume=''):
+def command(agent, model='', resume='', fork=False):
+    """The argv to start an agent, optionally continuing (or, with fork, copying) one of its
+    own sessions. Every flag is checked against the installed --help first."""
     if agent not in EXECUTABLES:
         raise ValueError('Unknown agent')
     executable = shutil.which(EXECUTABLES[agent])
@@ -98,17 +100,26 @@ def command(agent, model='', resume=''):
     sub = ('chat',) if agent == 'kiro' else ()
     help_output = help_text(agent, sub)
     args = list(sub)
+    if fork and (not resume or agent not in FORKS):
+        raise ValueError('This agent cannot continue a copy of a session')
     if agent == 'codex' and resume:
-        resume_help = help_text(agent, ('resume',))
+        verb = 'fork' if fork else 'resume'
+        resume_help = help_text(agent, (verb,))
         if 'SESSION_ID' not in resume_help:
             raise ValueError('Native resume is not verified for this CLI version')
+        # Flags follow the subcommand, so they are checked against its own help.
         help_output = resume_help
-        args = ['resume', resume]
+        args = [verb, resume]
     elif resume:
-        flag = {'kiro':'--resume-id', 'claude':'--resume', 'opencode':'--session'}.get(agent)
+        flag = {'kiro':'--resume-id', 'claude':'--resume', 'opencode':'--session', 'gemini':'--resume',
+                'pi':'--fork' if fork else '--session'}.get(agent)
         if not flag or not _flag(help_output, flag):
             raise ValueError('Native resume is not verified for this CLI version')
         args += [flag, resume]
+        if fork and agent == 'claude':
+            if not _flag(help_output, '--fork-session'):
+                raise ValueError('Native fork is not verified for this CLI version')
+            args += ['--fork-session']
     if agent == 'codex' and _flag(help_output, '--no-alt-screen'):
         args += ['--no-alt-screen']
     if model:
@@ -176,10 +187,263 @@ def _kiro_list(flag, cwd):
         return None, 'CLI returned an unsupported JSON format'
 
 
+# ---- Continue laptop sessions: each agent's own store, metadata only.
+# Readers take file names, times and (Codex, Pi) one documented header line; never messages,
+# AI titles or first prompts. Files are opened without following links and read 64 KB at most.
+# A shape Aterus does not know is skipped, and if nothing is recognised the list says so.
+FORKS = ('claude', 'codex', 'pi')
+NATIVE_LIMIT = 500
+NATIVE_HEADER = 64 * 1024
+NATIVE_SCAN = 3000           # file names looked at in one Codex listing
+NATIVE_READS = 300           # header lines read in one listing
+ACTIVE_SECONDS = 120         # a store written this recently looks open on the laptop
+PROCESS_PROBES = 5           # working folders looked up per running check
+TRUNCATED = 'Only the newest sessions were checked, and none of them is in this folder.'
+_UUID = re.compile(r'[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}')
+_NAME_TEXT = re.compile(r'[^\x00-\x1f\x7f-\x9f\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]{1,80}')
+UNKNOWN_STORE = 'This version of the agent keeps its sessions in a way Aterus does not know yet.'
+
+
+def _home():
+    return Path(os.path.expanduser('~'))
+
+
+def _real_folder(path):
+    """True if path is a folder and not a link."""
+    try:
+        return os.path.isdir(path) and not os.path.islink(path)
+    except OSError:
+        return False
+
+
+def _files(folder, limit=NATIVE_SCAN):
+    """(name, mtime) of regular files in a real folder, never through links."""
+    if not _real_folder(folder):
+        return []
+    found = []
+    try:
+        with os.scandir(folder) as entries:
+            for entry in entries:
+                if len(found) >= limit:
+                    break
+                if entry.is_file(follow_symlinks=False):
+                    found.append((entry.name, entry.stat(follow_symlinks=False).st_mtime))
+    except OSError:
+        return []
+    return found
+
+
+def _header(path):
+    """The first line of a regular file as JSON (a dict), or None. At most 64 KB is read."""
+    try:
+        descriptor = os.open(path, os.O_RDONLY | getattr(os, 'O_NOFOLLOW', 0) | getattr(os, 'O_NONBLOCK', 0))
+    except OSError:
+        return None
+    with os.fdopen(descriptor, 'rb') as stream:
+        try:
+            if not stat_regular(stream.fileno()):
+                return None
+            data = stream.read(NATIVE_HEADER)
+        except OSError:
+            return None
+    end = data.find(b'\n')
+    if end < 0:
+        return None
+    try:
+        value = json.loads(data[:end])
+    except (ValueError, RecursionError):
+        return None
+    return value if isinstance(value, dict) else None
+
+
+def stat_regular(descriptor):
+    import stat as modes
+    return modes.S_ISREG(os.fstat(descriptor).st_mode)
+
+
+def _item(sid, mtime, now, name=None):
+    item = {'id': sid, 'updated': mtime, 'active': now - mtime < ACTIVE_SECONDS}
+    if name:
+        item['name'] = name
+    return item
+
+
+def _same_folder(value, cwd):
+    if not isinstance(value, str) or not os.path.isabs(value):
+        return False
+    try:
+        return Path(value).resolve() == Path(cwd).resolve()
+    except (OSError, RuntimeError):
+        return False
+
+
+def claude_store(cwd):
+    """Claude Code: ~/.claude/projects/<folder with every other character as ->/<uuid>.jsonl.
+    The file name is the session id; only names and times are used."""
+    slug = re.sub(r'[^A-Za-z0-9]', '-', str(Path(cwd).resolve()))
+    now = time.time()
+    found = [(name[:-6], mtime) for name, mtime in _files(_home() / '.claude' / 'projects' / slug)
+             if name.endswith('.jsonl') and _UUID.fullmatch(name[:-6])]
+    return {'supported': True, 'items': [_item(sid, mtime, now) for sid, mtime in found], 'error': ''}
+
+
+def _codex_names():
+    """User-set thread names from ~/.codex/session_index.jsonl (last 256 KB; later lines win)."""
+    path = _home() / '.codex' / 'session_index.jsonl'
+    try:
+        descriptor = os.open(path, os.O_RDONLY | getattr(os, 'O_NOFOLLOW', 0) | getattr(os, 'O_NONBLOCK', 0))
+    except OSError:
+        return {}
+    with os.fdopen(descriptor, 'rb') as stream:
+        try:
+            if not stat_regular(stream.fileno()):
+                return {}
+            size = os.fstat(stream.fileno()).st_size
+            stream.seek(max(0, size - 256 * 1024))
+            data = stream.read(256 * 1024)
+        except OSError:
+            return {}
+    names = {}
+    for line in data.split(b'\n'):
+        if len(line) > 4096:
+            continue
+        try:
+            entry = json.loads(line)
+        except (ValueError, RecursionError):
+            continue
+        if not isinstance(entry, dict):
+            continue
+        sid, name = entry.get('id'), entry.get('thread_name')
+        if isinstance(sid, str) and _UUID.fullmatch(sid) and isinstance(name, str):
+            if _NAME_TEXT.fullmatch(name.strip() or '\x00'):
+                names[sid] = name.strip()
+            else:
+                names.pop(sid, None)
+    return names
+
+
+def codex_store(cwd):
+    """Codex: ~/.codex/sessions/YYYY/MM/DD/rollout-<time>-<uuid>.jsonl. The first line is the
+    session's metadata (type session_meta, payload id and cwd); nothing after it is read."""
+    root = _home() / '.codex' / 'sessions'
+    rollouts = []
+
+    def days():
+        for year in sorted((n for n, _ in _dirs(root) if re.fullmatch(r'\d{4}', n)), reverse=True):
+            for month in sorted((n for n, _ in _dirs(root / year) if re.fullmatch(r'\d{2}', n)), reverse=True):
+                for day in sorted((n for n, _ in _dirs(root / year / month) if re.fullmatch(r'\d{2}', n)), reverse=True):
+                    yield root / year / month / day
+    # Newest days first; the walk stops once NATIVE_SCAN names are collected.
+    for folder in days():
+        for name, mtime in _files(folder, NATIVE_SCAN - len(rollouts)):
+            match = re.fullmatch(r'rollout-[0-9T:-]{1,40}-(' + _UUID.pattern + r')\.jsonl', name)
+            if match:
+                rollouts.append((mtime, folder / name, match.group(1)))
+        if len(rollouts) >= NATIVE_SCAN:
+            break
+    rollouts.sort(reverse=True)
+    now, items, unknown = time.time(), [], 0
+    names = None
+    for mtime, path, sid in rollouts[:NATIVE_READS]:
+        meta = _header(path)
+        payload = meta.get('payload') if meta else None
+        if not (meta and meta.get('type') == 'session_meta' and isinstance(payload, dict) and payload.get('id') == sid
+                and isinstance(payload.get('cwd'), str)):
+            unknown += 1
+            continue
+        if not _same_folder(payload['cwd'], cwd):
+            continue
+        if names is None:
+            names = _codex_names()
+        items.append(_item(sid, mtime, now, names.get(sid)))
+    if not items and unknown:
+        return {'supported': True, 'items': [], 'error': UNKNOWN_STORE}
+    if not items and len(rollouts) > NATIVE_READS:
+        return {'supported': True, 'items': [], 'error': TRUNCATED}
+    return {'supported': True, 'items': items, 'error': ''}
+
+
+def _dirs(folder):
+    if not _real_folder(folder):
+        return []
+    try:
+        with os.scandir(folder) as entries:
+            return [(entry.name, 0) for entry in entries if entry.is_dir(follow_symlinks=False)][:NATIVE_SCAN]
+    except OSError:
+        return []
+
+
+def pi_store(cwd):
+    """Pi: ~/.pi/agent/sessions/--<folder with / as ->--/<time>_<uuid>.jsonl. The documented
+    header line (type session, version 1 to 3, id, cwd) is the only part read."""
+    resolved = str(Path(cwd).resolve())
+    slug = '--' + re.sub(r'[/\\:]', '-', resolved.lstrip('/\\')) + '--'
+    folder = _home() / '.pi' / 'agent' / 'sessions' / slug
+    now, items, unknown = time.time(), [], 0
+    files = sorted(((mtime, name) for name, mtime in _files(folder) if name.endswith('.jsonl')), reverse=True)
+    for mtime, name in files[:NATIVE_READS]:
+        match = re.fullmatch(r'[^_]{1,60}_(' + _UUID.pattern + r')\.jsonl', name)
+        header = _header(folder / name) if match else None
+        version = header.get('version') if header else None
+        if not (header and header.get('type') == 'session' and isinstance(version, int) and not isinstance(version, bool)
+                and 1 <= version <= 3 and header.get('id') == match.group(1)):
+            unknown += 1
+            continue
+        if _same_folder(header.get('cwd'), resolved):
+            items.append(_item(match.group(1), mtime, now))
+    if not items and unknown:
+        return {'supported': True, 'items': [], 'error': UNKNOWN_STORE}
+    return {'supported': True, 'items': items, 'error': ''}
+
+
+def agent_running_in(agent, cwd):
+    """Whether a process of this agent, run by this user, has cwd as its working folder.
+    Names and working folders only, never arguments; False if that cannot be checked."""
+    name = EXECUTABLES.get(agent)
+    if not name or os.name == 'nt' or not os.path.exists('/bin/ps'):
+        return False
+    code, output, error = probe(['/bin/ps', '-axo', 'pid=,uid=,comm='])
+    if error or code != 0:
+        return False
+    target = str(Path(cwd).resolve())
+    checked = 0
+    for line in output.splitlines():
+        parts = line.split(None, 2)
+        if len(parts) != 3 or not parts[0].isdigit() or parts[1] != str(os.getuid()) or Path(parts[2]).name != name:
+            continue
+        checked += 1
+        if checked > PROCESS_PROBES:
+            break
+        folder = ''
+        if os.path.isdir('/proc'):
+            try:
+                folder = os.readlink('/proc/' + parts[0] + '/cwd')
+            except OSError:
+                continue
+        elif os.path.exists('/usr/sbin/lsof'):
+            code, listing, error = probe(['/usr/sbin/lsof', '-a', '-p', parts[0], '-d', 'cwd', '-Fn'])
+            paths = [row[1:] for row in listing.splitlines() if row.startswith('n')] if not error and code == 0 else []
+            folder = paths[0] if len(paths) == 1 else ''
+        if folder and _same_folder(folder, target):
+            return True
+    return False
+
+
 def native_sessions(agent, cwd):
-    """Only return exact IDs from CLI discovery in the selected workspace."""
+    """Sessions of this agent in this exact folder: ids, times, whether one looks open on the
+    laptop, and a name only if the user set one. Never conversation text or paths."""
     if agent == 'opencode':
-        return opencode_sessions(cwd)
+        return _newest(_untitled(opencode_sessions(cwd)))
+    if agent == 'claude':
+        return _newest(claude_store(cwd))
+    if agent == 'codex':
+        return _newest(codex_store(cwd))
+    if agent == 'pi':
+        return _newest(pi_store(cwd))
+    if agent == 'gemini':
+        # Gemini's files name only part of the id, and its own list may call a model on your
+        # account: offer its own "latest session in this folder".
+        return {'supported': True, 'items': [{'id': 'latest', 'latest': True}], 'error': ''}
     if agent != 'kiro':
         return {'supported':False, 'items':[], 'error':'Native discovery is not implemented for this agent'}
     data, error = _kiro_list('--list-sessions', cwd)
@@ -194,21 +458,38 @@ def native_sessions(agent, cwd):
         if not isinstance(entry, dict):
             return {'supported':True, 'items':[], 'error':'CLI returned an unsupported session schema'}
         sid = entry.get('session_id', entry.get('id'))
-        if not isinstance(sid, str) or not re.fullmatch(r'[A-Za-z0-9_-]{1,200}', sid):
+        if not isinstance(sid, str) or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_-]{0,199}', sid):
             return {'supported':True, 'items':[], 'error':'CLI returned an unsupported session identity'}
-        items.append({'id':sid, 'title':str(entry.get('title') or entry.get('name') or sid)[:160],
-                      'cwd':str(Path(cwd).resolve())})
+        items.append({'id':sid})
     return {'supported':True, 'items':items, 'error':''}
 
 
+def _newest(result):
+    result['items'] = sorted(result['items'], key=lambda item: -item['updated'] if isinstance(item.get('updated'), (int, float)) else 0)[:NATIVE_LIMIT]
+    return result
+
+
+def _untitled(result):
+    """OpenCode's titles are written by a model from the first message: not shown (D2-1)."""
+    for item in result['items']:
+        title = item.pop('title', None)  # noqa: F841 - dropped on purpose
+        item.pop('cwd', None)
+        if isinstance(item.get('updated'), (int, float)):
+            item['updated'] = item['updated'] / 1000 if item['updated'] > 1e11 else item['updated']
+    return result
+
+
 def validate_resume(agent, cwd, resume):
-    if not resume or agent not in ('kiro', 'opencode'):
-        return
+    """The one listed session of this agent in this folder with that id, else ValueError."""
+    if not resume:
+        return None
     result = native_sessions(agent, cwd)
     if result['error']:
         raise ValueError(result['error'])
-    if sum(item['id'] == resume for item in result['items']) != 1:
+    found = [item for item in result['items'] if item['id'] == resume]
+    if len(found) != 1:
         raise ValueError('Native session ID is absent or ambiguous in this workspace')
+    return found[0]
 
 
 def available_models(agent, cwd):
@@ -289,14 +570,18 @@ def opencode_sessions(cwd):
                 raise ValueError()
             sid = entry.get('id', entry.get('sessionId'))
             directory = entry.get('directory', entry.get('cwd'))
-            if not isinstance(sid, str) or not re.fullmatch(r'[A-Za-z0-9_-]{1,200}', sid):
+            if not isinstance(sid, str) or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_-]{0,199}', sid):
                 raise ValueError()
             # Missing/relative project identity cannot authorize resume in a workspace.
             if not isinstance(directory, str) or not Path(directory).is_absolute():
                 continue
             if Path(directory).resolve() != Path(cwd).resolve():
                 continue
-            items.append({'id': sid, 'title': str(entry.get('title') or entry.get('name') or sid)[:160], 'cwd': str(Path(directory).resolve())})
+            updated = entry.get('updated', entry.get('created'))
+            item = {'id': sid, 'title': str(entry.get('title') or entry.get('name') or sid)[:160], 'cwd': str(Path(directory).resolve())}
+            if isinstance(updated, (int, float)) and not isinstance(updated, bool):
+                item['updated'] = updated
+            items.append(item)
         return {'supported': True, 'items': items, 'error': ''}
     except (ValueError, TypeError, OSError):
         return {'supported': True, 'items': [], 'error': 'OpenCode returned an unsupported session schema'}
@@ -337,6 +622,9 @@ PROBLEM_PATTERNS = {
         (SIGN_IN_REQUIRED, ('Failed to authenticate',)),
     ],
     'codex': [
+        # "thread … already has an active writer": the session is open in another Codex.
+        # https://github.com/openai/codex codex-rs/rollout/src/writer_lock.rs#L78-L84 (research pin)
+        ('NATIVE_SESSION_BUSY', ('already has an active writer',)),
         # "Your access token could not be refreshed … Please log out and sign in again." (five variants):
         # https://github.com/openai/codex/blob/90b9cdaa1fb2c4dc87af6f3924aebf7eed024c1d/codex-rs/login/src/auth/manager.rs#L248-L253
         (SIGN_IN_REQUIRED, ('could not be refreshed', 'sign in again')),

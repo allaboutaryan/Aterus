@@ -305,7 +305,10 @@ def native_sessions(h, request):
     import agents as integrations
     cwd = str(h.hub.workspace_path(_first(request.query, 'cwd')))
     result = integrations.native_sessions(_first(request.query, 'agent', 'kiro'), cwd)
-    result['sessions'] = result.pop('items', [])
+    # Only these fields reach a phone: never a folder path or conversation text.
+    keep = ('id', 'updated', 'active', 'name', 'latest')
+    result['sessions'] = [{key: item[key] for key in keep if key in item}
+                          for item in result.pop('items', []) if isinstance(item, dict)]
     return h.reply(200, result)
 
 
@@ -501,8 +504,9 @@ def _terminal_view_output(h, sid, session):
 
 @route('POST', '/api/sessions', 'device')
 def session_start(h, request):
+    plan = h.hub.plan_start(request.body)  # store reads and process checks, outside the lock
     with h.hub.lock:
-        session = h.hub.start(request.body)
+        session = h.hub.start(request.body, plan=plan)
     return h.reply(201, session)
 
 
