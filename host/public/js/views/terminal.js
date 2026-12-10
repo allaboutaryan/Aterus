@@ -4,10 +4,11 @@ import {api} from '../api.js';
 import {connectionTrouble, onReconnect, retryDelay} from '../connection.js';
 import {$, clearToast, option, protect, setText, toast} from '../dom.js';
 import {sessionProblem} from '../problems.js';
-import {terminalFontSize, terminalScreenReader} from '../preferences.js';
+import {terminalFontSize, terminalScreenReader, tipSeen} from '../preferences.js';
 import {currentHash, onEveryRoute, onRoute, reflect, showView} from '../router.js';
 import {statusChip} from '../status.js';
 import {agentById, store} from '../store.js';
+import {bindSessionTools, closeSheets, renderKeys, resetComposer, setKeysEnabled} from './session-tools.js';
 import {refresh} from './workspace.js';
 
 // Mutable view state. `generation` increases whenever the open terminal changes,
@@ -64,7 +65,15 @@ export function promptInput(text) {
   if (selected?.agent === 'opencode' && selected.controls?.variant === 'unknown') {
     throw new Error('Use the OpenCode terminal directly for this unrecognized version');
   }
-  return text + (selected?.controls?.submit || '\r');
+  const submit = selected?.controls?.submit || '\r';
+  text = text.replace(/[\r\n]+$/, '');  // a trailing line break only ends the message
+  if (!/[\r\n]/.test(text)) return text + submit;
+  // Several lines: a bracketed paste when the agent asked for one (escape characters removed,
+  // so the text cannot end the paste early), otherwise joined with spaces.
+  if (view.terminal?.modes?.bracketedPasteMode) {
+    return '\x1b[200~' + text.replace(/\r\n?/g, '\n').replace(/\x1b/g, '') + '\x1b[201~' + submit;
+  }
+  return text.replace(/\s*[\r\n]+\s*/g, ' ').trim() + submit;
 }
 
 export function closeTerminal() {
@@ -84,6 +93,8 @@ export function closeTerminal() {
   view.terminal?.dispose();
   view.terminal = null;
   if ($('end-dialog').open) $('end-dialog').close();
+  if ($('handoff-dialog').open) $('handoff-dialog').close();
+  closeSheets();
 }
 
 // Open a session from inside the app (card, New session, Attach, Handoff): show its page,
@@ -191,16 +202,20 @@ function renderState(state, terminal) {
   $('terminal-input').disabled = !running;
   $('send-input').disabled = !running;
   $('stop-session').disabled = !['running', 'viewing'].includes(state);
-  document.querySelectorAll('[data-key]').forEach(button => { button.disabled = !running; });
+  setKeysEnabled(running);
   terminal.options.disableStdin = !running;
   // Once it has ended, the composer, keys and running-only notes give way to the next steps.
   const ended = !['running', 'viewing', 'stopping'].includes(state);
   const ENDING = ['input-form', 'terminal-input', 'send-input', 'terminal-keys', 'stop-session'];
   const active = document.activeElement;
   const lost = ended && !!active && ENDING.some(id => $(id) === active || $(id).contains?.(active));
-  for (const id of ['input-form', 'terminal-keys', 'terminal-help', 'session-note', 'stop-session']) $(id).hidden = ended;
+  for (const id of ['input-form', 'terminal-keys', 'terminal-help', 'stop-session']) $(id).hidden = ended;
+  $('session-note').hidden = ended || tipSeen('session-note');
   $('session-ended').hidden = !ended;
+  // Announced once, as it happens; a session that had already ended says so on the page.
+  if (ended && previous) setText($('session-announce'), ENDED[state] || 'This session is no longer running.');
   if (ended) {
+    closeSheets({all: false});  // their keys and End session no longer apply
     renderEnded(state);
     for (const text of ['Ending session…', 'Detaching…']) clearToast(text);
     // Focus was on a control that just went away: move it to the first next step.
@@ -456,6 +471,7 @@ onReconnect(() => {
 });
 
 export function showTab(tab) {
+  $('session-page').dataset.tab = tab;
   $('output').classList.toggle('hidden', tab !== 'output');
   $('file-list').classList.toggle('hidden', tab !== 'files');
   $('file-tools').classList.toggle('hidden', tab !== 'files');
@@ -475,7 +491,8 @@ export async function openTerminal(session) {
   const controls = await api('/api/agent-controls?agent=' + encodeURIComponent(session.agent));
   if (view.generation !== current || view.selected?.id !== session.id) return;
   view.selected.controls = controls;
-  $('opencode-keys').classList.toggle('hidden', controls.variant !== 'legacy-go');
+  renderKeys(session.agent, controls);
+  setText($('session-announce'), '');
   $('terminal-help').textContent = HELP[session.attachment_kind] || controls.notice || DEFAULT_HELP;
   $('stop-session').textContent = session.attachment_kind ? 'Detach' : 'End session';
   $('output').replaceChildren();
@@ -568,15 +585,27 @@ export function bindTerminal({refresh, loadFiles}) {
     returnFocusId = null;
     return false;
   });
-  $('input-form').onsubmit = protect(async event => {
-    event.preventDefault();
+  // The box empties as the message leaves, so a quick second Enter has nothing to send twice;
+  // if sending fails, the text comes back.
+  const submitPrompt = protect(async () => {
     const field = $('terminal-input');
-    await send(promptInput(field.value));
+    const text = field.value;
+    if (!text) return;
+    const input = promptInput(text);
     field.value = '';
+    resetComposer();
+    try {
+      await send(input);
+    } catch (error) {
+      if (!field.value) field.value = text;
+      resetComposer();
+      throw error;
+    }
   }, 'terminal-error');
-  document.querySelectorAll('[data-key]').forEach(button => {
-    button.onclick = protect(() => send(JSON.parse('"' + button.dataset.key + '"')), 'terminal-error');
-  });
+  $('input-form').onsubmit = event => {
+    event.preventDefault();
+    return submitPrompt();
+  };
   // Detach leaves the original agent running, so it acts at once. End session asks first.
   let ending = null;
   const stop = async id => {
@@ -602,7 +631,11 @@ export function bindTerminal({refresh, loadFiles}) {
   $('show-output').onclick = () => showTab('output');
   $('show-files').onclick = protect(loadFiles, 'terminal-error');
 
-  $('handoff-open').onclick = openHandoff;
+  $('handoff-open').onclick = () => {
+    $('keys-dialog').close();
+    openHandoff();
+  };
+  bindSessionTools({view, send, applyFontSize: setTerminalFontSize, showTab, openFiles: loadFiles, openHandoff, submit: submitPrompt});
   $('handoff-close').onclick = () => $('handoff-dialog').close();
   $('handoff-form').onsubmit = protect(async event => {
     event.preventDefault();

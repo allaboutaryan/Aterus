@@ -12,7 +12,7 @@ This file is the single place to track the revamp's UX fixes (Phases 7–10) and
 
 **Cost.** Every row is free. Anything that would cost money is rejected and marked **REJECTED-COST**.
 
-Last updated: 2026-12-10 (Phase 7 in review).
+Last updated: 2026-12-10 (Phases 7 and 8 in review).
 
 ## Phases 7–10: UX fixes
 
@@ -25,7 +25,12 @@ Last updated: 2026-12-10 (Phase 7 in review).
 | E1 | 7 | The sign-in session is labelled and leads back to the session that needed it | in review | |
 | P2 | 7 | Phone waiting screen: only this step, "Code expires in m:ss", Start again | in review | The countdown is kept out of the live region |
 | R4 | 7 | Devices checks for a request every 1 s while a QR code or request is out, else every 3 s | in review | |
-| T1–T5, A1 | 8 | Phone terminal: compact header + ⋯ menu, two-row key bar (⋯ sheet: Ctrl+D, Ctrl+Z, PgUp, PgDn, /), text size, copy mode, growing composer, announcements | planned | |
+| T1 | 8 | One-row phone header with a ⋯ menu (Files, Copy text, Handoff, text size, End session); one-time "going back" tip; F6 hint desktop only | in review | |
+| T2 | 8 | Key bar as data per agent: two rows of six 44 px keys; ⋯ sheet with 1↵ 2↵ 3↵, Ctrl+D, Ctrl+Z, PgUp, PgDn, /, Handoff and legacy OpenCode keys; hidden for a hardware keyboard on touch devices | in review | `js/keys.js` |
+| T3 | 8 | A− / A+ and pinch for text size (12–16 px), remembered per device | in review | |
+| T4 | 8 | Copy text sheet: last 500 lines, Copy all | in review | Never leaves the device |
+| T5 | 8 | Growing textarea composer, "Message the agent…", Enter sends, multi-line as one message | in review | Bracketed paste only when the agent enables it |
+| A1 | 8 | Session end announced to screen readers | in review | "Needs you" announcements come in Phase 9 |
 | N1, S1, S2, F1, A2, A3 | 9 | Sessions at a glance: "Needs you" (verified patterns only), grouped rows, rename/archive/delete, bounded state + paging, Files polish | planned | Delete is owner-only and removes stored output only |
 | SP1, SP2, W1–W3, P1, P3, P4 | 10 | Fast and easy to install: revalidated gzip shell, quiet polling when hidden, Gatekeeper wording, download button, aterus↗ logo, pairing scroll, sidebar, 44 px rows, OpenCode chip, WSL docs | planned | |
 

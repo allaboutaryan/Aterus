@@ -118,7 +118,7 @@ function remoteProblems(html, css) {
   await settle(new Promise((resolve, reject) => host.handlers.activate({waitUntil: p => p.then(resolve, reject)})));
   assert.notEqual(host.opened[0], 'aterus-shell-v4');
   // Bumped whenever the shell changes, so installed apps fetch the new files.
-  assert.equal(host.opened[0], 'aterus-shell-v15');
+  assert.equal(host.opened[0], 'aterus-shell-v16');
   assert.deepEqual(host.deleted, ['aterus-shell-v4'], 'activation removes the old aterus-shell-v4 cache');
   const server = fs.readFileSync(path.join(__dirname, '../http_server.py'), 'utf8');
   const shell = [...server.match(/SHELL_FILES = \(([\s\S]*?)\)/)[1].matchAll(/'([^']+)'/g)].map(match => '/' + match[1]);

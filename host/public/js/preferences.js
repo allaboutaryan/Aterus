@@ -35,3 +35,14 @@ export function setTerminalScreenReader(on) {
   try { localStorage.setItem(READER_KEY, on ? 'on' : 'off'); } catch (_) {}
   return !!on;
 }
+
+// One-time tips: once dismissed on this device, they stay away. Help keeps the same advice.
+const TIP_PREFIX = 'aterus-tip-';
+
+export function tipSeen(name) {
+  try { return localStorage.getItem(TIP_PREFIX + name) === 'seen'; } catch (_) { return false; }
+}
+
+export function markTipSeen(name) {
+  try { localStorage.setItem(TIP_PREFIX + name, 'seen'); } catch (_) {}
+}

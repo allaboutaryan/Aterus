@@ -139,7 +139,8 @@ const session = html.match(/<section id="session-page"[^>]*>([\s\S]*?)<\/section
 assert(session, 'the session page sits with the other pages in <main>');
 assert.match(session[0], /^<section id="session-page"[^>]*aria-labelledby="session-heading"[^>]*hidden/);
 assert.match(session[1], /<h1 id="session-heading" tabindex="-1">/);
-assert.match(session[1], /<button id="close-terminal" type="button"[^>]*><span aria-hidden="true">←<\/span> Sessions<\/button>/);
+// Its name is "Sessions" everywhere; phones show only the arrow, the word stays for screen readers.
+assert.match(session[1], /<button id="close-terminal" type="button"[^>]*><span aria-hidden="true">←<\/span> <span class="back-label">Sessions<\/span><\/button>/);
 assert.match(session[1], /keeps the agent running/);
 assert.match(session[1], /id="terminal-status"[^>]*role="status"/);
 assert.match(session[1], /class="terminal-controls" role="group" aria-label="Terminal keys"/);

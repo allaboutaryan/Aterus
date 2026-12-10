@@ -2,6 +2,13 @@
 // agent. The tunnel is never started; the phone is a second browser context on the same host.
 import {audit, expect, signIn, test, watch} from './harness.mjs';
 
+// End session lives in the header on a desktop and in the ⋯ session menu on a phone.
+async function endSession(page) {
+  if (await page.locator('#stop-session').isVisible()) return page.locator('#stop-session').click();
+  await page.locator('#session-menu-open').click();
+  await page.locator('#menu-end').click();
+}
+
 test('owner first run: welcome, then skip to Sessions', async ({page, host}, testInfo) => {
   const problems = watch(page);
   const owner = await host.start();
@@ -72,13 +79,12 @@ test('new session: folder picker, typing, Back keeps it running, End asks first'
   await expect(page.locator('#output')).toContainText('You said: still here');
 
   // End session asks first; Cancel keeps it running.
-  await page.locator('#stop-session').click();
+  await endSession(page);
   await expect(page.locator('#end-dialog')).toBeVisible();
   await audit(page, testInfo, 'end-confirm');
   await page.locator('#end-cancel').click();
   await expect(page.locator('#end-dialog')).toBeHidden();
-  await expect(page.locator('#stop-session')).toBeEnabled();
-  await page.locator('#stop-session').click();
+  await endSession(page);
   await page.locator('#end-confirm').click();
   await expect(page.locator('#end-dialog')).toBeHidden();
   await expect(page.locator('#terminal-status')).toContainText(/Stopped|Finished/);
@@ -235,7 +241,7 @@ test('sign-in hint: an agent sign-in error offers Sign in', async ({page, host},
   await expect(page.locator('#terminal-agent')).toHaveText('CLAUDE CODE · SIGN-IN');
 
   // Once the sign-in session ends, it leads back to the session that needed it.
-  await page.locator('#stop-session').click();
+  await endSession(page);
   await page.locator('#end-confirm').click();
   await expect(page.locator('#ended-return')).toHaveText('Back to “Needs sign-in”');
   await expect(page.locator('#ended-again')).toBeHidden();
@@ -246,5 +252,81 @@ test('sign-in hint: an agent sign-in error offers Sign in', async ({page, host},
   await page.locator('#close-terminal').click();
   await expect(page.locator('#sessions .session-card')).toHaveCount(2);
   await expect(page.locator('#sessions .session-card', {hasText: 'Needs sign-in'})).toContainText('Running');
+  expect(problems).toEqual([]);
+});
+
+test('phone terminal: one-row header, two-row keys, menu, text size, copy text, multi-line message', async ({page, host}, testInfo) => {
+  const problems = watch(page);
+  await signIn(page, await host.start());
+  await page.locator('#empty-new').click();
+  await page.locator('#create-dialog label.agent-card', {hasText: 'Claude Code'}).click();
+  await page.locator('#session-title').fill('A session title long enough to need truncating on a phone');
+  await page.locator('#launch-button').click();
+  await expect(page.locator('#output')).toContainText('Fixture agent ready');
+  const width = page.viewportSize().width;
+  const phone = width <= 640;
+
+  // The key bar: two rows of six, every key at least 44 px and on screen.
+  const keys = page.locator('#terminal-keys .key-row button');
+  await expect(keys).toHaveCount(12);
+  await expect(page.locator('#terminal-keys .key-row').first().locator('button')).toHaveText(['Esc', 'Tab', '⇧Tab', '↑', '↓', 'Enter']);
+  for (const box of await keys.evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect().toJSON()))) {
+    expect(box.width).toBeGreaterThanOrEqual(44);
+    expect(box.height).toBeGreaterThanOrEqual(44);
+    expect(box.right).toBeLessThanOrEqual(width);
+  }
+  if (phone) {
+    // One header row; the terminal starts high on the screen and the F6 helper is gone.
+    const header = await page.locator('.session-header').boundingBox();
+    expect(header.height).toBeLessThanOrEqual(64);
+    await expect(page.locator('#stop-session')).toBeHidden();
+    await expect(page.locator('.terminal-tabs')).toBeHidden();
+    await expect(page.locator('#terminal-help')).toBeHidden();
+    const output = await page.locator('#output').boundingBox();
+    expect(output.y).toBeLessThan(180);
+  }
+  await audit(page, testInfo, 'phone-terminal');
+
+  // ⋯ more keys: the sheet holds 1↵ 2↵ 3↵, Ctrl+D, Ctrl+Z, PgUp, PgDn, / and Handoff.
+  await page.locator('#terminal-keys button', {hasText: '⋯'}).click();
+  await expect(page.locator('#keys-dialog')).toBeVisible();
+  await expect(page.locator('#more-keys button')).toHaveText(['1 ↵', '2 ↵', '3 ↵', 'Ctrl+D', 'Ctrl+Z', 'PgUp', 'PgDn', '/']);
+  await audit(page, testInfo, 'more-keys');
+  await page.locator('#keys-close').click();
+
+  // The session menu: text size changes the terminal at once.
+  await page.locator('#session-menu-open').click();
+  await expect(page.locator('#session-menu')).toBeVisible();
+  await audit(page, testInfo, 'session-menu');
+  const before = await page.locator('#font-size-value').textContent();
+  await page.locator('#font-larger').click();
+  await expect(page.locator('#font-size-value')).not.toHaveText(before);
+  await page.locator('#session-menu-close').click();
+
+  // A message on two lines arrives as one (this agent has no bracketed paste, so it is joined).
+  const field = page.locator('#terminal-input');
+  await field.fill('first line');
+  await field.press('Shift+Enter');
+  await field.type('second line');
+  await expect(field).toHaveValue('first line\nsecond line');
+  const oneLine = (await field.boundingBox()).height;
+  await field.press('Enter');
+  await expect(page.locator('#output')).toContainText('You said: first line second line');
+  await expect(field).toHaveValue('');
+  expect((await field.boundingBox()).height).toBeLessThanOrEqual(oneLine);
+
+  // Copy text: the terminal's lines as plain text.
+  await page.locator('#session-menu-open').click();
+  await page.locator('#menu-copy').click();
+  await expect(page.locator('#copy-dialog')).toBeVisible();
+  await expect(page.locator('#copy-text')).toHaveValue(/You said: first line second line/);
+  await audit(page, testInfo, 'copy-text');
+  await page.locator('#copy-close').click();
+  await expect(page.locator('#copy-dialog')).toBeHidden();
+
+  // Settings shows the size chosen in the session.
+  const chosen = (await page.locator('#font-size-value').textContent()).replace(' px', '');
+  await page.evaluate(() => { location.hash = '#/settings'; });
+  await expect(page.locator('#terminal-font-size')).toHaveValue(chosen);
   expect(problems).toEqual([]);
 });

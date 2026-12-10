@@ -1,13 +1,13 @@
 'use strict';
 // Cache only the public application shell. API responses, credentials, terminal
 // transcripts and project files never enter Cache Storage.
-const CACHE = 'aterus-shell-v15';
+const CACHE = 'aterus-shell-v16';
 const PUBLIC = [
   '/', '/manifest.webmanifest', '/icon.svg', '/icon-180.png', '/icon-192.png', '/icon-512.png',
   '/css/tokens.css', '/css/base.css', '/css/components.css', '/css/views.css',
   '/js/theme.js', '/js/main.js', '/js/api.js', '/js/dom.js', '/js/store.js', '/js/pwa.js',
-  '/js/router.js', '/js/preferences.js', '/js/status.js', '/js/agent-guide.js', '/js/connection.js', '/js/problems.js', '/js/views/attach.js', '/js/views/auth.js', '/js/views/create.js', '/js/views/devices.js',
-  '/js/views/files.js', '/js/views/settings.js', '/js/views/terminal.js', '/js/views/welcome.js', '/js/views/workspace.js',
+  '/js/router.js', '/js/preferences.js', '/js/keys.js', '/js/status.js', '/js/agent-guide.js', '/js/connection.js', '/js/problems.js', '/js/views/attach.js', '/js/views/auth.js', '/js/views/create.js', '/js/views/devices.js',
+  '/js/views/files.js', '/js/views/session-tools.js', '/js/views/settings.js', '/js/views/terminal.js', '/js/views/welcome.js', '/js/views/workspace.js',
   '/vendor/xterm.js', '/vendor/xterm.css',
 ];
 self.addEventListener('install', event => {
