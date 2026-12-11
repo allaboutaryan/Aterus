@@ -8,7 +8,7 @@
 #
 # No --privileged, no --cap-add, no host networking, no host mounts: the source
 # is copied into the image, not bind-mounted.
-FROM debian:bookworm-slim
+FROM debian:bookworm-slim AS build
 
 ENV DEBIAN_FRONTEND=noninteractive \
     CARGO_HOME=/opt/cargo \
@@ -62,3 +62,18 @@ ENV LIBGHOSTTY_VT_OPTIMIZE=ReleaseFast \
 
 RUN cargo fetch --locked
 RUN cargo build --locked --tests
+
+# Running the suite inside the build is the way to do it on a machine short of
+# disk: the finished image is around 9 GB, almost all of it the debug target
+# directory, and exporting it needs that much free space again. This stage
+# reuses the layers already in the build cache and exports nothing:
+#
+#   docker build -f runtime/Dockerfile.build --target test --network none \
+#     --output type=cacheonly --progress plain runtime
+#
+# A build step normally has network access, so pass `--network none` to the
+# build as well to keep the no-network rule. The earlier stages fetch the
+# toolchains, so they must already be in the build cache for that to work; if
+# they are not, the build fails loudly rather than reaching the network.
+FROM build AS test
+RUN cargo test --locked --no-fail-fast
