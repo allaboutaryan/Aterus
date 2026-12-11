@@ -4,7 +4,7 @@
 // Cache first: the shell opens without waiting for the computer. SHELL is a digest of every
 // file below (host/tests/test_sw_contract.cjs checks it), so any change to the shell makes a
 // new worker with a fresh cache; the page offers the update and reloads when the user agrees.
-const SHELL = 'b678581cce443bb7';
+const SHELL = '810c2eb1f2a08bee';
 const CACHE = 'aterus-shell-v18-' + SHELL;
 const PUBLIC = [
   '/', '/manifest.webmanifest', '/icon.svg', '/icon-180.png', '/icon-192.png', '/icon-512.png',
