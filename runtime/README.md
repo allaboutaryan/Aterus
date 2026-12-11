@@ -52,6 +52,18 @@ docker build -f runtime/Dockerfile.build -t aterus-runtime-build runtime
 docker run --rm --network none aterus-runtime-build cargo test --locked
 ```
 
+To watch a session outlive its client, and the agent states with it:
+
+```
+docker run --rm --network none aterus-runtime-build \
+  bash scripts/smoke_session_survives_client.sh
+```
+
+It starts a headless server, puts long-running work in a pane, attaches a real
+client over a pty and kills it, then checks the work is still running and
+`agent.list` still answers. Everything happens under a throwaway
+`XDG_CONFIG_HOME`, so it cannot touch a real session.
+
 A from-scratch build needs Rust (pinned in
 [`rust-toolchain.toml`](rust-toolchain.toml)) and Zig 0.16, which compiles the
 vendored `libghostty-vt` terminal engine. Both are installed by the

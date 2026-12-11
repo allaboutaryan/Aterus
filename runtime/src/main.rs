@@ -121,9 +121,9 @@ const DEFAULT_CONFIG: &str = r##"# aterus configuration
 # kitty_graphics = true
 
 [update]
-# Update channel used by background version checks and `aterus update`.
-# Stable builds default to "stable". Windows preview builds default to "preview"
-# so existing preview installs stay there until explicitly switched.
+# Release channel label. Aterus has no self-updater, so nothing reads this to
+# fetch anything; it is kept only so an imported config that sets it still
+# parses.
 # channel = "stable"
 
 # Aterus never checks for new versions and has no self-updater.
@@ -599,7 +599,6 @@ fn main() -> io::Result<()> {
         println!("       aterus --remote <ssh-target> [--session <name>]");
         println!("       aterus session attach <name>");
         println!("       aterus completion zsh");
-        println!("       aterus update [--handoff]");
         println!("       aterus channel set <stable|preview>");
         println!("       aterus machine <subcommand> ...");
         println!("       aterus server stop");
@@ -624,7 +623,6 @@ fn main() -> io::Result<()> {
                 "aterus status [server|client]",
                 "Show local client and running server status",
             ),
-            ("aterus update", "Download and install the latest version"),
             ("aterus completion zsh", "Generate shell completions for zsh"),
             (
                 "aterus server stop",

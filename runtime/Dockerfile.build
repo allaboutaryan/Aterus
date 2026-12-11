@@ -47,7 +47,10 @@ WORKDIR /work
 COPY . /work
 
 # Debug-optimise the Zig VT library so a test build does not pay for ReleaseFast.
-ENV LIBGHOSTTY_VT_OPTIMIZE=Debug \
+# Keep upstream's default for the vendored Zig terminal library. Building it
+# as Debug makes the scrollback tests take tens of minutes each, because every
+# cell operation goes through unoptimised Zig; the Rust side stays in debug.
+ENV LIBGHOSTTY_VT_OPTIMIZE=ReleaseFast \
     LIBGHOSTTY_VT_SIMD=true
 
 RUN cargo fetch --locked
