@@ -9,7 +9,8 @@ const {createHost, fail, load, tick} = require('./fixtures/dom.cjs');
 
   // Host error codes: fixed text, whatever message came with the code.
   for (const code of ['AGENT_NOT_INSTALLED', 'WORKSPACE_MISSING', 'SESSION_LIMIT', 'AGENT_START_FAILED',
-    'NATIVE_SESSION_OPEN', 'NATIVE_SESSION_ACTIVE', 'NATIVE_SESSION_BUSY']) {
+    'NATIVE_SESSION_OPEN', 'NATIVE_SESSION_ACTIVE', 'NATIVE_SESSION_BUSY', 'WORKSPACE_OUTSIDE', 'WORKSPACE_UNKNOWN',
+    'WORKSPACE_BUSY']) {
     assert.equal(typeof PROBLEMS[code], 'string', code + ' has fixed text');
     assert.equal(problemText({code, message: 'raw /Users/someone/secret'}), PROBLEMS[code]);
   }

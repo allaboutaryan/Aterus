@@ -12,7 +12,7 @@ This file is the single place to track the revamp's UX fixes (Phases 7–10) and
 
 **Cost.** Every row is free. Anything that would cost money is rejected and marked **REJECTED-COST**.
 
-Last updated: 2026-12-10 (Phases 7, 8 and 9 in review).
+Last updated: 2026-12-10 (Batch 2 merged; Phase 16 in review; Batch 3 decisions C1–C4 made).
 
 ## Phases 7–10: UX fixes
 
@@ -164,17 +164,30 @@ Last updated: 2026-12-10 (Phases 7, 8 and 9 in review).
 | 14 · Continue laptop sessions | F2-01…F2-06, F2-10…F2-20, F2-23…F2-25 | in review |
 | 15 · Portable context | F3-01, F3-03…F3-10, F3-13…F3-16 | in review |
 
-## Batch 3: connection (design only)
+## Batch 3: workspaces, then the connection
 
-The research and plan for a fixed app address with an end-to-end encrypted relay is in [design/batch-3-connection.md](design/batch-3-connection.md). No code is written yet. Phase 16 (workspace picker) can start once Batch 2 is merged; decisions C1–C4 are needed before Phase 17. Paid options are marked REJECTED-COST there.
+The research and plan for a fixed app address with an end-to-end encrypted relay is in [design/batch-3-connection.md](design/batch-3-connection.md). Decisions C1–C4 are recorded below. Paid options are marked REJECTED-COST there.
 
 | Phase | Scope | Status |
 |---|---|---|
-| 16 · Workspace picker | Owner-managed allowed folders; each session bounded to its own workspace; phones pick by name only | planned |
+| 16 · Workspace picker | Owner-managed allowed folders; each session bounded to its own workspace; phones pick by name only | in review |
 | 17 · E2E in today's tunnel | Key exchange at pairing; encrypted framing between host and app, tested over the current quick tunnel | planned |
 | 18 · Relay | Your own free Cloudflare Worker + Durable Object relay, guided setup, shell digest checks | planned |
 | 19 · Moving phones and push | Re-add flow, push at the fixed address, fallback switch | planned |
 | 20 · Tailscale Funnel guide | Documented "bring your own fixed address" path | planned |
+
+### Phase 16 rows
+
+| ID | Item | Status | Notes |
+|---|---|---|---|
+| W-01 | Workspaces page on the owner computer: add with the system folder dialog (macOS `osascript`, Linux `zenity`) or a typed path; pin; remove after a confirmation | in review | Adding is refused unless the request comes from a browser on the computer itself. No folder dialog on Windows: the path is typed |
+| W-02 | Refused folders: the home folder and folders above it, system folders, hidden folders, links, the Aterus data folder (inside or holding it) | in review | Fixed messages that never repeat the path |
+| W-03 | The folder Aterus started with is always listed and cannot be removed | in review | Change it in the desktop app, as before |
+| W-04 | Each session stores its own workspace; files, folders, + File, uploads and context stay inside it through a descriptor opened without following links | in review | Sessions from before Phase 16 belong to the starting folder |
+| W-05 | Phones get workspace ids and names, and each session's project and folder; never a path | in review | The owner computer also gets paths |
+| W-06 | New session: project cards (pinned, then recently used) with search; the folder picker browses the chosen project | in review | A typed path stays on the owner computer only |
+| W-07 | Top bar shows this device's current project; tap to switch. Running sessions keep their folder | in review | Stored on the device only |
+| W-08 | Removing a folder is refused while a session runs there; ended sessions there are hidden until it is added again | in review | Nothing in the folder is touched |
 
 ## Decisions (made 2026-12-10)
 
@@ -189,4 +202,8 @@ The research and plan for a fixed app address with an end-to-end encrypted relay
 | D3-1 | Write `aterus-context/*.json` into the project? | Yes; warn that it may contain code and suggest `.gitignore` (Aterus never edits it) |
 | D3-2 | Phones may download contexts? | Yes, redacted |
 | D1-1 | Custom "hide names" setting? | The default deny-list for now |
+| C1 | Where the relay runs | Your own free Cloudflare account (Worker + Durable Object). Tailscale Funnel stays an optional alternative |
+| C2 | The relay serves the app code | Accepted, made stronger: the Mac signs each app build; the service worker refuses any update not signed by that key; plus the hourly digest check. The Cloudflare account must use two-factor sign-in |
+| C3 | Quick tunnel after a fixed address exists | Kept as a fallback, off by default |
+| C4 | Key agreement curve | P-256 everywhere |
 | UX | R3, N1, S2, T2, W3, notarization, Windows, snippets | Defaults: sliding renewal with a 90-day cap; in-app "Needs you" first; delete is owner-only; T2 keys as planned; the aterus↗ logo; no notarization; WSL is the main Windows path; snippets later |

@@ -143,9 +143,13 @@ https://aterus.<you>.workers.dev   ── TLS ──▶  Worker: serves the app 
 
 **Phones:** they choose only from the owner's allowed list. They never add folders or browse outside it.
 
-## 7. Decisions needed before Phase 17
+## 7. Decisions (made 2026-12-10)
 
-- **C1.** Should the relay be the person's own Cloudflare account (recommended), or should Aterus also document Tailscale Funnel as the main path for people who already use Tailscale?
-- **C2.** Is the "the relay serves the app code" risk acceptable with the hourly digest check, or should the app shell stay served only by the Mac? The second choice means no fixed address unless Tailscale is used.
-- **C3.** Should the quick tunnel stay on as a fallback after a fixed address is set up (recommended: yes, off unless chosen)?
-- **C4.** X25519 where available, or P-256 everywhere for one code path (recommended: P-256 everywhere)?
+- **C1. Where the relay runs:** your own free Cloudflare account, with a Worker and a Durable Object. Tailscale Funnel stays an optional alternative, documented in Phase 20.
+- **C2. The relay serves the app code:** accepted, with a stronger check than first proposed.
+  - The Mac signs each app build with a key that never leaves it.
+  - The service worker refuses any app update that is not signed by that key. The public key is pinned at pairing, together with the relay key.
+  - The hourly digest check stays as a second line.
+  - The setup guide requires two-factor sign-in on the Cloudflare account, and says why: whoever controls that account can change what the relay serves.
+- **C3. The quick tunnel:** kept as a fallback, off by default, turned on only by the owner.
+- **C4. Key agreement:** P-256 everywhere (WebCrypto and the Python `cryptography` package), one code path.

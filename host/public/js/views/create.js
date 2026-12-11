@@ -1,9 +1,10 @@
-// New-session sheet: agent readiness cards, a workspace folder picker, earlier sessions of the
-// agent in that folder, and (under Advanced) a typed folder path and models, then launch.
+// New-session sheet: agent readiness cards, a project (workspace) and a folder inside it, earlier
+// sessions of the agent in that folder, and (under Advanced) a typed folder path and models.
 import {api} from '../api.js';
 import {CREDENTIALS_NOTE, guideNodes, installGuide, installNodes, signInGuide} from '../agent-guide.js';
 import {$, element, option, protect, setText, toast} from '../dom.js';
 import {agentById, readinessText, store} from '../store.js';
+import {currentProject, onProjectsChanged, projectById, projects, renderProjectCards} from './projects.js';
 import {showSession} from './terminal.js';
 import {refresh} from './workspace.js';
 
@@ -71,13 +72,27 @@ function agentHealth() {
   configureAgentControls(base);
 }
 
-// ---- Folder picker: browses visible folders inside the workspace; relative paths only.
+// ---- Where the session runs: a project (workspace), then a folder inside it. Phones send the
+// project's id and a relative folder and never see a path; the owner computer may also type one.
 let folderRequest = 0;
+const place = {project: null, folder: '', typed: ''};
 
+const isOwner = () => !!store.state?.owner;
+
+// The full path, for the owner computer's Folder path field only.
 function folderPath(relative) {
-  const root = store.state.workspace.replace(/\/+$/, '');
-  return relative ? root + '/' + relative : store.state.workspace;
+  const root = (place.project?.path || '').replace(/(.)\/+$/, '$1');
+  return relative ? root.replace(/\/$/, '') + '/' + relative : root;
 }
+
+// What is sent: a typed path, or the project and the folder inside it.
+function target() {
+  if (place.typed) return {cwd: place.typed};
+  if (place.project?.id) return {workspace: place.project.id, folder: place.folder};
+  return {cwd: folderPath(place.folder)};
+}
+
+const targetKey = () => JSON.stringify(target());
 
 function folderItem(folder) {
   const button = element('button', 'folder-item', folder.name);
@@ -89,12 +104,17 @@ function folderItem(folder) {
   return item;
 }
 
+function folderQuery(relative) {
+  const id = place.project?.id;
+  return '/api/folders?path=' + encodeURIComponent(relative) + (id ? '&workspace=' + encodeURIComponent(id) : '');
+}
+
 // focus: after a click, land on the new location so the replaced list never drops focus.
 async function browse(relative, focus = false) {
   const request = ++folderRequest;
   let listing;
   try {
-    listing = await api('/api/folders?path=' + encodeURIComponent(relative));
+    listing = await api(folderQuery(relative));
   } catch (error) {
     if (request !== folderRequest) return;
     // One folder that will not open (removed, or a link): say so and keep browsing.
@@ -102,16 +122,24 @@ async function browse(relative, focus = false) {
       $('folder-status').textContent = error.message;
       return;
     }
-    // Browsing is unavailable (for example on Windows): fall back to typing the path.
+    // Browsing is unavailable (for example on Windows): the session starts in the project
+    // folder, or the owner computer types the path.
     $('folder-picker').hidden = true;
-    $('advanced').open = true;
-    $('folder-status').textContent = error.message + ' Type the folder path under Advanced.';
+    if (isOwner()) {
+      $('advanced').open = true;
+      $('folder-status').textContent = error.message + ' Type the folder path under Advanced.';
+    } else {
+      $('folder-status').textContent = error.message + ' The session starts in the project folder.';
+    }
     return;
   }
   if (request !== folderRequest) return;
+  const before = targetKey();
+  place.folder = listing.path;
+  place.typed = '';
   $('folder-picker').hidden = false;
   $('folder-current').textContent = listing.path || 'Workspace root';
-  // Nothing is above the workspace root. Moving focus to the location below means a hidden
+  // Nothing is above the project folder. Moving focus to the location below means a hidden
   // Up button never takes focus with it.
   $('folder-up').hidden = listing.parent === null;
   $('folder-up').onclick = protect(() => browse(listing.parent, true), 'folder-status');
@@ -119,16 +147,45 @@ async function browse(relative, focus = false) {
   $('folder-status').textContent = listing.folders.length
     ? (listing.truncated ? 'Showing the first ' + listing.folders.length + ' folders.' : '')
     : 'No folders inside this one.';
-  const cwd = folderPath(listing.path);
-  if ($('cwd').value !== cwd) {
-    $('cwd').value = cwd;
-    agentHealth();
-  }
+  if (isOwner()) $('cwd').value = folderPath(listing.path);
+  if (targetKey() !== before) agentHealth();
   if (focus) $('folder-selected').focus();
 }
 
+function drawProjectCards() {
+  renderProjectCards(place.project, chosen => {
+    chooseProject(chosen);
+    return browse('');
+  });
+}
+
+function chooseProject(project) {
+  place.project = project;
+  place.folder = '';
+  place.typed = '';
+  $('folder-project').textContent = projects().length > 1 && project ? project.name + ' · ' : '';
+  if (isOwner()) $('cwd').value = folderPath('');
+  drawProjectCards();
+}
+
+// The list changed (a project removed or renamed): keep the choice only if it is still listed.
+export async function refreshProjects() {
+  if (!$('create-dialog').open || !place.project?.id) return;
+  const fresh = projectById(place.project.id);
+  if (fresh) {
+    place.project = fresh;
+    drawProjectCards();
+    return;
+  }
+  chooseProject(currentProject());
+  await browse('');
+  $('folder-status').textContent = 'That project was removed on the computer. Choose another one.';
+}
+
 export function openCreate() {
-  $('cwd').value = store.state.workspace;
+  $('create-project-search').value = '';
+  $('cwd-field').hidden = !isOwner();
+  chooseProject(currentProject());
   $('create-error').textContent = '';
   $('folder-status').textContent = '';
   agentHealth();
@@ -136,16 +193,16 @@ export function openCreate() {
   return browse('');
 }
 
-const scope = () => 'agent=' + encodeURIComponent($('agent-select').value) + '&cwd=' + encodeURIComponent($('cwd').value);
-const scopeUnchanged = (agent, cwd) => $('agent-select').value === agent && $('cwd').value === cwd;
+const scope = () => 'agent=' + encodeURIComponent($('agent-select').value) + '&' + new URLSearchParams(target()).toString();
+const scopeUnchanged = (agent, key) => $('agent-select').value === agent && targetKey() === key;
 
 async function discoverSessions() {
   const agent = $('agent-select').value;
-  const cwd = $('cwd').value;
+  const key = targetKey();
   $('discover-sessions').disabled = true;
   try {
     const result = await api('/api/native-sessions?' + scope());
-    if (!scopeUnchanged(agent, cwd)) return;
+    if (!scopeUnchanged(agent, key)) return;
     $('native-session').replaceChildren(newSessionOption(), ...result.sessions.map(s => option(earlierLabel(s), s.id)));
     const count = result.sessions.length;
     $('native-status').textContent = result.error || (count
@@ -158,11 +215,11 @@ async function discoverSessions() {
 
 async function discoverModels() {
   const agent = $('agent-select').value;
-  const cwd = $('cwd').value;
+  const key = targetKey();
   $('discover-models').disabled = true;
   try {
     const result = await api('/api/models?' + scope());
-    if (!scopeUnchanged(agent, cwd)) return;
+    if (!scopeUnchanged(agent, key)) return;
     $('available-models').replaceChildren(...(result.items || []).map(item =>
       typeof item === 'string' ? option(item, item) : option(item.name || item.id, item.id)));
     $('model-status').textContent = result.error || (result.supported
@@ -179,7 +236,7 @@ async function launch(kind) {
   $('login-agent').disabled = true;
   try {
     const request = {
-      agent: $('agent-select').value, cwd: $('cwd').value, title: $('session-title').value,
+      agent: $('agent-select').value, ...target(), title: $('session-title').value,
       model: $('model').value, resume: $('resume').value, kind,
     };
     const copy = $('resume-copy').checked && !$('resume-copy').disabled;
@@ -203,19 +260,25 @@ export function bindCreate() {
     $('model').value = '';
     agentHealth();
   };
-  // A typed path takes over: the picker follows it inside the workspace and steps back outside it.
+  // A typed path (owner computer) takes over: the picker follows it inside the chosen project
+  // and steps back outside it; the host checks it is inside one of the workspaces.
   $('cwd').onchange = protect(() => {
     const typed = $('cwd').value.trim().replace(/(.)\/+$/, '$1');
-    const root = store.state.workspace.replace(/\/+$/, '');
+    const root = folderPath('').replace(/\/+$/, '');
     if (!typed || typed === root) return browse('');
-    if (typed.startsWith(root + '/')) return browse(typed.slice(root.length + 1));
+    // Kept as typed until the picker opens it: if it cannot (missing, hidden, a link), the typed
+    // path is still what is sent, and the host says why it is refused.
+    place.typed = typed;
+    if (root && typed.startsWith(root + '/')) return browse(typed.slice(root.length + 1));
     folderRequest++;
-    $('folder-current').textContent = typed || 'Workspace root';
+    $('folder-current').textContent = typed;
     $('folder-up').hidden = true;
     $('folder-list').replaceChildren();
-    $('folder-status').textContent = 'The picker shows only folders inside the workspace.';
+    $('folder-status').textContent = 'The picker shows only folders inside the chosen project.';
     agentHealth();
   }, 'folder-status');
+  $('create-project-search').oninput = drawProjectCards;
+  onProjectsChanged(refreshProjects);
   $('discover-sessions').onclick = protect(discoverSessions, 'native-status');
   $('discover-models').onclick = protect(discoverModels, 'model-status');
   $('native-session').onchange = () => { $('resume').value = $('native-session').value; };

@@ -30,11 +30,11 @@ class WorkerTests(unittest.TestCase):
                     stream.close()
         self.temp.cleanup()
 
-    def start(self, source, environment=None):
+    def start(self, source, environment=None, cwd=None):
         script = Path(self.temp.name) / 'agent.py'
         script.write_text(source)
         self.worker = subprocess.Popen([sys.executable, str(WORKER), json.dumps({
-            'cwd': self.temp.name, 'argv': [sys.executable, str(script)], 'environment': environment or {}})],
+            'cwd': cwd or str(Path(self.temp.name).resolve()), 'argv': [sys.executable, str(script)], 'environment': environment or {}})],
             stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, bufsize=0)
 
     def send(self, event):
@@ -54,6 +54,17 @@ class WorkerTests(unittest.TestCase):
                 if 'output' in event:
                     self.output += base64.b64decode(event['output'])
         self.assertIn(text, self.output)
+
+    def test_a_folder_that_became_a_link_is_refused(self):
+        # The host checks the real folder, then the worker starts there; a link swapped in between
+        # (here: the path given is a link) means the agent is not started at all.
+        real = Path(self.temp.name).resolve() / 'real'
+        real.mkdir()
+        link = Path(self.temp.name).resolve() / 'link'
+        link.symlink_to(real, target_is_directory=True)
+        self.start('print("AGENT RAN", flush=True)\n', cwd=str(link))
+        self.until(b'folder changed after it was checked')
+        self.assertNotIn(b'AGENT RAN', self.output)
 
     def test_only_listed_environment_reaches_the_agent(self):
         # Question signals need these two; nothing else a request names is passed on.

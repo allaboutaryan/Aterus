@@ -28,6 +28,7 @@ import time
 import unicodedata
 
 from errors import ApiError, from_os_error
+import workspaces
 
 ROOT = Path(__file__).resolve().parent
 AGENTS = {
@@ -74,9 +75,10 @@ def context_module():
 
 
 SESSION_ROWS = ("SELECT sessions.*,attachments.kind AS attachment_kind,COALESCE(session_kinds.kind,'chat') AS kind,"
-                'COALESCE(session_flags.archived,0) AS archived FROM sessions'
+                'COALESCE(session_flags.archived,0) AS archived,session_roots.root AS root FROM sessions'
                 ' LEFT JOIN attachments ON sessions.id=attachments.session_id LEFT JOIN session_kinds ON sessions.id=session_kinds.session_id'
-                ' LEFT JOIN session_flags ON sessions.id=session_flags.session_id')
+                ' LEFT JOIN session_flags ON sessions.id=session_flags.session_id'
+                ' LEFT JOIN session_roots ON sessions.id=session_roots.session_id')
 # Sessions with a process or view behind them; every other state is finished.
 ACTIVE_STATES = ('running', 'viewing', 'stopping')
 SESSION_PAGE = 20
@@ -223,8 +225,8 @@ class Hub:
             if error.errno in (errno.EACCES, errno.EAGAIN):
                 raise ValueError('Another Aterus service is using this data directory')
             raise
+        # The folder Aterus started with: the default workspace, always on the list.
         self.workspace = str(Path(workspace).resolve())
-        self.workspace_fd = os.open(self.workspace, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW) if os.name != 'nt' else None
         self.lock = threading.RLock()
         self.db = sqlite3.connect(self.data / 'aterus.db', check_same_thread=False)
         self.db.row_factory = sqlite3.Row
@@ -235,6 +237,7 @@ class Hub:
         CREATE TABLE IF NOT EXISTS session_kinds(session_id TEXT PRIMARY KEY, kind TEXT);
         CREATE TABLE IF NOT EXISTS session_flags(session_id TEXT PRIMARY KEY, archived INTEGER);
         CREATE TABLE IF NOT EXISTS session_resume(session_id TEXT PRIMARY KEY, mode TEXT);
+        CREATE TABLE IF NOT EXISTS session_roots(session_id TEXT PRIMARY KEY, root TEXT);
         CREATE TABLE IF NOT EXISTS devices(hash TEXT PRIMARY KEY, name TEXT, owner INTEGER, seen REAL, created REAL);
         CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY, value TEXT);
         CREATE TABLE IF NOT EXISTS push_subscriptions(device TEXT PRIMARY KEY, endpoint TEXT UNIQUE, p256dh TEXT,
@@ -242,6 +245,8 @@ class Hub:
           quiet_end INTEGER, tz INTEGER DEFAULT 0);
         ''')
         self._migrate_devices()
+        # The folders agents may use; sessions from before Phase 16 belong to the default one.
+        self.workspaces = workspaces.Workspaces(self.db, self.workspace, home=Path.home(), data=self.data, lock=self.lock)
         self.db.execute("UPDATE sessions SET state='interrupted' WHERE state IN ('running','stopping')")
         self.db.execute("UPDATE sessions SET state='detached' WHERE state='viewing'")
         self.db.commit()
@@ -416,21 +421,41 @@ class Hub:
             raise ValueError('Session is outside the current workspace')
         return rows[0]
 
+    def session_root(self, session):
+        """The workspace a session belongs to (sessions from before Phase 16: the default one)."""
+        return session.get('root') or self.workspace
+
     def session_allowed(self, session):
+        """Whether the session's workspace is still on the list and its folder inside it."""
         try:
-            Path(session['cwd']).resolve().relative_to(self.workspace)
+            root = self.session_root(session)
+            if not self.workspaces.allowed(root):
+                return False
+            Path(session['cwd']).resolve().relative_to(root)
             return True
         except (OSError, RuntimeError, TypeError, ValueError):
             return False
+
+    def session_place(self, session):
+        """(workspace id, workspace name, folder relative to it) for showing a session without
+        its path; None when its workspace is no longer listed."""
+        root = self.session_root(session)
+        try:
+            folder = Path(session.get('cwd')).resolve().relative_to(root).as_posix()
+        except (OSError, RuntimeError, TypeError, ValueError):
+            return None
+        entry = self.workspaces.by_path(root)
+        return (entry['id'], entry['name'], '' if folder == '.' else folder) if entry else None
 
     def _allowed_folders(self):
         """session_allowed for one listing: each distinct folder is resolved once per call."""
         known = {}
 
         def allowed(row):
-            if row['cwd'] not in known:
-                known[row['cwd']] = self.session_allowed(row)
-            return known[row['cwd']]
+            key = (row['cwd'], row.get('root'))
+            if key not in known:
+                known[key] = self.session_allowed(row)
+            return known[key]
         return allowed
 
     def session_page(self, archived=False, before=None, limit=SESSION_PAGE):
@@ -457,8 +482,10 @@ class Hub:
                 if allowed(row)]
 
     def archived_count(self):
-        rows = self.rows('SELECT sessions.cwd AS cwd, COUNT(*) AS count FROM sessions JOIN session_flags'
-                         ' ON sessions.id=session_flags.session_id WHERE session_flags.archived=1 GROUP BY sessions.cwd')
+        rows = self.rows('SELECT sessions.cwd AS cwd, session_roots.root AS root, COUNT(*) AS count FROM sessions'
+                         ' JOIN session_flags ON sessions.id=session_flags.session_id'
+                         ' LEFT JOIN session_roots ON sessions.id=session_roots.session_id'
+                         ' WHERE session_flags.archived=1 GROUP BY sessions.cwd, session_roots.root')
         return sum(row['count'] for row in rows if self.session_allowed(row))
 
     def _finished(self, sid):
@@ -497,8 +524,8 @@ class Hub:
             except OSError as error:
                 raise from_os_error(error) from None
             self.contexts.forget_session(sid)
-            for table, column in (('sessions', 'id'), ('attachments', 'session_id'),
-                                  ('session_kinds', 'session_id'), ('session_flags', 'session_id')):
+            for table, column in (('sessions', 'id'), ('attachments', 'session_id'), ('session_kinds', 'session_id'),
+                                  ('session_flags', 'session_id'), ('session_roots', 'session_id')):
                 self.db.execute('DELETE FROM %s WHERE %s=?' % (table, column), (sid,))
             self.db.commit()
             self.ended_problems.pop(sid, None)
@@ -510,10 +537,12 @@ class Hub:
             raise ValueError('Session is outside the current workspace')
         if os.name == 'nt':
             raise ValueError(WINDOWS_FILES_DISABLED)
-        parts = Path(session['cwd']).relative_to(self.workspace).parts
+        root = self.session_root(session)
+        # The stored path, not resolved: a link swapped in later is met by the no-follow walk.
+        parts = Path(session['cwd']).relative_to(root).parts
         if any(part == '..' for part in parts):
             raise ValueError('Session is outside the current workspace')
-        directory = os.dup(self.workspace_fd)
+        directory = self.workspaces.descriptor(root)
         try:
             for part in parts:
                 child = os.open(part, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=directory)
@@ -699,7 +728,7 @@ class Hub:
             typed = [text for _, text in self.typed.get(sid, ())]
             versions = {agent['id']: agent.get('version') or '' for agent in self.status_cache[1]}
         folder = str(Path(session['cwd']))
-        relative = Path(session['cwd']).resolve().relative_to(self.workspace).as_posix()
+        relative = Path(session['cwd']).resolve().relative_to(self.session_root(session)).as_posix()
         source = {'agent': session['agent'], 'agent_version': versions.get(session['agent'], ''),
                   'model': session.get('model') or '', 'session_title': session['title'],
                   'folder': '' if relative == '.' else relative.rsplit('/', 1)[-1],
@@ -827,7 +856,7 @@ class Hub:
         # The 3 minutes start when something is first typed (the prompt is only prepared).
         return 'waiting' if not record['sent'] or time.monotonic() - record['since'] < 180 else 'unconfirmed'
 
-    def list_folders(self, relative):
+    def list_folders(self, relative, workspace_id=''):
         """Visible, real sub-folders of a workspace folder, for the New session folder picker.
 
         Walks pinned descriptors from the workspace with O_NOFOLLOW, like file access, and
@@ -837,9 +866,8 @@ class Hub:
         if os.name == 'nt':
             raise ValueError(WINDOWS_FILES_DISABLED)
         parts = folder_parts(relative)
-        if self.workspace_fd is None:
-            raise ValueError('The workspace is closed')
-        directory = os.dup(self.workspace_fd)
+        root = self.workspaces.get(workspace_id)['path'] if workspace_id else self.workspace
+        directory = self.workspaces.descriptor(root)
         try:
             for part in parts:
                 try:
@@ -888,17 +916,17 @@ class Hub:
             raise ValueError('File not found')
         return _open_regular_file(self.project_directory(session), path.parts)
 
-    def plan_start(self, request):
+    def plan_start(self, request, owner=True):
         """The slow part of continuing an earlier session (reading the agent's store, looking
         for its process), done before the hub lock is taken: a plan for start(), or None."""
         native = str(request.get('resume', ''))[:200]
         if not native or request.get('kind', 'chat') != 'chat':
             return None
-        cwd = self.workspace_path(str(request.get('cwd') or ''))
+        _, cwd = self.locate(request, owner=owner)
         return self.resume_plan(request.get('agent', ''), str(cwd), native, request.get('mode', 'continue'),
                                 str(request.get('model', ''))[:200], check_open=False)
 
-    def start(self, request, *, launch=None, environment=None, plan=None):
+    def start(self, request, *, launch=None, environment=None, plan=None, root=None, owner=True):
         if len(self.live) >= 12:
             raise ApiError('Twelve sessions are running, the most Aterus allows. End one to start another.', 'SESSION_LIMIT')
         agent = request.get('agent', '')
@@ -913,13 +941,7 @@ class Hub:
             argv = agents.login_command(agent)
         elif kind != 'chat':
             raise ValueError('Unknown session type')
-        cwd = Path(str(request.get('cwd') or self.workspace)).expanduser().resolve()
-        if not cwd.is_dir():
-            raise ApiError('That folder no longer exists on this computer.', 'WORKSPACE_MISSING')
-        try:
-            cwd.relative_to(self.workspace)
-        except ValueError:
-            raise ValueError('Workspace must be inside the root chosen when launching Aterus')
+        root, cwd = self.locate(request, root, owner=owner)
         resume_mode = None
         if native:
             resume_mode, planned = plan or self.resume_plan(agent, str(cwd), native, mode, model, check_open=False)
@@ -928,8 +950,12 @@ class Hub:
             argv = argv if launch is not None else planned
         title = str(request.get('title') or AGENTS[agent][0] + (' sign-in' if kind == 'login' else ' session'))[:120]
         sid = secrets.token_hex(12)
-        self.execute('INSERT INTO sessions VALUES(?,?,?,?,?,?,?,?,?)',
-                     (sid, agent, title, str(cwd), time.time(), 'running', None, model, native))
+        with self.lock:
+            # One commit, so no reader sees the session without its workspace.
+            self.db.execute('INSERT INTO sessions VALUES(?,?,?,?,?,?,?,?,?)',
+                            (sid, agent, title, str(cwd), time.time(), 'running', None, model, native))
+            self.db.execute('INSERT INTO session_roots VALUES(?,?)', (sid, str(root)))
+            self.db.commit()
         if kind == 'chat' and launch is None:
             argv, extra = self.signal_launch(sid, agent, argv)
             environment = {**(environment or {}), **extra}
@@ -938,6 +964,7 @@ class Hub:
             self.execute('INSERT INTO session_kinds VALUES(?,?)', (sid, kind))
         if resume_mode:
             self.execute('INSERT INTO session_resume VALUES(?,?)', (sid, resume_mode))
+        self.workspaces.touch(root)
         try:
             worker_argv = [sys.executable,'--aterus-worker','windows' if os.name=='nt' else 'posix'] if getattr(sys,'frozen',False) else [sys.executable,str(ROOT / ('windows_worker.py' if os.name=='nt' else 'pty_worker.py'))]
             worker = subprocess.Popen(worker_argv, stdin=subprocess.PIPE,
@@ -1035,6 +1062,12 @@ class Hub:
         sid = secrets.token_hex(12)
         self.execute('INSERT INTO sessions VALUES(?,?,?,?,?,?,?,?,?)', (sid, 'kiro' if record['agent'] == 'kiro-cli' else record['agent'], 'External Terminal (read only)', record['cwd'], time.time(), 'viewing', None, '', ''))
         self.execute('INSERT INTO attachments VALUES(?,?,?)', (sid, 'terminal-view', reference))
+        try:
+            root = self.workspaces.containing(Path(record['cwd']).resolve())
+        except (OSError, RuntimeError, TypeError, ValueError):
+            root = None
+        if root is not None:
+            self.execute('INSERT INTO session_roots VALUES(?,?)', (sid, str(root)))
         self.external_records[sid] = record
         return self.session(sid)
 
@@ -1590,20 +1623,53 @@ class Hub:
             self.connection.stop()
         self.stop_all()
         self.db.close()
-        if self.workspace_fd is not None:
-            os.close(self.workspace_fd)
-            self.workspace_fd = None
+        self.workspaces.close()
         self.instance_lock.close()
 
-    def workspace_path(self, cwd):
-        target = Path(cwd or self.workspace).expanduser().resolve()
+    def locate(self, request, root=None, owner=True):
+        """(workspace root, real folder) for a request naming either a workspace id and a folder
+        inside it (what phones send) or a full path (the owner's typed path; older clients).
+
+        The folder must be a real folder inside a listed workspace after links are resolved;
+        `root`, when given, is the workspace it must be in (a handoff stays in its source's)."""
+        workspace_id = request.get('workspace')
+        if workspace_id:
+            if root is not None:
+                raise ApiError('Choose a folder inside one of your workspaces.', 'WORKSPACE_OUTSIDE')
+            root = self.workspaces.get(str(workspace_id))['path']
+            target = Path(root, *folder_parts(str(request.get('folder') or '')))
+        else:
+            text = str(request.get('cwd') or root or self.workspace)
+            target = Path(os.path.expanduser(text))
+            if not target.is_absolute() or '\x00' in text:
+                raise ApiError('Choose a folder inside one of your workspaces.', 'WORKSPACE_OUTSIDE')
         try:
-            target.relative_to(self.workspace)
-        except ValueError:
-            raise ValueError('Workspace must be inside the root chosen when launching Aterus')
+            target = target.resolve()
+        except (OSError, RuntimeError):
+            raise ApiError('Choose a folder inside one of your workspaces.', 'WORKSPACE_OUTSIDE') from None
+        if root is None:
+            root = self.workspaces.containing(target)
+        elif not self.workspaces.allowed(str(root)):
+            root = None
+        if root is None or not workspaces._inside(target, Path(root)):
+            raise ApiError('Choose a folder inside one of your workspaces.', 'WORKSPACE_OUTSIDE')
+        if not owner:
+            # Phones get the same rules as the folder picker: visible, plain folder names only.
+            folder_parts(Path(os.path.relpath(target, root)).as_posix() if target != Path(root) else '')
         if not target.is_dir():
             raise ApiError('That folder no longer exists on this computer.', 'WORKSPACE_MISSING')
-        return target
+        return str(root), target
+
+    def workspace_path(self, cwd):
+        return self.locate({'cwd': cwd})[1]
+
+    def private_paths(self):
+        """Local folders an error message must never carry."""
+        try:
+            listed = [entry['path'] for entry in self.workspaces.list(paths=True)]
+        except (sqlite3.Error, AttributeError):
+            listed = []  # the hub is closing
+        return (str(self.data), self.workspace, *listed)
 
     def upload(self, sid, name, encoded):
         session = self.session(sid)

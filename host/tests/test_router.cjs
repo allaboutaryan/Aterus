@@ -40,6 +40,8 @@ function browser(initial) {
     ['#/help', {name: 'help', params: {}}],
     ['#/settings', {name: 'settings', params: {}}],
     ['#/welcome', {name: 'welcome', params: {}}],
+    ['#/workspaces', {name: 'workspaces', params: {}}],
+    ['#/workspaces/x', {name: 'sessions', params: {}, redirect: true}],
     ['#/welcome/x', {name: 'sessions', params: {}, redirect: true}],
     ['', {name: 'sessions', params: {}, redirect: true}],
     ['#/', {name: 'sessions', params: {}, redirect: true}],

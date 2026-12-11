@@ -1,10 +1,11 @@
 // Hash routes for the app shell: #/sessions, #/sessions/:id, #/devices, #/help, #/settings,
-// and #/welcome (owner only; it has no nav link).
+// #/workspaces (its nav link is the owner computer's), and #/welcome (owner only; no nav link).
 // Secret fragments (#owner=…, #pair=…) are never routes: auth.js strips them first.
 import {pageTitle} from './attention.js';
 import {$} from './dom.js';
 
-const PAGES = {sessions: 'Sessions', session: 'Session', devices: 'Devices', help: 'Help', settings: 'Settings', welcome: 'Welcome'};
+const PAGES = {sessions: 'Sessions', session: 'Session', devices: 'Devices', help: 'Help', settings: 'Settings',
+  workspaces: 'Workspaces', welcome: 'Welcome'};
 // The session page's heading; every other page uses <page>-title.
 const HEADINGS = {session: 'session-heading'};
 // The nav link marked current for each page.
@@ -17,7 +18,7 @@ let lastHash = null;
 
 export function parse(hash) {
   if (SECRET.test(hash)) return null;
-  const match = /^#\/(sessions|devices|help|settings|welcome)(?:\/([A-Za-z0-9_-]{1,64}))?\/?$/.exec(hash);
+  const match = /^#\/(sessions|devices|help|settings|workspaces|welcome)(?:\/([A-Za-z0-9_-]{1,64}))?\/?$/.exec(hash);
   if (!match || (match[2] && match[1] !== 'sessions')) return {name: 'sessions', params: {}, redirect: true};
   return match[2] ? {name: 'session', params: {id: match[2]}} : {name: match[1], params: {}};
 }

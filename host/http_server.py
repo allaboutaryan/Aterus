@@ -42,7 +42,7 @@ SHELL_FILES = (
     'css/tokens.css', 'css/base.css', 'css/components.css', 'css/views.css',
     'js/theme.js', 'js/main.js', 'js/api.js', 'js/dom.js', 'js/store.js', 'js/pwa.js',
     'js/router.js', 'js/attention.js', 'js/preferences.js', 'js/keys.js', 'js/status.js', 'js/agent-guide.js', 'js/connection.js', 'js/problems.js', 'js/views/attach.js', 'js/views/auth.js', 'js/views/context.js', 'js/views/create.js', 'js/views/devices.js',
-    'js/views/files.js', 'js/views/push.js', 'js/views/refs.js', 'js/views/session-actions.js', 'js/views/session-list.js', 'js/views/session-tools.js', 'js/views/settings.js', 'js/views/terminal.js', 'js/views/welcome.js', 'js/views/workspace.js',
+    'js/views/files.js', 'js/views/projects.js', 'js/views/push.js', 'js/views/refs.js', 'js/views/session-actions.js', 'js/views/session-list.js', 'js/views/session-tools.js', 'js/views/settings.js', 'js/views/terminal.js', 'js/views/welcome.js', 'js/views/workspace.js',
     'vendor/xterm.js', 'vendor/xterm.css', 'vendor/xterm-LICENSE.txt', 'vendor/NOTICE.txt',
     'manifest.webmanifest', 'sw.js', 'icon.svg', 'icon-180.png', 'icon-192.png', 'icon-512.png',
 )
@@ -251,7 +251,7 @@ class Handler(BaseHTTPRequestHandler):
         if status >= 400 and isinstance(data, dict):
             # Every error has exactly this shape; the code is stable, the message is for people.
             # Defense in depth: text that looks like a local path or raw OS error is replaced.
-            private = (str(self.hub.workspace), str(self.hub.data)) if getattr(self.server, 'hub', None) else ()
+            private = self.hub.private_paths() if getattr(self.server, 'hub', None) else ()
             data = {'error': safe_message(data.get('error') or '', private) or 'Request failed',
                     'code': data.get('code') or STATUS_CODES.get(status, 'ERROR')}
         if not isinstance(data, bytes):

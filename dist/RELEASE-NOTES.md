@@ -2,6 +2,8 @@
 
 ## 0.2.0 verification (9 December 2026)
 
+Phase 16 (10 December 2026): the isolated Docker run for source revision 3bef51c20996e30622f361d18dc88716c170c92b reports 447 tests, OK (skipped=1): 446 passed, with only native Windows ConPTY execution skipped. `npm test` passes, and `npm run test:e2e` passes 84 of 84 (fourteen flows, the push flow with a Python that has the push packages, at 1440, 390 and 360 px, light and dark, axe-core clean on every page). The downloads were rebuilt from that revision.
+
 Phase 15 (10 December 2026): the isolated Docker run for source revision 1086890eb6755c5afe98fa3dfab2c753f622a976 reports 405 tests, OK (skipped=1): 404 passed, with only native Windows ConPTY execution skipped. `npm test` passes, and `npm run test:e2e` passes 78 of 78 (thirteen flows, the push flow with a Python that has the push packages, at 1440, 390 and 360 px, light and dark, axe-core clean on every page). The downloads were rebuilt from that revision.
 
 Phase 14 (10 December 2026): the isolated Docker run for source revision 0e36b8ece69ddc4a37af54785162291a47763fd1 reports 368 tests, OK (skipped=1): 367 passed, with only native Windows ConPTY execution skipped. `npm test` passes, and `npm run test:e2e` passes 72 of 72 (twelve flows, the push flow with a Python that has the push packages, at 1440, 390 and 360 px, light and dark, axe-core clean on every page). The downloads were rebuilt from that revision.

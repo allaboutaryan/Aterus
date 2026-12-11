@@ -172,7 +172,7 @@ const sessionRows = h => h.$('sessions').children.flatMap(group => (group.childr
   }
 
   {
-    // A typed path moves the picker there; a path outside the workspace empties it.
+    // A typed path moves the picker there; a path outside the chosen project empties it.
     const h = host();
     await openCreate(h);
     h.$('cwd').value = '/w/app/';
@@ -184,7 +184,7 @@ const sessionRows = h => h.$('sessions').children.flatMap(group => (group.childr
     await h.$('cwd').onchange();
     assert.deepEqual(folderButtons(h), [], 'no stale list for a path the picker cannot show');
     assert.equal(h.$('folder-current').textContent, '/elsewhere/project');
-    assert.match(h.$('folder-status').textContent, /only folders inside the workspace/);
+    assert.match(h.$('folder-status').textContent, /only folders inside the chosen project/);
     assert.equal(h.$('folder-up').hidden, true);
     h.$('cwd').value = '/w';
     await h.$('cwd').onchange();

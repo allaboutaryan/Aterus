@@ -8,6 +8,7 @@ import {onRoute, reflect, render, showView} from '../router.js';
 import {readinessText, store} from '../store.js';
 import {openCreate} from './create.js';
 import {showSession} from './terminal.js';
+import {projectPlace} from './projects.js';
 import {refresh} from './workspace.js';
 
 // Addresses that mean "the start page": only these become the welcome on first run.
@@ -31,7 +32,7 @@ async function signIn(agent, guide, button) {
   button.disabled = true;
   try {
     const session = await api('/api/sessions', {
-      agent: agent.id, cwd: store.state.workspace, title: agent.name + ' sign-in', kind: guide.kind,
+      agent: agent.id, ...projectPlace(), title: agent.name + ' sign-in', kind: guide.kind,
     });
     await refresh();
     await showSession(session);
