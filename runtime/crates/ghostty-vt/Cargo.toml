@@ -4,7 +4,7 @@ version = "0.0.0"
 edition = "2021"
 description = "Aterus's binding to its vendored libghostty-vt"
 license = "Apache-2.0"
-repository = "https://github.com/allaboutaryan2/Aterus"
+repository = "https://github.com/allaboutaryan/Aterus"
 publish = false
 
 [dependencies]

@@ -40,7 +40,7 @@ if [[ -z "$baseline" ]]; then
   baseline_version=$(jq -er '.version' "$repo_root/distribution/latest.json")
   baseline="$root/aterus-baseline"
   curl -fL --retry 3 \
-    "https://github.com/allaboutaryan2/Aterus/releases/download/v${baseline_version}/aterus-${platform}-${arch}" \
+    "https://github.com/allaboutaryan/Aterus/releases/download/v${baseline_version}/aterus-${platform}-${arch}" \
     -o "$baseline"
   chmod +x "$baseline"
 else

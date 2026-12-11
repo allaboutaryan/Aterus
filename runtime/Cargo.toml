@@ -5,7 +5,7 @@ edition = "2021"
 build = "build.rs"
 description = "terminal workspace manager for AI coding agents"
 license = "Apache-2.0"
-repository = "https://github.com/allaboutaryan2/Aterus"
+repository = "https://github.com/allaboutaryan/Aterus"
 keywords = ["terminal", "tui", "ai", "agents", "multiplexer"]
 categories = ["command-line-utilities"]
 # Modified from herdr 0.9.5 (Apache-2.0): dropped "assets/sounds/*" (the two

@@ -18,10 +18,17 @@ runtime/LICENSE, which is kept unchanged. Files changed from upstream carry
 a note naming herdr and the version they came from, as required by
 Apache-2.0 section 4(b). The authoritative list of those changes is:
 
-    git diff upstream-herdr-v0.9.5 -- runtime/
+    git diff 940c4b35 HEAD -- runtime/
 
-The fork also carries two components that herdr itself vendors, each under
-its own license and kept unchanged:
+Commit 940c4b35 holds the imported tree before any of our edits. Comparing
+against the tag instead will show every file as new, because upstream's own
+history is rooted at the repository root rather than under runtime/.
+
+The fork also carries three components that herdr itself vendors, each under
+its own license. Their code is unchanged except that brand-bearing strings
+were renamed: a Windows environment variable, a bundle marker filename, the
+messages that name the program, and the historical issue links in their
+patch notes, which still point at herdr's tracker.
 
   * libghostty-vt, from Ghostty (https://github.com/ghostty-org/ghostty)
     MIT. Copyright (c) 2024 Mitchell Hashimoto, Ghostty contributors.

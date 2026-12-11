@@ -57,9 +57,12 @@ mod tests {
     fn verifies_matching_sha256() {
         let path = std::env::temp_dir().join(format!("aterus-checksum-test-{}", std::process::id()));
         fs::write(&path, b"aterus").unwrap();
+        // Modified from herdr 0.9.5 (Apache-2.0): this is the sha256 of the
+        // bytes written just above. The rename changed the payload but could
+        // not change a hard-coded digest, so it is recomputed here.
         let result = super::verify_sha256(
             &path,
-            "78193ef266c1e3c2ce4ea2a86d7fc87e8c52799653faaac8536533a1c9300f82",
+            "493a02b59f4b8fef7cd484a24ee53921e971b0f2db4e3370bd4a32c536012dbb",
         );
         let _ = fs::remove_file(&path);
         assert!(result.is_ok());

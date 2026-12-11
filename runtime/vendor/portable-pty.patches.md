@@ -10,10 +10,10 @@ status: active
 
 patch: `vendor/patches/portable-pty/0001-control-conpty-loading.patch`
 
-aterus issues:
+upstream issues:
 
-- https://github.com/allaboutaryan2/Aterus/issues/761
-- https://github.com/allaboutaryan2/Aterus/issues/1533
+- https://github.com/herdrdev/herdr/issues/761
+- https://github.com/herdrdev/herdr/issues/1533
 
 upstream discussion: https://github.com/microsoft/terminal/issues/17452
 
@@ -57,7 +57,7 @@ status: active
 
 patch: `vendor/patches/portable-pty/0002-windows-raw-command-tail.patch`
 
-aterus issue: https://github.com/allaboutaryan2/Aterus/issues/1041
+upstream issue: https://github.com/herdrdev/herdr/issues/1041
 
 upstream discussion: none
 
@@ -91,7 +91,7 @@ status: active
 
 patch: `vendor/patches/portable-pty/0003-reject-malformed-windows-environments.patch`
 
-aterus issue: https://github.com/allaboutaryan2/Aterus/issues/3430
+upstream issue: https://github.com/herdrdev/herdr/issues/3430
 
 upstream discussions:
 
@@ -136,7 +136,7 @@ status: active
 
 patch: `vendor/patches/portable-pty/0004-skip-directories-when-resolving-windows-programs.patch`
 
-aterus issue: https://github.com/allaboutaryan2/Aterus/issues/5267
+upstream issue: https://github.com/herdrdev/herdr/issues/5267
 
 upstream discussion: none
 

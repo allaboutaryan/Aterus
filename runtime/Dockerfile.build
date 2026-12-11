@@ -17,8 +17,15 @@ ENV DEBIAN_FRONTEND=noninteractive \
 
 # curl/xz/tar fetch the toolchains; git is needed by some cargo operations;
 # python3 runs the upstream maintenance tests; pkg-config/libc dev for linking.
+#
+# procps and openssh-client are here for the test suite, not for the build.
+# Without procps the daemon tests cannot ask `ps` whether the detached child
+# became a session leader; without the ssh client the remote-attach tests
+# cannot start the bridge they then assert about. Tests run with
+# `--network none`, so the ssh client has nowhere to connect even in principle.
 RUN apt-get update && apt-get install -y --no-install-recommends \
       ca-certificates curl xz-utils tar git build-essential pkg-config python3 \
+      procps openssh-client \
     && rm -rf /var/lib/apt/lists/*
 
 # Zig builds the vendored libghostty-vt. Upstream requires exactly Zig 0.16.

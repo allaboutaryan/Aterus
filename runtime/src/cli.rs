@@ -49,7 +49,7 @@ pub(crate) const AGENT_HELP_FOOTER: &str = concat!(
     "  Control Aterus panes, agents, or workspaces:\n",
     "    SKIP if a Aterus skill is already in your context. Otherwise run: aterus --skill\n",
     "  Help a human understand or set up Aterus, or debug a problem with it:\n",
-    "    read the source and docs: https://github.com/allaboutaryan2/Aterus",
+    "    read the source and docs: https://github.com/allaboutaryan/Aterus",
 );
 
 pub(crate) fn parse_token_assignment(raw: &str) -> Result<(String, Option<String>), String> {

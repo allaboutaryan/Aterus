@@ -25,10 +25,13 @@ use std::time::{Duration, Instant};
 use interprocess::local_socket::traits::Stream as _;
 use serde::{Deserialize, Deserializer};
 
-// Modified from herdr 0.9.5 (Apache-2.0): upstream endpoint removed.
+// Modified from herdr 0.9.5 (Apache-2.0): every endpoint here is emptied.
+// Upstream fetched its own release manifest and asked the Homebrew API what
+// the newest published version was. Aterus makes no outbound request from the
+// runtime, so these are blank and the code paths that read them fail closed.
 const STABLE_UPDATE_MANIFEST_URL: &str = "";
 const PREVIEW_UPDATE_MANIFEST_URL: &str = "";
-const HOMEBREW_FORMULA_API_URL: &str = "https://formulae.brew.sh/api/formula/aterus.json";
+const HOMEBREW_FORMULA_API_URL: &str = "";
 const ATERUS_UPDATE_COMMAND: &str = "aterus update";
 const HOMEBREW_UPDATE_COMMAND: &str = "brew update && brew upgrade aterus";
 const MISE_UPDATE_COMMAND: &str = "mise upgrade aterus";

@@ -83,7 +83,7 @@ rustPlatform.buildRustPackage {
 
   meta = {
     description = "Terminal workspace manager for AI coding agents";
-    homepage = "https://github.com/allaboutaryan2/Aterus";
+    homepage = "https://github.com/allaboutaryan/Aterus";
     license = lib.licenses.asl20;
     mainProgram = "aterus";
     platforms = lib.platforms.linux ++ lib.platforms.darwin;

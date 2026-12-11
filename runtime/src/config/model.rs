@@ -1344,20 +1344,27 @@ mod tests {
     fn update_config_defaults_and_parses() {
         let default_config = Config::default();
         assert_eq!(default_config.update.channel, default_update_channel());
-        assert!(default_config.update.version_check);
-        assert!(default_config.update.manifest_check);
+        // Modified from herdr 0.9.5 (Apache-2.0): both defaults were true
+        // upstream, which started a background version check and a background
+        // manifest fetch. Aterus makes no outbound request from the runtime,
+        // so both default to off, and this test holds that line.
+        assert!(!default_config.update.version_check);
+        assert!(!default_config.update.manifest_check);
 
         let toml = r#"
 [update]
 channel = "preview"
-version_check = false
-manifest_check = false
+version_check = true
+manifest_check = true
 "#;
         let config: Config = toml::from_str(toml).unwrap();
         assert_eq!(config.update.channel, UpdateChannelConfig::Preview);
         assert_eq!(config.update.channel.as_str(), "preview");
-        assert!(!config.update.version_check);
-        assert!(!config.update.manifest_check);
+        // Parsing still honours an explicit value, so an imported config that
+        // turns the checks on is read back faithfully rather than silently
+        // ignored. Nothing acts on it: AppPolicy gates the background work.
+        assert!(config.update.version_check);
+        assert!(config.update.manifest_check);
     }
 
     #[test]

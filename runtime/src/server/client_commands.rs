@@ -237,6 +237,14 @@ mod tests {
         digests
     }
 
+    // Modified from herdr 0.9.5 (Apache-2.0): two frozen hashes were
+    // regenerated. `PaneRightClickTarget` serialises `rename_all =
+    // "snake_case"`, so renaming its first variant changed the wire value
+    // from "herdr" to "aterus", and with it the shape of the only two methods
+    // that take it: pane.input.set and pane.split. That is a deliberate
+    // break, not a drift: the value names the application that handles a
+    // right click, so it has to carry our name. Every other method's hash is
+    // unchanged, which is the useful part of this test surviving the rebrand.
     #[test]
     fn advertised_client_shell_method_shapes_stay_at_the_v1_contract() {
         let expected: BTreeMap<String, String> = serde_json::from_str(include_str!(concat!(

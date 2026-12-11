@@ -10,8 +10,8 @@ status: active
 
 patch: `vendor/patches/libghostty-vt/0002-expose-modify-other-keys-mode.patch`
 
-aterus issue: none; fixes the performance regression exposed by
-https://github.com/allaboutaryan2/Aterus/pull/2303
+upstream issue: none; fixes the performance regression exposed by
+https://github.com/herdrdev/herdr/pull/2303
 
 upstream discussion: not opened
 
@@ -54,7 +54,7 @@ status: active
 
 patch: `vendor/patches/libghostty-vt/0004-fix-hosted-wuffs-builds.patch`
 
-aterus issue: none; preserves Windows cross-compilation and non-SIMD hosted builds
+upstream issue: none; preserves Windows cross-compilation and non-SIMD hosted builds
 
 upstream discussion: not opened
 
@@ -96,7 +96,7 @@ status: active
 
 patch: `vendor/patches/libghostty-vt/0005-bounded-word-selection.patch`
 
-aterus issue: https://github.com/allaboutaryan2/Aterus/issues/1282
+upstream issue: https://github.com/herdrdev/herdr/issues/1282
 
 upstream discussion: not opened
 
@@ -139,7 +139,7 @@ status: active
 
 patch: `vendor/patches/libghostty-vt/0006-clear-screen-preserving-cursor-line.patch`
 
-aterus issue: none; requested in https://github.com/allaboutaryan2/Aterus/discussions/545
+upstream issue: none; requested in https://github.com/herdrdev/herdr/discussions/545
 
 upstream discussion: not opened
 
@@ -177,7 +177,7 @@ status: active
 
 patch: `vendor/patches/libghostty-vt/0007-experimental-png-retention.patch`
 
-aterus issue: none; maintainer-directed native Kitty forwarding experiment
+upstream issue: none; maintainer-directed native Kitty forwarding experiment
 
 upstream discussion: not opened
 
@@ -235,7 +235,7 @@ status: active
 
 patch: `vendor/patches/libghostty-vt/0008-cursor-hyperlink-page-replace.patch`
 
-aterus issue: https://github.com/allaboutaryan2/Aterus/issues/5296
+upstream issue: https://github.com/herdrdev/herdr/issues/5296
 
 upstream discussion: not opened
 

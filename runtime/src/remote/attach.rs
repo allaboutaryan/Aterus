@@ -1162,6 +1162,19 @@ impl RemoteSsh {
         identity: &str,
         sha256: &str,
     ) -> io::Result<RemoteAterus> {
+        // Modified from herdr 0.9.5 (Apache-2.0): fail closed instead of
+        // installing. Upstream embedded its own install.ps1 and pushed it to
+        // the remote host. Aterus ships no installer, so WINDOWS_INSTALLER is
+        // empty and this would copy an empty script over and run it. Nothing
+        // can reach here today, because the release asset it installs cannot
+        // be downloaded either, but say why rather than do something silly.
+        if crate::update::WINDOWS_INSTALLER.is_empty() {
+            return Err(io::Error::other(
+                "Aterus cannot install itself on a remote Windows host. \
+                 Install it there the same way you installed it here, then attach again.",
+            ));
+        }
+
         let installer_dir = private_download_dir("windows-installer")?;
         let local_installer_path = installer_dir.join("install.ps1");
         if let Err(err) = fs::write(&local_installer_path, crate::update::WINDOWS_INSTALLER) {
