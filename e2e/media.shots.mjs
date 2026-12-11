@@ -203,6 +203,9 @@ test('media: demo screenshots, the phone approval flow and the cards', async ({p
       await frame(700);
       await field.press('Enter');
       await expect(phone.locator('#output')).toContainText('now totals $1.01');
+      // The finished state, with nothing left over from the question: the choices go with the
+      // answer, so a picture of this moment must not still be offering them.
+      await expect(phone.locator('#answer-bar')).toBeHidden();
       await phone.waitForTimeout(400);
       await frame(3200);
       await shot(phone, `phone-done-${scheme}`);

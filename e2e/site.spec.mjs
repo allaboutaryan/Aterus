@@ -12,7 +12,7 @@ const {createServer} = createRequire(import.meta.url)('../backend/server.cjs');
 
 const PAGES = ['/', '/install.html', '/guide.html', '/security.html', '/faq.html',
   '/claude-code-iphone.html', '/codex-phone.html', '/approve-from-phone.html', '/continue-on-phone.html'];
-const DEMO_LINES = 13;
+const DEMO_LINES = 32;
 const TILES = 10;
 
 let server, base;
@@ -32,6 +32,27 @@ test('every page of the website passes axe', async ({page}, testInfo) => {
     await page.goto(base + route, {waitUntil: 'networkidle'});
     await audit(page, testInfo, 'site' + (route === '/' ? '-home' : route.replace('.html', '').replace('/', '-')));
   }
+});
+
+// A picture drawn wider than the file behind it is a blurred picture. This measures what the
+// browser actually did, at this project's width, rather than trusting the markup.
+test('no picture is drawn wider than the file behind it', async ({page}) => {
+  const stretched = [];
+  for (const route of PAGES) {
+    await page.goto(base + route, {waitUntil: 'networkidle'});
+    // Everything below the fold counts too, so nothing hides behind loading="lazy".
+    await page.evaluate(() => {
+      document.querySelectorAll('img[loading="lazy"]').forEach(image => { image.loading = 'eager'; });
+      window.scrollTo(0, document.body.scrollHeight);
+    });
+    await page.waitForTimeout(600);
+    stretched.push(...await page.evaluate(route => [...document.images]
+      .filter(image => image.getBoundingClientRect().width > 0)
+      .map(image => ({route, src: image.currentSrc.split('/').pop(),
+        drawn: Math.round(image.getBoundingClientRect().width), file: image.naturalWidth}))
+      .filter(image => image.drawn > image.file), route));
+  }
+  expect(stretched, 'every picture is drawn at its own size or smaller').toEqual([]);
 });
 
 // WCAG 2.2.2: the wall drifts for longer than five seconds, so there has to be a way to stop

@@ -85,7 +85,7 @@
 <li><button class="tile" type="button" data-shot="phone-sessions" data-width="780" data-height="1688"><picture><source media="(prefers-color-scheme: dark)" srcset="media/tile/phone-sessions-dark.webp"><img src="media/tile/phone-sessions-light.webp" width="300" height="649" alt="" loading="lazy" decoding="async"></picture><span class="tile-caption">The same sessions in your pocket, grouped by what needs you.</span></button></li>
 <li><button class="tile" type="button" data-shot="phone-question" data-width="780" data-height="1688"><picture><source media="(prefers-color-scheme: dark)" srcset="media/tile/phone-question-dark.webp"><img src="media/tile/phone-question-light.webp" width="300" height="649" alt="" loading="lazy" decoding="async"></picture><span class="tile-caption">The question as the agent asked it, in its own terminal.</span></button></li>
 <li><button class="tile" type="button" data-shot="phone-answer-bar" data-width="780" data-height="250"><picture><source media="(prefers-color-scheme: dark)" srcset="media/tile/phone-answer-bar-dark.webp"><img src="media/tile/phone-answer-bar-light.webp" width="420" height="135" alt="" loading="lazy" decoding="async"></picture><span class="tile-caption">When the agent offers choices, they become buttons you can hit with a thumb.</span></button></li>
-<li><button class="tile" type="button" data-shot="phone-done" data-width="780" data-height="1688"><picture><source media="(prefers-color-scheme: dark)" srcset="media/tile/phone-done-dark.webp"><img src="media/tile/phone-done-light.webp" width="300" height="649" alt="" loading="lazy" decoding="async"></picture><span class="tile-caption">Answered from the phone: the tests ran, the session finished.</span></button></li>
+<li><button class="tile" type="button" data-shot="phone-done" data-width="780" data-height="1688"><picture><source media="(prefers-color-scheme: dark)" srcset="media/tile/phone-done-dark.webp"><img src="media/tile/phone-done-light.webp" width="300" height="649" alt="" loading="lazy" decoding="async"></picture><span class="tile-caption">Answered from the phone: the tests ran and the choices went with the answer.</span></button></li>
 <li><button class="tile" type="button" data-shot="mac-new-session" data-width="1440" data-height="900"><picture><source media="(prefers-color-scheme: dark)" srcset="media/tile/mac-new-session-dark.webp"><img src="media/tile/mac-new-session-light.webp" width="640" height="400" alt="" loading="lazy" decoding="async"></picture><span class="tile-caption">Starting a session: pick the agent, the project and the folder it may touch.</span></button></li>
 <li><button class="tile" type="button" data-shot="mac-workspaces" data-width="420" data-height="458"><picture><source media="(prefers-color-scheme: dark)" srcset="media/tile/mac-workspaces-dark.webp"><img src="media/tile/mac-workspaces-light.webp" width="420" height="458" alt="" loading="lazy" decoding="async"></picture><span class="tile-caption">Switching project. Aterus shows names, never the folder they live in.</span></button></li>
 <li><button class="tile" type="button" data-shot="mac-devices" data-width="820" data-height="164"><picture><source media="(prefers-color-scheme: dark)" srcset="media/tile/mac-devices-dark.webp"><img src="media/tile/mac-devices-light.webp" width="640" height="128" alt="" loading="lazy" decoding="async"></picture><span class="tile-caption">Devices you approved, with a way to rename or revoke each one.</span></button></li>
@@ -126,19 +126,38 @@
 <div class="demo">
 <div class="demo-terminal">
 <p class="demo-bar"><span>storefront · codex · Fix cart rounding</span><span class="demo-chip">Needs you</span></p>
-<ol class="demo-lines" id="demo-lines">
+<ol class="demo-lines" id="demo-lines" tabindex="0" aria-label="The session transcript, line for line">
 <li class="demo-line in"><span class="demo-caret" aria-hidden="true">›</span> Fix the cart rounding bug.</li>
 <li class="demo-line out">* Reading src/cart.js</li>
-<li class="demo-line out">* Found it: items are rounded one by one,</li>
-<li class="demo-line out">&nbsp; so the total can be a cent off.</li>
-<li class="demo-line out">* Edited src/cart.js: round once (+4 -3)</li>
-<li class="demo-line out">* Added a test for 3 x $0.335</li>
+<li class="demo-line out">* Reading src/checkout.js</li>
+<li class="demo-line out">* Reading test/cart.test.js</li>
+<li class="demo-line out">  3 files, 412 lines</li>
+<li class="demo-line out">* Found it: subtotal() rounds every item</li>
+<li class="demo-line out">  before adding them up, so three items at</li>
+<li class="demo-line out">  $0.335 come to $1.02 while the receipt</li>
+<li class="demo-line out">  says $1.01.</li>
+<li class="demo-line out">* Looked for every caller:</li>
+<li class="demo-line out">    src/checkout.js:88    subtotal(cart)</li>
+<li class="demo-line out">    src/api/orders.js:140 subtotal(items)</li>
+<li class="demo-line out">  Both want the same total, so one fix does.</li>
+<li class="demo-line out">* Edited src/cart.js (+4 -3)</li>
+<li class="demo-line out">    - items.map(round).reduce(add)</li>
+<li class="demo-line out">    + round(items.reduce(add))</li>
+<li class="demo-line out">* Edited src/checkout.js (+1 -1)</li>
+<li class="demo-line out">* Added test/cart.rounding.test.js (+18)</li>
+<li class="demo-line out">    3 x $0.335 is $1.01</li>
+<li class="demo-line out">    an empty cart is $0.00</li>
+<li class="demo-line out">    rounding happens once</li>
 <li class="demo-line out">Would you like to run the following command?</li>
-<li class="demo-line out">&nbsp; $ npm test</li>
-<li class="demo-line after">&nbsp; $ npm test</li>
-<li class="demo-line after">&nbsp; ok&nbsp; cart total rounds once</li>
-<li class="demo-line after">&nbsp; ok&nbsp; 41 other tests</li>
-<li class="demo-line after">&nbsp; 42 passing (1.2s)</li>
+<li class="demo-line out">  $ npm test</li>
+<li class="demo-line in after"><span class="demo-caret" aria-hidden="true">›</span> yes, run the tests</li>
+<li class="demo-line after">  $ npm test</li>
+<li class="demo-line after">  cart</li>
+<li class="demo-line after">    ok  3 x $0.335 is $1.01</li>
+<li class="demo-line after">    ok  an empty cart is $0.00</li>
+<li class="demo-line after">    ok  rounding happens once</li>
+<li class="demo-line after">  ok  39 other tests</li>
+<li class="demo-line after">  42 passing (1.2s)</li>
 <li class="demo-line after">* Done. 3 x $0.335 now totals $1.01.</li>
 </ol>
 </div>
@@ -172,11 +191,11 @@
 </nav>
 <div class="feature-list">
 <article class="feature" id="feature-01"><p class="feature-number">01</p><h3>See who needs you</h3><p>Every session says whether it is running, finished or waiting. One that asked a question is marked <strong>Needs you</strong>, on your computer and on your phone.</p><div class="feature-shot"><picture><source media="(prefers-color-scheme: dark)" srcset="media/tile/mac-sessions-dark.webp"><img src="media/tile/mac-sessions-light.webp" width="640" height="400" alt="Aterus on a Mac: three sessions, one marked Needs you." loading="lazy" decoding="async"></picture></div></article>
-<article class="feature" id="feature-02"><p class="feature-number">02</p><h3>Answer with one tap</h3><p>Where an agent’s own choices are known from its source, Aterus offers them as buttons. Everywhere else the key bar and the prompt field do the same job.</p><div class="feature-shot"><picture><source media="(prefers-color-scheme: dark)" srcset="media/tile/phone-answer-bar-dark.webp"><img src="media/tile/phone-answer-bar-light.webp" width="420" height="135" alt="The answer bar: the agent’s own choices as buttons." loading="lazy" decoding="async"></picture></div></article>
-<article class="feature" id="feature-03"><p class="feature-number">03</p><h3>Close the lid, it keeps running</h3><p>Agents run as ordinary processes on your computer. Walking away from the desk does not stop them, and reopening the phone picks the session up where it was.</p><div class="feature-shot"><picture><source media="(prefers-color-scheme: dark)" srcset="media/tile/phone-done-dark.webp"><img src="media/tile/phone-done-light.webp" width="300" height="649" alt="The answer sent, the tests passing, the session done." loading="lazy" decoding="async"></picture></div></article>
+<article class="feature" id="feature-02"><p class="feature-number">02</p><h3>Answer with one tap</h3><p>Where an agent’s own choices are known from its source, Aterus offers them as buttons. Everywhere else the key bar and the prompt field do the same job.</p><div class="feature-shot"><picture><source media="(prefers-color-scheme: dark)" srcset="media/phone-answer-bar-dark.webp"><img src="media/phone-answer-bar-light.webp" width="780" height="250" alt="The answer bar: the agent’s own choices as buttons." loading="lazy" decoding="async"></picture></div></article>
+<article class="feature" id="feature-03"><p class="feature-number">03</p><h3>Close the lid, it keeps running</h3><p>Agents run as ordinary processes on your computer. Walking away from the desk does not stop them, and reopening the phone picks the session up where it was.</p><div class="feature-shot tall"><picture><source media="(prefers-color-scheme: dark)" srcset="media/phone-done-dark.webp"><img src="media/phone-done-light.webp" width="780" height="1688" alt="After the answer: the tests pass, the total is right, and no question is left on screen." loading="lazy" decoding="async"></picture></div></article>
 <article class="feature" id="feature-04"><p class="feature-number">04</p><h3>Six agents, one window</h3><p>Claude Code, Codex, Gemini CLI, OpenCode, Kiro and Pi. Each one is installed and signed in on your computer, with your own account.</p><div class="copy-block"><pre><code>brew install --cask claude-code
 npm install -g @openai/codex</code></pre><button class="button secondary copy" type="button" data-copy aria-label="Copy the command: brew install --cask claude-code">Copy</button></div></article>
-<article class="feature" id="feature-05"><p class="feature-number">05</p><h3>Every project you added, on both screens</h3><p>Aterus only works inside folders you add. Switch between them by name; the folder they live in never leaves your computer.</p><div class="feature-shot"><picture><source media="(prefers-color-scheme: dark)" srcset="media/tile/mac-workspaces-dark.webp"><img src="media/tile/mac-workspaces-light.webp" width="420" height="458" alt="The project switcher listing two projects by name." loading="lazy" decoding="async"></picture></div></article>
+<article class="feature" id="feature-05"><p class="feature-number">05</p><h3>Every project you added, on both screens</h3><p>Aterus only works inside folders you add. Switch between them by name; the folder they live in never leaves your computer.</p><div class="feature-shot panel"><picture><source media="(prefers-color-scheme: dark)" srcset="media/mac-workspaces-dark.webp"><img src="media/mac-workspaces-light.webp" width="420" height="458" alt="The project switcher listing two projects by name." loading="lazy" decoding="async"></picture></div></article>
 <article class="feature" id="feature-06"><p class="feature-number">06</p><h3>Your phone, approved by you</h3><p>A device is paired only after you type its code on your computer. You can rename or revoke it at any time, and a revoked phone is signed out within about 15 seconds.</p><div class="feature-shot"><picture><source media="(prefers-color-scheme: dark)" srcset="media/tile/mac-devices-dark.webp"><img src="media/tile/mac-devices-light.webp" width="640" height="128" alt="The paired devices list: this computer and one iPhone." loading="lazy" decoding="async"></picture></div></article>
 <article class="feature" id="feature-07"><p class="feature-number">07</p><h3>Free and open source, no account</h3><p>MIT or Apache-2.0, your choice. There is no Aterus account to make and nothing to subscribe to. Run it from source on macOS, Linux or Windows under WSL:</p><div class="copy-block"><pre><code>git clone https://github.com/allaboutaryan/Aterus.git
 cd Aterus/host

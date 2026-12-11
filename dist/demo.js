@@ -27,7 +27,9 @@
     const step = index => {
       if (index >= queue.length) return done();
       queue[index].classList.add('is-shown');
-      timer = setTimeout(() => step(index + 1), 280);
+      // The transcript is taller than its box, so the terminal follows its own output.
+      list.scrollTop = list.scrollHeight;
+      timer = setTimeout(() => step(index + 1), 90);
     };
     step(0);
   }
@@ -36,6 +38,7 @@
     clearTimeout(timer);
     list.classList.add('is-stepped');
     lines.forEach(line => line.classList.remove('is-shown'));
+    list.scrollTop = 0;
     yes.disabled = true;
     run(asked, () => { yes.disabled = false; });
   }

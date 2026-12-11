@@ -4,13 +4,14 @@ Development only, never shipped: needs Pillow in a throwaway virtual environment
 (python3 -m venv /tmp/media && /tmp/media/bin/pip install pillow), so Aterus keeps zero
 runtime dependencies. Screenshots become lossless WebP; the phone flow becomes an animated
 GIF under 5 MB; the social preview and share image stay PNG, as the sites that show them expect.
-Each screenshot also gets a small copy under docs/media/tile for the website's showcase wall.
+Each screenshot also gets a small copy under docs/media/tile for the website's showcase wall,
+and the computer and phone captures are composed into the README's hero picture.
 """
 import json
 import sys
 from pathlib import Path
 
-from PIL import Image
+from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).resolve().parent.parent
 RAW = ROOT / '.artifacts' / 'media' / 'raw'
@@ -32,6 +33,49 @@ SHOTS = {
     'phone-finish-setup': 300,
     'phone-answer-bar': 420,
 }
+
+
+# The README hero: the computer and the phone in one picture, each one a capture from this same
+# run, laid on the page's own background. Nothing is drawn by hand and nothing is retouched; the
+# only change is the size each capture is placed at.
+HERO = (1600, 900)
+HERO_COLOURS = {  # from dist/tokens.css: --bg and --border, light and dark
+    'light': ('#f5f5ef', '#dedfd5'),
+    'dark': ('#0f1612', '#2a362d'),
+}
+
+
+def rounded(image, radius, border):
+    """A copy with rounded corners and a hairline frame, on a transparent background."""
+    canvas = Image.new('RGBA', image.size, (0, 0, 0, 0))
+    mask = Image.new('L', image.size, 0)
+    ImageDraw.Draw(mask).rounded_rectangle((0, 0, image.width - 1, image.height - 1), radius, fill=255)
+    canvas.paste(image.convert('RGB'), (0, 0), mask)
+    ImageDraw.Draw(canvas).rounded_rectangle((0, 0, image.width - 1, image.height - 1), radius,
+                                             outline=border, width=1)
+    return canvas
+
+
+def hero(scheme):
+    background, border = HERO_COLOURS[scheme]
+    canvas = Image.new('RGB', HERO, background)
+    with Image.open(RAW / f'mac-sessions-{scheme}.png') as desk, Image.open(RAW / f'phone-question-{scheme}.png') as phone:
+        # The computer first, nearly full height, then the phone beside it, at about the size a
+        # phone really is next to a laptop screen.
+        desk_width = 1080
+        desk = desk.convert('RGB').resize((desk_width, round(desk.height * desk_width / desk.width)), Image.LANCZOS)
+        phone_height = 800
+        phone = phone.convert('RGB').resize((round(phone.width * phone_height / phone.height), phone_height), Image.LANCZOS)
+    desk_box = (48, (HERO[1] - desk.height) // 2)
+    phone_box = (HERO[0] - 48 - phone.width, (HERO[1] - phone.height) // 2)
+    if desk_box[0] + desk.width > phone_box[0]:
+        sys.exit('hero: the computer and the phone overlap')
+    framed_desk, framed_phone = rounded(desk, 14, border), rounded(phone, 30, border)
+    canvas.paste(framed_desk, desk_box, framed_desk)
+    canvas.paste(framed_phone, phone_box, framed_phone)
+    target = OUT / f'hero-{scheme}.webp'
+    canvas.save(target, 'WEBP', quality=90, method=6)
+    return target
 
 
 def webp(name, width=None):
@@ -71,6 +115,8 @@ def main():
         for scheme in ('light', 'dark'):
             webp(f'{shot}-{scheme}')
             webp(f'{shot}-{scheme}', width)
+    for scheme in ('light', 'dark'):
+        hero(scheme)
     for scheme in ('light', 'dark'):
         size = gif(scheme).stat().st_size
         if size >= GIF_LIMIT:

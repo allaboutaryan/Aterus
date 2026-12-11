@@ -26,7 +26,7 @@ const REPORT = REPO + '/security/advisories/new';
   const {INSTALL} = await import(pathToFileURL(path.join(ROOT, 'host/public/js/agent-guide.js')).href);
   // The Guide's prompts and the home page's demo transcript come from one committed source,
   // the same one the capture harness builds its stand-in agent from.
-  const {PROMPTS, YES} = await import(pathToFileURL(path.join(ROOT, 'e2e/prompts.mjs')).href);
+  const {ANSWER, PROMPTS, YES} = await import(pathToFileURL(path.join(ROOT, 'e2e/prompts.mjs')).href);
   const NAMES = {claude: 'Claude Code', codex: 'Codex', gemini: 'Gemini', opencode: 'OpenCode', kiro: 'Kiro', pi: 'Pi'};
 
   // ---- One design source: tokens and the theme bootstrap are the host's own files, unchanged.
@@ -236,7 +236,7 @@ const REPORT = REPO + '/security/advisories/new';
     .replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
   const demo = index.slice(demoStart, index.indexOf('</ol>', demoStart));
   const transcript = [...demo.matchAll(/<li class="demo-line [^"]*">([\s\S]*?)<\/li>/g)].map(match => flat(match[1]));
-  assert.deepEqual(transcript, [PROMPTS[0].prompt, ...PROMPTS[0].reply, ...YES].filter(line => line.trim()).map(flat),
+  assert.deepEqual(transcript, [PROMPTS[0].prompt, ...PROMPTS[0].reply, ANSWER, ...YES].filter(line => line.trim()).map(flat),
     'the demo transcript is the stand-in agent\u2019s own lines, in order');
   assert.match(index, /reconstruction/, 'the demo says what it is');
   const guide = read('dist/guide.html');

@@ -274,8 +274,8 @@ h2 .muted, h3 .muted { color: var(--text-display-muted); }
 .demo-terminal { border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; background: var(--terminal-bg); color: var(--terminal-fg); }
 .demo-bar { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 16px; margin: 0; padding: 12px 16px; border-bottom: 1px solid var(--border-on-strong); font-size: var(--text-xs); color: var(--on-strong-muted); }
 .demo-chip { color: var(--accent); font-weight: 700; }
-.demo-lines { list-style: none; margin: 0; padding: 16px; min-height: 360px; font-family: var(--font-mono); font-size: var(--text-sm); line-height: 1.6; }
-.demo-line { margin: 0; overflow-wrap: anywhere; }
+.demo-lines { list-style: none; margin: 0; padding: 16px; height: 420px; overflow-y: auto; font-family: var(--font-mono); font-size: var(--text-sm); line-height: 1.6; }
+.demo-line { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .demo-line.in { color: var(--terminal-cursor); }
 .demo-lines.is-stepped .demo-line { opacity: 0; transform: translateY(4px); }
 .demo-lines.is-stepped .demo-line.is-shown { opacity: 1; transform: none; transition: opacity 280ms ease-out, transform 280ms ease-out; }
@@ -304,6 +304,8 @@ h2 .muted, h3 .muted { color: var(--text-display-muted); }
 .feature-number { font-family: var(--font-mono); font-size: var(--text-sm); font-weight: 700; color: var(--text-muted); margin-bottom: 6px; }
 .feature p { max-width: 62ch; }
 .feature-shot img { display: block; width: 100%; max-width: 640px; height: auto; border: 1px solid var(--border); border-radius: var(--radius-sm); box-shadow: var(--shadow-sm); }
+.feature-shot.tall img { max-width: 320px; }
+.feature-shot.panel img { max-width: 420px; }
 
 /* Copy blocks: the button is always there, never only on hover */
 .copy-block { display: grid; gap: 10px; justify-items: start; max-width: 640px; }
