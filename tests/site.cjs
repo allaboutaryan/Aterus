@@ -20,6 +20,20 @@ const VERSION = read('host/VERSION').trim();
 const REPO = 'https://github.com/allaboutaryan/Aterus';
 const REPORT = REPO + '/security/advisories/new';
 
+// The pixel size of a PNG or WebP, from its header alone: the site ships only these two.
+function pictureSize(bytes) {
+  if (bytes.subarray(0, 8).equals(Buffer.from('89504e470d0a1a0a', 'hex'))) return [bytes.readUInt32BE(16), bytes.readUInt32BE(20)];
+  const kind = bytes.subarray(12, 16).toString('latin1');
+  if (kind === 'VP8X') return [bytes.readUIntLE(24, 3) + 1, bytes.readUIntLE(27, 3) + 1];
+  if (kind === 'VP8L') {
+    const bits = bytes.readUInt32LE(21);
+    return [(bits & 0x3fff) + 1, ((bits >> 14) & 0x3fff) + 1];
+  }
+  if (kind === 'VP8 ') return [bytes.readUInt16LE(26) & 0x3fff, bytes.readUInt16LE(28) & 0x3fff];
+  return null;
+}
+
+
 (async () => {
   // The host's sign-in and install guidance is the one source for agent install commands.
   globalThis.document = {createElement: tag => ({tag, textContent: '', className: ''})};
@@ -105,8 +119,19 @@ const REPORT = REPO + '/security/advisories/new';
     assert.equal(meta('twitter:card'), 'summary_large_image', where + ': twitter card');
     for (const name of ['twitter:title', 'twitter:description', 'twitter:image']) assert(meta(name), where + ': ' + name);
     assert.doesNotMatch(head, /noindex/, where + ': indexable');
-    // Images keep their space while loading (no layout shift).
-    for (const match of html.matchAll(/<img\b[^>]*>/g)) assert.match(match[0], /\swidth="\d+" height="\d+"/, where + ': image has width and height');
+    // Images keep their space while loading (no layout shift), and the space is the right
+    // shape: a size that does not match the file's own is a box the picture then jumps out of.
+    for (const match of html.matchAll(/<img\b[^>]*>/g)) {
+      assert.match(match[0], /\swidth="\d+" height="\d+"/, where + ': image has width and height');
+      const src = match[0].match(/\ssrc="([^"]+)"/);
+      const file = src && path.join(ROOT, 'dist', src[1]);
+      if (!file || !fs.existsSync(file)) continue;
+      const real = pictureSize(fs.readFileSync(file));
+      if (!real) continue;
+      const said = [Number(match[0].match(/\swidth="(\d+)"/)[1]), Number(match[0].match(/\sheight="(\d+)"/)[1])];
+      assert.ok(Math.abs(said[0] / said[1] - real[0] / real[1]) < 0.01,
+        where + ': ' + src[1] + ' is declared ' + said.join('x') + ' but the file is ' + real.join('x'));
+    }
     assert.match(html, /<footer\b/, where + ': footer');
     for (const match of html.matchAll(/<img\b[^>]*>/g)) assert.match(match[0], /\salt="[^"]*"/, where + ': every image has alt text');
     // Links: local files and fragments resolve; external links are allowlisted and open safely.
