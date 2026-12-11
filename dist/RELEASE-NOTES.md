@@ -1,5 +1,33 @@
 # Aterus validation — 1 November 2026
 
+## 0.3.1 verification (11 December 2026)
+
+The Mac app is signed again. The 0.3.0 download had been repackaged after signing, which left
+`Contents/_CodeSignature/CodeResources` sealing four files the app no longer contained
+(`Resources/public/index.html`, `css/views.css`, `js/views/terminal.js` and `sw.js`).
+`codesign --verify --deep --strict` named each one and `spctl --assess` refused the app, which is
+the path macOS presents as "damaged". The published 0.3.0 assets are unchanged and were never
+replaced.
+
+Packaging now signs last: `scripts/repack-mac-app.sh` puts the web files in, writes the version,
+signs ad-hoc, then archives with `ditto -c -k --sequesterRsrc --keepParent`. `codesign --verify
+--deep --strict --verbose=2` reports *valid on disk* and *satisfies its Designated Requirement*
+both on the signed bundle and on the app extracted from the archive that ships, and `spctl
+--assess --type execute` reports **rejected** -- the ordinary verdict for an app that is signed
+but not notarized, not a sealed-resource failure. The signature is ad-hoc and the app is still not
+notarized. `cloudflared` inside the app keeps the SHA-256 THIRD_PARTY_NOTICES.md names, because
+signing does not descend into the nested binaries.
+
+`tests/release.cjs` now reads that seal out of the download itself and re-hashes all 281 sealed
+files, so a release with a stale signature fails `npm test` on any machine.
+
+The isolated Docker run for source revision fb49ff308d3204f735bf6ab24f0aeb9295296bf4 reports 452 tests, OK
+(skipped=1): 451 passed, with only native Windows ConPTY execution skipped. `npm test` passes, and
+`npm run test:e2e` passes 114 of 120 at 1440, 390 and 360 px, light and dark, axe-core clean on
+every page; the six skips are the one notification flow per viewport, which needs ATERUS_E2E_PYTHON
+set to a Python that has the push packages. The downloads were rebuilt and signed from that
+revision.
+
 ## 0.3.0 verification (10 December 2026)
 
 The isolated Docker run for source revision cc056988c877899016c61a8a4db975de538a8ce6 reports 447 tests, OK (skipped=1): 446 passed, with only native Windows ConPTY execution skipped. `npm test` passes, and `npm run test:e2e` passes 84 of 84 (fourteen flows, the push flow with a Python that has the push packages, at 1440, 390 and 360 px, light and dark, axe-core clean on every page). The Mac app reports version 0.3.0; its code signature is ad-hoc and it is not notarized. The downloads were rebuilt from that revision.

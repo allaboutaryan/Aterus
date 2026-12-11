@@ -61,6 +61,32 @@ Run the host from source with `python3 host/aterus.py --workspace /path/to/a/pro
 
 `npm run media` captures the README images from the same local test harness, with made-up projects and a stand-in agent. `scripts/encode-media.py` then writes `docs/media/`. It needs Pillow in a throwaway virtual environment; Aterus itself does not depend on it.
 
+## The Mac download
+
+The app ships ad-hoc signed. There is no Apple Developer account behind it, so macOS shows the
+ordinary "unidentified developer" screen and the customer uses right-click -> Open, or **Open
+Anyway** in System Settings. That signature seals every file inside `Aterus.app/Contents/`, and a
+stale seal is worse than no signature at all: macOS then calls the app *damaged* and offers no way
+past it.
+
+So nothing inside the app may be changed in place. After any change under `host/public`, or a
+version bump, run:
+
+```sh
+bash scripts/repack-mac-app.sh
+```
+
+It puts this tree's web files into the bundle, writes the version from `host/VERSION`, signs
+ad-hoc as the last step once everything inside is final, and archives with `ditto` so the
+signature, the symlinks and the file modes survive. It then re-reads the archive it produced and
+verifies that copy, because the folder verifying is no proof the download does. macOS only.
+
+Then update `size_bytes` and `sha256` in [dist/releases.json](dist/releases.json) and run
+`npm test`. `tests/release.cjs` reads the signature's own seal out of the download and re-hashes
+every sealed file, so it catches a broken seal on any machine, Linux included -- no `codesign`
+needed.
+
+
 ## License
 
 Aterus is available under either the MIT License or the Apache License 2.0, at your option. Unless you say otherwise, any contribution you submit is offered under the same terms, without additional conditions.

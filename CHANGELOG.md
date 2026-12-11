@@ -2,6 +2,10 @@
 
 Notable changes to Aterus. The host version lives in `host/VERSION`. Earlier entries are kept as they were recorded at the time, so some describe environments or gaps that have since changed.
 
+## 0.3.1 (2026-12-11)
+
+The Mac app is signed again. The 0.3.0 download was repackaged after it was signed, which left the signature sealing files the app no longer contained, so macOS could call the app damaged instead of offering the usual "Open Anyway". Packaging now signs last and `npm test` reads the signature's own seal out of the download, so a release cannot ship a stale one. The answer bar on a phone also goes away the moment an answer is sent, rather than at the next refresh.
+
 ## 0.3.0 (2026-12-10)
 
 Workspaces: the owner chooses which folders agents may use, and every device picks its project from the top bar. Also a new README, a contributing guide, a code of conduct and issue and pull request templates.

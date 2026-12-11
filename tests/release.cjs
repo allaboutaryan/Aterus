@@ -1,5 +1,5 @@
 'use strict';
-// Release 0.3.0: the downloads in dist/ are the ones releases.json describes, they were built
+// Release 0.3.1: the downloads in dist/ are the ones releases.json describes, they were built
 // from this tree, they carry the license files, and the third-party notices name exactly what
 // the desktop build bundles (Python version, cloudflared hashes, pywinpty's license).
 const assert = require('node:assert/strict');
@@ -43,11 +43,11 @@ function readZip(file) {
   return entries;
 }
 
-// ---- Version 0.3.0 and its CHANGELOG entry.
+// ---- Version 0.3.1 and its CHANGELOG entry.
 const version = read('host/VERSION').trim();
-assert.equal(version, '0.3.0', 'host/VERSION');
+assert.equal(version, '0.3.1', 'host/VERSION');
 const changelog = read('CHANGELOG.md');
-assert.match(changelog.match(/^## .*$/m)[0], /^## 0\.3\.0 \(\d{4}-\d{2}-\d{2}\)$/, 'the newest CHANGELOG entry is 0.3.0 with its date');
+assert.match(changelog.match(/^## .*$/m)[0], /^## 0\.3\.1 \(\d{4}-\d{2}-\d{2}\)$/, 'the newest CHANGELOG entry is 0.3.1 with its date');
 assert.doesNotMatch(changelog, /^## Unreleased/m, 'nothing is left under Unreleased');
 
 // ---- releases.json describes the files in dist/ exactly.
@@ -108,6 +108,79 @@ for (const name of pythonLicenses) {
 const connector = regular('/vendor/bin/cloudflared');
 assert.equal(connector.length, 1, 'the app carries one cloudflared executable');
 const connectorHash = sha256(connector[0][1].read());
+
+// ---- The signature's seal over the bundle is intact, checked without codesign.
+// Contents/_CodeSignature/CodeResources is what the ad-hoc signature seals: it names every file
+// inside Contents/ except Info.plist, the main executable and itself, and records a SHA-256 for
+// each ordinary file. Rebuilding the app, or patching a file inside it, without signing again
+// leaves those hashes stale -- which is precisely what macOS reports to the customer as
+// "damaged". Reading the seal out of the published zip catches that on any machine, Linux
+// included, so a release cannot go out with a signature that seals nothing it still contains.
+const SEAL = 'Aterus.app/Contents/_CodeSignature/CodeResources';
+const UNSEALED = ['Info.plist', 'MacOS/Aterus', '_CodeSignature/CodeResources'];
+const sealEntry = macZip.get(SEAL);
+assert(sealEntry && !sealEntry.symlink, 'the app carries a resource seal');
+const sealText = sealEntry.read().toString('utf8');
+assert.ok(sealText.length > 10000, 'the resource seal is not empty: ' + sealText.length + ' bytes');
+
+// The seal is an XML property list. Read its files2 dictionary, entry by entry.
+function sealedFiles(plist) {
+  const start = plist.indexOf('<key>files2</key>');
+  assert(start !== -1, 'the seal has a files2 dictionary');
+  const open = plist.indexOf('<dict>', start);
+  let depth = 0, end = -1;
+  for (const brace of plist.slice(open).matchAll(/<\/?dict>/g)) {
+    depth += brace[0] === '<dict>' ? 1 : -1;
+    if (depth === 0) { end = open + brace.index; break; }
+  }
+  assert(end > open, 'the files2 dictionary closes');
+  const plain = value => value.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+  const files = new Map();
+  for (const entry of plist.slice(open + '<dict>'.length, end).matchAll(/<key>([^<]*)<\/key>\s*<dict>([\s\S]*?)<\/dict>/g)) {
+    const hash = entry[2].match(/<key>hash2<\/key>\s*<data>([\s\S]*?)<\/data>/);
+    const link = entry[2].match(/<key>symlink<\/key>\s*<string>([^<]*)<\/string>/);
+    if (hash) files.set(plain(entry[1]), {sha256: Buffer.from(hash[1], 'base64').toString('hex')});
+    else if (link) files.set(plain(entry[1]), {symlink: plain(link[1])});
+    else {
+      assert.match(entry[2], /<key>cdhash<\/key>/, entry[1] + ': sealed by hash2, symlink or cdhash');
+      files.set(plain(entry[1]), {nested: true});
+    }
+  }
+  return files;
+}
+const sealed = sealedFiles(sealText);
+assert.ok(sealed.size > 300, 'the seal covers the whole bundle: ' + sealed.size + ' entries');
+
+const bundle = new Map();
+for (const [name, entry] of macZip) {
+  if (!name.startsWith('Aterus.app/Contents/') || name.endsWith('/')) continue;
+  bundle.set(name.slice('Aterus.app/Contents/'.length), entry);
+}
+assert.deepEqual([...bundle.keys()].filter(name => !sealed.has(name)).sort(), UNSEALED,
+  'only Info.plist, the main executable and the seal itself sit outside the seal');
+assert.deepEqual([...sealed.keys()].filter(name => !bundle.has(name)), [], 'the seal names no file the app has lost');
+
+// Every sealed file still hashes to what the signature recorded. Nested code is sealed by a
+// cdhash instead, which only codesign can recompute; scripts/repack-mac-app.sh checks those
+// with `codesign --verify --deep --strict` on the machine that signs.
+let hashedFiles = 0;
+for (const [name, want] of sealed) {
+  const entry = bundle.get(name);
+  if (want.symlink !== undefined) {
+    assert.ok(entry.symlink, name + ' is sealed as a symlink');
+    assert.equal(entry.read().toString('utf8'), want.symlink, name + ' points where the seal says');
+  } else if (want.sha256) {
+    assert.ok(!entry.symlink, name + ' is sealed as an ordinary file');
+    assert.equal(sha256(entry.read()), want.sha256, name + ' no longer matches its sealed SHA-256; sign the app after changing it');
+    hashedFiles++;
+  }
+}
+assert.ok(hashedFiles > 250, 'the seal hashes the bundle: ' + hashedFiles + ' files');
+// The web files are the ones a rebuild replaces, so require each of them by name.
+for (const file of tracked) {
+  const name = 'Resources/public/' + file.slice('host/public/'.length);
+  assert.ok(sealed.get(name) && sealed.get(name).sha256, name + ' is sealed by SHA-256');
+}
 
 // ---- Third-party notices name what was bundled.
 const notices = read('THIRD_PARTY_NOTICES.md');
