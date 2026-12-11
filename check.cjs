@@ -11,8 +11,10 @@ console.log('PASS: host navigation rejects credentials/tokens/non-HTTPS; portal 
 const version=fs.readFileSync(__dirname+'/host/VERSION','utf8').trim();
 assert.match(version,/^\d+\.\d+\.\d+$/,'host/VERSION must be MAJOR.MINOR.PATCH');
 assert.equal(JSON.parse(fs.readFileSync(__dirname+'/dist/releases.json','utf8')).host_version,version,'dist/releases.json host_version');
+// The home page no longer types its version: install.js writes it from releases.json, so what
+// it carries is the structured-data version, and that must match too.
 for(const file of ['dist/index.html','dist/install.html','README.md']){
-  const shown=[...fs.readFileSync(__dirname+'/'+file,'utf8').matchAll(/\bv(\d+\.\d+\.\d+)\b/g)].map(m=>m[1]);
+  const shown=[...fs.readFileSync(__dirname+'/'+file,'utf8').matchAll(/\bv(\d+\.\d+\.\d+)\b|"softwareVersion":"(\d+\.\d+\.\d+)"/g)].map(m=>m[1]||m[2]);
   assert(shown.length,file+' should show the host version');
   for(const value of shown)assert.equal(value,version,file+' shows v'+value);
 }

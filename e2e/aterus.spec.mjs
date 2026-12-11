@@ -380,9 +380,23 @@ test('sessions at a glance: needs you, rename, files insert path, archive, delet
   // bar goes and the composer is the way back in.
   await expect(page.locator('#answer-bar')).toBeHidden({timeout: 10_000});
 
-  // Answering in words clears it too.
-  await page.locator('#terminal-input').fill('y');
+  // That shortcut went without an Enter, so it still sits in front of the next line the agent
+  // reads: this one flushes it, and the one after it asks the question again.
+  await page.locator('#terminal-input').fill('ask');
   await page.locator('#terminal-input').press('Enter');
+  await expect(page.locator('#output')).toContainText('You said: yask');
+  await page.locator('#terminal-input').fill('ask');
+  await page.locator('#terminal-input').press('Enter');
+  await expect(page.locator('#answer-bar')).toBeVisible({timeout: 10_000});
+
+  // Answering in words clears it too, the moment the answer goes rather than at the next
+  // refresh: a bar left on screen after an answer invites a second tap, and that tap would
+  // send a stray key into whatever the agent has moved on to.
+  await page.locator('#terminal-input').fill('y');
+  const answered = Date.now();
+  await page.locator('#terminal-input').press('Enter');
+  await expect(page.locator('#answer-bar')).toBeHidden({timeout: 10_000});
+  expect(Date.now() - answered, 'the bar goes with the answer, not at the next refresh').toBeLessThan(1000);
   await expect(page.locator('#output')).toContainText('You said: y');
 
   // Rename from the ⋯ menu.

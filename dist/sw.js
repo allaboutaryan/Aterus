@@ -1,10 +1,10 @@
 'use strict';
-const CACHE = 'aterus-portal-v5';
+const CACHE = 'aterus-portal-v6';
 // Explicit public assets only. Never cache downloads, host addresses, queries,
 // credentials, backend responses or traffic to a paired computer.
-const SHELL = ['/', '/index.html', '/install.html', '/security.html', '/faq.html', '/claude-code-iphone.html', '/codex-phone.html',
+const SHELL = ['/', '/index.html', '/install.html', '/guide.html', '/security.html', '/faq.html', '/claude-code-iphone.html', '/codex-phone.html',
   '/approve-from-phone.html', '/continue-on-phone.html', '/tokens.css', '/style.css',
-  '/theme.js', '/connect.js', '/install.js',
+  '/theme.js', '/connect.js', '/install.js', '/showcase.js', '/demo.js', '/copy.js',
   '/manifest.webmanifest', '/icon.svg', '/icon-180.png', '/icon-192.png', '/icon-512.png'];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(SHELL)));

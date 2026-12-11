@@ -27,17 +27,17 @@ test('Render serves the website, install assets and downloads without exposing p
     assert.equal(home.status, 200);
     assert.match(home.headers.get('content-type'), /text\/html/);
     assert.match(home.headers.get('content-security-policy'), /script-src 'self'/);
-    assert.match(await home.text(), /Control your coding agents/);
+    assert.match(await home.text(), /Your agents keep working/);
     const CSP = "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests";
     assert.equal(home.headers.get('content-security-policy'), CSP, 'the site CSP is unchanged');
-    for (const [file, type] of [['install.html', /text\/html/], ['security.html', /text\/html/], ['tokens.css', /text\/css/], ['theme.js', /text\/javascript/]]) {
+    for (const [file, type] of [['install.html', /text\/html/], ['guide.html', /text\/html/], ['security.html', /text\/html/], ['tokens.css', /text\/css/], ['theme.js', /text\/javascript/]]) {
       const response = await fetch(origin + '/' + file);
       assert.equal(response.status, 200, file);
       assert.match(response.headers.get('content-type'), type, file);
       assert.equal(response.headers.get('content-security-policy'), CSP, file + ' has the same CSP');
       assert.ok((await response.arrayBuffer()).byteLength, file);
     }
-    for (const file of ['index.html', 'style.css', 'connect.js', 'install.js', 'sw.js', 'manifest.webmanifest', 'icon.svg', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'CONNECT.md', 'RELEASE-NOTES.md', 'releases.json']) {
+    for (const file of ['index.html', 'style.css', 'connect.js', 'install.js', 'showcase.js', 'demo.js', 'copy.js', 'sw.js', 'manifest.webmanifest', 'icon.svg', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'CONNECT.md', 'RELEASE-NOTES.md', 'releases.json']) {
       const response = await fetch(origin + '/' + file);
       assert.equal(response.status, 200, file);
       assert.ok((await response.arrayBuffer()).byteLength, file);
@@ -46,7 +46,8 @@ test('Render serves the website, install assets and downloads without exposing p
     for (const [file, type] of [['faq.html', 'text/html; charset=utf-8'], ['claude-code-iphone.html', 'text/html; charset=utf-8'],
       ['codex-phone.html', 'text/html; charset=utf-8'], ['approve-from-phone.html', 'text/html; charset=utf-8'],
       ['continue-on-phone.html', 'text/html; charset=utf-8'], ['robots.txt', 'text/plain; charset=utf-8'],
-      ['sitemap.xml', 'application/xml; charset=utf-8'], ['og-image.png', 'image/png'], ['media/phone-question-light.webp', 'image/webp']]) {
+      ['sitemap.xml', 'application/xml; charset=utf-8'], ['og-image.png', 'image/png'], ['media/phone-question-light.webp', 'image/webp'],
+      ['media/tile/phone-question-light.webp', 'image/webp'], ['media/mac-devices-dark.webp', 'image/webp']]) {
       const response = await fetch(origin + '/' + file);
       assert.equal(response.status, 200, file);
       assert.equal(response.headers.get('content-type'), type, file);
@@ -58,7 +59,7 @@ test('Render serves the website, install assets and downloads without exposing p
     const raw = path => new Promise((resolve, reject) => http.get({host: '127.0.0.1', port: server.address().port, path}, response => {
       let body = ''; response.on('data', chunk => { body += chunk; }); response.on('end', () => resolve({status: response.statusCode, headers: response.headers, body}));
     }).on('error', reject));
-    for (const target of ['/media/', '/media/../package.json', '/media/%2e%2e/package.json', '/media/missing.webp', '/docs/media/og-image.png',
+    for (const target of ['/media/', '/media/../package.json', '/media/%2e%2e/package.json', '/media/missing.webp', '/docs/media/og-image.png', '/media/tile/', '/media/tile/missing.webp',
       '//media/phone-sessions-light.webp', '/media/phone-sessions-light.WEBP', '/og-image.png/', '/media/phone-sessions-light.webp?x=1', '/%2e%2e/package.json'])
       assert.equal((await raw(target)).status, 404, target);
     // A page address with a query goes to the clean address; the query is never echoed.

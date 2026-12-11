@@ -36,117 +36,213 @@
 <link rel="manifest" href="manifest.webmanifest">
 <script src="connect.js" defer></script>
 <script src="install.js" defer></script>
+<script src="showcase.js" defer></script>
+<script src="demo.js" defer></script>
+<script src="copy.js" defer></script>
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://aterus.onrender.com/#organization","name":"Aterus","url":"https://aterus.onrender.com/","logo":"https://aterus.onrender.com/icon-512.png","sameAs":["https://github.com/allaboutaryan/Aterus"]},{"@type":"WebSite","@id":"https://aterus.onrender.com/#website","name":"Aterus","url":"https://aterus.onrender.com/","publisher":{"@id":"https://aterus.onrender.com/#organization"}},{"@type":"SoftwareApplication","@id":"https://aterus.onrender.com/#app","name":"Aterus","url":"https://aterus.onrender.com/","description":"Free, open-source app that runs Claude Code, Codex, Gemini CLI and more on your own computer. Pair your iPhone to read output and answer agent questions.","applicationCategory":"DeveloperApplication","inLanguage":"en","operatingSystem":"macOS (Apple Silicon), Linux (from source), Windows via WSL","softwareVersion":"0.3.0","downloadUrl":"https://aterus.onrender.com/Aterus-mac-arm64.zip","image":"https://aterus.onrender.com/og-image.png","license":"https://github.com/allaboutaryan/Aterus/blob/main/LICENSE","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"publisher":{"@id":"https://aterus.onrender.com/#organization"}}]}</script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <header class="site-header wrap">
 <a class="brand" href="./">aterus<span aria-hidden="true">↗</span></a>
-<nav aria-label="Main"><a href="./" aria-current="page">Home</a><a href="install.html">Install</a><a href="security.html">Security</a><a href="faq.html">FAQ</a></nav>
+<nav aria-label="Main"><a href="./" aria-current="page">Home</a><a href="install.html">Install</a><a href="guide.html">Guide</a><a href="security.html">Security</a><a href="faq.html">FAQ</a></nav>
 <a class="button" href="#connect">Open my workspace</a>
 </header>
 <main id="main">
-<section class="wrap hero" aria-labelledby="hero-title">
-<div>
+<section class="hero" aria-labelledby="hero-title">
+<div class="wrap hero-grid">
+<div class="hero-copy">
 <p class="eyebrow">Your coding agents, within reach</p>
-<h1 id="hero-title">Control your coding agents <span class="muted">from your phone.</span></h1>
-<p class="lede">Aterus runs your coding agents on your own computer and lets you pick up the conversation from your phone.</p>
-<p>Start a session at your desk. Later, send a follow-up, read the terminal or answer an approval from a phone you paired yourself. Your projects and agent sign-ins stay on your computer.</p>
-<div class="actions"><a class="button" href="install.html">Get Aterus</a><a class="button secondary" href="#how">How it works</a></div>
-<p class="small">Mac app v0.3.0 · development build · Windows and Linux from source</p>
-</div>
-<div class="illustration" role="img" aria-label="Illustration: a session running on a computer, continued on a phone. Not a live session.">
-<p class="label">ONE WORKSPACE, TWO SCREENS</p>
-<div class="window">
-<div class="bar"><span>Your computer</span><span>Running</span></div>
-<p class="line"><span class="accent">›</span> fix the failing build</p>
-<p class="line">Reading tests…</p>
-<p class="line">Allow edit to build.yml? <span class="accent">1 ↵</span></p>
-</div>
-<div class="phone">
-<p class="chip">Online</p>
-<p class="line">Fix the build</p>
-<p class="line"><span class="accent">›</span> looks good, ship it</p>
-</div>
-<p class="note">Product illustration, not a live session.</p>
-</div>
-</section>
-
-<section class="wrap" aria-labelledby="agents-title">
-<h2 id="agents-title">Works with the agents you already use</h2>
-<ul class="agents"><li>Claude Code</li><li>Codex</li><li>Gemini CLI</li><li>OpenCode</li><li>Kiro</li><li>Pi</li></ul>
-<p class="small">Each agent is installed and signed in on your computer, with its own account. Gemini CLI availability depends on your Google plan, and OpenCode 2 is not yet verified with Aterus. <a href="install.html#agents">How to install an agent</a>.</p>
-</section>
-
-<section class="wrap" id="how" aria-labelledby="how-title">
-<div class="section-heading">
-<p class="eyebrow">How it works</p>
-<h2 id="how-title">Same computer. A different point of view.</h2>
-</div>
-<div class="grid">
-<article class="card"><p class="step">01 · ON YOUR COMPUTER</p><h3>Open Aterus and choose a folder</h3><p>Aterus runs on your computer and only works inside the workspace folder you choose. Start a session with any agent you have installed.</p></article>
-<article class="card"><p class="step">02 · PAIR YOUR PHONE</p><h3>Scan, then type the code</h3><p>Turn on phone access, scan the QR code with your phone, and type the 6-digit code your phone shows into your computer. Only devices you approve can connect.</p></article>
-<article class="card"><p class="step">03 · ON YOUR PHONE</p><h3>Keep the conversation going</h3><p>Read live terminal output, send prompts and answer approvals. Add your workspace to your Home Screen for one-tap access.</p></article>
-</div>
-</section>
-
-<section class="wrap" id="pairing" aria-labelledby="pairing-title">
-<div class="section-heading">
-<p class="eyebrow">Phone pairing</p>
-<h2 id="pairing-title">You approve every device, on your computer.</h2>
-<p class="muted-text">Pairing happens between your phone and your own computer. This website is never part of it.</p>
-</div>
-<div class="grid two">
-<div class="card">
-<h3>Pair a phone</h3>
-<ol>
-<li>In Aterus on your computer, open <strong>Devices</strong> and choose <strong>Enable phone access</strong>. This starts a secure HTTPS address for your computer. Nothing is reachable from outside until you do this.</li>
-<li>Choose <strong>Create QR code</strong> and scan it with your phone’s camera.</li>
-<li>Your phone shows a 6-digit code. Type it into your computer and approve the device.</li>
-</ol>
-<p class="small">The QR code works once and expires after 10 minutes. Three wrong codes turn the request down.</p>
-</div>
-<div class="card">
-<h3>Stay in control</h3>
-<ul>
-<li>See every paired device in <strong>Devices</strong>, rename it, or revoke it. A revoked phone is signed out within about 15 seconds.</li>
-<li>Turn phone access off whenever you like. Sessions keep running on your computer.</li>
-<li>The address changes when phone access restarts. Your computer must be awake and online.</li>
+<h1 id="hero-title">Your agents keep working. <span class="muted">You keep moving.</span></h1>
+<p class="lede">Aterus runs Claude Code, Codex and four more agents on your own Mac, and hands you the keyboard from your phone.</p>
+<div class="actions"><a class="button" href="Aterus-mac-arm64.zip" download>Download for Mac</a><a class="button secondary" href="#connect">Open on your phone <span aria-hidden="true">→</span></a></div>
+<p class="small" id="platform-line">macOS (Apple Silicon)<span id="platform-release"></span> · Windows (WSL) and Linux from source · free and open source</p>
+<ul class="facts">
+<li><b>6</b><span>agents supported</span></li>
+<li><b>0</b><span>Aterus accounts</span></li>
+<li><b>MIT</b><span>or Apache-2.0</span></li>
 </ul>
-<p><a href="security.html">How Aterus protects your work</a></p>
+<p class="small">Each agent signs in with your own account on your own computer. Aterus itself has no account, no sign-up and nothing that reports back.</p>
+</div>
+<div class="hero-wall">
+<div class="wall" id="wall" aria-hidden="true">
+<div class="wall-column"><picture><source media="(prefers-color-scheme: dark)" srcset="media/tile/mac-sessions-dark.webp"><img src="media/tile/mac-sessions-light.webp" width="640" height="400" alt="" loading="lazy" decoding="async"></picture><picture><source media="(prefers-color-scheme: dark)" srcset="media/tile/phone-question-dark.webp"><img src="media/tile/phone-question-light.webp" width="300" height="649" alt="" loading="lazy" decoding="async"></picture><picture><source media="(prefers-color-scheme: dark)" srcset="media/tile/mac-devices-dark.webp"><img src="media/tile/mac-devices-light.webp" width="640" height="128" alt="" loading="lazy" decoding="async"></picture><picture><source media="(prefers-color-scheme: dark)" srcset="media/tile/mac-sessions-dark.webp"><img src="media/tile/mac-sessions-light.webp" width="640" height="400" alt="" loading="lazy" decoding="async"></picture><picture><source media="(prefers-color-scheme: dark)" srcset="media/tile/phone-question-dark.webp"><img src="media/tile/phone-question-light.webp" width="300" height="649" alt="" loading="lazy" decoding="async"></picture><picture><source media="(prefers-color-scheme: dark)" srcset="media/tile/mac-devices-dark.webp"><img src="media/tile/mac-devices-light.webp" width="640" height="128" alt="" loading="lazy" decoding="async"></picture></div>
+<div class="wall-column"><picture><source media="(prefers-color-scheme: dark)" srcset="media/tile/phone-sessions-dark.webp"><img src="media/tile/phone-sessions-light.webp" width="300" height="649" alt="" loading="lazy" decoding="async"></picture><picture><source media="(prefers-color-scheme: dark)" srcset="media/tile/mac-session-dark.webp"><img src="media/tile/mac-session-light.webp" width="640" height="400" alt="" loading="lazy" decoding="async"></picture><picture><source media="(prefers-color-scheme: dark)" srcset="media/tile/phone-finish-setup-dark.webp"><img src="media/tile/phone-finish-setup-light.webp" width="300" height="649" alt="" loading="lazy" decoding="async"></picture><picture><source media="(prefers-color-scheme: dark)" srcset="media/tile/phone-sessions-dark.webp"><img src="media/tile/phone-sessions-light.webp" width="300" height="649" alt="" loading="lazy" decoding="async"></picture><picture><source media="(prefers-color-scheme: dark)" srcset="media/tile/mac-session-dark.webp"><img src="media/tile/mac-session-light.webp" width="640" height="400" alt="" loading="lazy" decoding="async"></picture><picture><source media="(prefers-color-scheme: dark)" srcset="media/tile/phone-finish-setup-dark.webp"><img src="media/tile/phone-finish-setup-light.webp" width="300" height="649" alt="" loading="lazy" decoding="async"></picture></div>
+<div class="wall-column"><picture><source media="(prefers-color-scheme: dark)" srcset="media/tile/mac-new-session-dark.webp"><img src="media/tile/mac-new-session-light.webp" width="640" height="400" alt="" loading="lazy" decoding="async"></picture><picture><source media="(prefers-color-scheme: dark)" srcset="media/tile/phone-answer-bar-dark.webp"><img src="media/tile/phone-answer-bar-light.webp" width="420" height="108" alt="" loading="lazy" decoding="async"></picture><picture><source media="(prefers-color-scheme: dark)" srcset="media/tile/phone-done-dark.webp"><img src="media/tile/phone-done-light.webp" width="300" height="649" alt="" loading="lazy" decoding="async"></picture><picture><source media="(prefers-color-scheme: dark)" srcset="media/tile/mac-new-session-dark.webp"><img src="media/tile/mac-new-session-light.webp" width="640" height="400" alt="" loading="lazy" decoding="async"></picture><picture><source media="(prefers-color-scheme: dark)" srcset="media/tile/phone-answer-bar-dark.webp"><img src="media/tile/phone-answer-bar-light.webp" width="420" height="108" alt="" loading="lazy" decoding="async"></picture><picture><source media="(prefers-color-scheme: dark)" srcset="media/tile/phone-done-dark.webp"><img src="media/tile/phone-done-light.webp" width="300" height="649" alt="" loading="lazy" decoding="async"></picture></div>
+</div>
+<button class="wall-pause" id="wall-pause" type="button" aria-pressed="false" hidden>Pause the moving screens</button>
 </div>
 </div>
 </section>
-
-<section class="wrap" id="install" aria-labelledby="install-title">
-<div class="section-heading">
-<p class="eyebrow">Get Aterus</p>
-<h2 id="install-title">At your desk. On your Home Screen.</h2>
+<section class="wrap" id="showcase" aria-labelledby="showcase-title">
+<div class="section-heading split">
+<h2 id="showcase-title">Every screen here is Aterus. <span class="muted">None of it is live.</span></h2>
+<p class="muted-text">Captured from the Aterus test harness: a demo project called storefront and a stand-in agent that prints scripted lines. No real account, no tunnel, nothing retouched.</p>
 </div>
-<div class="grid two">
+<ul class="tiles">
+<li><button class="tile" type="button" data-shot="mac-sessions" data-width="1440" data-height="900"><picture><source media="(prefers-color-scheme: dark)" srcset="media/tile/mac-sessions-dark.webp"><img src="media/tile/mac-sessions-light.webp" width="640" height="400" alt="" loading="lazy" decoding="async"></picture><span class="tile-caption">Sessions on the computer. One of them is waiting for you.</span></button></li>
+<li><button class="tile" type="button" data-shot="mac-session" data-width="1440" data-height="900"><picture><source media="(prefers-color-scheme: dark)" srcset="media/tile/mac-session-dark.webp"><img src="media/tile/mac-session-light.webp" width="640" height="400" alt="" loading="lazy" decoding="async"></picture><span class="tile-caption">A session in full: the agent’s own terminal, and a question at the end of it.</span></button></li>
+<li><button class="tile" type="button" data-shot="phone-sessions" data-width="780" data-height="1688"><picture><source media="(prefers-color-scheme: dark)" srcset="media/tile/phone-sessions-dark.webp"><img src="media/tile/phone-sessions-light.webp" width="300" height="649" alt="" loading="lazy" decoding="async"></picture><span class="tile-caption">The same sessions in your pocket, grouped by what needs you.</span></button></li>
+<li><button class="tile" type="button" data-shot="phone-question" data-width="780" data-height="1688"><picture><source media="(prefers-color-scheme: dark)" srcset="media/tile/phone-question-dark.webp"><img src="media/tile/phone-question-light.webp" width="300" height="649" alt="" loading="lazy" decoding="async"></picture><span class="tile-caption">The question as the agent asked it, in its own terminal.</span></button></li>
+<li><button class="tile" type="button" data-shot="phone-answer-bar" data-width="780" data-height="200"><picture><source media="(prefers-color-scheme: dark)" srcset="media/tile/phone-answer-bar-dark.webp"><img src="media/tile/phone-answer-bar-light.webp" width="420" height="108" alt="" loading="lazy" decoding="async"></picture><span class="tile-caption">When the agent offers choices, they become buttons you can hit with a thumb.</span></button></li>
+<li><button class="tile" type="button" data-shot="phone-done" data-width="780" data-height="1688"><picture><source media="(prefers-color-scheme: dark)" srcset="media/tile/phone-done-dark.webp"><img src="media/tile/phone-done-light.webp" width="300" height="649" alt="" loading="lazy" decoding="async"></picture><span class="tile-caption">Answered from the phone: the tests ran and the choices went with the answer.</span></button></li>
+<li><button class="tile" type="button" data-shot="mac-new-session" data-width="1440" data-height="900"><picture><source media="(prefers-color-scheme: dark)" srcset="media/tile/mac-new-session-dark.webp"><img src="media/tile/mac-new-session-light.webp" width="640" height="400" alt="" loading="lazy" decoding="async"></picture><span class="tile-caption">Starting a session: pick the agent, the project and the folder it may touch.</span></button></li>
+<li><button class="tile" type="button" data-shot="mac-workspaces" data-width="420" data-height="458"><picture><source media="(prefers-color-scheme: dark)" srcset="media/tile/mac-workspaces-dark.webp"><img src="media/tile/mac-workspaces-light.webp" width="420" height="458" alt="" loading="lazy" decoding="async"></picture><span class="tile-caption">Switching project. Aterus shows names, never the folder they live in.</span></button></li>
+<li><button class="tile" type="button" data-shot="mac-devices" data-width="820" data-height="164"><picture><source media="(prefers-color-scheme: dark)" srcset="media/tile/mac-devices-dark.webp"><img src="media/tile/mac-devices-light.webp" width="640" height="128" alt="" loading="lazy" decoding="async"></picture><span class="tile-caption">Devices you approved, with a way to rename or revoke each one.</span></button></li>
+<li><button class="tile" type="button" data-shot="phone-finish-setup" data-width="780" data-height="1688"><picture><source media="(prefers-color-scheme: dark)" srcset="media/tile/phone-finish-setup-dark.webp"><img src="media/tile/phone-finish-setup-light.webp" width="300" height="649" alt="" loading="lazy" decoding="async"></picture><span class="tile-caption">What a newly paired phone still has to do, and nothing more.</span></button></li>
+</ul>
+<p class="small">Open any screen to see it at full size.</p>
+<dialog class="lightbox" id="lightbox" aria-label="Aterus screens">
+<div class="lightbox-bar">
+<p class="lightbox-count" id="lightbox-count" role="status"></p>
+<button class="button secondary" id="lightbox-close" type="button">Close · Esc</button>
+</div>
+<div class="lightbox-frame">
+<button class="lightbox-step" id="lightbox-prev" type="button" aria-label="Previous screen"><span aria-hidden="true">←</span></button>
+<img id="lightbox-image" src="media/mac-sessions-light.webp" width="1440" height="900" alt="" loading="lazy" decoding="async">
+<button class="lightbox-step" id="lightbox-next" type="button" aria-label="Next screen"><span aria-hidden="true">→</span></button>
+</div>
+<p class="lightbox-caption" id="lightbox-caption"></p>
+<p class="small">Captured from the Aterus test harness: a demo project and a stand-in agent.</p>
+</dialog>
+</section>
+<section class="wrap" id="pairing" aria-labelledby="pairing-title">
+<div class="section-heading split" id="how">
+<h2 id="pairing-title">Your agents, <span class="muted">from your phone.</span></h2>
+<p class="muted-text">Pair a phone to your own computer once. After that the same sessions are in your pocket: the live terminal, the next prompt, and the agent’s own choices as buttons. This website is never in the middle.</p>
+</div>
+<ol class="triptych">
+<li><div class="device"><picture><source media="(prefers-color-scheme: dark)" srcset="media/tile/phone-sessions-dark.webp"><img src="media/tile/phone-sessions-light.webp" width="300" height="649" alt="The same three sessions on a paired iPhone." loading="lazy" decoding="async"></picture></div><h3>Pair it once</h3><p>In Aterus on your computer, open <strong>Devices</strong> and choose <strong>Enable phone access</strong>, then scan the QR code with your camera.</p></li>
+<li><div class="device"><picture><source media="(prefers-color-scheme: dark)" srcset="media/tile/phone-question-dark.webp"><img src="media/tile/phone-question-light.webp" width="300" height="649" alt="The agent’s question in its own terminal, on a phone." loading="lazy" decoding="async"></picture></div><h3>Type six digits</h3><p>Your phone shows a 6-digit code. Type it on your computer and approve the device. Nothing is reachable from outside until you do.</p></li>
+<li><div class="device"><picture><source media="(prefers-color-scheme: dark)" srcset="media/tile/phone-answer-bar-dark.webp"><img src="media/tile/phone-answer-bar-light.webp" width="420" height="108" alt="The answer bar: the agent’s own choices as buttons." loading="lazy" decoding="async"></picture></div><h3>Answer with a tap</h3><p>The live terminal is in your pocket. When the agent offers choices, Aterus puts them on the answer bar as buttons.</p></li>
+</ol>
+<p class="small">The QR code works once and expires after 10 minutes. Three wrong codes turn the request down. <a class="text-link" href="security.html">How Aterus protects your work</a></p>
+</section>
+<section class="wrap" id="demo" aria-labelledby="demo-title">
+<div class="section-heading split">
+<h2 id="demo-title">One question, <span class="muted">one tap away.</span></h2>
+<p class="muted-text">A reconstruction of one session from the Aterus test harness, line for line. Nothing on this page is live, and no command on this page runs anywhere.</p>
+</div>
+<div class="demo">
+<div class="demo-terminal">
+<p class="demo-bar"><span>storefront · codex · Fix cart rounding</span><span class="demo-chip">Needs you</span></p>
+<ol class="demo-lines" id="demo-lines" tabindex="0" aria-label="The session transcript, line for line">
+<li class="demo-line in"><span class="demo-caret" aria-hidden="true">›</span> Fix the cart rounding bug.</li>
+<li class="demo-line out">* Reading src/cart.js</li>
+<li class="demo-line out">* Reading src/checkout.js</li>
+<li class="demo-line out">* Reading test/cart.test.js</li>
+<li class="demo-line out">  3 files, 412 lines</li>
+<li class="demo-line out">* Found it: subtotal() rounds every item</li>
+<li class="demo-line out">  before adding them up, so three items at</li>
+<li class="demo-line out">  $0.335 come to $1.02 while the receipt</li>
+<li class="demo-line out">  says $1.01.</li>
+<li class="demo-line out">* Looked for every caller:</li>
+<li class="demo-line out">    src/checkout.js:88    subtotal(cart)</li>
+<li class="demo-line out">    src/api/orders.js:140 subtotal(items)</li>
+<li class="demo-line out">  Both want the same total, so one fix does.</li>
+<li class="demo-line out">* Edited src/cart.js (+4 -3)</li>
+<li class="demo-line out">    - items.map(round).reduce(add)</li>
+<li class="demo-line out">    + round(items.reduce(add))</li>
+<li class="demo-line out">* Edited src/checkout.js (+1 -1)</li>
+<li class="demo-line out">* Added test/cart.rounding.test.js (+18)</li>
+<li class="demo-line out">    3 x $0.335 is $1.01</li>
+<li class="demo-line out">    an empty cart is $0.00</li>
+<li class="demo-line out">    rounding happens once</li>
+<li class="demo-line out">Would you like to run the following command?</li>
+<li class="demo-line out">  $ npm test</li>
+<li class="demo-line in after"><span class="demo-caret" aria-hidden="true">›</span> yes, run the tests</li>
+<li class="demo-line after">  $ npm test</li>
+<li class="demo-line after">  cart</li>
+<li class="demo-line after">    ok  3 x $0.335 is $1.01</li>
+<li class="demo-line after">    ok  an empty cart is $0.00</li>
+<li class="demo-line after">    ok  rounding happens once</li>
+<li class="demo-line after">  ok  39 other tests</li>
+<li class="demo-line after">  42 passing (1.2s)</li>
+<li class="demo-line after">* Done. 3 x $0.335 now totals $1.01.</li>
+</ol>
+</div>
+<div class="demo-phone">
+<p class="demo-phone-head">On your phone</p>
+<p class="demo-phone-question">This agent is waiting for an answer.</p>
+<div class="demo-answers">
+<button class="demo-answer" id="demo-yes" type="button">Yes, run it<span class="visually-hidden"> — play the rest of this demo</span></button>
+<span class="demo-answer quiet">Yes, don’t ask again</span>
+<span class="demo-answer quiet">No</span>
+</div>
+<p class="small" id="demo-note">The buttons Aterus shows come from the agent’s own source. This one only plays the rest of the demo.</p>
+</div>
+</div>
+<button class="button secondary" id="demo-replay" type="button">Replay <span aria-hidden="true">↻</span></button>
+</section>
+<section class="wrap" id="features" aria-labelledby="features-title">
+<h2 id="features-title">What it does, in seven lines.</h2>
+<div class="features">
+<nav class="feature-rail" aria-label="Features">
+<p class="feature-rail-label">README.md</p>
+<ol>
+<li><a href="#feature-01"><b>01</b> See who needs you</a></li>
+<li><a href="#feature-02"><b>02</b> Answer with one tap</a></li>
+<li><a href="#feature-03"><b>03</b> Close the lid, it keeps running</a></li>
+<li><a href="#feature-04"><b>04</b> Six agents, one window</a></li>
+<li><a href="#feature-05"><b>05</b> Every project you added, on both screens</a></li>
+<li><a href="#feature-06"><b>06</b> Your phone, approved by you</a></li>
+<li><a href="#feature-07"><b>07</b> Free and open source, no account</a></li>
+</ol>
+</nav>
+<div class="feature-list">
+<article class="feature" id="feature-01"><p class="feature-number">01</p><h3>See who needs you</h3><p>Every session says whether it is running, finished or waiting. One that asked a question is marked <strong>Needs you</strong>, on your computer and on your phone.</p><div class="feature-shot"><picture><source media="(prefers-color-scheme: dark)" srcset="media/tile/mac-sessions-dark.webp"><img src="media/tile/mac-sessions-light.webp" width="640" height="400" alt="Aterus on a Mac: three sessions, one marked Needs you." loading="lazy" decoding="async"></picture></div></article>
+<article class="feature" id="feature-02"><p class="feature-number">02</p><h3>Answer with one tap</h3><p>Where an agent’s own choices are known from its source, Aterus offers them as buttons. Everywhere else the key bar and the prompt field do the same job.</p><div class="feature-shot"><picture><source media="(prefers-color-scheme: dark)" srcset="media/phone-answer-bar-dark.webp"><img src="media/phone-answer-bar-light.webp" width="780" height="200" alt="The answer bar: the agent’s own choices as buttons." loading="lazy" decoding="async"></picture></div></article>
+<article class="feature" id="feature-03"><p class="feature-number">03</p><h3>Close the lid, it keeps running</h3><p>Agents run as ordinary processes on your computer. Walking away from the desk does not stop them, and reopening the phone picks the session up where it was.</p><div class="feature-shot tall"><picture><source media="(prefers-color-scheme: dark)" srcset="media/phone-done-dark.webp"><img src="media/phone-done-light.webp" width="780" height="1688" alt="After the answer: the tests pass, the total is right, and no question is left on screen." loading="lazy" decoding="async"></picture></div></article>
+<article class="feature" id="feature-04"><p class="feature-number">04</p><h3>Six agents, one window</h3><p>Claude Code, Codex, Gemini CLI, OpenCode, Kiro and Pi. Each one is installed and signed in on your computer, with your own account.</p><div class="copy-block"><pre><code>brew install --cask claude-code
+npm install -g @openai/codex</code></pre><button class="button secondary copy" type="button" data-copy aria-label="Copy the command: brew install --cask claude-code">Copy</button></div></article>
+<article class="feature" id="feature-05"><p class="feature-number">05</p><h3>Every project you added, on both screens</h3><p>Aterus only works inside folders you add. Switch between them by name; the folder they live in never leaves your computer.</p><div class="feature-shot panel"><picture><source media="(prefers-color-scheme: dark)" srcset="media/mac-workspaces-dark.webp"><img src="media/mac-workspaces-light.webp" width="420" height="458" alt="The project switcher listing two projects by name." loading="lazy" decoding="async"></picture></div></article>
+<article class="feature" id="feature-06"><p class="feature-number">06</p><h3>Your phone, approved by you</h3><p>A device is paired only after you type its code on your computer. You can rename or revoke it at any time, and a revoked phone is signed out within about 15 seconds.</p><div class="feature-shot"><picture><source media="(prefers-color-scheme: dark)" srcset="media/tile/mac-devices-dark.webp"><img src="media/tile/mac-devices-light.webp" width="640" height="128" alt="The paired devices list: this computer and one iPhone." loading="lazy" decoding="async"></picture></div></article>
+<article class="feature" id="feature-07"><p class="feature-number">07</p><h3>Free and open source, no account</h3><p>MIT or Apache-2.0, your choice. There is no Aterus account to make and nothing to subscribe to. Run it from source on macOS, Linux or Windows under WSL:</p><div class="copy-block"><pre><code>git clone https://github.com/allaboutaryan/Aterus.git
+cd Aterus/host
+python3 aterus.py --workspace /path/to/your/project</code></pre><button class="button secondary copy" type="button" data-copy aria-label="Copy the command: git clone https://github.com/allaboutaryan/Aterus.git">Copy</button></div></article>
+</div>
+</div>
+</section>
+<section class="wrap" id="security-plain" aria-labelledby="security-plain-title">
+<div class="section-heading split">
+<h2 id="security-plain-title">Where your work <span class="muted">actually goes.</span></h2>
+<p class="muted-text">Four sentences, not a feature table. The long version, with what is still weak, is on the security page.</p>
+</div>
+<div class="claims">
+<div class="claim"><h3>Aterus never sends your code anywhere.</h3><p>Your projects, prompts and output stay on the computer Aterus runs on. Each agent talks to its own provider with your own account, exactly as it does in your terminal; Aterus never reads, stores or sends those sign-ins.</p></div>
+<div class="claim"><h3>Phone access is off until you turn it on.</h3><p>Aterus opens a Cloudflare tunnel only when you choose <strong>Enable phone access</strong>, and the address changes every time it restarts.</p></div>
+<div class="claim"><h3>You approve every device yourself.</h3><p>The QR code works once and expires after 10 minutes. Three wrong codes turn the request down. A revoked phone is signed out within about 15 seconds.</p></div>
+<div class="claim"><h3>This website relays nothing.</h3><p>It serves downloads, setup help and a link back to your own computer. It never sees your prompts, your files or your sessions.</p></div>
+</div>
+<p class="small"><span id="test-counts"></span><a class="text-link" href="releases.json">Test results in releases.json</a></p>
+<p><a class="text-link" href="security.html">Read the whole security page <span aria-hidden="true">→</span></a></p>
+</section>
+<section class="wrap" aria-labelledby="faq-title">
+<div class="section-heading split">
+<h2 id="faq-title">Questions</h2>
+<p class="muted-text">The short answers. The long ones are on the FAQ page.</p>
+</div>
+<details><summary>Does this website run my agents?</summary><p>No. Aterus runs on your own computer. This website offers downloads, setup help and a shortcut back to your computer. It never sees your prompts, files or sessions.</p></details>
+<details><summary>Which agents work with Aterus?</summary><p>Claude Code, Codex, Gemini CLI, OpenCode, Kiro and Pi. Install each one on your computer and sign in with its own account. Features vary by version.</p></details>
+<details><summary>Can I keep using a session I started earlier?</summary><p>Yes, where the agent supports resuming saved sessions. Aterus can also attach to a running OpenCode server. It cannot take over an arbitrary terminal that is already open.</p></details>
+<details><summary>What is still in development?</summary><p>The Mac app is not yet notarized by Apple. Windows support is experimental. Linux runs from source. Phone access uses a temporary address that changes when it restarts.</p></details>
+<p><a class="text-link" href="faq.html">All questions and answers <span aria-hidden="true">→</span></a></p>
+</section>
+<section class="wrap" id="install" aria-labelledby="install-title">
+<div class="section-heading split">
+<h2 id="install-title">Start at your desk. <span class="muted">Finish from the bus.</span></h2>
+<p class="muted-text">The app on your Mac, and a way back to it from anything with a browser.</p>
+</div>
+<div class="cta">
 <article class="card">
 <h3>The desktop app</h3>
 <p>The Mac app (Apple Silicon) includes everything it needs, including the secure connector for phone access. Windows and Linux run from source.</p>
 <div class="actions"><a class="button" href="Aterus-mac-arm64.zip" download>Download for Mac</a><a class="button secondary" href="install.html">All install steps</a></div>
-<p class="small">v0.3.0 · development build, not yet notarized by Apple. <a href="releases.json">Checksums</a></p>
+<p class="small">Not yet notarized by Apple: on macOS 15 and later, open System Settings → Privacy &amp; Security → Open Anyway. Only open it if you trust the download. <a href="releases.json">Checksums</a></p>
 </article>
-<article class="card">
-<h3>A place on your phone</h3>
-<p>Add this website to your Home Screen for quick setup help. For terminal control, add your paired computer’s own address after pairing.</p>
-<button class="button secondary" id="install-app" type="button" aria-controls="install-guide" aria-expanded="false">Add Aterus to this device</button>
-<div id="install-guide" hidden><p id="install-instructions"></p><button class="text-button" id="close-install" type="button">Got it</button></div>
-<p class="small">iPhone, iPad, Android and desktop browsers. No app store needed.</p>
-</article>
-</div>
-</section>
-
-<section class="wrap" id="connect" aria-labelledby="connect-title">
-<div class="connect">
-<div>
-<p class="eyebrow">Already paired?</p>
-<h2 id="connect-title">A way back to your workspace.</h2>
-<p class="muted-text">Enter the HTTPS address shown in your computer’s Devices page. Your computer checks who you are; this website only takes you there.</p>
-</div>
+<article class="card" id="connect">
+<h3>Already paired?</h3>
+<p>Enter the HTTPS address shown in your computer’s Devices page. Your computer checks who you are; this website only takes you there.</p>
 <form id="connect-form">
 <label for="host-url">Your computer’s Aterus address</label>
 <input id="host-url" type="url" placeholder="https://your-host.trycloudflare.com" required autocomplete="url" inputmode="url" autocapitalize="off" spellcheck="false" aria-describedby="host-help connect-error">
@@ -154,31 +250,20 @@
 <button class="button" type="submit">Open my workspace</button>
 <p id="connect-error" role="alert"></p>
 </form>
+<p class="divider-label">A place on your phone</p>
+<button class="button secondary" id="install-app" type="button" aria-controls="install-guide" aria-expanded="false">Add Aterus to this device</button>
+<div id="install-guide" hidden><p id="install-instructions"></p><button class="text-button" id="close-install" type="button">Got it</button></div>
+<p class="small">iPhone, iPad, Android and desktop browsers. No app store needed.</p>
+</article>
 </div>
+<ul class="next-links">
+<li><a href="guide.html">Read the guide <span aria-hidden="true">→</span></a></li>
+<li><a href="claude-code-iphone.html">Claude Code on iPhone</a></li>
+<li><a href="codex-phone.html">Codex from your phone</a></li>
+<li><a href="approve-from-phone.html">Answer agent questions</a></li>
+<li><a href="continue-on-phone.html">Continue on your phone</a></li>
+</ul>
 </section>
-
-<section class="wrap" id="guides" aria-labelledby="guides-title">
-<div class="section-heading">
-<p class="eyebrow">Guides</p>
-<h2 id="guides-title">What you can do from your phone</h2>
-</div>
-<div class="grid two">
-<article class="card"><h3><a href="claude-code-iphone.html">Claude Code on iPhone</a></h3><p>Follow Claude Code's live terminal, send the next prompt and answer its questions.</p></article>
-<article class="card"><h3><a href="codex-phone.html">Codex from your phone</a></h3><p>Codex's approval questions mark the session Needs you, on Mac, Linux or Windows WSL.</p></article>
-<article class="card"><h3><a href="approve-from-phone.html">Answer agent questions</a></h3><p>See which sessions are waiting, get an alert, and answer in the agent's own terminal.</p></article>
-<article class="card"><h3><a href="continue-on-phone.html">Continue on your phone</a></h3><p>Leave your desk and keep going: the same session, earlier sessions, and handoffs between agents.</p></article>
-</div>
-</section>
-
-<section class="wrap" aria-labelledby="faq-title">
-<h2 id="faq-title">Questions</h2>
-<details><summary>Does this website run my agents?</summary><p>No. Aterus runs on your own computer. This website offers downloads, setup help and a shortcut back to your computer. It never sees your prompts, files or sessions.</p></details>
-<details><summary>Which agents work with Aterus?</summary><p>Claude Code, Codex, Gemini CLI, OpenCode, Kiro and Pi. Install each one on your computer and sign in with its own account. Features vary by version.</p></details>
-<details><summary>Can I keep using a session I started earlier?</summary><p>Yes, where the agent supports resuming saved sessions. Aterus can also attach to a running OpenCode server. It cannot take over an arbitrary terminal that is already open.</p></details>
-<details><summary>What is still in development?</summary><p>The Mac app is not yet notarized by Apple. Windows support is experimental. Linux runs from source. Phone access uses a temporary address that changes when it restarts.</p></details>
-<p><a class="text-link" href="faq.html">All questions and answers</a></p>
-</section>
-
 <div class="app-notice" id="connection-notice" role="status" hidden></div>
 <div class="app-notice" id="update-notice" hidden><span>An Aterus update is ready.</span><button id="apply-update" type="button">Update and reload</button></div>
 </main>

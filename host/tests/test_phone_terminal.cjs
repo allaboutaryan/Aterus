@@ -357,16 +357,29 @@ function setup(sessions, {controls = {variant: 'standard', submit: '\r'}, curren
       'the spoken name says what No does, in the agent own wording');
     assert.ok(choices.every(button => button.type === 'button'), 'the bar never submits the composer');
     assert.equal(globalThis.document.activeElement, choices[0], 'a waiting session opens with its first answer in reach');
-    // A tap sends that agent own key, and the page says it went.
+    // A tap sends that agent own key. The choices go with the tap, not at the next refresh, so
+    // there is no moment where a stale choice can be tapped again; the confirmation outlives
+    // them, which is why it sits outside the bar.
     await choices[1].onclick();
     await tick();
     assert.equal(h.sent().at(-1), 'a');
+    assert.equal(h.$('answer-bar').hidden, true, 'the choices go with the answer');
+    assert.equal(h.$('answer-options').children.length, 0);
     assert.equal(h.$('answer-sent').textContent, 'Sent. Waiting for the agent…');
-    // The bar goes when the agent moves on, and the confirmation goes with it.
+    // The refresh that follows agrees, and takes the confirmation with it.
     hook({sessions: [{...waiting, attention: false, question: ''}]});
     assert.equal(h.$('answer-bar').hidden, true, 'the bar goes once the question is answered');
     assert.equal(h.$('answer-sent').textContent, '');
     assert.equal(h.$('answer-options').children.length, 0);
+
+    // Answering in words does the same: anything sent answers the question that was on screen,
+    // which is the rule the computer applies to its own flag.
+    hook({sessions: [waiting]});
+    assert.equal(h.$('answer-bar').hidden, false, 'the question asked again is offered again');
+    await terminal.send('y');
+    await tick();
+    assert.equal(h.sent().at(-1), 'y');
+    assert.equal(h.$('answer-bar').hidden, true, 'typing the answer clears the choices too');
     // A waiting session Aterus cannot read shows no bar; the key bar answers it as before.
     hook({sessions: [{...waiting, question: 'signal'}]});
     assert.equal(h.$('answer-bar').hidden, true);

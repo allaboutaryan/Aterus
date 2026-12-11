@@ -1,8 +1,11 @@
 <div align="center">
 
-<img src="dist/icon.svg" alt="" width="88" height="88">
-
-# Aterus
+<h1 align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/media/wordmark-dark.svg">
+  <img src="docs/media/wordmark-light.svg" alt="Aterus" width="170" height="37">
+</picture>
+</h1>
 
 **Run coding agents on your own computer. Answer them from your phone.**
 
@@ -11,11 +14,11 @@ Claude Code · Codex · Gemini CLI · OpenCode · Kiro · Pi
 [Website](https://aterus.onrender.com/) · [Install](#install) · [How it works](#how-it-works) · [Security](#security-and-privacy) · [Usage guide](docs/USAGE.md) · [iPhone check](docs/IPHONE-CHECKLIST.md) · [Changelog](CHANGELOG.md)
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/media/phone-flow-dark.gif">
-  <img src="docs/media/phone-flow-light.gif" alt="On a phone, a session marked Needs you opens to the agent asking to run npm test; the answer is typed and sent, and the tests pass." width="300">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/media/hero-dark.webp">
+  <img src="docs/media/hero-light.webp" alt="On a Mac, the Aterus sessions list shows Fix cart rounding marked Needs you and two more sessions running. Beside it an iPhone shows that same session: Codex has read three files, made the fix, and asks to run npm test, with Yes, Yes don’t ask again and No waiting under the question." width="880">
 </picture>
 
-<sub>A demo project and a stand-in agent, recorded from the Aterus test harness.</sub>
+<sub>One computer, one phone, one session. A demo project and a stand-in agent, captured by the Aterus test harness.</sub>
 
 </div>
 
@@ -85,11 +88,14 @@ Aterus is a small app on the computer where your projects live. It runs the agen
   <img src="docs/media/mac-session-light.webp" alt="A session on a Mac: the terminal, the message box and the key bar." width="900">
 </picture>
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/media/phone-flow-dark.gif">
+  <img src="docs/media/phone-flow-light.gif" alt="On a phone, a session marked Needs you opens to the agent asking to run npm test; the answer is typed and sent, the tests pass, and the question is gone from the screen." width="300">
+</picture>
+
 <sub>Light or dark follows your GitHub theme. All screenshots use made-up projects and a stand-in agent.</sub>
 
 ## Supported agents
-
-If Aterus shows an agent as **Not installed**, install it on the same computer with its official command, then sign in from Aterus.
 
 If Aterus shows an agent as **Not installed**, install it on the same computer with its official command, then sign in from Aterus. These commands come from each agent's official install page (checked 2026-12-09). Aterus shows the same guidance in the app.
 

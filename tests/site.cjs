@@ -11,7 +11,7 @@ const DIST = path.join(ROOT, 'dist');
 const read = file => fs.readFileSync(path.join(ROOT, file), 'utf8');
 // Main pages are in the header; guides are linked from every page's footer, so each page is one
 // click from any other (and two from a search result at most).
-const MAIN = ['index.html', 'install.html', 'security.html', 'faq.html'];
+const MAIN = ['index.html', 'install.html', 'guide.html', 'security.html', 'faq.html'];
 const GUIDES = ['claude-code-iphone.html', 'codex-phone.html', 'approve-from-phone.html', 'continue-on-phone.html'];
 const PAGES = [...MAIN, ...GUIDES];
 const SITE = 'https://aterus.onrender.com/';
@@ -20,10 +20,27 @@ const VERSION = read('host/VERSION').trim();
 const REPO = 'https://github.com/allaboutaryan/Aterus';
 const REPORT = REPO + '/security/advisories/new';
 
+// The pixel size of a PNG or WebP, from its header alone: the site ships only these two.
+function pictureSize(bytes) {
+  if (bytes.subarray(0, 8).equals(Buffer.from('89504e470d0a1a0a', 'hex'))) return [bytes.readUInt32BE(16), bytes.readUInt32BE(20)];
+  const kind = bytes.subarray(12, 16).toString('latin1');
+  if (kind === 'VP8X') return [bytes.readUIntLE(24, 3) + 1, bytes.readUIntLE(27, 3) + 1];
+  if (kind === 'VP8L') {
+    const bits = bytes.readUInt32LE(21);
+    return [(bits & 0x3fff) + 1, ((bits >> 14) & 0x3fff) + 1];
+  }
+  if (kind === 'VP8 ') return [bytes.readUInt16LE(26) & 0x3fff, bytes.readUInt16LE(28) & 0x3fff];
+  return null;
+}
+
+
 (async () => {
   // The host's sign-in and install guidance is the one source for agent install commands.
   globalThis.document = {createElement: tag => ({tag, textContent: '', className: ''})};
   const {INSTALL} = await import(pathToFileURL(path.join(ROOT, 'host/public/js/agent-guide.js')).href);
+  // The Guide's prompts and the home page's demo transcript come from one committed source,
+  // the same one the capture harness builds its stand-in agent from.
+  const {ANSWER, PROMPTS, YES} = await import(pathToFileURL(path.join(ROOT, 'e2e/prompts.mjs')).href);
   const NAMES = {claude: 'Claude Code', codex: 'Codex', gemini: 'Gemini', opencode: 'OpenCode', kiro: 'Kiro', pi: 'Pi'};
 
   // ---- One design source: tokens and the theme bootstrap are the host's own files, unchanged.
@@ -102,8 +119,19 @@ const REPORT = REPO + '/security/advisories/new';
     assert.equal(meta('twitter:card'), 'summary_large_image', where + ': twitter card');
     for (const name of ['twitter:title', 'twitter:description', 'twitter:image']) assert(meta(name), where + ': ' + name);
     assert.doesNotMatch(head, /noindex/, where + ': indexable');
-    // Images keep their space while loading (no layout shift).
-    for (const match of html.matchAll(/<img\b[^>]*>/g)) assert.match(match[0], /\swidth="\d+" height="\d+"/, where + ': image has width and height');
+    // Images keep their space while loading (no layout shift), and the space is the right
+    // shape: a size that does not match the file's own is a box the picture then jumps out of.
+    for (const match of html.matchAll(/<img\b[^>]*>/g)) {
+      assert.match(match[0], /\swidth="\d+" height="\d+"/, where + ': image has width and height');
+      const src = match[0].match(/\ssrc="([^"]+)"/);
+      const file = src && path.join(ROOT, 'dist', src[1]);
+      if (!file || !fs.existsSync(file)) continue;
+      const real = pictureSize(fs.readFileSync(file));
+      if (!real) continue;
+      const said = [Number(match[0].match(/\swidth="(\d+)"/)[1]), Number(match[0].match(/\sheight="(\d+)"/)[1])];
+      assert.ok(Math.abs(said[0] / said[1] - real[0] / real[1]) < 0.01,
+        where + ': ' + src[1] + ' is declared ' + said.join('x') + ' but the file is ' + real.join('x'));
+    }
     assert.match(html, /<footer\b/, where + ': footer');
     for (const match of html.matchAll(/<img\b[^>]*>/g)) assert.match(match[0], /\salt="[^"]*"/, where + ': every image has alt text');
     // Links: local files and fragments resolve; external links are allowlisted and open safely.
@@ -169,6 +197,91 @@ const REPORT = REPO + '/security/advisories/new';
   assert.match(index, /6-digit code/, 'pairing explains the typed code');
   assert.match(index, /href="install.html"/);
   assert.match(index, /href="security.html"/);
+
+  // ---- Home v2: the showcase wall and its lightbox.
+  assert.match(index, /<div class="wall" id="wall" aria-hidden="true">/, 'the drifting wall is decoration, not content');
+  const tiles = [...index.matchAll(/<button class="tile"[^>]*>/g)];
+  assert(tiles.length >= 8, 'the showcase has a wall of screens, not a token one');
+  for (const tile of tiles) assert.match(tile[0], /data-shot="[a-z-]+" data-width="\d+" data-height="\d+"/, 'every tile names its full-size file and its size');
+  assert.equal((index.match(/<span class="tile-caption">/g) || []).length, tiles.length, 'every tile says in words what it shows');
+  assert.equal((index.match(/<dialog class="lightbox"/g) || []).length, 1, 'exactly one lightbox');
+  assert.match(index, /<dialog class="lightbox" id="lightbox" aria-label="[^"]+">/, 'the lightbox is named');
+  const closeButton = index.match(/<button class="button secondary" id="lightbox-close"[^>]*>([^<]*)</);
+  assert(closeButton && /Esc/.test(closeButton[1]), 'the lightbox says which key closes it, not only that one does');
+
+  // WCAG 2.2.2: the wall moves for more than five seconds, so there is a visible, keyboard
+  // reachable control that stops it. prefers-reduced-motion alone is not that control.
+  const pauseButton = index.match(/<button class="wall-pause" id="wall-pause"[^>]*>([^<]*)</);
+  assert(pauseButton, 'the drifting wall has a Pause control');
+  assert.match(pauseButton[0], /type="button"/, 'the Pause control is a button');
+  assert.match(pauseButton[0], /aria-pressed="false"/, 'the Pause control is a toggle button');
+  assert.match(pauseButton[1], /Pause/, 'the Pause control says what it does');
+  const showcase = read('dist/showcase.js');
+  assert.match(showcase, /aria-pressed/, 'showcase.js keeps the toggle state in ARIA');
+  assert.match(showcase, /prefers-reduced-motion/, 'showcase.js never starts the drift for a visitor who asked for less motion');
+  assert.match(style, /\.wall\.is-playing \.wall-column \{ animation:/, 'the wall only drifts once a script marks it playing, so no-JS pages stand still');
+  assert.match(style, /\.wall\.is-paused \.wall-column \{ animation-play-state: paused; \}/, 'pressing Pause stops the drift');
+  assert.match(style, /\.wall-pause \{[\s\S]*?min-height: var\(--touch\)/, 'the Pause control is a 44 px target');
+
+  // Every animation on the site is one of the two the wall uses; a new one has to be added here
+  // on purpose, where its reduced-motion behaviour can be argued about.
+  assert.deepEqual([...style.matchAll(/@keyframes\s+([\w-]+)/g)].map(match => match[1]).sort(), ['drift-down', 'drift-up'], 'the only animations are the wall drift');
+  // Nothing appears only under a pointer: a hover-only control cannot be reached by touch or key.
+  for (const rule of style.matchAll(/([^{}]*):hover[^{}]*\{([^}]*)\}/g))
+    assert.doesNotMatch(rule[2], /opacity:\s*0\b|visibility:\s*hidden/, 'no control appears only on hover:' + rule[1]);
+
+  // ---- Numbers the page must not type: the release and the recorded test counts are written
+  // by install.js from releases.json, so the page can never claim a version it did not ship.
+  const platform = index.match(/<p class="small" id="platform-line">([\s\S]*?)<\/p>/);
+  assert(platform, 'the hero names the platforms');
+  assert.doesNotMatch(platform[1].replace(/<[^>]*>/g, ''), /\d/, 'the platform line types no version number');
+  assert.match(index, /<span id="platform-release"><\/span>/, 'the version lands in an empty span');
+  assert.match(index, /<span id="test-counts"><\/span>/, 'the test counts start empty');
+  const installScriptHome = read('dist/install.js');
+  for (const key of ['platform-release', 'test-counts', 'host_test_result', 'security_regressions_passed', "stage === 'development'"])
+    assert(installScriptHome.includes(key), 'install.js fills the home page from releases.json: ' + key);
+
+  // ---- Copy buttons: always visible, always labelled, one command each.
+  for (const page of ['index.html', 'install.html', 'guide.html']) {
+    const html = read('dist/' + page);
+    const blocks = [...html.matchAll(/<div class="copy-block">([\s\S]*?)<\/div>/g)];
+    assert(blocks.length, 'dist/' + page + ' has a copy block');
+    for (const block of blocks) {
+      assert.match(block[1], /<pre><code>[\s\S]*?<\/code><\/pre>/, 'dist/' + page + ': a copy block holds one block of text');
+      assert.match(block[1], /<button class="button secondary copy" type="button" data-copy aria-label="Copy [^"]+">Copy<\/button>/, 'dist/' + page + ': a labelled Copy button that is always there');
+    }
+    assert.match(html, /<script src="copy\.js" defer><\/script>/, 'dist/' + page + ' loads copy.js');
+  }
+
+  // ---- Truth: the demo transcript and the Guide's prompts are the harness's own text.
+  const demoStart = index.indexOf('<ol class="demo-lines"');
+  assert(demoStart > 0, 'the home page has the demo transcript');
+  // Decoration (the caret) is dropped first; what is left has to be the agent's own text.
+  const flat = text => text.replace(/<span [^>]*aria-hidden="true"[^>]*>[\s\S]*?<\/span>/g, '')
+    .replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
+  const demo = index.slice(demoStart, index.indexOf('</ol>', demoStart));
+  const transcript = [...demo.matchAll(/<li class="demo-line [^"]*">([\s\S]*?)<\/li>/g)].map(match => flat(match[1]));
+  assert.deepEqual(transcript, [PROMPTS[0].prompt, ...PROMPTS[0].reply, ANSWER, ...YES].filter(line => line.trim()).map(flat),
+    'the demo transcript is the stand-in agent\u2019s own lines, in order');
+  assert.match(index, /reconstruction/, 'the demo says what it is');
+  const guide = read('dist/guide.html');
+  assert.equal([...guide.matchAll(/<li class="prompt">/g)].length, PROMPTS.length, 'guide.html shows every prompt the harness runs');
+  for (const item of PROMPTS) {
+    assert(guide.includes('<pre><code>' + item.prompt + '</code></pre>'), 'guide.html prints the prompt: ' + item.prompt);
+    assert(guide.includes('>' + item.title + '</h3>'), 'guide.html titles the prompt: ' + item.title);
+  }
+  // Feature 04's commands are the host's own install commands; feature 07's are the README's
+  // from-source steps. Neither is typed twice in two places that can drift.
+  const article = id => index.slice(index.indexOf('id="' + id + '"'), index.indexOf('</article>', index.indexOf('id="' + id + '"')));
+  for (const command of article('feature-04').match(/<code>([\s\S]*?)<\/code>/)[1].split('\n'))
+    assert(Object.values(INSTALL).some(entry => entry.commands.includes(command)), 'feature 04 shows a real install command: ' + command);
+  assert(read('README.md').includes(article('feature-07').match(/<code>([\s\S]*?)<\/code>/)[1]),
+    'the from-source commands on the home page are the ones the README gives');
+
+  // ---- The byte budget for the website's own scripts, enforced rather than hoped for.
+  const scripts = fs.readdirSync(DIST).filter(file => file.endsWith('.js'));
+  const scriptBytes = scripts.reduce((total, file) => total + fs.statSync(path.join(DIST, file)).size, 0);
+  assert(scriptBytes <= 30720, 'the website ships ' + scriptBytes + ' bytes of JavaScript, over the 30 KiB budget');
 
   // ---- Install: Mac download, Windows experimental from source, Linux from source with your own cloudflared.
   const install = read('dist/install.html');
@@ -246,7 +359,7 @@ const REPORT = REPO + '/security/advisories/new';
 
   // ---- Service worker: the new pages are part of the public shell; downloads never are.
   const sw = read('dist/sw.js');
-  assert.match(sw, /const CACHE = 'aterus-portal-v5';/);
+  assert.match(sw, /const CACHE = 'aterus-portal-v6';/);
   for (const file of [...PAGES.slice(1).map(page => '/' + page), '/tokens.css', '/theme.js']) assert(sw.includes("'" + file + "'"), 'sw.js caches ' + file);
   assert.doesNotMatch(sw, /\.zip|releases\.json|\.md'/, 'sw.js never caches downloads or documents');
 
@@ -277,11 +390,22 @@ const REPORT = REPO + '/security/advisories/new';
     assert.doesNotMatch(text, /Create pairing code|compare the six-digit|compare the verification|enter (?:that|the) code at|and enter the code/i, file + ' describes the old pairing flow');
   }
 
-  // ---- Old addresses keep working: the files they name still exist and are served.
+  // ---- Old addresses keep working: the files they name still exist and are served. Every
+  // picture is named one by one, the small copies under media/tile included: readdirSync does
+  // not recurse, so without this walk a whole folder could ship unserved.
+  const mediaFiles = [];
+  (function walk(folder) {
+    for (const entry of fs.readdirSync(path.join(DIST, 'media', folder), {withFileTypes: true})) {
+      const relative = folder ? folder + '/' + entry.name : entry.name;
+      if (entry.isDirectory()) walk(relative);
+      else mediaFiles.push('media/' + relative);
+    }
+  })('');
+  assert(mediaFiles.some(file => file.startsWith('media/tile/')), 'the small copies ship too');
   const server = read('backend/server.cjs');
   for (const file of ['index.html', 'install.html', 'security.html', 'tokens.css', 'theme.js', 'style.css', 'connect.js', 'install.js', 'sw.js',
     'manifest.webmanifest', 'icon.svg', 'releases.json', 'CONNECT.md', 'RELEASE-NOTES.md', 'Aterus-mac-arm64.zip', 'Aterus-host.zip',
-    ...PAGES, 'robots.txt', 'sitemap.xml', 'og-image.png', ...fs.readdirSync(path.join(DIST, 'media')).map(file => 'media/' + file)]) {
+    ...PAGES, 'robots.txt', 'sitemap.xml', 'og-image.png', ...mediaFiles]) {
     assert(fs.existsSync(path.join(DIST, file)), 'dist/' + file + ' exists');
     assert(server.includes("'" + file + "'"), 'server.cjs serves ' + file);
   }

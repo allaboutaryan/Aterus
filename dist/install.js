@@ -60,14 +60,26 @@
     reload = true; byId('apply-update').disabled = true;
     registration.waiting.postMessage({type:'ATERUS_PORTAL_UPDATE'});
   });
-  // Install page: the download button shows the size, and the SHA-256 shows under it, from
-  // releases.json, the file the release check keeps in step with the download.
-  if (byId('mac-sha') && typeof fetch === 'function') {
+  // Everything the pages say about a release comes from releases.json, the file the release
+  // check keeps in step with the download: the size and SHA-256 on the install page, and on
+  // the home page the version, whether it is still a development build, and the recorded test
+  // counts. Nothing here is typed into the HTML, so none of it can drift.
+  const release = byId('platform-release'), counts = byId('test-counts');
+  if ((byId('mac-sha') || release || counts) && typeof fetch === 'function') {
     fetch('releases.json', {cache: 'no-cache'}).then(response => (response.ok ? response.json() : null)).then(data => {
       const mac = data?.artifacts?.find(item => item.file === 'Aterus-mac-arm64.zip');
-      if (!mac || !/^[0-9a-f]{64}$/.test(mac.sha256) || !Number.isFinite(mac.size_bytes)) return;
-      byId('mac-size').textContent = ' · ' + Math.round(mac.size_bytes / 1048576) + ' MB';
-      byId('mac-sha').textContent = mac.sha256;
+      if (byId('mac-sha') && mac && /^[0-9a-f]{64}$/.test(mac.sha256) && Number.isFinite(mac.size_bytes)) {
+        byId('mac-size').textContent = ' · ' + Math.round(mac.size_bytes / 1048576) + ' MB';
+        byId('mac-sha').textContent = mac.sha256;
+      }
+      if (release && /^\d+\.\d+\.\d+$/.test(data?.host_version || '')) {
+        release.textContent = ' v' + data.host_version + (data.stage === 'development' ? ' · development build' : '');
+      }
+      const result = data?.host_test_result, checks = data?.security_regressions_passed;
+      if (counts && result && [result.total, result.passed, result.skipped, checks].every(Number.isInteger)) {
+        counts.textContent = 'Checked in an isolated container: ' + result.passed + ' of ' + result.total +
+          ' host tests passed, ' + result.skipped + ' skipped, and ' + checks + ' security regression checks passed. ';
+      }
     }).catch(() => {});
   }
   if ('serviceWorker' in navigator && window.isSecureContext) {
