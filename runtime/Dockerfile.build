@@ -1,0 +1,54 @@
+# Build and test the Aterus runtime in isolation.
+# This tree is a fork of herdr 0.9.5 (https://github.com/herdrdev), Apache-2.0.
+#
+# Forked runtime code is never built or run on the host. Build:
+#   docker build -f runtime/Dockerfile.build -t aterus-runtime-build runtime
+# Test (no network, as required):
+#   docker run --rm --network none aterus-runtime-build cargo test --locked
+#
+# No --privileged, no --cap-add, no host networking, no host mounts: the source
+# is copied into the image, not bind-mounted.
+FROM debian:bookworm-slim
+
+ENV DEBIAN_FRONTEND=noninteractive \
+    CARGO_HOME=/opt/cargo \
+    RUSTUP_HOME=/opt/rustup \
+    PATH=/opt/cargo/bin:/opt/zig:$PATH
+
+# curl/xz/tar fetch the toolchains; git is needed by some cargo operations;
+# python3 runs the upstream maintenance tests; pkg-config/libc dev for linking.
+RUN apt-get update && apt-get install -y --no-install-recommends \
+      ca-certificates curl xz-utils tar git build-essential pkg-config python3 \
+    && rm -rf /var/lib/apt/lists/*
+
+# Zig builds the vendored libghostty-vt. Upstream requires exactly Zig 0.16.
+ARG ZIG_VERSION=0.16.0
+RUN set -eux; \
+    arch="$(uname -m)"; \
+    for name in "zig-${arch}-linux-${ZIG_VERSION}" "zig-linux-${arch}-${ZIG_VERSION}"; do \
+      if curl -fsSL -o /tmp/zig.tar.xz "https://ziglang.org/download/${ZIG_VERSION}/${name}.tar.xz"; then \
+        mkdir -p /opt/zig; tar -xJf /tmp/zig.tar.xz -C /opt/zig --strip-components=1; \
+        rm /tmp/zig.tar.xz; break; \
+      fi; \
+    done; \
+    zig version
+
+# Rust: rustup honours runtime/rust-toolchain.toml (channel 1.96.1).
+COPY rust-toolchain.toml /tmp/rust-toolchain.toml
+RUN set -eux; \
+    curl -fsSL https://sh.rustup.rs -o /tmp/rustup.sh; \
+    sh /tmp/rustup.sh -y --no-modify-path --profile minimal \
+      --default-toolchain "$(sed -n 's/^channel *= *"\(.*\)"/\1/p' /tmp/rust-toolchain.toml)" \
+      --component clippy --component rustfmt; \
+    rm /tmp/rustup.sh; \
+    rustc --version; cargo --version
+
+WORKDIR /work
+COPY . /work
+
+# Debug-optimise the Zig VT library so a test build does not pay for ReleaseFast.
+ENV LIBGHOSTTY_VT_OPTIMIZE=Debug \
+    LIBGHOSTTY_VT_SIMD=true
+
+RUN cargo fetch --locked
+RUN cargo build --locked --tests

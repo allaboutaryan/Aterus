@@ -1,12 +1,12 @@
-// installed by herdr
-// managed by herdr; reinstalling or updating the integration overwrites this file.
+// installed by aterus
+// managed by aterus; reinstalling or updating the integration overwrites this file.
 // add custom hooks/plugins beside this file instead of editing it.
-// HERDR_INTEGRATION_ID=opencode
-// HERDR_INTEGRATION_VERSION=13
+// ATERUS_INTEGRATION_ID=opencode
+// ATERUS_INTEGRATION_VERSION=13
 
 import net from "node:net";
 
-const SOURCE = "herdr:opencode";
+const SOURCE = "aterus:opencode";
 const AGENT = "opencode";
 let reportSeq = Date.now() * 1000;
 let requestChain = Promise.resolve();
@@ -59,8 +59,8 @@ function request(method, params) {
 }
 
 function requestOnce(method, params) {
-  const paneId = process.env.HERDR_PANE_ID;
-  const socketPath = process.env.HERDR_SOCKET_PATH;
+  const paneId = process.env.ATERUS_PANE_ID;
+  const socketPath = process.env.ATERUS_SOCKET_PATH;
 
   if (!paneId || !socketPath) {
     return Promise.resolve();
@@ -132,12 +132,12 @@ function ownsLocalLifecycle() {
     (!["serve", "web", "attach"].includes(args[0]) && args.includes("--mini"));
 }
 
-export const HerdrAgentStatePlugin = async () => {
+export const AterusAgentStatePlugin = async () => {
   if (
     !ownsLocalLifecycle() ||
-    process.env.HERDR_ENV !== "1" ||
-    !process.env.HERDR_SOCKET_PATH ||
-    !process.env.HERDR_PANE_ID
+    process.env.ATERUS_ENV !== "1" ||
+    !process.env.ATERUS_SOCKET_PATH ||
+    !process.env.ATERUS_PANE_ID
   ) {
     return {};
   }
@@ -218,7 +218,7 @@ export const HerdrAgentStatePlugin = async () => {
 // V1 local run/Mini retain their server hooks. V1/V2 full TUIs own both
 // selection and lifecycle, including when attached to a shared remote server.
 export default {
-  id: "herdr.opencode",
-  server: HerdrAgentStatePlugin,
+  id: "aterus.opencode",
+  server: AterusAgentStatePlugin,
   setup() {},
 };

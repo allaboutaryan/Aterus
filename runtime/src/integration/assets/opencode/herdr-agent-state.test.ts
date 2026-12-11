@@ -47,15 +47,15 @@ beforeEach(() => {
   requestWaiters.length = 0;
   autoAcknowledge = true;
   process.argv = ["bun", "/$bunfs/root/src/index.js", "run"];
-  process.env.HERDR_ENV = "1";
-  process.env.HERDR_SOCKET_PATH = "test.sock";
-  process.env.HERDR_PANE_ID = "test:p1";
+  process.env.ATERUS_ENV = "1";
+  process.env.ATERUS_SOCKET_PATH = "test.sock";
+  process.env.ATERUS_PANE_ID = "test:p1";
 });
 
 async function loadPlugin() {
   importCounter += 1;
-  const { HerdrAgentStatePlugin } = await import(`./herdr-agent-state.js?test=${importCounter}`);
-  return HerdrAgentStatePlugin();
+  const { AterusAgentStatePlugin } = await import(`./aterus-agent-state.js?test=${importCounter}`);
+  return AterusAgentStatePlugin();
 }
 
 function waitForNextRequest(): Promise<void> {
@@ -253,8 +253,8 @@ function requestMethod(request: unknown): unknown {
 }
 
 test("dual server entrypoint keeps V1 hooks and never reports from the V2 shared server", async () => {
-  const module = await import(`./herdr-agent-state.js?test=${++importCounter}`);
-  expect(module.default.server).toBe(module.HerdrAgentStatePlugin);
+  const module = await import(`./aterus-agent-state.js?test=${++importCounter}`);
+  expect(module.default.server).toBe(module.AterusAgentStatePlugin);
   expect(await module.default.setup({})).toBeUndefined();
   expect(requests).toHaveLength(0);
   const hooks = await module.default.server();

@@ -8,10 +8,10 @@ const originalPlatform = process.platform;
 const originalArgv = process.argv;
 const originalCreateConnection = net.createConnection;
 const originalEnvironment = {
-  HERDR_ENV: process.env.HERDR_ENV,
-  HERDR_OMP_IDLE_DEBOUNCE_MS: process.env.HERDR_OMP_IDLE_DEBOUNCE_MS,
-  HERDR_PANE_ID: process.env.HERDR_PANE_ID,
-  HERDR_SOCKET_PATH: process.env.HERDR_SOCKET_PATH,
+  ATERUS_ENV: process.env.ATERUS_ENV,
+  ATERUS_OMP_IDLE_DEBOUNCE_MS: process.env.ATERUS_OMP_IDLE_DEBOUNCE_MS,
+  ATERUS_PANE_ID: process.env.ATERUS_PANE_ID,
+  ATERUS_SOCKET_PATH: process.env.ATERUS_SOCKET_PATH,
   OMPCODE: process.env.OMPCODE,
 };
 
@@ -47,17 +47,17 @@ afterEach(async () => {
 });
 
 const integrations = [
-  { name: "Pi", modulePath: "./pi/herdr-agent-state.ts" },
-  { name: "Oh My Pi", modulePath: "./omp/herdr-agent-state.ts" },
+  { name: "Pi", modulePath: "./pi/aterus-agent-state.ts" },
+  { name: "Oh My Pi", modulePath: "./omp/aterus-agent-state.ts" },
 ] as const;
 
 const socketPlugins = [
   {
     name: "OpenCode",
-    modulePath: "./opencode/herdr-agent-state.js",
+    modulePath: "./opencode/aterus-agent-state.js",
     sessionID: "opencode-session",
   },
-  { name: "Kilo", modulePath: "./kilo/herdr-agent-state.js", sessionID: "kilo-session" },
+  { name: "Kilo", modulePath: "./kilo/aterus-agent-state.js", sessionID: "kilo-session" },
 ] as const;
 
 function importFresh(modulePath: string) {
@@ -90,9 +90,9 @@ function createExtensionHarness() {
 function configureIntegrationEnvironment(recordingSocketPath: string) {
   // Tests may run inside an OMP shell; nested-session cases opt in explicitly.
   delete process.env.OMPCODE;
-  process.env.HERDR_ENV = "1";
-  process.env.HERDR_SOCKET_PATH = recordingSocketPath;
-  process.env.HERDR_PANE_ID = "test:p1";
+  process.env.ATERUS_ENV = "1";
+  process.env.ATERUS_SOCKET_PATH = recordingSocketPath;
+  process.env.ATERUS_PANE_ID = "test:p1";
 }
 
 function captureConnectionEndpoint() {
@@ -105,7 +105,7 @@ function captureConnectionEndpoint() {
 }
 
 async function startRecordingServer(name: string): Promise<unknown[]> {
-  const recordingSocketPath = join(tmpdir(), `herdr-${name}-${process.pid}.sock`);
+  const recordingSocketPath = join(tmpdir(), `aterus-${name}-${process.pid}.sock`);
   socketPath = recordingSocketPath;
   await rm(recordingSocketPath, { force: true });
 
@@ -134,14 +134,14 @@ async function startRecordingServer(name: string): Promise<unknown[]> {
 
 for (const socketPlugin of socketPlugins) {
   test(`${socketPlugin.name} maps the Windows socket marker path to a named pipe endpoint`, async () => {
-    const markerPath = `herdr-${socketPlugin.name.toLowerCase()}-${process.pid}.sock`;
+    const markerPath = `aterus-${socketPlugin.name.toLowerCase()}-${process.pid}.sock`;
     configureIntegrationEnvironment(markerPath);
     Object.defineProperty(process, "platform", { value: "win32" });
     const connectedEndpoint = captureConnectionEndpoint();
 
     process.argv = ["bun", "/$bunfs/root/src/index.js", "run"];
-    const { HerdrAgentStatePlugin } = await importFresh(socketPlugin.modulePath);
-    const plugin = await HerdrAgentStatePlugin();
+    const { AterusAgentStatePlugin } = await importFresh(socketPlugin.modulePath);
+    const plugin = await AterusAgentStatePlugin();
     await plugin.event({
       event: {
         type: "session.updated",
@@ -153,19 +153,19 @@ for (const socketPlugin of socketPlugins) {
   });
 }
 
-test("OpenCode stays disabled without the Herdr socket environment", async () => {
-  process.env.HERDR_ENV = "1";
-  process.env.HERDR_PANE_ID = "test:p1";
-  delete process.env.HERDR_SOCKET_PATH;
+test("OpenCode stays disabled without the Aterus socket environment", async () => {
+  process.env.ATERUS_ENV = "1";
+  process.env.ATERUS_PANE_ID = "test:p1";
+  delete process.env.ATERUS_SOCKET_PATH;
 
-  const { HerdrAgentStatePlugin } = await importFresh("./opencode/herdr-agent-state.js");
+  const { AterusAgentStatePlugin } = await importFresh("./opencode/aterus-agent-state.js");
 
-  expect(await HerdrAgentStatePlugin()).toEqual({});
+  expect(await AterusAgentStatePlugin()).toEqual({});
 });
 
 for (const integration of integrations) {
   test(`${integration.name} maps the Windows socket marker path to a named pipe endpoint`, async () => {
-    const markerPath = `herdr-${integration.name.toLowerCase().replaceAll(" ", "-")}-${process.pid}.sock`;
+    const markerPath = `aterus-${integration.name.toLowerCase().replaceAll(" ", "-")}-${process.pid}.sock`;
     configureIntegrationEnvironment(markerPath);
     Object.defineProperty(process, "platform", { value: "win32" });
     const connectedEndpoint = captureConnectionEndpoint();
@@ -240,7 +240,7 @@ test("OMP ignores nested sessions launched inside another OMP shell", async () =
   process.env.OMPCODE = "1";
   const { handlers, pi } = createExtensionHarness();
 
-  const { default: install } = await importFresh("./omp/herdr-agent-state.ts");
+  const { default: install } = await importFresh("./omp/aterus-agent-state.ts");
   install(pi);
 
   // OMP sets OMPCODE on every shell it spawns. A nested `omp` inherits it and
@@ -263,7 +263,7 @@ test("OMP ignores nested sessions launched inside another OMP shell", async () =
 });
 
 test("OMP accepts POSIX and Windows session paths", async () => {
-  const { isAbsoluteSessionPath } = await importFresh("./omp/herdr-agent-state.ts");
+  const { isAbsoluteSessionPath } = await importFresh("./omp/aterus-agent-state.ts");
 
   expect(isAbsoluteSessionPath("/tmp/omp-session.jsonl")).toBe(true);
   expect(isAbsoluteSessionPath("C:\\Users\\User\\.omp\\agent\\sessions\\omp-session.jsonl")).toBe(
@@ -276,7 +276,7 @@ test("OMP accepts POSIX and Windows session paths", async () => {
 test("Pi reports a Windows session path", async () => {
   const requests = await startRecordingServer("pi-windows-session-path");
   const { handlers, pi } = createExtensionHarness();
-  const { default: install } = await importFresh("./pi/herdr-agent-state.ts");
+  const { default: install } = await importFresh("./pi/aterus-agent-state.ts");
   install(pi);
 
   const sessionPath = "C:\\Users\\User\\.pi\\agent\\sessions\\pi-session.jsonl";
@@ -298,7 +298,7 @@ test("Pi reports a Windows session path", async () => {
 test("Pi reports idle only after the agent settles", async () => {
   const requests = await startRecordingServer("pi-settled");
   const { handlers, pi } = createExtensionHarness();
-  const { default: install } = await importFresh("./pi/herdr-agent-state.ts");
+  const { default: install } = await importFresh("./pi/aterus-agent-state.ts");
   install(pi);
 
   expect(completionHandlers(handlers)).toEqual(["agent_settled"]);
@@ -328,7 +328,7 @@ test("Pi reports idle only after the agent settles", async () => {
 test("Pi ignores RPC sessions even when UI APIs are available", async () => {
   const requests = await startRecordingServer("pi-rpc");
   const { handlers, pi } = createExtensionHarness();
-  const { default: install } = await importFresh("./pi/herdr-agent-state.ts");
+  const { default: install } = await importFresh("./pi/aterus-agent-state.ts");
   install(pi);
 
   const context = {
@@ -347,7 +347,7 @@ test("Pi ignores RPC sessions even when UI APIs are available", async () => {
 test("Pi settlement preserves explicit blocked-state precedence", async () => {
   const requests = await startRecordingServer("pi-settled-blocked");
   const { eventHandlers, handlers, pi } = createExtensionHarness();
-  const { default: install } = await importFresh("./pi/herdr-agent-state.ts");
+  const { default: install } = await importFresh("./pi/aterus-agent-state.ts");
   install(pi);
 
   let idle = true;
@@ -357,7 +357,7 @@ test("Pi settlement preserves explicit blocked-state precedence", async () => {
   idle = false;
   handlers.get("agent_start")?.({}, context);
   await waitFor(() => requestStates(requests).length === 2);
-  eventHandlers.get("herdr:blocked")?.({ active: true, label: "approval" }, context);
+  eventHandlers.get("aterus:blocked")?.({ active: true, label: "approval" }, context);
   await waitFor(() => requestStates(requests).length === 3);
 
   idle = true;
@@ -365,7 +365,7 @@ test("Pi settlement preserves explicit blocked-state precedence", async () => {
   await Bun.sleep(25);
   expect(requestStates(requests)).toEqual(["idle", "working", "blocked"]);
 
-  eventHandlers.get("herdr:blocked")?.({ active: false }, context);
+  eventHandlers.get("aterus:blocked")?.({ active: false }, context);
   await waitFor(() => requestStates(requests).length === 4);
   expect(requestStates(requests)).toEqual(["idle", "working", "blocked", "idle"]);
 });
@@ -374,7 +374,7 @@ test("Pi reports the session replacement source", async () => {
   const requests = await startRecordingServer("pi-session-source");
   const { handlers, pi } = createExtensionHarness();
 
-  const { default: install } = await importFresh("./pi/herdr-agent-state.ts");
+  const { default: install } = await importFresh("./pi/aterus-agent-state.ts");
   install(pi);
 
   const sessionStart = handlers.get("session_start");
@@ -406,7 +406,7 @@ test("Pi reports the session replacement source", async () => {
 });
 
 test("Pi waits for a replacement session report before publishing state", async () => {
-  const recordingSocketPath = join(tmpdir(), `herdr-pi-session-order-${process.pid}.sock`);
+  const recordingSocketPath = join(tmpdir(), `aterus-pi-session-order-${process.pid}.sock`);
   socketPath = recordingSocketPath;
   await rm(recordingSocketPath, { force: true });
 
@@ -438,7 +438,7 @@ test("Pi waits for a replacement session report before publishing state", async 
 
   configureIntegrationEnvironment(recordingSocketPath);
   const { handlers, pi } = createExtensionHarness();
-  const { default: install } = await importFresh("./pi/herdr-agent-state.ts");
+  const { default: install } = await importFresh("./pi/aterus-agent-state.ts");
   install(pi);
 
   const sessionStart = handlers.get("session_start");
@@ -482,7 +482,7 @@ test("Pi waits for a replacement session report before publishing state", async 
 });
 
 async function startDroppedFirstResponseServer(name: string) {
-  const recordingSocketPath = join(tmpdir(), `herdr-${name}-${process.pid}.sock`);
+  const recordingSocketPath = join(tmpdir(), `aterus-${name}-${process.pid}.sock`);
   socketPath = recordingSocketPath;
   await rm(recordingSocketPath, { force: true });
 
@@ -525,10 +525,10 @@ async function startDroppedFirstResponseServer(name: string) {
 
 test("Oh My Pi retries working before a queued idle state", async () => {
   const { attemptedRequests } = await startDroppedFirstResponseServer("omp-retry");
-  process.env.HERDR_OMP_IDLE_DEBOUNCE_MS = "0";
+  process.env.ATERUS_OMP_IDLE_DEBOUNCE_MS = "0";
   const { handlers, pi } = createExtensionHarness();
 
-  const { default: install } = await importFresh("./omp/herdr-agent-state.ts");
+  const { default: install } = await importFresh("./omp/aterus-agent-state.ts");
   install(pi);
 
   const context = {
@@ -555,10 +555,10 @@ test("Oh My Pi retries working before a queued idle state", async () => {
 
 test("Oh My Pi keeps working when a turn ends with a scheduled continuation", async () => {
   const requests = await startRecordingServer("omp-will-continue");
-  process.env.HERDR_OMP_IDLE_DEBOUNCE_MS = "0";
+  process.env.ATERUS_OMP_IDLE_DEBOUNCE_MS = "0";
   const { handlers, pi } = createExtensionHarness();
 
-  const { default: install } = await importFresh("./omp/herdr-agent-state.ts");
+  const { default: install } = await importFresh("./omp/aterus-agent-state.ts");
   install(pi);
 
   let idle = true;
@@ -597,7 +597,7 @@ test("Pi retries working state after an unanswered socket attempt", async () => 
     await startDroppedFirstResponseServer("pi-retry");
   const { handlers, pi } = createExtensionHarness();
 
-  const { default: install } = await importFresh("./pi/herdr-agent-state.ts");
+  const { default: install } = await importFresh("./pi/aterus-agent-state.ts");
   install(pi);
 
   const sessionStart = handlers.get("session_start");

@@ -1,8 +1,12 @@
 //! Sound notifications for agent state changes.
 //!
-//! Embeds mp3 files in the binary and plays them via system audio tools.
-//! Uses afplay (macOS), Windows MediaPlayer, or decoder-capable Linux audio
-//! players — no Rust audio dependencies.
+//! Modified from herdr 0.9.5 (Apache-2.0): upstream embedded two mp3 files in
+//! the binary. Those files shipped with no stated licence or provenance, so
+//! they are not redistributed here and the built-in sounds are gone. Aterus
+//! plays only a sound file the user points at in their own config.
+//!
+//! Plays via system audio tools: afplay (macOS), Windows MediaPlayer, or
+//! decoder-capable Linux audio players — no Rust audio dependencies.
 
 use std::io::Write;
 #[cfg(not(any(windows, target_os = "macos")))]
@@ -15,17 +19,15 @@ use std::time::{Duration, Instant};
 
 use tracing::warn;
 
-const DISABLE_SOUND_ENV: &str = "HERDR_DISABLE_SOUND";
+const DISABLE_SOUND_ENV: &str = "ATERUS_DISABLE_SOUND";
 #[cfg(any(windows, test))]
-const WINDOWS_SOUND_PATH_ENV: &str = "HERDR_SOUND_PATH";
+const WINDOWS_SOUND_PATH_ENV: &str = "ATERUS_SOUND_PATH";
 #[cfg(not(any(windows, target_os = "macos")))]
 const AUDIO_PLAYER_TIMEOUT: Duration = Duration::from_secs(15);
 #[cfg(not(any(windows, target_os = "macos")))]
 const AUDIO_PLAYER_POLL_INTERVAL: Duration = Duration::from_millis(25);
 
 static SOUND_TMP_COUNTER: AtomicU64 = AtomicU64::new(0);
-static SOUND_DONE: &[u8] = include_bytes!("../assets/sounds/done.mp3");
-static SOUND_REQUEST: &[u8] = include_bytes!("../assets/sounds/request.mp3");
 
 /// Which notification sound to play.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -45,22 +47,11 @@ pub fn play(sound: Sound, config: &crate::config::SoundConfig) {
 
     let custom_path = config.path_for(sound);
     std::thread::spawn(move || {
-        if let Some(path) = custom_path {
-            match play_file(&path) {
-                Ok(()) => return,
-                Err(err) => {
-                    warn!(path = %path.display(), sound = ?sound, err = %err, "custom sound playback failed, falling back to built-in sound")
-                }
-            }
-        }
-
-        let data = match sound {
-            Sound::Done => SOUND_DONE,
-            Sound::Request => SOUND_REQUEST,
-        };
-
-        if let Err(err) = play_bytes(data) {
-            warn!(sound = ?sound, err = %err, "sound playback failed");
+        // Aterus ships no sound files, so there is no built-in fallback: a
+        // sound plays only when the user configured a path for it.
+        let Some(path) = custom_path else { return };
+        if let Err(err) = play_file(&path) {
+            warn!(path = %path.display(), sound = ?sound, err = %err, "sound playback failed");
         }
     });
 }
@@ -107,7 +98,7 @@ fn playback_error(output: &Output) -> String {
 
 fn temp_sound_path() -> PathBuf {
     let id = SOUND_TMP_COUNTER.fetch_add(1, Ordering::Relaxed);
-    std::env::temp_dir().join(format!("herdr-sound-{}-{id}.mp3", std::process::id()))
+    std::env::temp_dir().join(format!("aterus-sound-{}-{id}.mp3", std::process::id()))
 }
 
 #[cfg(windows)]
@@ -132,8 +123,8 @@ fn run_player(path: &Path) -> Result<Output, String> {
 fn windows_media_player_script() -> &'static str {
     r#"
 $ErrorActionPreference = 'Stop'
-$Path = [Environment]::GetEnvironmentVariable('HERDR_SOUND_PATH', 'Process')
-if ([string]::IsNullOrWhiteSpace($Path)) { throw 'HERDR_SOUND_PATH is not set' }
+$Path = [Environment]::GetEnvironmentVariable('ATERUS_SOUND_PATH', 'Process')
+if ([string]::IsNullOrWhiteSpace($Path)) { throw 'ATERUS_SOUND_PATH is not set' }
 Add-Type -AssemblyName PresentationCore
 Add-Type -AssemblyName WindowsBase
 $resolved = (Resolve-Path -LiteralPath $Path).ProviderPath
@@ -392,7 +383,7 @@ mod tests {
             args: &[
                 "-c",
                 "printf '%s' \"$$\" > \"$1\"; exec sleep 2",
-                "herdr-sound-timeout-test",
+                "aterus-sound-timeout-test",
             ],
         };
         let result = player.output_with_timeout(&pid_path, Duration::from_millis(100));
@@ -421,7 +412,7 @@ mod tests {
             args: &[
                 "-c",
                 "i=0; while [ \"$i\" -lt 8192 ]; do printf 0123456789abcdef; i=$((i + 1)); done; i=0; while [ \"$i\" -lt 8192 ]; do printf fedcba9876543210; i=$((i + 1)); done >&2; exit 7",
-                "herdr-sound-output-test",
+                "aterus-sound-output-test",
             ],
         };
 
@@ -447,7 +438,7 @@ mod tests {
                 .flatten()
         });
 
-        assert!(script.contains("GetEnvironmentVariable('HERDR_SOUND_PATH', 'Process')"));
+        assert!(script.contains("GetEnvironmentVariable('ATERUS_SOUND_PATH', 'Process')"));
         assert!(!script.contains("param([string]$Path)"));
         assert!(script.contains("Resolve-Path -LiteralPath $Path"));
         assert!(script.contains("Dispatcher]::PushFrame"));

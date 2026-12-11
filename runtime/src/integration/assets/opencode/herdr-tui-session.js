@@ -1,18 +1,18 @@
-// installed by herdr
-// managed by herdr; reinstalling or updating the integration overwrites this file.
-// HERDR_INTEGRATION_ID=opencode-tui
-// HERDR_INTEGRATION_VERSION=13
+// installed by aterus
+// managed by aterus; reinstalling or updating the integration overwrites this file.
+// ATERUS_INTEGRATION_ID=opencode-tui
+// ATERUS_INTEGRATION_VERSION=13
 
 import net from "node:net";
 
-const SOURCE = "herdr:opencode";
+const SOURCE = "aterus:opencode";
 const AGENT = "opencode";
 const ROUTE_POLL_INTERVAL_MS = 100;
 const SELECTION_RETRY_DELAYS_MS = [100, 400, 1_000];
 
 function requestOnce(sessionID, state, seq, isCurrent = () => true) {
-  const paneId = process.env.HERDR_PANE_ID;
-  const socketPath = process.env.HERDR_SOCKET_PATH;
+  const paneId = process.env.ATERUS_PANE_ID;
+  const socketPath = process.env.ATERUS_SOCKET_PATH;
   if (!paneId || !socketPath) {
     return Promise.resolve(true);
   }
@@ -63,7 +63,7 @@ function requestOnce(sessionID, state, seq, isCurrent = () => true) {
 }
 
 export default {
-  id: "herdr.opencode.session-selection",
+  id: "aterus.opencode.session-selection",
   // Keep this plain object dependency-free: V1 and V2 expose different SDK
   // packages, but both loaders accept their own lifecycle entry on this object.
   setup,
@@ -71,7 +71,7 @@ export default {
 };
 
 async function tui(api) {
-  if (process.env.HERDR_ENV !== "1" || !process.env.HERDR_SOCKET_PATH || !process.env.HERDR_PANE_ID) return;
+  if (process.env.ATERUS_ENV !== "1" || !process.env.ATERUS_SOCKET_PATH || !process.env.ATERUS_PANE_ID) return;
 
   let disposed = false;
   let context;
@@ -404,7 +404,7 @@ async function tui(api) {
 }
 
 function setup(api) {
-  if (process.env.HERDR_ENV !== "1" || !process.env.HERDR_SOCKET_PATH || !process.env.HERDR_PANE_ID) return;
+  if (process.env.ATERUS_ENV !== "1" || !process.env.ATERUS_SOCKET_PATH || !process.env.ATERUS_PANE_ID) return;
 
   let disposed = false;
   let selected;

@@ -1,13 +1,13 @@
-# managed by herdr; reinstalling the integration replaces this file.
-# HERDR_INTEGRATION_ID=letta
-# HERDR_INTEGRATION_VERSION=2
+# managed by aterus; reinstalling the integration replaces this file.
+# ATERUS_INTEGRATION_ID=letta
+# ATERUS_INTEGRATION_VERSION=2
 
 param([string]$Action = "")
 
 if ($Action -ne "session") { exit 0 }
-if ($env:HERDR_ENV -ne "1") { exit 0 }
-if ([string]::IsNullOrWhiteSpace($env:HERDR_PANE_ID)) { exit 0 }
-if ([string]::IsNullOrWhiteSpace($env:HERDR_SOCKET_PATH)) { exit 0 }
+if ($env:ATERUS_ENV -ne "1") { exit 0 }
+if ([string]::IsNullOrWhiteSpace($env:ATERUS_PANE_ID)) { exit 0 }
+if ([string]::IsNullOrWhiteSpace($env:ATERUS_SOCKET_PATH)) { exit 0 }
 
 # Read hook input as raw bytes so UTF-8 payloads decode correctly even when the
 # console input code page is not UTF-8 (for example CP949 on Korean Windows).
@@ -26,11 +26,11 @@ if ($sessionId -eq "default") {
     $sessionId = "default:" + [string]$payload.agent_id
 }
 
-$herdr = if ([string]::IsNullOrWhiteSpace($env:HERDR_BIN_PATH)) { "herdr" } else { $env:HERDR_BIN_PATH }
+$aterus = if ([string]::IsNullOrWhiteSpace($env:ATERUS_BIN_PATH)) { "aterus" } else { $env:ATERUS_BIN_PATH }
 $source = if ($payload.is_new_session -eq $true) { "new" } else { "resume" }
 $commandArgs = @(
-    "pane", "report-agent-session", $env:HERDR_PANE_ID,
-    "--source", "herdr:letta", "--agent", "letta",
+    "pane", "report-agent-session", $env:ATERUS_PANE_ID,
+    "--source", "aterus:letta", "--agent", "letta",
     "--agent-session-id", $sessionId,
     "--seq", [string][DateTime]::UtcNow.Ticks,
     "--session-start-source", $source
@@ -40,7 +40,7 @@ try {
     $job = Start-Job -ScriptBlock {
         param($Executable, [object[]]$Arguments)
         & $Executable @Arguments *> $null
-    } -ArgumentList $herdr, (,$commandArgs)
+    } -ArgumentList $aterus, (,$commandArgs)
     if ($null -eq (Wait-Job -Job $job -Timeout 1)) {
         Stop-Job -Job $job
     }

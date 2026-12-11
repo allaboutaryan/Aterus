@@ -1,20 +1,20 @@
 [package]
-name = "herdr"
+name = "aterus"
 version = "0.9.5"
 edition = "2021"
 build = "build.rs"
 description = "terminal workspace manager for AI coding agents"
 license = "Apache-2.0"
-repository = "https://github.com/herdrdev/herdr"
-homepage = "https://herdr.dev"
+repository = "https://github.com/allaboutaryan2/Aterus"
 keywords = ["terminal", "tui", "ai", "agents", "multiplexer"]
 categories = ["command-line-utilities"]
+# Modified from herdr 0.9.5 (Apache-2.0): dropped "assets/sounds/*" (the two
+# upstream MP3s shipped with no stated licence) and "distribution/install.ps1"
+# (upstream's self-updater payload, removed with the updater).
 include = [
     "src/**/*",
-    "assets/sounds/*",
-    "docs/next/api/herdr-api.schema.json",
-    "skills/herdr/SKILL.md",
-    "distribution/install.ps1",
+    "docs/api/aterus-api.schema.json",
+    "skills/aterus/SKILL.md",
     "README.md",
     "LICENSE",
     "Cargo.toml",

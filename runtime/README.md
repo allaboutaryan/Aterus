@@ -1,85 +1,64 @@
-# herdr
+# Aterus runtime
 
+The terminal and session engine behind Aterus: a background server that owns
+the terminals your coding agents run in, plus a thin client that attaches to
+it and a socket API that agents drive.
 
-<p align="center">
-  <img src="assets/logo.png" alt="herdr" width="100" />
-</p>
+This directory is a **fork of [herdr](https://github.com/herdrdev) 0.9.5**,
+which is Apache-2.0. See [LICENSE](LICENSE) for the licence and
+[`../THIRD_PARTY_NOTICES.md`](../THIRD_PARTY_NOTICES.md) for what else ships
+here. Files changed from upstream carry a note saying so, as Apache-2.0
+section 4(b) requires. The rest of Aterus is MIT OR Apache-2.0; **this
+directory is Apache-2.0 only.**
 
-<p align="center">
-  <a href="https://herdr.dev">herdr.dev</a> · <a href="#install">install</a> · <a href="https://herdr.dev/docs/quick-start/">quick start</a> · <a href="https://herdr.dev/docs/">docs</a>
-</p>
+## What it does
 
-<p align="center">
-  English · <a href="README.zh-CN.md">简体中文</a>
-</p>
+- **A background server.** Terminals keep running when the client closes or an
+  SSH connection drops. Reattaching picks up where you left off.
+- **Agent states.** A pane is `idle`, `working`, `blocked`, `done` or
+  `unknown`. State comes from the agent's own OSC 7501 report when it sends
+  one, from installed integration hooks, or from screen-matching rules
+  compiled into the binary.
+- **Workspaces, tabs and panes**, tiled by a BSP split tree, saved and
+  restored across a server restart.
+- **A CLI and a newline-delimited JSON socket API** — the surface agents use to
+  open panes, read output, send keys and wait on another agent. The schema is
+  in [`docs/api/aterus-api.schema.json`](docs/api/aterus-api.schema.json).
+- **Several machines**, over SSH only.
 
-<p align="center">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-666666?labelColor=333333" alt="Apache 2.0 license" /></a>
-  <a href="https://github.com/herdrdev/herdr/releases"><img src="https://img.shields.io/github/downloads/herdrdev/herdr/total?labelColor=333333&color=666666" alt="total GitHub release downloads" /></a>
-  <a href="https://github.com/herdrdev/herdr/stargazers"><img src="https://img.shields.io/github/stars/herdrdev/herdr?labelColor=333333&color=666666&logo=github" alt="GitHub stars" /></a>
-  <a href="https://github.com/herdrdev/herdr/releases/latest"><img src="https://img.shields.io/github/v/release/herdrdev/herdr?label=release&labelColor=333333&color=666666" alt="latest stable release" /></a>
-  <a href="https://formulae.brew.sh/formula/herdr"><img src="https://img.shields.io/homebrew/v/herdr?label=homebrew&labelColor=333333&color=666666" alt="Homebrew version" /></a>
-  <a href="https://x.com/herdrdev"><img src="https://img.shields.io/badge/follow-%40herdrdev-000000?logo=x&logoColor=white" alt="follow @herdrdev on X" /></a>
-</p>
+## What was removed from upstream
 
----
+- **The self-updater.** `aterus update` no longer downloads or installs
+  anything; nothing swaps the running binary.
+- **Every background check.** Upstream polled its vendor for a new version
+  every 30 minutes and for agent-detection rules on a second timer. Both are
+  off in the production policy and both config defaults are `false`.
+- **All outbound HTTP.** Upstream funnelled every request through one `curl`
+  helper; that helper now names a program that does not exist, so there is a
+  single place where this is enforced
+  ([`src/noninteractive_process.rs`](src/noninteractive_process.rs)).
+- **Upstream's brand and endpoints** — name, logo, screenshots, marketing
+  site, installers, release manifests and CI.
+- **Two bundled MP3 alert sounds**, which shipped with no stated licence or
+  provenance. A sound plays only if you point your config at a file.
 
-https://github.com/user-attachments/assets/043ec09f-4bdd-41d5-aee0-8fda6b83e267
+## Building
 
-**the runtime your coding agents live on.**
+Forked runtime code is built and tested **only in a container**, never on a
+developer's machine:
 
-- **detach without stopping work** — herdr keeps terminals running in a background server when you close the client or lose your SSH connection. after a server or machine restart, herdr restores the saved layout and can resume supported agent sessions; the original processes do not survive. [session state →](https://herdr.dev/docs/session-state/)
-- **several machines, one window** — keep local work and saved ssh machines together, with a combined agent list and independent reconnects. [remote machines →](https://herdr.dev/docs/connecting-machines/)
-- **never hunt for the stuck one** — every pane is marked working, blocked, or idle. when an agent stops and needs an answer, herdr says so.
-- **agent-native** — agents drive herdr through the cli and socket api: they can spawn panes, prompt each other, and wait until another agent is genuinely blocked. [agent skill →](https://herdr.dev/docs/agent-skill/)
-- **runs what you already run** — claude code, codex, cursor, opencode, grok and the rest. herdr doesn't wrap or replace them; it owns their terminals. building an agent? [add herdr support →](https://herdr.dev/docs/add-herdr-support/)
-- **keyboard and mouse, both first-class** — tmux-style prefix keys *and* click, drag, split. pick per moment, not per tool.
-- **plugins** — extend panes and workflows. [browse the marketplace →](https://herdr.dev/plugins/)
-- **one rust binary, no electron** — runs in whatever terminal you already use.
-
----
-
-## install
-
-```bash
-curl -fsSL https://herdr.dev/install.sh | sh
+```
+docker build -f runtime/Dockerfile.build -t aterus-runtime-build runtime
+docker run --rm --network none aterus-runtime-build cargo test --locked
 ```
 
-or `brew install herdr` · `mise use -g herdr` · windows: `powershell -ExecutionPolicy Bypass -c "irm https://herdr.dev/install.ps1 | iex"` · [endpoint-protected Windows](https://herdr.dev/docs/windows-beta/) · [binaries](https://github.com/herdrdev/herdr/releases)
+A from-scratch build needs Rust (pinned in
+[`rust-toolchain.toml`](rust-toolchain.toml)) and Zig 0.16, which compiles the
+vendored `libghostty-vt` terminal engine. Both are installed by the
+Dockerfile.
 
-then start it where the work lives:
+## Status
 
-```bash
-herdr
-```
-
-run your agents, split panes, walk away. `ctrl+b q` detaches, `herdr` reattaches. [quick start →](https://herdr.dev/docs/quick-start/)
-
-## docs
-
-everything lives at [herdr.dev/docs](https://herdr.dev/docs/): [quick start](https://herdr.dev/docs/quick-start/) · [concepts](https://herdr.dev/docs/concepts/) · [supported agents](https://herdr.dev/docs/agents/) · [keyboard](https://herdr.dev/docs/keyboard/) · [configuration](https://herdr.dev/docs/configuration/) · [session state](https://herdr.dev/docs/session-state/) · [connecting machines](https://herdr.dev/docs/connecting-machines/) · [remote](https://herdr.dev/docs/persistence-remote/) · [integrations](https://herdr.dev/docs/integrations/) · [add herdr support to your agent](https://herdr.dev/docs/add-herdr-support/) · [plugins](https://herdr.dev/docs/plugins/) · [socket api](https://herdr.dev/docs/socket-api/)
-
-## thanks
-
-every past sponsor and backer is listed in [SPONSORS.md](./SPONSORS.md) — thank you 🐑
-
-enterprise / partnership: hey@herdr.dev
-
-## agent instructions
-
-if you are an ai agent helping with this repository, read [`AGENTS.md`](./AGENTS.md) before making changes and read [`CONTRIBUTING.md`](./CONTRIBUTING.md) before opening issues or PRs.
-
-## development
-
-```bash
-git clone https://github.com/herdrdev/herdr
-cd herdr
-cargo build --release
-
-just test        # unit tests
-just check       # formatting, tests, and maintenance checks
-```
-
-## license
-
-Herdr is licensed under the [Apache License 2.0](LICENSE).
+Early. The runtime builds and its own test suite runs; wiring it to the Aterus
+phone layer comes in later changes. The plan for that is in
+`.artifacts/research/herdr-fork-plan.md`.
