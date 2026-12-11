@@ -1,0 +1,38 @@
+name: Feature request
+description: Suggest a change or a new capability.
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: Start with the problem. A clear problem is more useful than a finished design.
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: What are you trying to do, and what gets in the way today?
+      placeholder: When an agent asks for approval while I am away, I ...
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What you would like
+      description: How you picture it working, on the computer, the phone, or both.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives you have tried
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where does this matter most?
+      multiple: true
+      options:
+        - On the phone
+        - On the computer
+        - Pairing and connection
+        - A specific agent
+        - Install and setup
+        - Docs and website

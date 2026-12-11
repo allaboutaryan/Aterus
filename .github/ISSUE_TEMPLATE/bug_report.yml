@@ -1,0 +1,82 @@
+name: Bug report
+description: Something in Aterus does not work as described.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for reporting. **Security problems go through [private reporting](https://github.com/allaboutaryan/Aterus/security/advisories/new), not here.**
+        Never paste owner links, pairing codes, device cookies, agent credentials, real paths or private project content. Use made-up values.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you saw, and what you expected instead. Copy the visible error text if there is one.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Choose New session
+        2. Pick Codex and the folder src
+        3. ...
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Aterus version
+      description: From the release you downloaded, or host/VERSION in a source install.
+      placeholder: 0.3.0
+    validations:
+      required: true
+  - type: dropdown
+    id: install
+    attributes:
+      label: How do you run Aterus?
+      options:
+        - Mac app (Apple Silicon)
+        - From source on macOS
+        - From source on Linux
+        - WSL on Windows
+        - Native Windows (experimental)
+    validations:
+      required: true
+  - type: dropdown
+    id: agent
+    attributes:
+      label: Agent
+      options:
+        - Claude Code
+        - Codex
+        - Gemini CLI
+        - OpenCode
+        - Kiro
+        - Pi
+        - Not about one agent
+    validations:
+      required: true
+  - type: input
+    id: agent-version
+    attributes:
+      label: Agent version
+      placeholder: the output of the agent's --version
+  - type: dropdown
+    id: device
+    attributes:
+      label: Where did it happen?
+      options:
+        - On the computer
+        - iPhone, Home Screen app
+        - iPhone, Safari
+        - Android, Chrome
+        - Another browser or device
+    validations:
+      required: true
+  - type: textarea
+    id: more
+    attributes:
+      label: Anything else
+      description: Screenshots with made-up data and your operating system version help.

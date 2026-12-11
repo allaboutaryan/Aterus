@@ -1,0 +1,206 @@
+// README and website images, captured from a real host with made-up demo projects ("storefront",
+// "api-server") and a stand-in agent that prints scripted lines. Same safety as the end-to-end
+// tests: 127.0.0.1, throwaway data, no real agent, no tunnel. Run with `npm run media`.
+import {test, expect} from '@playwright/test';
+import fs from 'node:fs';
+import path from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {Host, signIn, watch} from './harness.mjs';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const RAW = path.join(ROOT, '.artifacts', 'media', 'raw');
+
+// The stand-in agent: answers the help probes like the test fixture, then prints scripted demo
+// lines. Codex's real approval wording marks the cart session "Needs you". No network, no files.
+const DEMO_AGENT = `#!/usr/bin/env python3
+# Demo agent for README images only. No network, no files.
+import sys, time
+if any(a in ('--help', '-h', '--version', '-v', 'help') for a in sys.argv[1:]):
+    if sys.argv[1] in ('resume', 'fork'):
+        print('Usage: codex ' + sys.argv[1] + ' [SESSION_ID]')
+    else:
+        print('demo 0.0.0 (fixture)\\nUsage: claude [--model MODEL] [--resume ID] [--fork-session] [-c, --config KEY=VALUE] [--settings FILE]')
+    sys.exit(0)
+SCRIPTS = {
+    'cart': ['* Reading src/cart.js',
+             '* Found it: items are rounded one by one,',
+             '  so the total can be a cent off.',
+             '* Edited src/cart.js: round once (+4 -3)',
+             '* Added a test for 3 x $0.335',
+             '',
+             'Would you like to run the following command?',
+             '  $ npm test'],
+    'yes': ['  $ npm test',
+            '  ok  cart total rounds once',
+            '  ok  41 other tests',
+            '  42 passing (1.2s)',
+            '* Done. 3 x $0.335 now totals $1.01.'],
+    'docs': ['* Reading pull requests since 2.3.0',
+             '* 14 changes: 5 features, 7 fixes',
+             '* Writing CHANGELOG.md for 2.4.0'],
+    'search': ['* Profiling GET /products?q=lamp',
+               '* 38 of 52 ms is a full table scan',
+               '* Adding migration 0012_name_index.sql'],
+}
+print('Demo agent ready.', flush=True)
+for line in sys.stdin:
+    text = line.strip().lower()
+    key = 'yes' if text.startswith(('y', '1')) else text
+    for out in SCRIPTS.get(key, ['* Noted: ' + line.strip()]):
+        print(out, flush=True)
+        time.sleep(0.05)
+`;
+
+class DemoHost extends Host {
+  constructor() {
+    super();
+    for (const name of ['storefront/src', 'storefront/tests', 'api-server/db']) fs.mkdirSync(path.join(this.dir, name), {recursive: true});
+    fs.writeFileSync(path.join(this.dir, 'storefront/src/cart.js'), '// demo file\n');
+    for (const name of ['claude', 'codex']) fs.writeFileSync(path.join(this.dir, 'bin', name), DEMO_AGENT, {mode: 0o755});
+  }
+  get workspace() { return path.join(this.dir, 'storefront'); }
+}
+
+const shot = (page, name) => page.screenshot({path: path.join(RAW, name + '.png')});
+
+// The one-time "Going back keeps the agent running" hint, closed so the terminal shows more.
+async function dismissHint(page) {
+  const got = page.getByRole('button', {name: 'Got it'});
+  if (await got.isVisible()) await got.click();
+}
+
+// Starts a session from the New session sheet and sends one scripted line.
+async function startSession(page, {project, agent, title, folder, line}) {
+  await page.locator('#new-session').click();
+  await page.locator('#create-projects button', {hasText: project}).click();
+  await page.locator('#create-dialog label.agent-card', {hasText: agent}).click();
+  if (folder) await page.locator('#folder-list button', {hasText: folder}).click();
+  await page.locator('#session-title').fill(title);
+  await page.locator('#launch-button').click();
+  await expect(page.locator('#output')).toContainText('Demo agent ready');
+  await page.locator('#terminal-input').fill(line);
+  await page.locator('#terminal-input').press('Enter');
+}
+
+test('media: demo screenshots, the phone approval flow and the cards', async ({page, browser}, testInfo) => {
+  const scheme = testInfo.project.use.colorScheme;
+  fs.mkdirSync(RAW, {recursive: true});
+  const host = new DemoHost();
+  try {
+    const problems = watch(page);
+    await signIn(page, await host.start());
+    await page.evaluate(() => { location.hash = '#/workspaces'; });
+    await page.locator('#workspace-input').fill(path.join(host.dir, 'api-server'));
+    await page.locator('#workspace-form button[type="submit"]').click();
+    await expect(page.locator('#workspace-status')).toHaveText('api-server added.');
+    await page.evaluate(() => { location.hash = '#/sessions'; });
+
+    await startSession(page, {project: 'storefront', agent: 'Claude Code', title: 'Release notes for 2.4', line: 'docs'});
+    await expect(page.locator('#output')).toContainText('CHANGELOG.md for 2.4.0');
+    await page.locator('#close-terminal').click();
+    await startSession(page, {project: 'api-server', agent: 'Claude Code', title: 'Speed up product search', folder: 'db', line: 'search'});
+    await expect(page.locator('#output')).toContainText('0012_name_index');
+    await page.locator('#close-terminal').click();
+    await startSession(page, {project: 'storefront', agent: 'Codex', title: 'Fix cart rounding', folder: 'src', line: 'cart'});
+    await expect(page.locator('#output')).toContainText('$ npm test');
+    await dismissHint(page);
+    await shot(page, `mac-session-${scheme}`);
+    await page.locator('#close-terminal').click();
+    await expect(page.locator('#group-attention .session-row', {hasText: 'Fix cart rounding'})).toContainText('Needs you', {timeout: 10_000});
+    await shot(page, `mac-sessions-${scheme}`);
+
+    // Pair a phone the normal way: QR address, 6-digit code typed on the computer.
+    await page.locator('#nav-devices').click();
+    await page.locator('#phone-create').click();
+    await expect(page.locator('#phone-qr')).toBeVisible();
+    const pairUrl = (await page.locator('#phone-address').textContent()).trim();
+    const context = await browser.newContext({viewport: {width: 390, height: 844}, isMobile: true, hasTouch: true,
+      deviceScaleFactor: 2, colorScheme: scheme});
+    try {
+      const phone = await context.newPage();
+      const phoneProblems = watch(phone);
+      await phone.goto(host.base + '/' + new URL(pairUrl).hash);
+      await phone.locator('#device-name').fill('iPhone');
+      await phone.locator('#pair-submit').click();
+      await expect(phone.locator('#pair-verification')).toHaveText(/^\s*\d{3}\s*\d{3}\s*$/);
+      const code = (await phone.locator('#pair-verification').textContent()).replace(/\s/g, '');
+      const request = page.locator('#phone-requests li', {hasText: 'iPhone'});
+      await request.locator('input').fill(code);
+      await request.getByRole('button', {name: 'Approve phone'}).click();
+      await expect(phone.locator('#shell')).toBeVisible();
+      const row = phone.locator('#group-attention .session-row', {hasText: 'Fix cart rounding'});
+      await expect(row).toContainText('Needs you', {timeout: 10_000});
+      await phone.waitForTimeout(400);
+      await shot(phone, `phone-sessions-${scheme}`);
+
+      // The hero flow, one frame per step: open the question, answer it, see the result.
+      const frames = [];
+      const frame = async (ms) => {
+        const name = `flow-${scheme}-${String(frames.length).padStart(2, '0')}`;
+        await shot(phone, name);
+        frames.push({file: name + '.png', ms});
+      };
+      await frame(1600);
+      await row.click();
+      await expect(phone.locator('#output')).toContainText('$ npm test');
+      await dismissHint(phone);
+      await phone.waitForTimeout(400);
+      await frame(2200);
+      await shot(phone, `phone-question-${scheme}`);
+      const answer = 'yes, run the tests';
+      const field = phone.locator('#terminal-input');
+      await field.click();
+      for (let i = 1; i <= answer.length; i += 3) {
+        await field.fill(answer.slice(0, i));
+        await frame(120);
+      }
+      await field.fill(answer);
+      await frame(700);
+      await field.press('Enter');
+      await expect(phone.locator('#output')).toContainText('now totals $1.01');
+      await phone.waitForTimeout(400);
+      await frame(3200);
+      await shot(phone, `phone-done-${scheme}`);
+      fs.writeFileSync(path.join(RAW, `flow-${scheme}.json`), JSON.stringify(frames, null, 2));
+
+      // Before pairing the phone is not signed in yet (401); nothing else may fail.
+      expect(phoneProblems.filter(text => !/401 \(Unauthorized\)/.test(text))).toEqual([]);
+    } finally {
+      await context.close();
+    }
+    expect(problems).toEqual([]);
+  } finally {
+    await host.dispose();
+  }
+});
+
+// The GitHub social preview (1280×640) and the website's share image (1200×630): the brand,
+// the pitch, and the phone screenshot captured above. Only in the dark run.
+test('media: social preview and share image', async ({page}, testInfo) => {
+  test.skip(testInfo.project.use.colorScheme !== 'dark', 'the cards are drawn once');
+  const phone = fs.readFileSync(path.join(RAW, 'phone-question-dark.png')).toString('base64');
+  const logo = fs.readFileSync(path.join(ROOT, 'dist/icon.svg')).toString('base64');
+  for (const [name, width, height] of [['social-preview', 1280, 640], ['og-image', 1200, 630]]) {
+    await page.setViewportSize({width, height});
+    await page.setContent(`<!doctype html><html><head><style>
+      html,body{margin:0;width:${width}px;height:${height}px;overflow:hidden;background:#18231c;color:#f3f1ea;
+        font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+      .wrap{display:flex;align-items:center;height:100%;padding:0 72px;box-sizing:border-box;gap:56px}
+      .text{flex:1}
+      .brand{display:flex;align-items:center;gap:20px;font-size:44px;font-weight:700;letter-spacing:-.02em}
+      .brand img{width:72px;height:72px;border-radius:18px;box-shadow:0 0 0 2px #3a4c40}
+      h1{font-size:64px;line-height:1.05;margin:40px 0 24px;letter-spacing:-.03em;font-weight:700}
+      h1 span{color:#d7f477}
+      p{font-size:27px;line-height:1.4;margin:0;color:#c9cfc4;max-width:620px}
+      .agents{margin-top:32px;font-size:21px;color:#9aa595}
+      .phone{width:300px;height:${height + 40}px;margin-top:120px;border-radius:44px;border:10px solid #2b3a30;
+        background:url(data:image/png;base64,${phone}) top/cover;box-shadow:0 30px 80px rgba(0,0,0,.45)}
+    </style></head><body><div class="wrap"><div class="text">
+      <div class="brand"><img alt="" src="data:image/svg+xml;base64,${logo}">Aterus</div>
+      <h1>Your coding agents,<br><span>within reach.</span></h1>
+      <p>Run coding agents on your own computer. Answer them from your phone.</p>
+      <div class="agents">Claude Code · Codex · Gemini · OpenCode · Kiro · Pi</div>
+    </div><div class="phone"></div></div></body></html>`);
+    await page.screenshot({path: path.join(RAW, name + '.png')});
+  }
+});

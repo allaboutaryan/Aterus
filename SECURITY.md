@@ -24,7 +24,7 @@ Aterus is in development. Security fixes go into the latest release and the `mai
 
 | Version | Supported |
 | --- | --- |
-| Latest release (currently 0.1.x) and `main` | Yes |
+| Latest release (currently 0.3.x) and `main` | Yes |
 | Older releases | No |
 
 ## Scope

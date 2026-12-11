@@ -1,5 +1,5 @@
 'use strict';
-// Release 0.2.0: the downloads in dist/ are the ones releases.json describes, they were built
+// Release 0.3.0: the downloads in dist/ are the ones releases.json describes, they were built
 // from this tree, they carry the license files, and the third-party notices name exactly what
 // the desktop build bundles (Python version, cloudflared hashes, pywinpty's license).
 const assert = require('node:assert/strict');
@@ -43,11 +43,11 @@ function readZip(file) {
   return entries;
 }
 
-// ---- Version 0.2.0 and its CHANGELOG entry.
+// ---- Version 0.3.0 and its CHANGELOG entry.
 const version = read('host/VERSION').trim();
-assert.equal(version, '0.2.0', 'host/VERSION');
+assert.equal(version, '0.3.0', 'host/VERSION');
 const changelog = read('CHANGELOG.md');
-assert.match(changelog.match(/^## .*$/m)[0], /^## 0\.2\.0 \(\d{4}-\d{2}-\d{2}\)$/, 'the newest CHANGELOG entry is 0.2.0 with its date');
+assert.match(changelog.match(/^## .*$/m)[0], /^## 0\.3\.0 \(\d{4}-\d{2}-\d{2}\)$/, 'the newest CHANGELOG entry is 0.3.0 with its date');
 assert.doesNotMatch(changelog, /^## Unreleased/m, 'nothing is left under Unreleased');
 
 // ---- releases.json describes the files in dist/ exactly.
