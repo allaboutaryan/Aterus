@@ -9,7 +9,13 @@ const {pathToFileURL} = require('node:url');
 const ROOT = path.join(__dirname, '..');
 const DIST = path.join(ROOT, 'dist');
 const read = file => fs.readFileSync(path.join(ROOT, file), 'utf8');
-const PAGES = ['index.html', 'install.html', 'security.html'];
+// Main pages are in the header; guides are linked from every page's footer, so each page is one
+// click from any other (and two from a search result at most).
+const MAIN = ['index.html', 'install.html', 'security.html', 'faq.html'];
+const GUIDES = ['claude-code-iphone.html', 'codex-phone.html', 'approve-from-phone.html', 'continue-on-phone.html'];
+const PAGES = [...MAIN, ...GUIDES];
+const SITE = 'https://aterus.onrender.com/';
+const canonical = page => SITE + (page === 'index.html' ? '' : page);
 const VERSION = read('host/VERSION').trim();
 const REPO = 'https://github.com/allaboutaryan/Aterus';
 const REPORT = REPO + '/security/advisories/new';
@@ -35,6 +41,7 @@ const REPORT = REPO + '/security/advisories/new';
   const allowedExternal = new Set([REPO, REPO + '/issues', REPORT, 'https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/downloads/', APPLE_OPEN, WSL_INSTALL,
     ...Object.values(INSTALL).flatMap(entry => [entry.page, entry.noteSource].filter(Boolean))]);
 
+  const seen = {titles: [], descriptions: []};
   for (const page of PAGES) {
     const html = read('dist/' + page);
     const where = 'dist/' + page;
@@ -45,13 +52,17 @@ const REPORT = REPO + '/security/advisories/new';
     const order = ['<script src="theme.js"></script>', '<link rel="stylesheet" href="tokens.css">', '<link rel="stylesheet" href="style.css">'].map(tag => head.indexOf(tag));
     assert(order.every(index => index >= 0) && order[0] < order[1] && order[1] < order[2], where + ': theme.js, then tokens.css, then style.css');
     // CSP-safe markup: no inline scripts, styles or handlers (the CSP would block them anyway).
+    // Every script is a file. The one exception is structured data: a JSON-LD data block, which
+    // browsers never run (the CSP's script-src does not apply to it), so it must parse as JSON.
     for (const match of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)) {
+      if (match[1] === ' type="application/ld+json"') { JSON.parse(match[2]); continue; }
       assert.match(match[1], /\ssrc="[^"]+"/, where + ': every script is a file');
       assert.equal(match[2].trim(), '', where + ': no inline script');
     }
     assert.doesNotMatch(html, /<style\b|\sstyle="|\son[a-z]+="/i, where + ': no inline styles or event handlers');
     assert.doesNotMatch(html, /(?:src|srcset)="https?:/i, where + ': no remote assets');
-    assert.doesNotMatch(html, /<link\b[^>]*href="https?:/i, where + ': no remote stylesheets or icons');
+    // The canonical address is the one absolute link allowed, and only to this site.
+    assert.doesNotMatch(html.replace(/<link rel="canonical" href="https:\/\/aterus\.onrender\.com\/[a-z0-9-]*(?:\.html)?">/g, ''), /<link\b[^>]*href="https?:/i, where + ': no remote stylesheets or icons');
     assert.doesNotMatch(html, /[\w.+-]+@[\w-]+\.[\w.]+/, where + ': no email addresses');
     assert.doesNotMatch(html, /curl[^<]*\|\s*(?:ba)?sh|\birm\b[^<]*\|\s*iex/i, where + ': no piped install commands');
     // Landmarks and structure.
@@ -65,8 +76,34 @@ const REPORT = REPO + '/security/advisories/new';
     }
     const nav = html.match(/<nav aria-label="Main">([\s\S]*?)<\/nav>/);
     assert(nav, where + ': main navigation');
-    for (const target of PAGES.filter(file => file !== 'index.html')) assert.match(nav[1], new RegExp('href="' + target + '"'), where + ': nav links ' + target);
-    assert.match(nav[1], new RegExp('href="' + (page === 'index.html' ? './' : page) + '"[^>]*aria-current="page"'), where + ': current page marked');
+    for (const target of MAIN.filter(file => file !== 'index.html')) assert.match(nav[1], new RegExp('href="' + target + '"'), where + ': nav links ' + target);
+    const guides = html.match(/<nav [^>]*aria-label="Guides">([\s\S]*?)<\/nav>/);
+    assert(guides, where + ': guides navigation in the footer');
+    for (const target of GUIDES) assert.match(guides[1], new RegExp('href="' + target + '"'), where + ': guides nav links ' + target);
+    const current = MAIN.includes(page) ? nav[1] : guides[1];
+    assert.match(current, new RegExp('href="' + (page === 'index.html' ? './' : page) + '"[^>]*aria-current="page"'), where + ': current page marked');
+    // Search and sharing: a unique title of 50-60 characters, a description of 140-160, the
+    // canonical address, Open Graph and Twitter cards with the share image.
+    const meta = name => { const m = head.match(new RegExp('<meta (?:name|property)="' + name + '" content="([^"]*)">')); return m && m[1]; };
+    const title = head.match(/<title>([^<]*)<\/title>/)[1].replace(/&amp;/g, '&');
+    assert(title.length >= 50 && title.length <= 60, where + ': title is 50-60 characters, not ' + title.length);
+    const description = meta('description').replace(/&amp;/g, '&');
+    assert(description.length >= 140 && description.length <= 160, where + ': description is 140-160 characters, not ' + description.length);
+    seen.titles.push(title); seen.descriptions.push(description);
+    assert.match(head, new RegExp('<link rel="canonical" href="' + canonical(page).replace(/\./g, '\\.') + '">'), where + ': canonical URL');
+    assert.equal(meta('og:url'), canonical(page), where + ': og:url is the canonical URL');
+    assert.equal(meta('og:title'), head.match(/<title>([^<]*)<\/title>/)[1], where + ': og:title');
+    assert.equal(meta('og:description'), meta('description'), where + ': og:description');
+    assert.equal(meta('og:type'), 'website');
+    assert.equal(meta('og:site_name'), 'Aterus');
+    assert.equal(meta('og:image'), SITE + 'og-image.png', where + ': og:image');
+    assert.equal(meta('og:image:width'), '1200'); assert.equal(meta('og:image:height'), '630');
+    assert(meta('og:image:alt'), where + ': og:image:alt');
+    assert.equal(meta('twitter:card'), 'summary_large_image', where + ': twitter card');
+    for (const name of ['twitter:title', 'twitter:description', 'twitter:image']) assert(meta(name), where + ': ' + name);
+    assert.doesNotMatch(head, /noindex/, where + ': indexable');
+    // Images keep their space while loading (no layout shift).
+    for (const match of html.matchAll(/<img\b[^>]*>/g)) assert.match(match[0], /\swidth="\d+" height="\d+"/, where + ': image has width and height');
     assert.match(html, /<footer\b/, where + ': footer');
     for (const match of html.matchAll(/<img\b[^>]*>/g)) assert.match(match[0], /\salt="[^"]*"/, where + ': every image has alt text');
     // Links: local files and fragments resolve; external links are allowlisted and open safely.
@@ -85,6 +122,41 @@ const REPORT = REPO + '/security/advisories/new';
       if (fragment) assert(ids(target).has(fragment), where + ': fragment exists: ' + href);
     }
   }
+
+  assert.equal(new Set(seen.titles).size, PAGES.length, 'every title is unique');
+  assert.equal(new Set(seen.descriptions).size, PAGES.length, 'every description is unique');
+
+  // ---- Structured data: the app, the organization and the site on the home page; the FAQ page's
+  // questions are exactly the ones it shows. Values must be true: version, price, download.
+  const ld = page => [...read('dist/' + page).matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map(m => JSON.parse(m[1]));
+  const graph = ld('index.html').flatMap(doc => doc['@graph'] || [doc]);
+  const byType = type => graph.find(item => item['@type'] === type);
+  const app = byType('SoftwareApplication');
+  assert(app && byType('Organization') && byType('WebSite'), 'index.html describes the app, the organization and the site');
+  assert.equal(app.softwareVersion, VERSION, 'structured data names the host version');
+  assert.equal(app.offers.price, '0', 'the app is free');
+  assert.equal(app.downloadUrl, SITE + 'Aterus-mac-arm64.zip');
+  assert(!('aggregateRating' in app) && !('review' in app), 'no ratings or reviews that do not exist');
+  for (const doc of PAGES.flatMap(ld)) assert.equal(doc['@context'], 'https://schema.org');
+  const faq = ld('faq.html').find(doc => doc['@type'] === 'FAQPage');
+  assert(faq, 'faq.html has FAQPage data');
+  const faqHtml = read('dist/faq.html');
+  const shown = [...faqHtml.matchAll(/<h3 id="[^"]+">([^<]+)<\/h3>/g)].map(m => m[1].replace(/&amp;/g, '&').replace(/&#39;|&rsquo;/g, "'"));
+  assert.deepEqual(faq.mainEntity.map(q => q.name), shown, 'FAQPage questions match the questions on the page, in order');
+  const answers = [...faqHtml.matchAll(/<div class="faq-item"><h3 id="[^"]+">[^<]+<\/h3><p>([^<]+)<\/p><\/div>/g)].map(m => m[1].replace(/&amp;/g, '&'));
+  assert.deepEqual(faq.mainEntity.map(q => q.acceptedAnswer.text), answers, 'FAQPage answers match the answers on the page, in order');
+  for (const q of faq.mainEntity) assert(q.acceptedAnswer.text.length > 40, 'every FAQ answer has text');
+
+  // ---- Crawling: robots.txt allows everything and names the sitemap; the sitemap lists every page.
+  const robots = read('dist/robots.txt');
+  assert.match(robots, /^User-agent: \*\nAllow: \/\n/m, 'robots.txt allows all');
+  assert.match(robots, new RegExp('^Sitemap: ' + SITE + 'sitemap\\.xml$', 'm'));
+  const sitemap = read('dist/sitemap.xml');
+  assert.match(sitemap, /^<\?xml version="1\.0" encoding="UTF-8"\?>\n<urlset xmlns="http:\/\/www\.sitemaps\.org\/schemas\/sitemap\/0\.9">/);
+  assert.deepEqual([...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m => m[1]), PAGES.map(canonical), 'sitemap lists every page by its canonical URL');
+  for (const match of sitemap.matchAll(/<lastmod>([^<]+)<\/lastmod>/g)) assert.match(match[1], /^\d{4}-\d{2}-\d{2}$/);
+  const og = fs.readFileSync(path.join(DIST, 'og-image.png'));
+  assert.deepEqual([og.readUInt32BE(16), og.readUInt32BE(20)], [1200, 630], 'og-image.png is 1200 x 630');
 
   // ---- Home: what Aterus is, how pairing works, and the old anchors still work.
   const index = read('dist/index.html');
@@ -174,8 +246,8 @@ const REPORT = REPO + '/security/advisories/new';
 
   // ---- Service worker: the new pages are part of the public shell; downloads never are.
   const sw = read('dist/sw.js');
-  assert.match(sw, /const CACHE = 'aterus-portal-v4';/);
-  for (const file of ['/install.html', '/security.html', '/tokens.css', '/theme.js']) assert(sw.includes("'" + file + "'"), 'sw.js caches ' + file);
+  assert.match(sw, /const CACHE = 'aterus-portal-v5';/);
+  for (const file of [...PAGES.slice(1).map(page => '/' + page), '/tokens.css', '/theme.js']) assert(sw.includes("'" + file + "'"), 'sw.js caches ' + file);
   assert.doesNotMatch(sw, /\.zip|releases\.json|\.md'/, 'sw.js never caches downloads or documents');
 
   // ---- Docs: README and SECURITY.md.
@@ -208,7 +280,8 @@ const REPORT = REPO + '/security/advisories/new';
   // ---- Old addresses keep working: the files they name still exist and are served.
   const server = read('backend/server.cjs');
   for (const file of ['index.html', 'install.html', 'security.html', 'tokens.css', 'theme.js', 'style.css', 'connect.js', 'install.js', 'sw.js',
-    'manifest.webmanifest', 'icon.svg', 'releases.json', 'CONNECT.md', 'RELEASE-NOTES.md', 'Aterus-mac-arm64.zip', 'Aterus-host.zip']) {
+    'manifest.webmanifest', 'icon.svg', 'releases.json', 'CONNECT.md', 'RELEASE-NOTES.md', 'Aterus-mac-arm64.zip', 'Aterus-host.zip',
+    ...PAGES, 'robots.txt', 'sitemap.xml', 'og-image.png', ...fs.readdirSync(path.join(DIST, 'media')).map(file => 'media/' + file)]) {
     assert(fs.existsSync(path.join(DIST, file)), 'dist/' + file + ' exists');
     assert(server.includes("'" + file + "'"), 'server.cjs serves ' + file);
   }

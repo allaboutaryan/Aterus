@@ -6,7 +6,7 @@ The main address is https://aterus.onrender.com. One Free Render service serves 
 
 1. Connect the GitHub repository to Render and create a Blueprint from `render.yaml`.
 2. The requested service name is `aterus` (free plan). Accept no paid upgrade or purchase. Render chooses the final unique hostname; `aterus.onrender.com` is a preference, not reserved.
-3. Verify `https://aterus.onrender.com/`, `/install.html` and `/security.html` open, `/healthz` returns status `ok`, and `/v1/releases` returns development release metadata. `/api/sessions` must return 404. Check the manifest, service worker, icons and both ZIP downloads.
+3. Verify `https://aterus.onrender.com/`, `/install.html`, `/security.html`, `/faq.html`, the four guide pages, `/robots.txt`, `/sitemap.xml` and `/og-image.png` open, `/healthz` returns status `ok`, and `/v1/releases` returns development release metadata. `/api/sessions` must return 404. Check the manifest, service worker, icons and both ZIP downloads.
 4. After pushing changes to GitHub, check that Render deploys the latest main commit. For repositories connected by public URL without GitHub app access, use Manual Deploy → Deploy latest commit when automatic deployment is unavailable.
 
 No database, credentials, account tokens or desktop files belong in this public service. Render restarts do not affect agents running on a user's computer.
