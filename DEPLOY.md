@@ -27,6 +27,29 @@ The script reuses an exact existing HTTP monitor, does not duplicate it, prints 
 
 Incoming HTTP traffic can prevent Render's idle timer from expiring, but monitors are not an availability guarantee. Free service restarts, cold starts, bandwidth/instance-hour limits and network outages still apply. Do not store persistent state on the free service filesystem.
 
+## Search engine verification
+
+Google Search Console and Bing Webmaster Tools both prove ownership with a meta tag in the home
+page's `<head>`. `dist/index.html` carries a comment that marks where those tags go:
+
+```html
+<!-- search-engine verification: one meta tag per line below this comment, nothing else. See DEPLOY.md. -->
+<meta name="google-site-verification" content="PUBLIC_TOKEN_FROM_SEARCH_CONSOLE">
+<meta name="msvalidate.01" content="PUBLIC_TOKEN_FROM_BING">
+```
+
+Rules, enforced by `tests/site.cjs`:
+
+- Only `google-site-verification` and `msvalidate.01` are accepted; any other name fails the test.
+- Only on `dist/index.html`. The other pages must not carry a verification tag.
+- The token must match `[A-Za-z0-9_-]{20,100}`: a public token, never a secret, a URL or markup.
+- One tag per search engine.
+
+The token is public, but it comes from the owner's account, so it is never guessed. Take it from the
+**HTML tag** method in Search Console, or **HTML meta tag** in Bing, paste it in, run `node tests/site.cjs`,
+and deploy before pressing **Verify**. Bing can also import a verified Search Console property, which
+skips its tag entirely.
+
 ## iPhone / Android PWA checks
 
 - iPhone: open the main Render link in Safari → Share → Add to Home Screen → Add. Open the icon and check standalone launch. For terminal control, also install the **paired host's** PWA on its HTTPS origin.
