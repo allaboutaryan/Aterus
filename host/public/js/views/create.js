@@ -139,6 +139,7 @@ async function browse(relative, focus = false) {
   place.typed = '';
   $('folder-picker').hidden = false;
   $('folder-current').textContent = listing.path || 'Workspace root';
+  updatePlace();
   // Nothing is above the project folder. Moving focus to the location below means a hidden
   // Up button never takes focus with it.
   $('folder-up').hidden = listing.parent === null;
@@ -150,6 +151,13 @@ async function browse(relative, focus = false) {
   if (isOwner()) $('cwd').value = folderPath(listing.path);
   if (targetKey() !== before) agentHealth();
   if (focus) $('folder-selected').focus();
+}
+
+// One compact line at the top of the sheet: where this session will run. It repeats what the
+// Project and Folder fieldsets say further down, so a phone does not have to scroll to check.
+function updatePlace() {
+  const name = projects().length > 1 && place.project ? place.project.name : '';
+  setText($('create-place-text'), [name, $('folder-current').textContent].filter(Boolean).join(' / '));
 }
 
 function drawProjectCards() {
@@ -272,11 +280,17 @@ export function bindCreate() {
     if (root && typed.startsWith(root + '/')) return browse(typed.slice(root.length + 1));
     folderRequest++;
     $('folder-current').textContent = typed;
+    updatePlace();
     $('folder-up').hidden = true;
     $('folder-list').replaceChildren();
     $('folder-status').textContent = 'The picker shows only folders inside the chosen project.';
     agentHealth();
   }, 'folder-status');
+  // Change jumps to the choice that is actually on screen: the project list when there is more
+  // than one project, otherwise the folder the session will start in.
+  $('create-place-change').onclick = () => {
+    ($('create-project-field').hidden ? $('folder-selected') : $('create-project-search')).focus();
+  };
   $('create-project-search').oninput = drawProjectCards;
   onProjectsChanged(refreshProjects);
   $('discover-sessions').onclick = protect(discoverSessions, 'native-status');

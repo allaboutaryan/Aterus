@@ -3,9 +3,9 @@ const FONT_KEY = 'aterus-terminal-font-size';
 const READER_KEY = 'aterus-terminal-screen-reader';
 export const FONT_SIZES = [12, 13, 14, 15, 16];
 
-function defaultFontSize() {
-  return globalThis.matchMedia?.('(max-width: 640px)').matches ? 12 : 13;
-}
+// Every screen starts at 13px. A phone started at 12px, which broke long agent lines mid-word
+// at 390px; A− / A+ and pinch still reach every size from 12 to 16.
+const DEFAULT_SIZE = 13;
 
 // Only "12" … "16" exactly: no decimals, exponents, hex, signs, padding or spaces.
 function parseSize(value) {
@@ -16,7 +16,7 @@ function parseSize(value) {
 export function terminalFontSize() {
   let saved = null;
   try { saved = parseSize(localStorage.getItem(FONT_KEY)); } catch (_) {}
-  return saved ?? defaultFontSize();
+  return saved ?? DEFAULT_SIZE;
 }
 
 export function setTerminalFontSize(value) {
@@ -34,6 +34,24 @@ export function terminalScreenReader() {
 export function setTerminalScreenReader(on) {
   try { localStorage.setItem(READER_KEY, on ? 'on' : 'off'); } catch (_) {}
   return !!on;
+}
+
+// A half-typed message, kept only while this browser tab lives, so leaving a session and coming
+// back does not lose it. It is the user's own words, not a preference: sessionStorage, never
+// localStorage, and it never leaves the device.
+const DRAFT_PREFIX = 'aterus-draft-';
+const DRAFT_LIMIT = 4000;
+
+export function draftFor(id) {
+  try { return globalThis.sessionStorage?.getItem(DRAFT_PREFIX + id) || ''; } catch (_) { return ''; }
+}
+
+export function saveDraft(id, text) {
+  if (!id) return;
+  try {
+    if (text) globalThis.sessionStorage?.setItem(DRAFT_PREFIX + id, String(text).slice(0, DRAFT_LIMIT));
+    else globalThis.sessionStorage?.removeItem(DRAFT_PREFIX + id);
+  } catch (_) {}
 }
 
 // One-time tips: once dismissed on this device, they stay away. Help keeps the same advice.

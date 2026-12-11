@@ -45,6 +45,13 @@ function setup(sessions, {controls = {variant: 'standard', submit: '\r'}, curren
   setGlobal('visualViewport', {addEventListener: (type, fn) => { (viewportListeners[type] ||= []).push(fn); }});
   setGlobal('matchMedia', query => ({matches: query.includes('coarse') ? coarse : false}));
   setGlobal('localStorage', {getItem: key => saved.get(key) ?? null, setItem: (key, value) => saved.set(key, String(value))});
+  // Drafts belong in sessionStorage: they are the user's own words, gone when the tab closes.
+  const drafts = new Map();
+  setGlobal('sessionStorage', {
+    getItem: key => drafts.get(key) ?? null,
+    setItem: (key, value) => drafts.set(key, String(value)),
+    removeItem: key => drafts.delete(key),
+  });
   ({store} = await load('store.js'));
   const {keyLayout} = await load('keys.js');
   const terminal = await load('views/terminal.js');
@@ -99,12 +106,19 @@ function setup(sessions, {controls = {variant: 'standard', submit: '\r'}, curren
     assert.equal(h.sent().at(-1), '\x1b[5~');
     assert.equal(h.$('keys-dialog').open, false);
 
-    // T1: the ⋯ session menu holds Files, Copy text, Handoff, text size and End session.
+    // T1: the ⋯ menu holds Files, Copy text, Handoff, text size, Stop the agent and End session.
     h.$('session-menu-open').onclick();
     assert.equal(h.$('session-menu').open, true);
     await h.$('menu-files').onclick();
     assert.equal(files, 1, 'Project files opens from the menu');
     assert.equal(h.$('session-menu').open, false);
+    // Stopping is the first thing users look for: Esc, said in words, above End session.
+    h.$('session-menu-open').onclick();
+    assert.equal(h.$('menu-stop').hidden, false, 'Stop shows while the agent runs');
+    await h.$('menu-stop').onclick();
+    await tick();
+    assert.equal(h.sent().at(-1), '\x1b', 'Stop sends Esc, the key that interrupts an agent');
+    assert.equal(h.$('session-menu').open, false, 'the menu closes behind it');
     h.$('session-menu-open').onclick();
     h.$('menu-end').onclick();
     assert.equal(h.$('session-menu').open, false);
@@ -275,9 +289,45 @@ function setup(sessions, {controls = {variant: 'standard', submit: '\r'}, curren
   }
 
   // ---- Markup: one-row phone header with the ⋯ menu; a textarea composer; no static key markup.
+  // ---- T9: the first five minutes on a phone: text size, the tip, and a kept draft.
+  {
+    saved.delete('aterus-terminal-font-size');
+    saved.delete('aterus-tip-session-note');
+    const h = setup([FIX]);
+    bindTerminal({refresh: async () => {}, loadFiles: async () => {}});
+    const wasMatchMedia = globalThis.matchMedia;
+    setGlobal('matchMedia', query => ({matches: query.includes('coarse') ? coarse : query.includes('max-width: 640px')}));
+    await openTerminal(FIX);
+    // 12px broke long lines mid-word at 390px; a phone starts one step larger.
+    assert.equal(view.terminal.options.fontSize, 13, 'a phone starts at 13px');
+    // The "going back keeps it running" tip is dismissed once on this device.
+    assert.equal(h.$('session-note').hidden, false);
+    h.$('session-note-dismiss').onclick();
+    assert.equal(saved.get('aterus-tip-session-note'), 'seen');
+    // A half-typed message survives leaving the session, and belongs to that session alone.
+    const box = h.$('terminal-input');
+    box.value = 'half a thought';
+    box.dispatch('input', {});
+    assert.equal(drafts.get('aterus-draft-s1'), 'half a thought');
+    closeTerminal();
+    await openTerminal({...FIX, id: 's2', title: 'Another'});
+    assert.equal(h.$('session-note').hidden, true, 'the tip does not come back for the next session');
+    assert.equal(h.$('terminal-input').value, '', 'another session does not inherit the draft');
+    closeTerminal();
+    await openTerminal(FIX);
+    assert.equal(h.$('terminal-input').value, 'half a thought', 'the draft comes back with its session');
+    h.$('terminal-input').value = 'now it goes';
+    await h.$('input-form').onsubmit({preventDefault() {}});
+    await tick();
+    assert.equal(h.sent().at(-1), 'now it goes\r');
+    assert.equal(drafts.get('aterus-draft-s1'), undefined, 'a sent message is not left as a draft');
+    setGlobal('matchMedia', wasMatchMedia);
+  }
+
   const html = fs.readFileSync(path.join(__dirname, '../public/index.html'), 'utf8');
   assert.match(html, /<button id="session-menu-open" type="button" class="icon-button[^"]*" aria-haspopup="dialog" aria-label="Session menu">/);
   assert.match(html, /<textarea id="terminal-input"[^>]*placeholder="Message the agent…"/);
+  assert.match(html, /<button id="menu-stop" type="button" class="menu-item">Stop the agent \(Esc\)<\/button>/);
   assert.match(html, /<div id="terminal-keys" class="terminal-controls" role="group" aria-label="Terminal keys"><\/div>/);
   assert.doesNotMatch(html, /data-key=/, 'keys come from keys.js');
   for (const id of ['session-menu', 'keys-dialog', 'copy-dialog']) assert.match(html, new RegExp('<dialog id="' + id + '" [^>]*aria-labelledby='));

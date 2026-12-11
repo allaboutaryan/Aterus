@@ -160,6 +160,8 @@ export function bindSessionTools(options) {
     setText($('menu-files'), filesShown() ? 'Terminal' : 'Project files');
     setText($('menu-end'), view.selected?.attachment_kind ? 'Detach' : 'End session');
     $('menu-end').hidden = !['running', 'viewing'].includes(view.renderedState);
+    // Esc is what interrupts an agent, but only the key bar said so. Stopping is not ending.
+    $('menu-stop').hidden = view.renderedState !== 'running';
     showSize(currentSize());
     openDialog(menu);
   };
@@ -170,6 +172,11 @@ export function bindSessionTools(options) {
     else await options.openFiles();
   }, 'terminal-error');
   $('menu-handoff').onclick = () => { menu.close(); options.openHandoff(); };
+  // Interrupt what the agent is doing, without ending the session: the same Esc as the key bar.
+  $('menu-stop').onclick = protect(async () => {
+    menu.close();
+    await tools.send('\x1b');
+  }, 'terminal-error');
   $('menu-end').onclick = () => { menu.close(); return $('stop-session').onclick(); };
   $('font-smaller').onclick = () => resize(currentSize() - 1, true);
   $('font-larger').onclick = () => resize(currentSize() + 1, true);

@@ -73,7 +73,19 @@ function renderAgentPicker(agents) {
   const previous = picker.value;
   if (agents.some(agent => agent.id === previous && agent.installed)) picker.value = previous;
   else picker.value = agents.find(agent => agent.installed)?.id || '';
-  $('agent-cards').replaceChildren(...agents.map(agent => agentCard(agent, picker.value)));
+  // Agents you can start come first. The rest fold into one row, so Start is not two screens of
+  // scrolling away on a phone; the cards inside stay disabled and still say how to install them.
+  const ready = agents.filter(agent => agent.installed);
+  const rest = agents.filter(agent => !agent.installed);
+  const nodes = ready.map(agent => agentCard(agent, picker.value));
+  if (rest.length) {
+    const more = element('details', 'agent-more');
+    const inside = element('div', 'agent-cards');
+    inside.append(...rest.map(agent => agentCard(agent, picker.value)));
+    more.append(element('summary', '', rest.length + ' more you can install'), inside);
+    nodes.push(more);
+  }
+  $('agent-cards').replaceChildren(...nodes);
   $('new-session').disabled = !picker.value;
   $('empty-new').disabled = !picker.value;
 }
