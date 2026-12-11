@@ -414,41 +414,63 @@
     </section>
 
     <section id="welcome-page" aria-labelledby="welcome-title" hidden>
-      <div class="page-heading">
-        <div>
-          <p class="eyebrow">WELCOME</p>
-          <h1 id="welcome-title" tabindex="-1">Let's get you set up.</h1>
-          <p class="subtitle">Three things to know before your first session. You can reopen this from Help.</p>
+      <div class="wizard" id="welcome-wizard" data-step="intro">
+        <div class="wizard-head">
+          <p class="eyebrow" id="welcome-count">Step 1 of 5</p>
+          <div class="wizard-bar"><span class="wizard-bar-fill"></span></div>
+          <h1 id="welcome-title" tabindex="-1">Your coding agents, within reach.</h1>
+          <p class="subtitle" id="welcome-lead"></p>
         </div>
-        <div class="page-actions">
-          <button id="welcome-skip" type="button" class="secondary">Skip for now</button>
+
+        <div id="welcome-intro" class="wizard-step" hidden>
+          <ul class="wizard-facts">
+            <li><strong>They run here.</strong> Aterus starts coding agents on this computer, and your code stays on this computer.</li>
+            <li><strong>They stay in folders you pick.</strong> An agent can only open files inside a folder you have chosen for it.</li>
+            <li><strong>Your phone watches and answers.</strong> A paired phone shows their terminal and sends what you type. It never sees a path.</li>
+          </ul>
         </div>
-      </div>
-      <ol class="welcome-steps">
-        <li class="welcome-step">
-          <h2>Your agents run on this computer</h2>
-          <p>Aterus starts coding agents here, on this computer. A paired phone only shows their terminal and sends what you type. Your code stays on this computer.</p>
-        </li>
-        <li class="welcome-step">
-          <h2>They work in folders you choose</h2>
-          <p>Agents can only open folders inside your workspaces. The first one is the folder Aterus started with:</p>
-          <p class="welcome-path"><code id="welcome-workspace"></code></p>
-          <p class="muted">Add more project folders under <a href="#/workspaces">Workspaces</a> on this computer. Phones choose among them by name and never see the paths.</p>
-        </li>
-        <li class="welcome-step">
-          <h2>Sign in to your agents</h2>
+
+        <div id="welcome-folder" class="wizard-step" hidden>
+          <ul id="welcome-projects" class="wizard-list"></ul>
+          <div class="wizard-choose">
+            <button id="welcome-choose" type="button" class="secondary">Choose a folder…</button>
+            <form id="welcome-folder-form" class="wizard-typed">
+              <label for="welcome-folder-input">Or type the full path of a folder on this computer</label>
+              <div class="wizard-typed-row">
+                <input id="welcome-folder-input" type="text" autocomplete="off" spellcheck="false" autocapitalize="off" autocorrect="off">
+                <button type="submit" class="secondary">Add</button>
+              </div>
+            </form>
+          </div>
+          <p id="welcome-folder-status" class="muted" role="status"></p>
+          <p id="welcome-folder-error" class="form-error" role="alert"></p>
+          <p class="muted">Add or remove folders later under <a href="#/workspaces">Workspaces</a>. Phones choose among them by name and never see the paths.</p>
+        </div>
+
+        <div id="welcome-agent" class="wizard-step" hidden>
           <p id="welcome-credentials"></p>
           <ul id="welcome-agents" class="guide-list"></ul>
           <p id="welcome-error" class="form-error" role="alert"></p>
-        </li>
-      </ol>
-      <div class="welcome-next">
-        <h2>What's next</h2>
-        <div class="form-actions">
-          <button id="welcome-start" type="button" class="primary">Start your first session</button>
-          <button id="welcome-pair" type="button" class="secondary">Pair your phone</button>
+        </div>
+
+        <div id="welcome-phone" class="wizard-step" hidden>
+          <p>Your phone shows what your agents are doing and answers their questions, from anywhere.</p>
+          <p class="muted">Pairing takes a QR code and six digits, and happens on the Devices page. Nothing is sent anywhere until you choose it, and you can revoke a phone at any time.</p>
+        </div>
+
+        <div id="welcome-done" class="wizard-step" hidden>
+          <ul id="welcome-summary" class="wizard-summary"></ul>
+        </div>
+
+        <div class="wizard-actions">
+          <button id="welcome-back" type="button" class="secondary" hidden>Back</button>
+          <button id="welcome-next" type="button" class="primary">Get started</button>
+          <button id="welcome-pair" type="button" class="primary" hidden>Connect my phone</button>
+          <button id="welcome-start" type="button" class="primary" hidden>Start your first session</button>
+          <button id="welcome-skip-step" type="button" class="link-button" hidden>Skip for now</button>
         </div>
         <p id="welcome-next-error" class="form-error" role="alert"></p>
+        <p class="wizard-exit"><button id="welcome-skip" type="button" class="link-button">Already set up? Skip setup</button></p>
       </div>
     </section>
   </main>
