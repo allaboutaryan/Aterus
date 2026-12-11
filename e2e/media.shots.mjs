@@ -6,12 +6,15 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {Host, signIn, watch} from './harness.mjs';
+import {ANSWER, PROMPTS, SCRIPTS} from './prompts.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const RAW = path.join(ROOT, '.artifacts', 'media', 'raw');
 
-// The stand-in agent: answers the help probes like the test fixture, then prints scripted demo
-// lines. Codex's real approval wording marks the cart session "Needs you". No network, no files.
+// The stand-in agent: answers the help probes like the test fixture, then prints the scripted
+// reply to each of the Guide page's prompts, from e2e/prompts.mjs — the one source the website
+// and these pictures share. Codex's real approval wording marks the cart session "Needs you".
+// No network, no files.
 const DEMO_AGENT = `#!/usr/bin/env python3
 # Demo agent for README images only. No network, no files.
 import sys, time
@@ -29,27 +32,7 @@ if sys.argv[1:3] == ['auth', 'status']:
 if sys.argv[1:3] == ['login', 'status']:
     print('Logged in using ChatGPT')
     sys.exit(0)
-SCRIPTS = {
-    'cart': ['* Reading src/cart.js',
-             '* Found it: items are rounded one by one,',
-             '  so the total can be a cent off.',
-             '* Edited src/cart.js: round once (+4 -3)',
-             '* Added a test for 3 x $0.335',
-             '',
-             'Would you like to run the following command?',
-             '  $ npm test'],
-    'yes': ['  $ npm test',
-            '  ok  cart total rounds once',
-            '  ok  41 other tests',
-            '  42 passing (1.2s)',
-            '* Done. 3 x $0.335 now totals $1.01.'],
-    'docs': ['* Reading pull requests since 2.3.0',
-             '* 14 changes: 5 features, 7 fixes',
-             '* Writing CHANGELOG.md for 2.4.0'],
-    'search': ['* Profiling GET /products?q=lamp',
-               '* 38 of 52 ms is a full table scan',
-               '* Adding migration 0012_name_index.sql'],
-}
+SCRIPTS = ${JSON.stringify(SCRIPTS)}
 print('Demo agent ready.', flush=True)
 for line in sys.stdin:
     text = line.strip().lower()
@@ -69,6 +52,7 @@ class DemoHost extends Host {
   get workspace() { return path.join(this.dir, 'storefront'); }
 }
 
+const prompt = id => PROMPTS.find(item => item.id === id).prompt;
 const shot = (page, name) => page.screenshot({path: path.join(RAW, name + '.png')});
 // One element, cropped by the browser: used where a full frame would show a folder path, a
 // pairing address or a QR code that has no place in a public screenshot.
@@ -84,7 +68,9 @@ async function dismissHint(page) {
 // filled-in sheet is photographed just before it launches.
 async function startSession(page, {project, agent, title, folder, line, sheet}) {
   await page.locator('#new-session').click();
-  await page.locator('#create-projects button', {hasText: project}).click();
+  // With one project added there is nothing to choose between, and the sheet offers no cards.
+  const card = page.locator('#create-projects button', {hasText: project});
+  if (await card.isVisible()) await card.click();
   await page.locator('#create-dialog label.agent-card', {hasText: agent}).click();
   // The sheet opens where this project was last used, so step in only when it has not.
   if (folder && (await page.locator('#folder-current').textContent()) !== folder) {
@@ -122,13 +108,13 @@ test('media: demo screenshots, the phone approval flow and the cards', async ({p
     await expect(page.locator('#workspace-status')).toHaveText('api-server added.');
     await page.evaluate(() => { location.hash = '#/sessions'; });
 
-    await startSession(page, {project: 'storefront', agent: 'Claude Code', title: 'Release notes for 2.4', line: 'docs'});
+    await startSession(page, {project: 'storefront', agent: 'Claude Code', title: 'Release notes for 2.4', line: prompt('docs')});
     await expect(page.locator('#output')).toContainText('CHANGELOG.md for 2.4.0');
     await page.locator('#close-terminal').click();
-    await startSession(page, {project: 'api-server', agent: 'Claude Code', title: 'Speed up product search', folder: 'db', line: 'search'});
+    await startSession(page, {project: 'api-server', agent: 'Claude Code', title: 'Speed up product search', folder: 'db', line: prompt('search')});
     await expect(page.locator('#output')).toContainText('0012_name_index');
     await page.locator('#close-terminal').click();
-    await startSession(page, {project: 'storefront', agent: 'Codex', title: 'Fix cart rounding', folder: 'src', line: 'cart',
+    await startSession(page, {project: 'storefront', agent: 'Codex', title: 'Fix cart rounding', folder: 'src', line: prompt('cart'),
       sheet: `mac-new-session-${scheme}`});
     await expect(page.locator('#output')).toContainText('$ npm test');
     await dismissHint(page);
@@ -206,7 +192,7 @@ test('media: demo screenshots, the phone approval flow and the cards', async ({p
       await expect(bar.locator('.answer-option')).toHaveCount(3);
       await clip(bar, `phone-answer-bar-${scheme}`);
 
-      const answer = 'yes, run the tests';
+      const answer = ANSWER;
       const field = phone.locator('#terminal-input');
       await field.click();
       for (let i = 1; i <= answer.length; i += 3) {
@@ -269,5 +255,28 @@ test('media: social preview and share image', async ({page}, testInfo) => {
       <div class="agents">Claude Code · Codex · Gemini · OpenCode · Kiro · Pi</div>
     </div><div class="phone"></div></div></body></html>`);
     await page.screenshot({path: path.join(RAW, name + '.png')});
+  }
+});
+
+// Every prompt the Guide page offers, typed into a real session in the demo project. The page
+// shows the prompts, never a result, and this is what makes each one a prompt that has been
+// run rather than a sentence someone liked the sound of.
+test('media: the Guide page prompts run in the demo project', async ({page}, testInfo) => {
+  test.skip(testInfo.project.use.colorScheme !== 'dark', 'the prompts are run once');
+  const host = new DemoHost();
+  try {
+    const problems = watch(page);
+    await signIn(page, await host.start());
+    for (const item of PROMPTS) {
+      await startSession(page, {project: 'storefront', agent: 'Codex', title: item.title, line: item.prompt});
+      for (const line of item.reply) {
+        if (line.trim()) await expect(page.locator('#output')).toContainText(line.trim());
+      }
+      await page.locator('#close-terminal').click();
+    }
+    await expect(page.locator('#sessions .session-row')).toHaveCount(PROMPTS.length);
+    expect(problems).toEqual([]);
+  } finally {
+    await host.dispose();
   }
 });
