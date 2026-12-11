@@ -102,6 +102,23 @@ assert.equal(light['--touch'], '44px');
 assert.match(base, /button,\s*\n\s*select,\s*\n\s*input:not\(\[type=checkbox\]\):not\(\[type=radio\]\),\s*\n\s*textarea\s*\{[^}]*min-height:\s*var\(--touch\)/,
   'controls are at least 44px tall');
 
+// The back button carries only an arrow on a phone, so it needs a width of its own to stay a
+// 44px target; every other control gets there through its text.
+const views = read('views.css');
+assert.match(views, /\.back-button\s*\{[^}]*min-width:\s*var\(--touch\)/, 'the back button is a 44px target');
+
+// xterm paints its viewport black under the last row, which showed as a black strip above the
+// composer in both themes. The viewport takes the terminal's own background instead.
+assert.match(views, /#output \.xterm-viewport\s*\{[^}]*background-color:\s*var\(--terminal-bg\)/,
+  'no black strip: the terminal viewport uses the terminal background');
+
+// A phone sees the page name in the heading below; the breadcrumb above it only costs height.
+assert.match(views, /@media \(max-width: 640px\)\s*\{[\s\S]*?\.breadcrumb\s*\{\s*display:\s*none/,
+  'the breadcrumb is not repeated on a phone');
+
+// Start stays on screen while the sheet scrolls.
+assert.match(views, /\.sheet \.form-actions\s*\{[^}]*position:\s*sticky/, 'the sheet keeps Start in reach');
+
 // ---- Theme bootstrap: an external classic script in <head>, before the stylesheets.
 const html = fs.readFileSync(path.join(PUBLIC, 'index.html'), 'utf8');
 const head = html.slice(0, html.indexOf('</head>'));

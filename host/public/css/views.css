@@ -875,6 +875,9 @@ h1 span {
 
 .back-button {
   min-height: var(--touch);
+  /* On a phone the label is hidden and only the arrow is left, so the width cannot come from
+     the text. Without this the button measured 36px wide, under our own 44px rule. */
+  min-width: var(--touch);
   padding: 0 14px;
   border: 1px solid var(--border-control);
   border-radius: 9px;
@@ -1374,7 +1377,13 @@ h1 span {
   }
 
   header {
-    height: 57px;
+    height: 48px;
+  }
+
+  /* The page name is the heading right below, so the breadcrumb above it only costs height.
+     What is left on a phone is the project switcher and the connection chip. */
+  .breadcrumb {
+    display: none;
   }
 
   .page-heading {
@@ -1530,6 +1539,9 @@ h1 span {
 
 #output .xterm-viewport {
   overscroll-behavior: contain;
+  /* xterm paints this viewport itself, and its rows cover only whole lines, so the remainder
+     showed as a dark strip above the composer. Use the terminal's own background instead. */
+  background-color: var(--terminal-bg);
 }
 
 #native-status,
@@ -1916,6 +1928,52 @@ body:has(#session-page:not([hidden])) #install-banner {
   display: grid;
   grid-template-columns: repeat(auto-fill,minmax(170px,1fr));
   gap: 10px;
+}
+
+/* The agents you cannot start yet: one row that opens, never a screen of disabled cards. */
+.agent-more {
+  grid-column: 1 / -1;
+}
+
+.agent-more summary {
+  min-height: var(--touch);
+  display: flex;
+  align-items: center;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.agent-more .agent-cards {
+  margin-top: 10px;
+}
+
+/* Where the session will run, said once at the top so a phone need not scroll to check. */
+.create-place {
+  margin: 0 0 18px;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.create-place b {
+  color: var(--text);
+  font-weight: 600;
+}
+
+/* .link-button is coloured for a strong background; on the sheet it needs the page's own text
+   colour to stay readable (axe-core flagged the contrast). */
+.create-place .link-button {
+  color: var(--text);
+  text-decoration: underline;
+  min-height: var(--touch);
+}
+
+/* Start stays on screen while the rest of the sheet scrolls under it. */
+.sheet .form-actions {
+  position: sticky;
+  bottom: 0;
+  margin-bottom: 0;
+  padding: 12px 0;
+  background: var(--bg);
 }
 
 .agent-card {

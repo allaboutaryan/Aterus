@@ -63,11 +63,21 @@ export function claimPairCode() {
   const rest = fragment.toString();
   history.replaceState(null, '', location.pathname + location.search + (rest ? '#' + rest : ''));
   $('pair-code').value = code;
+  // Scanned from the computer's QR code: those 12 characters are a token the phone sends, not
+  // something to read, retype, or mistake for the 6-digit code shown next. Hide the field, and
+  // do not repeat the step the scan has already done. A link typed by hand still shows both.
+  $('pair-code-field').hidden = true;
+  $('pair-intro').hidden = true;
+  $('pair-hint').textContent = 'Name this device and tap Connect device.';
 }
 
 // The phone's side of pairing: request with the code from the QR, show the 6-digit code to
 // type on the computer, then open the workspace once approved. Every end state offers one
 // clear way back ("Start again").
+// The one line the page shows when the code has to be typed or scanned. index.html carries the
+// same sentence for the first paint; test_connect_phone.cjs holds the two together.
+const SCAN_HINT = 'On your computer, open Aterus → Devices and scan the QR code it shows.';
+
 const PROBLEMS = {
   PAIRING_INVALID: 'This pairing code is not valid any more. Create a new QR code on your computer and scan it.',
 };
@@ -116,6 +126,11 @@ export function createPhonePairing({onApproved = boot} = {}) {
     hint.hidden = false;
     expiry.textContent = '';
     fields.hidden = false;
+    // The scanned token is dead once a request ends, so the form comes back whole: a fresh scan
+    // fills it again, and a code read off the computer can be typed in.
+    $('pair-code-field').hidden = false;
+    $('pair-intro').hidden = false;
+    hint.textContent = SCAN_HINT;
     submit.disabled = false;
     $('auth-error').textContent = '';
     $('pair-code').focus();

@@ -63,6 +63,17 @@ const load = file => import(pathToFileURL(path.join(PUBLIC, 'js', file)).href);
   let boots = 0;
   claimPairCode();
   assert.equal(f.$('pair-code').value, 'ABC123');
+  // Scanned: the 12-character token is not something to read, retype or mistake for the
+  // 6-digit code, and the step the scan already completed is not repeated.
+  assert.equal(f.$('pair-code-field').hidden, true, 'the token field is hidden after a scan');
+  assert.equal(f.$('pair-intro').hidden, true, 'the first step is not repeated after a scan');
+  assert.equal(f.$('pair-hint').textContent, 'Name this device and tap Connect device.');
+  // The page and the view say the same single line while a code still has to be found.
+  const shell = fs.readFileSync(path.join(PUBLIC, 'index.html'), 'utf8');
+  const authSource = fs.readFileSync(path.join(PUBLIC, 'js/views/auth.js'), 'utf8');
+  const line = authSource.match(/const SCAN_HINT = '([^']+)';/)[1];
+  assert.ok(shell.includes('<p id="pair-hint" class="muted">' + line + '</p>'), 'the page starts with the same line');
+  assert.equal(line.split('. ').length, 1, 'one sentence, not two');
   assert.equal(f.history[0][2], '/', 'remove pairing secret fragment immediately');
   createPhonePairing({onApproved: async () => { boots++; }});
   let statuses = 0;

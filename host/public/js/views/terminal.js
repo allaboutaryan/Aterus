@@ -5,7 +5,7 @@ import {pageTitle} from '../attention.js';
 import {connectionTrouble, onReconnect, retryDelay} from '../connection.js';
 import {$, clearToast, option, protect, setText, toast} from '../dom.js';
 import {sessionProblem} from '../problems.js';
-import {terminalFontSize, terminalScreenReader, tipSeen} from '../preferences.js';
+import {draftFor, saveDraft, terminalFontSize, terminalScreenReader, tipSeen} from '../preferences.js';
 import {currentHash, onEveryRoute, onRoute, reflect, showView} from '../router.js';
 import {statusChip} from '../status.js';
 import {agentById, store} from '../store.js';
@@ -507,6 +507,10 @@ export async function openTerminal(session) {
   $('terminal-help').textContent = HELP[session.attachment_kind] || controls.notice || DEFAULT_HELP;
   $('stop-session').textContent = session.attachment_kind ? 'Detach' : 'End session';
   $('output').replaceChildren();
+  // A message half typed before leaving this session comes back with it, and with it alone, so
+  // opening another session never shows someone else's half-sentence. Handoff fills the box
+  // itself after this, and keeps its prompt.
+  $('terminal-input').value = draftFor(session.id);
   $('terminal-error').textContent = '';
   $('session-heading').textContent = session.title;
   $('terminal-agent').textContent = agentById(session.agent).name.toUpperCase() + (signIn?.id === session.id ? ' · SIGN-IN' : '');
@@ -616,6 +620,7 @@ export function bindTerminal({refresh, loadFiles}) {
     if (!text) return;
     const input = promptInput(text);
     field.value = '';
+    saveDraft(view.selected?.id, '');
     resetComposer();
     try {
       await send(input);
@@ -629,6 +634,10 @@ export function bindTerminal({refresh, loadFiles}) {
     event.preventDefault();
     return submitPrompt();
   };
+  // Keep what is typed, for this session and this tab only. Sending or ending clears it.
+  $('terminal-input').addEventListener('input', () => {
+    saveDraft(view.selected?.id, $('terminal-input').value);
+  });
   // Detach leaves the original agent running, so it acts at once. End session asks first.
   let ending = null;
   const stop = async id => {

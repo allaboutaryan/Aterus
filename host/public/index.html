@@ -25,11 +25,11 @@
     <div class="wordmark">aterus<span>↗</span></div>
     <p class="eyebrow">YOUR AGENTS, WITHIN REACH</p>
     <h1 id="auth-title">A little closer<br>to your next idea.</h1>
-    <p>Pair this device with your computer to access your coding sessions.</p>
+    <p id="pair-intro">Pair this device with your computer to access your coding sessions.</p>
     <form id="pair-form">
       <div id="pair-fields" class="pair-fields">
         <label>Device name<input id="device-name" value="My phone" maxlength="40" required></label>
-        <label>Pairing code<input id="pair-code" placeholder="Code from your computer" autocomplete="off" required></label>
+        <label id="pair-code-field">Pairing code<input id="pair-code" placeholder="Code from your computer" autocomplete="off" required></label>
         <button id="pair-submit" type="submit" class="primary">Connect device ↗</button>
       </div>
       <div id="phone-waiting" class="phone-waiting" hidden>
@@ -41,7 +41,7 @@
       </div>
       <button id="pair-restart" type="button" class="secondary" hidden>Start again</button>
     </form>
-    <p id="pair-hint" class="muted">On your computer, open Aterus and go to Devices. Scan the QR code it shows, or open its phone link here.</p>
+    <p id="pair-hint" class="muted">On your computer, open Aterus → Devices and scan the QR code it shows.</p>
     <p id="auth-error" role="alert"></p>
   </div>
 </div>
@@ -447,6 +447,7 @@
   <form id="create-form">
     <div class="dialog-header"><span class="eyebrow">A NEW THREAD</span><button type="button" id="close-create" class="icon-button" aria-label="Close">×</button></div>
     <h2 id="create-title">Start a session</h2>
+    <p id="create-place" class="create-place">Runs in <b id="create-place-text"></b> <button id="create-place-change" type="button" class="link-button">Change</button></p>
 
     <fieldset class="agent-field">
       <legend>Agent</legend>
@@ -517,6 +518,7 @@
       <button id="font-larger" type="button" class="secondary" aria-label="A+ larger text">A+</button>
     </div>
     <p class="muted menu-tip">Pinch the terminal to resize text. Turn your phone sideways for wider lines.</p>
+    <button id="menu-stop" type="button" class="menu-item">Stop the agent (Esc)</button>
     <button id="menu-end" type="button" class="menu-item menu-danger">End session</button>
   </div>
   <div class="dialog-actions"><button id="session-menu-close" type="button" class="secondary">Close</button></div>

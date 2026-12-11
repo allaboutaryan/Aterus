@@ -17,16 +17,17 @@ const phone = matches => () => ({matches});
 (async () => {
   const preferences = await load('preferences.js');
 
-  // ---- Terminal text size: 12–16 only, default 13 on desktop and 12 on phones.
+  // ---- Terminal text size: 12–16 only, 13 everywhere until the reader changes it. A phone
+  // started at 12, which broke long agent lines mid-word at 390px.
   setGlobal('matchMedia', phone(false));
   setGlobal('localStorage', storage());
   assert.equal(preferences.terminalFontSize(), 13, 'desktop default');
   setGlobal('matchMedia', phone(true));
-  assert.equal(preferences.terminalFontSize(), 12, 'phone default');
+  assert.equal(preferences.terminalFontSize(), 13, 'phone default');
   // Only an exact integer string from 12 to 16 counts; Number() would accept the rest.
   for (const bad of ['11', '17', '13.5', 'big', '', '13.0', '1.3e1', '0xD', ' 14', '014', '+15']) {
     setGlobal('localStorage', storage({'aterus-terminal-font-size': bad}));
-    assert.equal(preferences.terminalFontSize(), 12, 'invalid stored size ignored: ' + bad);
+    assert.equal(preferences.terminalFontSize(), 13, 'invalid stored size ignored: ' + bad);
     assert.throws(() => preferences.setTerminalFontSize(bad), /12 to 16/);
   }
   const store = storage();
@@ -35,7 +36,7 @@ const phone = matches => () => ({matches});
   assert.deepEqual(store.data, {'aterus-terminal-font-size': '15'}, 'only the size is stored');
   assert.equal(preferences.terminalFontSize(), 15);
   setGlobal('localStorage', {getItem() { throw new Error('blocked'); }, setItem() { throw new Error('blocked'); }});
-  assert.equal(preferences.terminalFontSize(), 12, 'storage failures fall back to the default');
+  assert.equal(preferences.terminalFontSize(), 13, 'storage failures fall back to the default');
   assert.equal(preferences.setTerminalFontSize(14), 14, 'storage failures do not break the setting');
 
   // ---- Terminal screen reader mode: off unless exactly "on" is stored.

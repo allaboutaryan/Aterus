@@ -32,7 +32,10 @@ const FOLDERS = {
   app: {path: 'app', parent: '', truncated: false, folders: [{name: 'src', path: 'app/src'}]},
 };
 const folderButtons = h => h.$('folder-list').children.map(item => item.children[0]);
-const cards = h => h.$('agent-cards').children.map(card => {
+// Installed agents are cards of their own; the rest sit inside one folded row.
+const cards = h => h.$('agent-cards').children
+  .flatMap(node => node.classList?.contains('agent-more') ? node.children[1].children : [node])
+  .map(card => {
   const [radio, name, meta, readiness] = card.children;
   return {radio, name: name.textContent, meta: meta.textContent, icon: readiness.children[0], text: readiness.children[1].textContent};
 });
@@ -62,11 +65,18 @@ const sessionRows = h => h.$('sessions').children.flatMap(group => (group.childr
     // Readiness cards: one radio per agent, words plus a decorative icon; missing agents disabled.
     const agentCards = cards(h);
     assert.deepEqual(agentCards.map(c => [c.radio.value, c.radio.disabled, c.radio.checked]),
-      [['kiro', true, false], ['claude', false, true], ['opencode', false, false]], 'the first installed agent is preselected');
+      [['claude', false, true], ['opencode', false, false], ['kiro', true, false]],
+      'agents you can start come first, and the first of them is preselected');
+    // The agents that cannot start fold into one row, so Start is not two screens away.
+    const folded = h.$('agent-cards').children.at(-1);
+    assert.equal(folded.tag, 'details', 'agents that are not installed are folded away');
+    assert.equal(folded.children[0].textContent, '1 more you can install');
+    assert.equal(folded.children[1].children.length, 1, 'the folded row holds the agent');
+    assert.equal(h.$('agent-cards').children.length, 3, 'two installed cards and one folded row');
     assert(agentCards.every(c => c.radio.type === 'radio' && c.radio.name === 'agent'));
-    assert.deepEqual(agentCards.map(c => c.text), ['Not installed', 'Sign-in unknown', 'Sign-in unknown']);
+    assert.deepEqual(agentCards.map(c => c.text), ['Sign-in unknown', 'Sign-in unknown', 'Not installed']);
     assert(agentCards.every(c => c.icon.attributes['aria-hidden'] === 'true' && c.icon.textContent));
-    assert.equal(agentCards[1].meta, '2.1.0');
+    assert.equal(agentCards[0].meta, '2.1.0');
     assert.equal(h.$('agent-select').value, 'claude');
     assert.equal(h.$('create-dialog').open, true);
     assert.equal(h.$('cwd').value, '/w', 'the workspace root is the default folder');
@@ -75,6 +85,8 @@ const sessionRows = h => h.$('sessions').children.flatMap(group => (group.childr
     assert.deepEqual(folderButtons(h).map(b => b.textContent), ['app', '<b>odd</b>'], 'folder names are plain text');
     assert.equal(h.$('folder-up').hidden, true, 'no Up one level at the workspace root');
     assert.equal(h.$('folder-current').textContent, 'Workspace root');
+    // One compact line at the top says where the session will run, without scrolling.
+    assert.equal(h.$('create-place-text').textContent, 'Workspace root');
     assert.equal(folderButtons(h)[0].attributes['aria-label'], 'Open folder app');
     // The readiness line is a live region: changing folder must not rewrite (re-announce) it.
     const health = h.$('agent-health');
@@ -89,6 +101,7 @@ const sessionRows = h => h.$('sessions').children.flatMap(group => (group.childr
     assert.equal(h.requests('GET /api/folders').at(-1).url, '/api/folders?path=app');
     assert.equal(h.$('cwd').value, '/w/app');
     assert.equal(h.$('folder-current').textContent, 'app');
+    assert.equal(h.$('create-place-text').textContent, 'app', 'the compact line follows the folder');
     assert.equal(globalThis.document.activeElement, h.$('folder-selected'), 'focus lands on the new location');
     assert.equal(h.$('folder-up').hidden, false, 'Up one level appears inside a folder');
     assert.deepEqual(folderButtons(h).map(b => b.textContent), ['src']);
@@ -97,11 +110,11 @@ const sessionRows = h => h.$('sessions').children.flatMap(group => (group.childr
     await folderButtons(h)[0].onclick();
 
     // Choosing another agent card updates the selection.
-    agentCards[2].radio.checked = true;
-    agentCards[2].radio.onchange();
-    assert.equal(h.$('agent-select').value, 'opencode');
     agentCards[1].radio.checked = true;
     agentCards[1].radio.onchange();
+    assert.equal(h.$('agent-select').value, 'opencode');
+    agentCards[0].radio.checked = true;
+    agentCards[0].radio.onchange();
     await tick();
     assert.match(h.$('agent-health').textContent, /2\.1\.0 · Sign-in unknown/);
     assert.equal(h.$('login-agent').disabled, false, 'sign-in is offered when the agent supports it');
@@ -370,9 +383,9 @@ const sessionRows = h => h.$('sessions').children.flatMap(group => (group.childr
     const chip = opencode.children[1].children.find(child => child.classList?.contains('chip'));
     assert.ok(chip, 'the note is a chip');
     assert.ok(chip.classList.contains('neutral'));
-    const card = h.$('agent-cards').children[2];
+    const card = h.$('agent-cards').children[1];
     assert.match(card.text, /Untested version/);
-    assert.doesNotMatch(h.$('agent-cards').children[1].text, /Untested/);
+    assert.doesNotMatch(h.$('agent-cards').children[0].text, /Untested/);
   }
 
   // ---- Files ----

@@ -135,7 +135,11 @@ assert.match(html, /id="install-dismiss"/, 'the install banner can be dismissed'
 
 // Only these may leave the page flow: the phone tab bar, the toast and the phone session
 // page that fills the visible screen (fixed), and the desktop sidebar (sticky).
-const ALLOWED = {'.app-nav': 'fixed', '#toast': 'fixed', '#session-page': 'fixed', 'aside': 'sticky'};
+// The New session sheet's own actions are the one addition: they stick to the bottom of the
+// dialog that scrolls them, over that dialog and never over the page, so Start stays reachable
+// on a phone without scrolling past the whole form. Everything else stays in the flow.
+const ALLOWED = {'.app-nav': 'fixed', '#toast': 'fixed', '#session-page': 'fixed', 'aside': 'sticky',
+  '.sheet .form-actions': 'sticky'};
 for (const [file, source] of css) {
   const rules = source.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g);
   for (const [, selector, body] of rules) {
