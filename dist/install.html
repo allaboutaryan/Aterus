@@ -35,12 +35,13 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
 <script src="install.js" defer></script>
+<script src="copy.js" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <header class="site-header wrap">
 <a class="brand" href="./">aterus<span aria-hidden="true">↗</span></a>
-<nav aria-label="Main"><a href="./">Home</a><a href="install.html" aria-current="page">Install</a><a href="security.html">Security</a><a href="faq.html">FAQ</a></nav>
+<nav aria-label="Main"><a href="./">Home</a><a href="install.html" aria-current="page">Install</a><a href="guide.html">Guide</a><a href="security.html">Security</a><a href="faq.html">FAQ</a></nav>
 <a class="button" href="./#connect">Open my workspace</a>
 </header>
 <main id="main">
@@ -82,8 +83,8 @@
 <li>Download <a href="Aterus-host.zip" download>Aterus-host.zip</a> and extract it.</li>
 <li>In PowerShell, in the extracted <code>Aterus</code> folder, run:</li>
 </ol>
-<pre><code>.\Setup-Windows.ps1
-.\Start-Aterus.cmd</code></pre>
+<div class="copy-block"><pre><code>.\Setup-Windows.ps1
+.\Start-Aterus.cmd</code></pre><button class="button secondary copy" type="button" data-copy aria-label="Copy the command: Setup-Windows.ps1 and Start-Aterus.cmd">Copy</button></div>
 <p class="small">Use agents installed as native programs; <code>.cmd</code>, <code>.bat</code> and <code>.ps1</code> wrappers are not supported. The setup script does not change your PowerShell script policy.</p>
 </section>
 
@@ -94,7 +95,7 @@
 <li>Download <a href="Aterus-host.zip" download>Aterus-host.zip</a> and extract it, or clone the <a href="https://github.com/allaboutaryan/Aterus" target="_blank" rel="noopener noreferrer">repository<span class="visually-hidden"> (opens in a new tab)</span></a>.</li>
 <li>Start Aterus with your project folder, then open the private address it prints, on the same computer:</li>
 </ol>
-<pre><code>python3 aterus.py --workspace /path/to/your/project</code></pre>
+<div class="copy-block"><pre><code>python3 aterus.py --workspace /path/to/your/project</code></pre><button class="button secondary copy" type="button" data-copy aria-label="Copy the command: python3 aterus.py --workspace">Copy</button></div>
 <p>For phone access, install cloudflared yourself from <a href="https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/downloads/" target="_blank" rel="noopener noreferrer">Cloudflare’s download page<span class="visually-hidden"> (opens in a new tab)</span></a> and make sure it is on your <code>PATH</code>. Aterus starts it only when you choose <strong>Enable phone access</strong>.</p>
 </section>
 
