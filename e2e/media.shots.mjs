@@ -21,6 +21,14 @@ if any(a in ('--help', '-h', '--version', '-v', 'help') for a in sys.argv[1:]):
     else:
         print('demo 0.0.0 (fixture)\\nUsage: claude [--model MODEL] [--resume ID] [--fork-session] [-c, --config KEY=VALUE] [--settings FILE]')
     sys.exit(0)
+# The sign-in status checks, answered the way a signed-in CLI answers them, so the readiness
+# card in the pictures shows the state an ordinary user is in rather than an unprobed stub.
+if sys.argv[1:3] == ['auth', 'status']:
+    print('{"loggedIn": true}')
+    sys.exit(0)
+if sys.argv[1:3] == ['login', 'status']:
+    print('Logged in using ChatGPT')
+    sys.exit(0)
 SCRIPTS = {
     'cart': ['* Reading src/cart.js',
              '* Found it: items are rounded one by one,',
@@ -62,6 +70,9 @@ class DemoHost extends Host {
 }
 
 const shot = (page, name) => page.screenshot({path: path.join(RAW, name + '.png')});
+// One element, cropped by the browser: used where a full frame would show a folder path, a
+// pairing address or a QR code that has no place in a public screenshot.
+const clip = (locator, name) => locator.screenshot({path: path.join(RAW, name + '.png')});
 
 // The one-time "Going back keeps the agent running" hint, closed so the terminal shows more.
 async function dismissHint(page) {
@@ -69,13 +80,25 @@ async function dismissHint(page) {
   if (await got.isVisible()) await got.click();
 }
 
-// Starts a session from the New session sheet and sends one scripted line.
-async function startSession(page, {project, agent, title, folder, line}) {
+// Starts a session from the New session sheet and sends one scripted line. With `sheet`, the
+// filled-in sheet is photographed just before it launches.
+async function startSession(page, {project, agent, title, folder, line, sheet}) {
   await page.locator('#new-session').click();
   await page.locator('#create-projects button', {hasText: project}).click();
   await page.locator('#create-dialog label.agent-card', {hasText: agent}).click();
-  if (folder) await page.locator('#folder-list button', {hasText: folder}).click();
+  // The sheet opens where this project was last used, so step in only when it has not.
+  if (folder && (await page.locator('#folder-current').textContent()) !== folder) {
+    await page.locator('#folder-list button', {hasText: folder}).click();
+  }
+  if (folder) await expect(page.locator('#folder-current')).toHaveText(folder);
   await page.locator('#session-title').fill(title);
+  if (sheet) {
+    // The sheet is taller than the window; the top is the part that explains itself, and the
+    // owner-only "Folder path" field below stays out of the frame with it.
+    await page.locator('#create-dialog').evaluate(node => { node.scrollTop = 0; });
+    await page.waitForTimeout(200);
+    await shot(page, sheet);
+  }
   await page.locator('#launch-button').click();
   await expect(page.locator('#output')).toContainText('Demo agent ready');
   await page.locator('#terminal-input').fill(line);
@@ -89,6 +112,10 @@ test('media: demo screenshots, the phone approval flow and the cards', async ({p
   try {
     const problems = watch(page);
     await signIn(page, await host.start());
+    // The host checks each agent's sign-in in the background, a few seconds after the first
+    // request. The pictures wait for that answer instead of showing the "not checked yet" state.
+    await expect.poll(async () => page.evaluate(() => fetch('/api/state').then(response => response.json())
+      .then(state => state.agents.every(agent => agent.readiness !== 'unverified'))), {timeout: 40_000}).toBe(true);
     await page.evaluate(() => { location.hash = '#/workspaces'; });
     await page.locator('#workspace-input').fill(path.join(host.dir, 'api-server'));
     await page.locator('#workspace-form button[type="submit"]').click();
@@ -101,13 +128,22 @@ test('media: demo screenshots, the phone approval flow and the cards', async ({p
     await startSession(page, {project: 'api-server', agent: 'Claude Code', title: 'Speed up product search', folder: 'db', line: 'search'});
     await expect(page.locator('#output')).toContainText('0012_name_index');
     await page.locator('#close-terminal').click();
-    await startSession(page, {project: 'storefront', agent: 'Codex', title: 'Fix cart rounding', folder: 'src', line: 'cart'});
+    await startSession(page, {project: 'storefront', agent: 'Codex', title: 'Fix cart rounding', folder: 'src', line: 'cart',
+      sheet: `mac-new-session-${scheme}`});
     await expect(page.locator('#output')).toContainText('$ npm test');
     await dismissHint(page);
     await shot(page, `mac-session-${scheme}`);
     await page.locator('#close-terminal').click();
     await expect(page.locator('#group-attention .session-row', {hasText: 'Fix cart rounding'})).toContainText('Needs you', {timeout: 10_000});
     await shot(page, `mac-sessions-${scheme}`);
+
+    // The project switcher, cropped to the dialog: it lists projects by name, and the folder each
+    // one lives in never appears, so the picture carries no path from this computer.
+    await page.locator('#project-switch').click();
+    await expect(page.locator('#project-options button')).toHaveCount(2);
+    expect(await page.locator('#project-dialog').innerText()).not.toContain(host.dir);
+    await clip(page.locator('#project-dialog'), `mac-workspaces-${scheme}`);
+    await page.locator('#project-close').click();
 
     // Pair a phone the normal way: QR address, 6-digit code typed on the computer.
     await page.locator('#nav-devices').click();
@@ -128,6 +164,22 @@ test('media: demo screenshots, the phone approval flow and the cards', async ({p
       await request.locator('input').fill(code);
       await request.getByRole('button', {name: 'Approve phone'}).click();
       await expect(phone.locator('#shell')).toBeVisible();
+
+      // What a freshly paired phone sees first: the short list of things left to set up. The
+      // alerts step is offered because a session is running; it is declined before the picture,
+      // because headless Chromium reports notifications as blocked whatever it is told, and a
+      // phone that has never been asked is not a phone that said no.
+      const setup = phone.locator('#setup-card');
+      await expect(setup).toBeVisible();
+      await expect(phone.locator('#setup-steps li')).toHaveText([
+        /Add Aterus to your Home Screen/, /Turn on alerts when a session needs you/, /Start a session/]);
+      await phone.locator('#setup-steps button', {hasText: 'Not now'}).click();
+      await expect(phone.locator('#setup-steps li')).toHaveText([/Add Aterus to your Home Screen/, /Start a session/]);
+      await phone.waitForTimeout(400);
+      await shot(phone, `phone-finish-setup-${scheme}`);
+      await phone.locator('#setup-dismiss').click();
+      await expect(setup).toBeHidden();
+
       const row = phone.locator('#group-attention .session-row', {hasText: 'Fix cart rounding'});
       await expect(row).toContainText('Needs you', {timeout: 10_000});
       await phone.waitForTimeout(400);
@@ -147,6 +199,13 @@ test('media: demo screenshots, the phone approval flow and the cards', async ({p
       await phone.waitForTimeout(400);
       await frame(2200);
       await shot(phone, `phone-question-${scheme}`);
+
+      // The answer bar on its own: the agent's own choices, each one a full-width tap target.
+      const bar = phone.locator('#answer-bar');
+      await expect(bar).toBeVisible();
+      await expect(bar.locator('.answer-option')).toHaveCount(3);
+      await clip(bar, `phone-answer-bar-${scheme}`);
+
       const answer = 'yes, run the tests';
       const field = phone.locator('#terminal-input');
       await field.click();
@@ -162,6 +221,14 @@ test('media: demo screenshots, the phone approval flow and the cards', async ({p
       await frame(3200);
       await shot(phone, `phone-done-${scheme}`);
       fs.writeFileSync(path.join(RAW, `flow-${scheme}.json`), JSON.stringify(frames, null, 2));
+
+      // The paired devices list, cropped: no QR code and no pairing address in the frame.
+      await page.locator('#nav-devices').click();
+      await expect(page.locator('#devices-list .device-row')).toHaveCount(2, {timeout: 15_000});
+      const devices = await page.locator('#devices-list').innerText();
+      expect(devices).toContain('iPhone');
+      expect(devices).not.toContain(new URL(pairUrl).host);
+      await clip(page.locator('#devices-list'), `mac-devices-${scheme}`);
 
       // Before pairing the phone is not signed in yet (401); nothing else may fail.
       expect(phoneProblems.filter(text => !/401 \(Unauthorized\)/.test(text))).toEqual([]);
