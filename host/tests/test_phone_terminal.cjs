@@ -55,7 +55,7 @@ function setup(sessions, {controls = {variant: 'standard', submit: '\r'}, curren
   ({store} = await load('store.js'));
   const {keyLayout} = await load('keys.js');
   const terminal = await load('views/terminal.js');
-  const {bindTerminal, closeTerminal, openTerminal, pollOutput, terminalState: view} = terminal;
+  const {bindTerminal, closeTerminal, openTerminal, pollOutput, showSession, terminalState: view} = terminal;
 
   // ---- T2: the key bar is data, per agent: two rows of at most six keys.
   const standard = keyLayout('claude', {variant: 'standard'});
@@ -324,10 +324,63 @@ function setup(sessions, {controls = {variant: 'standard', submit: '\r'}, curren
     setGlobal('matchMedia', wasMatchMedia);
   }
 
+  // ---- T10: the answer bar, for a question the host can name.
+  {
+    const {answerOptions} = await load('keys.js');
+    // Only keys proved in the agent's own source are offered, and only for the question asked.
+    assert.deepEqual(answerOptions('codex-command').map(choice => [choice.label, choice.send]),
+      [['Yes', 'y'], ["Yes, don't ask again", 'a'], ['No', 'd']]);
+    assert.deepEqual(answerOptions('codex-edits').map(choice => choice.send), ['y', 'a'],
+      'the edits prompt has no decline key of its own, so none is offered');
+    assert.deepEqual(answerOptions('gemini-change'), [], 'an agent whose keys are unproven keeps the key bar');
+    assert.deepEqual(answerOptions('signal'), [], 'an announced question says nothing about its choices');
+    assert.deepEqual(answerOptions(''), []);
+    // Voice control says the words on the button, so the spoken name has to contain them.
+    for (const question of ['codex-command', 'codex-permissions', 'codex-edits']) {
+      const options = answerOptions(question);
+      assert.ok(options.length >= 2, question + ' offers at least a yes and one more');
+      for (const choice of options) {
+        assert.ok(choice.name.includes(choice.label), question + ': the spoken name keeps the words on the button');
+        assert.ok(choice.send.length === 1, question + ': one proven key, sent as the agent expects it');
+      }
+    }
+
+    const waiting = {...FIX, attention: true, question: 'codex-command'};
+    const h = setup([waiting]);
+    bindTerminal({refresh: async () => {}, loadFiles: async () => {}});
+    const hook = store.stateHooks.at(-1);
+    await showSession(waiting);
+    assert.equal(h.$('answer-bar').hidden, false, 'a waiting session offers its answers');
+    const choices = h.$('answer-options').children;
+    assert.deepEqual(choices.map(button => button.textContent), ['Yes', "Yes, don't ask again", 'No']);
+    assert.equal(choices[2].getAttribute('aria-label'), 'No, continue without running it',
+      'the spoken name says what No does, in the agent own wording');
+    assert.ok(choices.every(button => button.type === 'button'), 'the bar never submits the composer');
+    assert.equal(globalThis.document.activeElement, choices[0], 'a waiting session opens with its first answer in reach');
+    // A tap sends that agent own key, and the page says it went.
+    await choices[1].onclick();
+    await tick();
+    assert.equal(h.sent().at(-1), 'a');
+    assert.equal(h.$('answer-sent').textContent, 'Sent. Waiting for the agent…');
+    // The bar goes when the agent moves on, and the confirmation goes with it.
+    hook({sessions: [{...waiting, attention: false, question: ''}]});
+    assert.equal(h.$('answer-bar').hidden, true, 'the bar goes once the question is answered');
+    assert.equal(h.$('answer-sent').textContent, '');
+    assert.equal(h.$('answer-options').children.length, 0);
+    // A waiting session Aterus cannot read shows no bar; the key bar answers it as before.
+    hook({sessions: [{...waiting, question: 'signal'}]});
+    assert.equal(h.$('answer-bar').hidden, true);
+    closeTerminal();
+  }
+
   const html = fs.readFileSync(path.join(__dirname, '../public/index.html'), 'utf8');
   assert.match(html, /<button id="session-menu-open" type="button" class="icon-button[^"]*" aria-haspopup="dialog" aria-label="Session menu">/);
   assert.match(html, /<textarea id="terminal-input"[^>]*placeholder="Message the agent…"/);
   assert.match(html, /<button id="menu-stop" type="button" class="menu-item">Stop the agent \(Esc\)<\/button>/);
+  // T10: the answers sit above the composer, so a thumb reaches them first.
+  assert.ok(html.indexOf('id="answer-bar"') < html.indexOf('id="input-form"'), 'the answers come before the composer');
+  assert.match(html, /<div id="answer-bar" class="answer-bar" role="group" aria-labelledby="answer-title" hidden>/);
+  assert.match(html, /<p id="answer-sent" class="answer-sent" role="status"><\/p>/, 'the confirmation is announced');
   assert.match(html, /<div id="terminal-keys" class="terminal-controls" role="group" aria-label="Terminal keys"><\/div>/);
   assert.doesNotMatch(html, /data-key=/, 'keys come from keys.js');
   for (const id of ['session-menu', 'keys-dialog', 'copy-dialog']) assert.match(html, new RegExp('<dialog id="' + id + '" [^>]*aria-labelledby='));
@@ -335,5 +388,5 @@ function setup(sessions, {controls = {variant: 'standard', submit: '\r'}, curren
   const sw = fs.readFileSync(path.join(__dirname, '../public/sw.js'), 'utf8');
   for (const file of ['/js/keys.js', '/js/views/session-tools.js']) assert.ok(sw.includes("'" + file + "'"), 'the offline shell includes ' + file);
 
-  console.log('PASS: key bar as data per agent (two rows, ⋯ sheet, OpenCode keys), session menu, text size and pinch, copy mode, growing composer with safe multi-line send, hardware keyboard, one-time tip, end announcement (fixtures only)');
+  console.log('PASS: key bar as data per agent (two rows, ⋯ sheet, OpenCode keys), answer bar for a named question, session menu, text size and pinch, copy mode, growing composer with safe multi-line send, hardware keyboard, one-time tip, end announcement (fixtures only)');
 })().catch(error => { console.error(error); process.exit(1); });

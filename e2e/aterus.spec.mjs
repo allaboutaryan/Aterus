@@ -356,8 +356,20 @@ test('sessions at a glance: needs you, rename, files insert path, archive, delet
   await expect(page.locator('#attention-announce')).toHaveText('Approve deploy needs you.');
   await audit(page, testInfo, 'sessions-needs-you');
 
-  // Answering clears it.
+  // P2: opening a waiting session puts that question's own choices under the thumb, with the
+  // first one already focused, instead of a terminal to read and a key bar to decode.
   await waiting.click();
+  await expect(page.locator('#answer-bar')).toBeVisible();
+  await expect(page.locator('#answer-options button')).toHaveText(['Yes', "Yes, don't ask again", 'No']);
+  await expect(page.locator('#answer-options button').first()).toBeFocused();
+  await audit(page, testInfo, 'session-answer-bar');
+  await page.locator('#answer-options button').first().click();
+  await expect(page.locator('#answer-sent')).toHaveText('Sent. Waiting for the agent\u2026');
+  // Codex applies that shortcut as it arrives, with no Enter: the question is answered, so the
+  // bar goes and the composer is the way back in.
+  await expect(page.locator('#answer-bar')).toBeHidden({timeout: 10_000});
+
+  // Answering in words clears it too.
   await page.locator('#terminal-input').fill('y');
   await page.locator('#terminal-input').press('Enter');
   await expect(page.locator('#output')).toContainText('You said: y');

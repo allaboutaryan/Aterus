@@ -449,8 +449,11 @@ def state(h, request):
     # Active sessions, then the newest finished ones; older and archived ones come from /api/sessions.
     active = hub.active_sessions()
     for session in active:
-        # A fixed flag only: whether the agent asked a verified approval question since the last input.
-        session['attention'] = session['state'] == 'running' and hub.attention(session['id'], session['agent'])
+        # A fixed flag, and the fixed id of the question asked, so the phone can offer that
+        # question's own choices. The question's own text never leaves this computer.
+        question = hub.question(session['id'], session['agent']) if session['state'] == 'running' else ''
+        session['attention'] = bool(question)
+        session['question'] = question
         # Sessions started with a saved context: whether the agent said CONTEXT LOADED yet.
         session['context'] = hub.context_status(session['id'])
     finished, more = hub.session_page()
@@ -480,11 +483,12 @@ def attention(h, request):
         if session['state'] != 'running':
             continue
         state = h.hub.attention_state(session['id'])
-        if not state and not h.hub.attention(session['id'], session['agent']):
+        question = h.hub.question(session['id'], session['agent'])
+        if not question:
             continue
         state = state or {}
         waiting.append({'id': session['id'], 'agent': session['agent'], 'kind': state.get('kind', 'question'),
-                        'since': state.get('since')})
+                        'question': question, 'since': state.get('since')})
     return h.reply(200, {'sessions': waiting})
 
 

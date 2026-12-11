@@ -294,8 +294,30 @@ class AttentionPatternTests(unittest.TestCase):
             self.assertFalse(agents.needs_you(agent, (miss + '\r\n').encode()), miss)
 
     def test_every_pattern_has_a_case(self):
-        declared = {(agent, text) for agent, texts in agents.ATTENTION_PATTERNS.items() for text in texts}
+        declared = {(agent, text) for agent, prompts in agents.ATTENTION_PATTERNS.items() for _, text in prompts}
         self.assertEqual(declared, {(agent, text) for agent, text, _, _ in ATTENTION_CASES})
+
+    def test_every_prompt_has_its_own_id(self):
+        ids = [name for prompts in agents.ATTENTION_PATTERNS.values() for name, _ in prompts]
+        self.assertEqual(len(ids), len(set(ids)), 'one id per verified prompt')
+        for name in ids:
+            self.assertRegex(name, r'^[a-z]+-[a-z]+$', 'a fixed id, never text from the output')
+
+    def test_the_id_says_which_question_was_asked(self):
+        # The phone offers an agent's own choices only for a question it can name.
+        self.assertEqual(agents.question_prompt('codex', b'Would you like to run the following command?\r\n'),
+                         'codex-command')
+        self.assertEqual(agents.question_prompt('codex', b'Would you like to grant these permissions?\r\n'),
+                         'codex-permissions')
+        self.assertEqual(agents.question_prompt('codex', b'Would you like to make the following edits?\r\n'),
+                         'codex-edits')
+        self.assertEqual(agents.question_prompt('gemini', b'Apply this change?\r\n'), 'gemini-change')
+        self.assertEqual(agents.question_prompt('codex', b'All done.\r\n'), '')
+        self.assertEqual(agents.question_prompt('claude', b'Would you like to run the following command?\r\n'), '',
+                         'an agent with no verified wording is never named')
+        answered = b'Would you like to run the following command?\r\ny\r\nDone.\r\n'
+        self.assertEqual(agents.question_prompt('codex', answered, since=len(answered)), '',
+                         'a question asked before the last input is answered')
 
     def test_agents_without_verified_text_never_match(self):
         # Claude Code and Kiro prompt text is not in any public source; Pi has no built-in prompts.
@@ -333,6 +355,26 @@ class HubAttentionTests(HubFixture):
         self.assertFalse(self.hub.attention('s1'))
         self.log(b'Ran it.\r\nWould you like to make the following edits?\r\n')
         self.assertTrue(self.hub.attention('s1'), 'the next question')
+
+    def test_the_question_id_names_the_prompt_and_follows_the_last_input(self):
+        # The phone offers an agent's own choices, so it needs to know which question was asked.
+        self.assertEqual(self.hub.question('s1'), '')
+        self.log(b'$ rm -rf build/old\r\nWould you like to run the following command?\r\n')
+        self.assertEqual(self.hub.question('s1'), 'codex-command')
+        self.hub.remember_input('s1', 'y')
+        self.assertEqual(self.hub.question('s1'), '', 'answered')
+        self.log(b'Ran it.\r\nWould you like to make the following edits?\r\n')
+        self.assertEqual(self.hub.question('s1'), 'codex-edits', 'the next question, by its own id')
+        self.hub.live.pop('s1')
+        self.assertEqual(self.hub.question('s1'), '', 'an ended session waits on nothing')
+
+    def test_an_announced_question_is_named_signal_only(self):
+        # Codex can announce a question without Aterus reading the wording: the phone is told
+        # that one is open, and nothing about its choices.
+        self.hub.signal_sessions['s1'] = {'agent': 'codex', 'events': None, 'offset': 0, 'carry': b'', 'files': []}
+        self.hub.signal_output('s1', b'\x1b]9;Approval requested: deploy\x07')
+        self.assertEqual(self.hub.question('s1'), 'signal')
+        self.assertTrue(self.hub.attention('s1'), 'it is still waiting for an answer')
 
     def test_only_running_sessions_and_never_sign_in_sessions(self):
         self.log(b'Would you like to run the following command?\r\n')

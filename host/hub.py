@@ -1559,21 +1559,23 @@ class Hub:
         else:
             run()
 
-    def attention(self, sid, agent=None):
-        """Whether a running session's agent is waiting on a question: an opt-in signal, or an
-        approval question in verified wording asked after the last input. Sign-in sessions and
-        ended ones never need attention."""
+    def question(self, sid, agent=None):
+        """Which question a running session's agent is waiting on: the fixed id of an approval
+        question in verified wording asked after the last input, 'signal' when the agent only
+        announced one, or '' when it is not waiting. Sign-in and ended sessions never wait.
+
+        The id names the question; the question's own text never leaves this computer."""
         import agents
-        if self.attention_state(sid):
-            return True
+        signalled = bool(self.attention_state(sid))
+        fallback = 'signal' if signalled else ''
         with self.lock:
             if sid not in self.live or sid in self.login_sessions:
-                return False
+                return fallback
             since = self.last_input.get(sid, 0)
         if agent is None:
             agent = self.session(sid)['agent']
         if agent not in agents.ATTENTION_PATTERNS:
-            return False
+            return fallback
         log = self.data / (sid + '.log')
         try:
             with open(log, 'rb') as stream:
@@ -1581,8 +1583,12 @@ class Hub:
                 start = stream.tell()
                 tail = stream.read(agents.PROBLEM_WINDOW)
         except OSError:
-            return False
-        return agents.needs_you(agent, tail, start, since)
+            return fallback
+        return agents.question_prompt(agent, tail, start, since) or fallback
+
+    def attention(self, sid, agent=None):
+        """Whether a running session's agent is waiting on a question."""
+        return bool(self.question(sid, agent))
 
     def _problem(self, sid, agent):
         import agents

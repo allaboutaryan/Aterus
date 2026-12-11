@@ -729,48 +729,57 @@ def problem_code(agent, transcript, typed=(), start=0):
 # agent's own source at a pinned commit is listed. Claude Code and Kiro are closed source and Pi
 # has no built-in approval prompts, so they are never flagged. The page shows a fixed label;
 # nothing from the output is passed on.
+# Each prompt carries a fixed id. That id is all a device is ever told: it says which question
+# was asked, so a phone can offer that question's own choices, and it is never the question's text.
 ATTENTION_PATTERNS = {
     'codex': (
         # https://github.com/openai/codex/blob/0f2f1d2c848b00d98373915bbeed986f4df56438/codex-rs/tui/src/bottom_pane/approval_overlay.rs#L298
-        'Would you like to run the following command?',
+        ('codex-command', 'Would you like to run the following command?'),
         # https://github.com/openai/codex/blob/0f2f1d2c848b00d98373915bbeed986f4df56438/codex-rs/tui/src/bottom_pane/approval_overlay.rs#L319
-        'Would you like to grant these permissions?',
+        ('codex-permissions', 'Would you like to grant these permissions?'),
         # https://github.com/openai/codex/blob/0f2f1d2c848b00d98373915bbeed986f4df56438/codex-rs/tui/src/bottom_pane/approval_overlay.rs#L323
-        'Would you like to make the following edits?',
+        ('codex-edits', 'Would you like to make the following edits?'),
     ),
     'gemini': (
         # https://github.com/google-gemini/gemini-cli/blob/35ffa2f5c33482848418bda71b8e3585b93d2d6b/packages/cli/src/ui/components/messages/ToolConfirmationMessage.tsx#L696
-        'Apply this change?',
+        ('gemini-change', 'Apply this change?'),
         # https://github.com/google-gemini/gemini-cli/blob/35ffa2f5c33482848418bda71b8e3585b93d2d6b/packages/cli/src/ui/components/messages/ToolConfirmationMessage.tsx#L831
-        'Allow execution of',
+        ('gemini-execution', 'Allow execution of'),
         # https://github.com/google-gemini/gemini-cli/blob/35ffa2f5c33482848418bda71b8e3585b93d2d6b/packages/cli/src/ui/components/messages/ToolConfirmationMessage.tsx#L893
-        'Do you want to proceed?',
+        ('gemini-proceed', 'Do you want to proceed?'),
     ),
     'opencode': (
         # https://github.com/anomalyco/opencode/blob/cf48bfeaac277014fc632e83b091ca4848b2919b/packages/tui/src/routes/session/permission.tsx#L219
-        'Permission required',
+        ('opencode-permission', 'Permission required'),
     ),
 }
 
 
-def needs_you(agent, transcript, start=0, since=0):
-    """Whether the last 8 KB of output ask the user an approval question after the last input.
+def question_prompt(agent, transcript, start=0, since=0):
+    """The id of the approval question the last 8 KB ask after the last input, or ''.
 
     `transcript` is the log from byte `start`; `since` is the log size when input last arrived,
-    so a question that was answered no longer counts. Lines are read without colour codes.
+    so a question that was answered no longer counts. Lines are read without colour codes. The
+    id comes from this file's own table, never from the output.
     """
     patterns = ATTENTION_PATTERNS.get(agent)
     if not patterns:
-        return False
+        return ''
     data = transcript[-PROBLEM_WINDOW:]
     base = start + len(transcript) - len(data)
     for match in re.finditer(rb'[^\r\n]+', data):
         if base + match.start() < since:
             continue
         line = _TERMINAL_CODES.sub('', match.group().decode('utf-8', 'replace'))
-        if any(text in line for text in patterns):
-            return True
-    return False
+        for name, text in patterns:
+            if text in line:
+                return name
+    return ''
+
+
+def needs_you(agent, transcript, start=0, since=0):
+    """Whether the last 8 KB of output ask the user an approval question after the last input."""
+    return bool(question_prompt(agent, transcript, start, since))
 
 
 # ---- Question signals (opt-in per agent, per run). Agents that can announce a question send an

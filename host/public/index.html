@@ -240,6 +240,11 @@
         </div>
       </div>
       <div id="terminal-help" class="terminal-help">Interactive terminal · tap the terminal for keyboard input, or use the prompt field below. F6 leaves the terminal. Normal agent approvals remain enabled.</div>
+      <div id="answer-bar" class="answer-bar" role="group" aria-labelledby="answer-title" hidden>
+        <p id="answer-title" class="answer-title">This agent is waiting for an answer.</p>
+        <div id="answer-options" class="answer-options"></div>
+        <p id="answer-sent" class="answer-sent" role="status"></p>
+      </div>
       <form id="input-form" class="composer">
         <label class="sr-only" for="terminal-input">Message or terminal response</label>
         <button id="ref-open" type="button" class="secondary ref-open" aria-haspopup="dialog"><span aria-hidden="true">+</span> File</button>

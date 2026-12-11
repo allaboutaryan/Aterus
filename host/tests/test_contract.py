@@ -1595,6 +1595,29 @@ class SignalContract(ContractCase):
         denied = self.request('POST', '/api/agent-signals', {'agent': 'codex', 'enabled': True}, cookie=self.phone)
         self.assertEqual((denied.status, denied.json()['code']), (403, 'OWNER_ONLY'))
 
+    def test_state_and_attention_name_the_question_but_never_quote_it(self):
+        sid = self.add_session('q1')
+        self.hub.execute("UPDATE sessions SET agent='codex', state='running' WHERE id='q1'")
+        self.hub.live[sid] = object()
+        try:
+            def listed():
+                body = self.request('GET', '/api/state', cookie=self.phone)
+                return next(item for item in body.json()['sessions'] if item['id'] == sid), body.body
+            session, _ = listed()
+            self.assertEqual(session['question'], '')
+            self.assertIs(session['attention'], False)
+            (self.hub.data / 'q1.log').write_bytes(b'$ deploy --prod\r\nWould you like to run the following command?\r\n')
+            session, body = listed()
+            self.assertEqual(session['question'], 'codex-command', 'the fixed id of the question asked')
+            self.assertIs(session['attention'], True)
+            self.assertNotIn(b'deploy --prod', body, 'the question and the output stay on this computer')
+            waiting = self.request('GET', '/api/attention', cookie=self.phone)
+            self.assertEqual([(item['id'], item['question']) for item in waiting.json()['sessions']],
+                             [(sid, 'codex-command')])
+            self.assertNotIn(b'deploy --prod', waiting.body)
+        finally:
+            self.hub.live.pop(sid, None)
+
     def test_attention_lists_running_sessions_waiting_for_an_answer(self):
         sid = self.add_session('a1')
         self.hub.execute("UPDATE sessions SET agent='codex', state='running' WHERE id='a1'")

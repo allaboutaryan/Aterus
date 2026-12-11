@@ -29,6 +29,39 @@ const OPENCODE_LEGACY = [
 ];
 
 // The keys for one agent: {bar: [row, row], more: [...]}.
+// ---- The answer bar: an agent's own choices for a question Aterus can name, as big buttons.
+// A choice is listed only where the agent's own source proves its key at a pinned commit, and
+// the host sends only the question's id, never its text. Anything else keeps the key bar.
+//
+// Codex, approval_overlay.rs at 0f2f1d2c848b00d98373915bbeed986f4df56438, with
+// RuntimeKeymap::defaults(): its own tests show that `y` approves (shortcut_triggers_selection),
+// `a` approves for the session (permissions_session_shortcut_submits_session_scope) and `d`
+// declines (deny_shortcut_submits_denied_exec_decision). A shortcut applies at once, with no
+// Enter. The edits prompt (patch_options) has no decline key of its own, so that question gets
+// two buttons and the key bar keeps the rest.
+// A choice's spoken name always contains its visible words, so "tap Yes" works by voice.
+const ANSWERS = {
+  'codex-command': [
+    {id: 'yes', label: 'Yes', send: 'y', name: 'Yes, run it'},
+    {id: 'session', label: "Yes, don't ask again", send: 'a', name: "Yes, don't ask again in this session"},
+    {id: 'no', label: 'No', send: 'd', name: 'No, continue without running it'},
+  ],
+  'codex-permissions': [
+    {id: 'yes', label: 'Yes', send: 'y', name: 'Yes, grant these permissions for this turn'},
+    {id: 'session', label: 'Yes, this session', send: 'a', name: 'Yes, this session, grant these permissions'},
+    {id: 'no', label: 'No', send: 'd', name: 'No, continue without permissions'},
+  ],
+  'codex-edits': [
+    {id: 'yes', label: 'Yes', send: 'y', name: 'Yes, make the edits'},
+    {id: 'session', label: "Yes, don't ask again", send: 'a', name: "Yes, don't ask again for these files"},
+  ],
+};
+
+// The choices for a question id; an unknown or unnamed question has none.
+export function answerOptions(question) {
+  return (ANSWERS[question] || []).map(option => Object.freeze({...option}));
+}
+
 export function keyLayout(agent, controls = {}) {
   const more = [...MORE_KEYS];
   if (agent === 'opencode' && controls.variant === 'legacy-go') more.push(...OPENCODE_LEGACY);

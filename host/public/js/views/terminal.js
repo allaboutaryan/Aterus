@@ -3,7 +3,7 @@
 import {api} from '../api.js';
 import {pageTitle} from '../attention.js';
 import {connectionTrouble, onReconnect, retryDelay} from '../connection.js';
-import {$, clearToast, option, protect, setText, toast} from '../dom.js';
+import {$, clearToast, element, option, protect, setText, toast} from '../dom.js';
 import {sessionProblem} from '../problems.js';
 import {draftFor, saveDraft, terminalFontSize, terminalScreenReader, tipSeen} from '../preferences.js';
 import {currentHash, onEveryRoute, onRoute, reflect, showView} from '../router.js';
@@ -11,6 +11,7 @@ import {statusChip} from '../status.js';
 import {agentById, store} from '../store.js';
 import {bindContext, contextForHandoff, handoffDone, handoffNotice, hasContext, openContext, renderContextStatus} from './context.js';
 import {bindSessionActions} from './session-actions.js';
+import {answerOptions} from '../keys.js';
 import {bindSessionTools, closeSheets, renderKeys, resetComposer, setKeysEnabled} from './session-tools.js';
 import {projectPlace} from './projects.js';
 import {refresh} from './workspace.js';
@@ -96,6 +97,7 @@ export function closeTerminal() {
   view.observer = null;
   view.terminal?.dispose();
   view.terminal = null;
+  renderAnswers('');
   if ($('end-dialog').open) $('end-dialog').close();
   if ($('handoff-dialog').open) $('handoff-dialog').close();
   closeSheets();
@@ -120,6 +122,9 @@ export async function showSession(session) {
   $('session-heading').focus();
   try {
     await openTerminal(session);
+    // A session that is waiting puts its answer under the reader's thumb; every other session
+    // leaves focus on the heading, where it has always been.
+    if (session.attention) focusAnswers();
   } catch (error) {
     if (!view.selected) leaveSession();
     throw error;
@@ -341,6 +346,37 @@ function renderProblem(code) {
 }
 
 // Always redraws, so a closed session never leaves its notice behind.
+// ---- The answer bar: the agent's own choices for a question Aterus can name, as big buttons
+// above the composer. One tap sends the key that agent expects and says it went; the bar goes
+// when the agent moves on. A question with no keys proved in the agent's source shows no bar,
+// and the key bar answers it as before.
+let drawnQuestion = null;
+
+export function renderAnswers(question) {
+  if (question === drawnQuestion) return;
+  drawnQuestion = question;
+  const options = answerOptions(question);
+  setText($('answer-sent'), '');
+  $('answer-bar').hidden = !options.length;
+  $('answer-options').replaceChildren(...options.map(choice => {
+    const button = element('button', 'answer-option' + (choice.id === 'no' ? ' answer-no' : ''), choice.label);
+    button.type = 'button';
+    if (choice.name !== choice.label) button.setAttribute('aria-label', choice.name);
+    button.onclick = protect(async () => {
+      await send(choice.send);
+      setText($('answer-sent'), 'Sent. Waiting for the agent…');
+    }, 'terminal-error');
+    return button;
+  }));
+}
+
+// The first choice, so a tap on a waiting session or an alert lands on the answer.
+export function focusAnswers() {
+  const first = $('answer-options').children[0];
+  if (first && !$('answer-bar').hidden) first.focus();
+  return !!first;
+}
+
 function clearProblem() {
   problemShown = null;
   renderProblem('');
@@ -511,6 +547,9 @@ export async function openTerminal(session) {
   // opening another session never shows someone else's half-sentence. Handoff fills the box
   // itself after this, and keeps its prompt.
   $('terminal-input').value = draftFor(session.id);
+  // Opened from a waiting row or an alert: the answer is the first thing in reach, not the
+  // bottom of a terminal the reader has to scroll.
+  renderAnswers(session.question || '');
   $('terminal-error').textContent = '';
   $('session-heading').textContent = session.title;
   $('terminal-agent').textContent = agentById(session.agent).name.toUpperCase() + (signIn?.id === session.id ? ' · SIGN-IN' : '');
@@ -671,10 +710,12 @@ export function bindTerminal({refresh, loadFiles}) {
   bindSessionActions({view, refresh, leave: leaveSession});
   $('handoff-close').onclick = () => $('handoff-dialog').close();
   bindContext({sid: () => view.selected?.id, closeDialog: () => $('handoff-dialog').close()});
-  // The session page says whether an agent started with a context has confirmed reading it.
+  // The session page says whether an agent started with a context has confirmed reading it, and
+  // offers the agent's own choices while it waits for an answer.
   store.stateHooks.push(state => {
     const session = view.selected && state.sessions.find(item => item.id === view.selected.id);
     renderContextStatus(session?.context || null);
+    renderAnswers(session?.question || '');
   });
   $('handoff-form').onsubmit = protect(async event => {
     event.preventDefault();
