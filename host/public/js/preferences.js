@@ -65,6 +65,37 @@ export function markTipSeen(name) {
   try { localStorage.setItem(TIP_PREFIX + name, 'seen'); } catch (_) {}
 }
 
+// Where each project was last used on this device: the agent, and the folder inside the project
+// the folder picker showed. New session opens there, so a phone does not browse to the same
+// place every time. Never a path: a typed path is not kept, and a stored folder is used only if
+// it still looks like a relative name inside the project (the host checks it again anyway).
+const PLACE_PREFIX = 'aterus-place-';
+const FOLDER_LIMIT = 200;
+const AGENT_ID = /^[a-z][a-z0-9-]{0,31}$/;
+
+const relativeFolder = folder => typeof folder === 'string' && folder.length <= FOLDER_LIMIT
+  && !folder.startsWith('/') && !folder.split('/').includes('..');
+
+export function lastPlace(project) {
+  const empty = {agent: '', folder: ''};
+  if (!project) return empty;
+  try {
+    const kept = JSON.parse(localStorage.getItem(PLACE_PREFIX + project) || '{}');
+    return {
+      agent: AGENT_ID.test(kept.agent || '') ? kept.agent : '',
+      folder: relativeFolder(kept.folder) ? kept.folder : '',
+    };
+  } catch (_) {
+    return empty;
+  }
+}
+
+export function rememberPlace(project, {agent, folder}) {
+  if (!project) return;
+  const place = {agent: AGENT_ID.test(agent || '') ? agent : '', folder: relativeFolder(folder) ? folder : ''};
+  try { localStorage.setItem(PLACE_PREFIX + project, JSON.stringify(place)); } catch (_) {}
+}
+
 // + File: whether to insert an @ mention for an agent (it reads the file into the agent's
 // conversation). Stored per agent as a yes or no only; off unless chosen in Settings.
 const REF_PREFIX = 'aterus.refMode.';

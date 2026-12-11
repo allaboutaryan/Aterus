@@ -3,10 +3,11 @@
 import {api} from '../api.js';
 import {CREDENTIALS_NOTE, guideNodes, installGuide, installNodes, signInGuide} from '../agent-guide.js';
 import {$, element, option, protect, setText, toast} from '../dom.js';
+import {lastPlace, rememberPlace} from '../preferences.js';
 import {agentById, readinessText, store} from '../store.js';
 import {currentProject, onProjectsChanged, projectById, projects, renderProjectCards} from './projects.js';
 import {showSession} from './terminal.js';
-import {refresh} from './workspace.js';
+import {refresh, selectAgent} from './workspace.js';
 
 const newSessionOption = () => option('Start a new session', '');
 
@@ -190,15 +191,31 @@ export async function refreshProjects() {
   $('folder-status').textContent = 'That project was removed on the computer. Choose another one.';
 }
 
+// The folder this project was last used in, if it is still there. A folder that has been
+// removed or renamed is nothing the user just did, so it falls back without an error.
+async function openAt(relative) {
+  if (relative) {
+    try {
+      await api(folderQuery(relative));
+    } catch (_) {
+      return browse('');
+    }
+  }
+  return browse(relative);
+}
+
 export function openCreate() {
   $('create-project-search').value = '';
   $('cwd-field').hidden = !isOwner();
   chooseProject(currentProject());
   $('create-error').textContent = '';
   $('folder-status').textContent = '';
+  // Open where this project was left: the agent it used, then its folder.
+  const last = lastPlace(place.project?.id);
+  if (last.agent) selectAgent(last.agent);
   agentHealth();
   $('create-dialog').showModal();
-  return browse('');
+  return openAt(last.folder);
 }
 
 const scope = () => 'agent=' + encodeURIComponent($('agent-select').value) + '&' + new URLSearchParams(target()).toString();
@@ -250,6 +267,8 @@ async function launch(kind) {
     const copy = $('resume-copy').checked && !$('resume-copy').disabled;
     if (request.resume && kind === 'chat') request.mode = copy ? 'fork' : 'continue';
     const session = await api('/api/sessions', request);
+    // This project now opens here next time, on this device only.
+    rememberPlace(place.project?.id, {agent: request.agent, folder: place.typed ? '' : place.folder});
     $('create-dialog').close();
     if (session.resume_mode === 'fork' && !copy) toast(COPY_NOTICE);
     await refresh();

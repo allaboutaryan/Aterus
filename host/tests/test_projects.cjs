@@ -12,7 +12,9 @@ const saved = {};
 setGlobal('localStorage', {getItem: key => saved[key] ?? null, setItem: (key, value) => { saved[key] = String(value); },
   removeItem: key => { delete saved[key]; }});
 
-const AGENTS = [{id: 'claude', name: 'Claude Code', installed: true, version: '2.1.0', readiness: 'unverified'}];
+const AGENTS = [{id: 'claude', name: 'Claude Code', installed: true, version: '2.1.0', readiness: 'unverified'},
+  {id: 'codex', name: 'Codex', installed: true, version: '0.9.0', readiness: 'unverified'},
+  {id: 'pi', name: 'Pi', installed: false, readiness: 'not_installed'}];
 const PHONE_LIST = [
   {id: 'w2', name: 'site', pinned: true, used: 200, default: false, missing: false},
   {id: 'w1', name: 'aterus', pinned: false, used: 100, default: true, missing: false},
@@ -159,6 +161,78 @@ function host(state) {
     assert.equal(body.workspace, 'w2');
     assert.equal(body.folder, 'app');
     assert.equal('cwd' in body, false, 'no path is sent from a phone');
+  }
+
+  // ---- Each project remembers the agent and the folder this device last used in it, so New
+  // session opens where that work is. Device-local, and never a path.
+  {
+    const h = host(phoneState());
+    store.state = phoneState();
+    saved['aterus-project'] = 'w2';
+    delete saved['aterus-place-w2'];
+    h.route({
+      'GET /api/folders': ({query}) => FOLDERS[query.get('workspace') || 'w1'][query.get('path') || '']
+        || fail(404, 'That folder is no longer in this project.', 'NOT_FOUND'),
+      'GET /api/native-sessions': () => ({sessions: []}),
+      'POST /api/sessions': () => ({id: 'n2', agent: 'codex', title: 'x', state: 'running', created: 1}),
+      'GET /api/output': () => ({data: '', offset: 0, state: 'running'}),
+    });
+    await refresh();
+    h.$('new-session').onclick();
+    await tick();
+    h.$('agent-select').value = 'codex';
+    h.$('agent-select').onchange();
+    await h.$('folder-list').children[0].children[0].onclick();
+    await tick();
+    await submit(h.$('create-form'));
+    await tick();
+    assert.deepEqual(JSON.parse(saved['aterus-place-w2']), {agent: 'codex', folder: 'app'},
+      'the agent and the folder inside the project, never a path');
+
+    // Opening the sheet again starts where that project left off.
+    h.$('new-session').onclick();
+    await tick();
+    assert.equal(h.requests('GET /api/folders').at(-1).url, '/api/folders?path=app&workspace=w2');
+    assert.equal(h.$('folder-current').textContent, 'app');
+    assert.equal(h.$('agent-select').value, 'codex');
+    assert.equal(h.$('create-place-text').textContent, 'site / app');
+    h.$('create-dialog').close();
+
+    // Another project is not affected by it.
+    saved['aterus-project'] = 'w1';
+    projects.setProject('w1');
+    h.$('new-session').onclick();
+    await tick();
+    assert.equal(h.requests('GET /api/folders').at(-1).url, '/api/folders?path=&workspace=w1');
+    assert.equal(h.$('agent-select').value, 'codex', 'a project with nothing remembered keeps the agent already chosen');
+    h.$('create-dialog').close();
+
+    // The folder was removed, or the agent uninstalled: the project root and an installed
+    // agent, with no error for something the user did not do.
+    saved['aterus-project'] = 'w2';
+    projects.setProject('w2');
+    saved['aterus-place-w2'] = JSON.stringify({agent: 'pi', folder: 'app/gone'});
+    h.$('new-session').onclick();
+    await tick();
+    assert.equal(h.$('folder-current').textContent, 'Workspace root');
+    assert.equal(h.$('folder-status').textContent, '');
+    assert.equal(h.$('agent-select').value, 'codex', 'an agent that is not installed is not chosen');
+    h.$('create-dialog').close();
+
+    // Nothing malformed is trusted: a stored path or a walk upwards is ignored.
+    for (const folder of ['/Users/me/site/app', 'app/../../etc', 'x'.repeat(300)]) {
+      saved['aterus-place-w2'] = JSON.stringify({agent: 'claude', folder});
+      h.$('new-session').onclick();
+      await tick();
+      assert.equal(h.$('folder-current').textContent, 'Workspace root', folder + ' is ignored');
+      h.$('create-dialog').close();
+    }
+    saved['aterus-place-w2'] = 'not json';
+    h.$('new-session').onclick();
+    await tick();
+    assert.equal(h.$('folder-current').textContent, 'Workspace root');
+    h.$('create-dialog').close();
+    delete saved['aterus-place-w2'];
   }
 
   // ---- The project is removed on the computer while the sheet is open: the choice falls back.

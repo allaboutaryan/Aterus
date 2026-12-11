@@ -139,7 +139,18 @@ test('phone pairing: QR code, 6-digit code, approve, paired, revoke, signed out'
   await expect(page.locator('#phone-setup')).toHaveAttribute('data-state', 'paired');
   await expect(phone).toHaveURL(/#\/sessions$/);
   await expect(phone.locator('#shell')).toBeVisible();
+  // P3: the paired phone is told what is left to do, once. Alerts are not offered yet: with
+  // nothing running there is nothing to be alerted about.
+  await expect(phone.locator('#setup-card')).toBeVisible();
+  await expect(phone.locator('#setup-steps li')).toHaveText([/Add Aterus to your Home Screen/, /Start a session/]);
+  await phone.locator('#setup-steps button', {hasText: 'How'}).click();
+  await expect(phone.locator('#setup-note')).toContainText('Add to Home Screen');
   await audit(phone, testInfo, 'phone-paired');
+  await phone.locator('#setup-dismiss').click();
+  await expect(phone.locator('#setup-card')).toBeHidden();
+  await phone.reload();
+  await expect(phone.locator('#shell')).toBeVisible();
+  await expect(phone.locator('#setup-card')).toBeHidden({timeout: 10_000});
 
   const device = page.locator('#devices-list li', {hasText: 'E2E phone'});
   await expect(device).toBeVisible();
@@ -623,7 +634,10 @@ test('continue laptop sessions: earlier sessions by time or name, a copy when re
     await page.locator('#new-session').click();
     const dialog = page.locator('#create-dialog');
     await dialog.locator('label.agent-card', {hasText: agent}).click();
-    await page.locator('#folder-list button', {hasText: 'app'}).click();
+    // The sheet opens where this project was last used, so step into app only when it has not.
+    const current = page.locator('#folder-current');
+    if ((await current.textContent()) !== 'app') await page.locator('#folder-list button', {hasText: 'app'}).click();
+    await expect(current).toHaveText('app');
     await expect(page.locator('#cwd')).toHaveValue(folder);
     if (!await page.locator('#continue-earlier').evaluate(details => details.open)) await page.locator('#continue-earlier summary').click();
     await page.locator('#discover-sessions').click();
@@ -663,6 +677,15 @@ test('continue laptop sessions: earlier sessions by time or name, a copy when re
   await page.locator('#resume-copy').check();
   await page.locator('#launch-button').click();
   await expect(page.locator('#output')).toContainText('Continuing: fork ' + CODEX);
+
+  // P3: this project now opens where the work is, with the agent it was using.
+  await page.goto(page.url().replace(/#.*$/, '#/sessions'));
+  await page.locator('#new-session').click();
+  await expect(page.locator('#folder-current')).toHaveText('app');
+  await expect(page.locator('#create-place-text')).toHaveText('app');
+  expect(await page.locator('#agent-select').inputValue()).toBe('codex');
+  await page.locator('#close-create').click();
+
   // The one refused start (400) is expected; nothing else may fail.
   expect(problems.filter(text => !/status of 400 \(Bad Request\)/.test(text))).toHaveLength(problems.length - 1);
   expect(problems.filter(text => !/status of 400 \(Bad Request\)/.test(text))).toEqual([]);

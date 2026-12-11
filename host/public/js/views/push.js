@@ -4,6 +4,7 @@
 // opens the session that needs an answer.
 import {api} from '../api.js';
 import {$, setText} from '../dom.js';
+import {allowAgainSteps, appleMobile, homeScreenApp} from '../install.js';
 
 // Set when the user turns notifications on here, so a launch may send the subscription again
 // (a browser can change its endpoint) without asking anything.
@@ -31,12 +32,7 @@ function chosen() {
   }
 }
 
-function iosOutsideHomeScreen() {
-  const nav = globalThis.navigator || {};
-  const ios = /iPhone|iPad|iPod/.test(nav.userAgent || '') || (nav.platform === 'MacIntel' && nav.maxTouchPoints > 1);
-  const standalone = nav.standalone === true || !!globalThis.matchMedia?.('(display-mode: standalone)')?.matches;
-  return ios && !standalone;
-}
+const iosOutsideHomeScreen = () => appleMobile() && !homeScreenApp();
 
 // 'ok', 'home-screen' (iPhone or iPad Safari: push works only in the Home Screen app) or 'unsupported'.
 export function pushSupport() {
@@ -44,6 +40,20 @@ export function pushSupport() {
   if (g.isSecureContext && g.navigator?.serviceWorker && g.PushManager && g.Notification) return 'ok';
   return iosOutsideHomeScreen() ? 'home-screen' : 'unsupported';
 }
+
+// Whether this device chose alerts and still has permission, and whether it has blocked them.
+// Both answer from the device alone, so a page that only wants to offer alerts asks the host
+// nothing. The host's own record of the subscription is read in Settings, and resent at launch.
+export function pushOn() {
+  return chosen() && pushSupport() === 'ok' && globalThis.Notification.permission === 'granted';
+}
+
+export function pushBlocked() {
+  return pushSupport() === 'ok' && globalThis.Notification.permission === 'denied';
+}
+
+// The exact steps back, from the one place that holds them.
+export const blockedAdvice = allowAgainSteps;
 
 function keyBytes(text) {
   const base = String(text).replace(/-/g, '+').replace(/_/g, '/');
@@ -101,7 +111,7 @@ function statusText(support) {
   if (!state) return '';
   if (!state.available) return 'Notifications are off on this computer: they need the cryptography package, which the Aterus desktop app includes.';
   if (state.subscribed) return 'On. This device gets an alert when a session needs you.';
-  if (globalThis.Notification.permission === 'denied') return 'Notifications are blocked for Aterus. Allow them in this device\'s settings, then try again.';
+  if (globalThis.Notification.permission === 'denied') return 'Notifications are blocked for Aterus. ' + blockedAdvice();
   return 'Off.';
 }
 
@@ -156,22 +166,27 @@ async function saveSettings() {
   }
 }
 
+// Turn alerts on for this device, from Settings or from the Finish setting up card. The browser
+// is asked here and nowhere else, straight after the user's tap. Returns '' when they are on,
+// or what to tell the user.
+export async function turnOnPush() {
+  try {
+    const permission = await globalThis.Notification.requestPermission();
+    if (permission !== 'granted') return 'Notifications were not allowed. ' + blockedAdvice();
+    // The card can turn alerts on without Settings ever being opened: read the key first.
+    if (!state) state = await api('/api/push');
+    if (!state.available) return statusText('ok');
+    state = await subscribe();
+    remember(true);
+    return '';
+  } catch (error) {
+    return error.message || 'Notifications could not be turned on.';
+  }
+}
+
 export function bindPush() {
   $('push-enable').onclick = async () => {
-    setText($('push-error'), '');
-    try {
-      // The only place Aterus asks: right after the user's tap.
-      const permission = await globalThis.Notification.requestPermission();
-      if (permission !== 'granted') {
-        setText($('push-error'), 'Notifications were not allowed. You can allow them in this device\'s settings.');
-        render();
-        return;
-      }
-      state = await subscribe();
-      remember(true);
-    } catch (error) {
-      setText($('push-error'), error.message || 'Notifications could not be turned on.');
-    }
+    setText($('push-error'), await turnOnPush());
     render();
   };
   $('push-disable').onclick = async () => {
