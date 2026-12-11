@@ -8,7 +8,7 @@
 
 Claude Code · Codex · Gemini CLI · OpenCode · Kiro · Pi
 
-[Website](https://aterus.onrender.com/) · [Install](#install) · [How it works](#how-it-works) · [Security](#security-and-privacy) · [Usage guide](docs/USAGE.md) · [Changelog](CHANGELOG.md)
+[Website](https://aterus.onrender.com/) · [Install](#install) · [How it works](#how-it-works) · [Security](#security-and-privacy) · [Usage guide](docs/USAGE.md) · [iPhone check](docs/IPHONE-CHECKLIST.md) · [Changelog](CHANGELOG.md)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/media/phone-flow-dark.gif">

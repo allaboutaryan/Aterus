@@ -1949,6 +1949,73 @@ body:has(#session-page:not([hidden])) #install-banner {
   color: var(--text-muted);
 }
 
+/* Finish setting up: the steps a paired phone has left, above its session list. */
+.setup-card {
+  margin: 0 0 20px;
+  padding: 16px 20px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface-subtle);
+}
+
+.setup-card h2 {
+  margin: 0 0 10px;
+  font-size: var(--text-md);
+}
+
+.setup-steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 8px;
+}
+
+.setup-step {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  font-size: var(--text-sm);
+  color: var(--text);
+}
+
+.setup-step.done {
+  color: var(--text-muted);
+}
+
+.setup-mark {
+  flex: none;
+  width: 22px;
+  text-align: center;
+  color: var(--text);
+}
+
+.setup-step-name {
+  flex: 1 1 12ch;
+}
+
+.setup-action {
+  min-height: var(--touch);
+  padding: 0 14px;
+}
+
+.setup-note {
+  margin: 10px 0 0;
+  font-size: var(--text-sm);
+  color: var(--text);
+}
+
+.setup-note:empty {
+  margin: 0;
+}
+
+#setup-dismiss {
+  margin-top: 10px;
+  min-height: var(--touch);
+  color: var(--text);
+}
+
 /* New session sheet: readiness cards, folder picker, Advanced. */
 .sheet {
   width: min(640px,94vw);

@@ -12,6 +12,7 @@ import {bindPush, bindPushTaps, renewPush} from './views/push.js';
 import {bindRefs} from './views/refs.js';
 import {bindSessionList} from './views/session-list.js';
 import {bindSettings} from './views/settings.js';
+import {bindSetup} from './views/setup.js';
 import {bindTerminal} from './views/terminal.js';
 import {bindWelcome, firstRun} from './views/welcome.js';
 import {refresh} from './views/workspace.js';
@@ -34,6 +35,7 @@ bindDevices();
 bindWelcome();
 bindAttach();
 bindSettings();
+bindSetup();
 bindPush();
 bindPushTaps();
 

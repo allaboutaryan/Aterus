@@ -2,6 +2,7 @@
 // guidance (Settings, plus a dismissible in-flow banner) and an update notice that
 // never reloads unasked. Nothing here floats over content. Offline and reconnecting
 // notices live in connection.js.
+import {appleMobile, homeScreenApp, installSteps} from './install.js';
 
 // iOS keyboards shrink the visual viewport before layout viewport units.
 // Keep the terminal controls inside the visible area, without forcing focus.
@@ -25,12 +26,6 @@ function trackViewport() {
   update();
 }
 
-const GUIDE = {
-  insecure: 'To install on your phone, open the authenticated HTTPS address configured for your Mac, then pair this device. A local HTTP address cannot provide phone installation.',
-  apple: 'On iPhone or iPad, open Aterus in Safari. Tap Share, then Add to Home Screen (or More → Add to Home Screen), and tap Add. Open the new Aterus icon and pair it with your Mac if requested. Keep your Mac awake and connected.',
-  other: 'Open your browser menu and choose Install Aterus or Add to Home Screen if offered. Installation support varies by browser. You can also bookmark this address. Keep your Mac awake and connected.',
-};
-
 export function startPwa() {
   trackViewport();
   const byId = id => document.getElementById(id);
@@ -51,11 +46,10 @@ export function startPwa() {
   // Dismissal lasts for this page session only; nothing is stored.
   let bannerDismissed = false;
   const displayMode = window.matchMedia('(display-mode: standalone)');
-  const isStandalone = () => displayMode.matches || navigator.standalone === true;
-  const isAppleMobile = () => /iPhone|iPad|iPod/.test(navigator.userAgent || '')
-    || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-
-  const guideText = () => (!window.isSecureContext ? GUIDE.insecure : isAppleMobile() ? GUIDE.apple : GUIDE.other);
+  // The same checks and the same words the Finish setting up card uses.
+  const isStandalone = homeScreenApp;
+  const isAppleMobile = appleMobile;
+  const guideText = installSteps;
 
   function showGuide() {
     instructions.textContent = guideText();

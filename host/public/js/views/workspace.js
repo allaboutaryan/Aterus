@@ -68,6 +68,16 @@ function agentCard(agent, selected) {
   return card;
 }
 
+// Choose an agent from outside the cards (a project opening where it was last used): the hidden
+// select and the cards stay in step. An agent that is not installed is never chosen.
+export function selectAgent(id) {
+  const agents = store.state?.agents || [];
+  if (!agents.some(agent => agent.id === id && agent.installed)) return false;
+  $('agent-select').value = id;
+  renderAgentPicker(agents);
+  return true;
+}
+
 function renderAgentPicker(agents) {
   const picker = $('agent-select');
   const previous = picker.value;

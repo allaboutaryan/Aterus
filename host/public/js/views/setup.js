@@ -1,0 +1,104 @@
+// The "Finish setting up" card: what a paired phone still has to do, once. It lists only steps
+// that are real on this device, ticks them as they are done, and leaves for good when they all
+// are or when the user hides it. Nothing here floats over the page or polls on its own.
+import {$, element, protect, setText} from '../dom.js';
+import {homeScreenApp, installSteps} from '../install.js';
+import {markTipSeen, tipSeen} from '../preferences.js';
+import {store} from '../store.js';
+import {openCreate} from './create.js';
+import {blockedAdvice, pushBlocked, pushOn, turnOnPush} from './push.js';
+
+const CARD = 'finish-setup';
+const OFFER = 'alerts-offer';
+
+// The state the card was last drawn from, so a step that changes something redraws the card
+// without waiting for the next refresh.
+let shown = null;
+const redraw = () => renderSetup(shown);
+
+function note(text) {
+  setText($('setup-note'), text);
+}
+
+// The steps, in the order a phone does them. The alert step appears only once a session is
+// running: before that an alert has nothing to announce, and a browser asked too early is one
+// that says no for good. Once offered and declined, it is not offered again on this device.
+function steps(state) {
+  const sessions = state.sessions || [];
+  const list = [{
+    id: 'home-screen', name: 'Add Aterus to your Home Screen', done: homeScreenApp(),
+    label: 'How', run: () => note(installSteps()),
+  }];
+  if (pushOn() || (sessions.some(session => session.state === 'running') && !tipSeen(OFFER))) {
+    list.push({
+      id: 'alerts', name: 'Turn on alerts when a session needs you', done: pushOn(),
+      label: pushBlocked() ? 'How to allow them' : 'Turn on alerts', offer: true,
+      run: async () => {
+        if (pushBlocked()) return note(blockedAdvice());
+        const problem = await turnOnPush();
+        note(problem || 'Alerts are on. This device gets one when a session needs you.');
+        redraw();
+      },
+    });
+  }
+  list.push({
+    id: 'session', name: 'Start a session', done: sessions.length > 0,
+    label: 'New session', run: openCreate,
+  });
+  return list;
+}
+
+function action(label, run) {
+  const button = element('button', 'secondary setup-action', label);
+  button.type = 'button';
+  button.onclick = protect(run, 'setup-note');
+  return button;
+}
+
+function stepItem(step) {
+  const item = element('li', 'setup-step' + (step.done ? ' done' : ''));
+  const mark = element('span', 'setup-mark', step.done ? '✓' : '○');
+  mark.setAttribute('aria-hidden', 'true');
+  item.append(mark);
+  if (step.done) item.append(element('span', 'visually-hidden', 'Done: '));
+  item.append(element('span', 'setup-step-name', step.name));
+  if (step.done) return item;
+  item.append(action(step.label, step.run));
+  // An offer is made once: "Not now" takes the step away and keeps the rest of the card.
+  if (step.offer) {
+    item.append(action('Not now', () => {
+      markTipSeen(OFFER);
+      redraw();
+    }));
+  }
+  return item;
+}
+
+// Draw the card from the state the page already has. Hidden on the computer that runs Aterus:
+// this is the phone's first run, and Settings holds the same steps for good.
+export function renderSetup(state) {
+  const card = $('setup-card');
+  shown = state;
+  if (!state || state.owner || tipSeen(CARD)) {
+    card.hidden = true;
+    return;
+  }
+  const left = steps(state);
+  if (left.every(step => step.done)) {
+    // Finished: remembered, so a deleted session or a reinstalled browser does not start it again.
+    markTipSeen(CARD);
+    card.hidden = true;
+    return;
+  }
+  card.hidden = false;
+  $('setup-steps').replaceChildren(...left.map(stepItem));
+}
+
+export function bindSetup() {
+  $('setup-dismiss').onclick = () => {
+    markTipSeen(CARD);
+    note('');
+    $('setup-card').hidden = true;
+  };
+  store.stateHooks.push(renderSetup);
+}
