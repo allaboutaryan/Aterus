@@ -1942,11 +1942,18 @@ body:has(#session-page:not([hidden])) #install-banner {
   color: var(--text);
 }
 
+/* Outside the bar, so the confirmation survives the bar going. It keeps its place in the
+   accessibility tree while it is empty — display:none there would stop it being announced —
+   and an empty paragraph with no padding takes no room. */
 .answer-sent {
-  margin: 10px 0 0;
-  min-height: 1.2em;
+  margin: 0;
+  padding: 0 20px;
   font-size: var(--text-xs);
   color: var(--text-muted);
+}
+
+.answer-sent:not(:empty) {
+  padding: 10px 20px;
 }
 
 /* Finish setting up: the steps a paired phone has left, above its session list. */

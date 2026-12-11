@@ -370,6 +370,16 @@ export function renderAnswers(question) {
   }));
 }
 
+// Anything sent answers the question that was on screen — the same rule the computer applies to
+// its own flag — so the choices go with the keystroke instead of staying until the next refresh.
+// A bar left standing after an answer invites a second tap, and that tap would reach whatever
+// the agent has moved on to. The confirmation under it is not touched: the tap writes it next.
+export function clearAnswers() {
+  drawnQuestion = null;
+  $('answer-bar').hidden = true;
+  $('answer-options').replaceChildren();
+}
+
 // The first choice, so a tap on a waiting session or an alert lands on the answer.
 export function focusAnswers() {
   const first = $('answer-options').children[0];
@@ -548,7 +558,9 @@ export async function openTerminal(session) {
   // itself after this, and keeps its prompt.
   $('terminal-input').value = draftFor(session.id);
   // Opened from a waiting row or an alert: the answer is the first thing in reach, not the
-  // bottom of a terminal the reader has to scroll.
+  // bottom of a terminal the reader has to scroll. Drawn from scratch, so one session never
+  // opens showing the answer another session was asked, or a confirmation left from it.
+  clearAnswers();
   renderAnswers(session.question || '');
   $('terminal-error').textContent = '';
   $('session-heading').textContent = session.title;
@@ -592,6 +604,7 @@ export function send(text) {
   const sid = view.selected?.id;
   const current = view.generation;
   if (!sid || view.selected.state !== 'running') return Promise.reject(new Error('This terminal is no longer running'));
+  clearAnswers();
   const task = view.inputQueue.catch(() => {}).then(() => {
     if (view.generation !== current || view.selected?.id !== sid) throw new Error('Terminal changed; input discarded');
     return api('/api/input', {id: sid, text});
