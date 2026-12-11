@@ -1,3 +1,4 @@
+// Modified from herdr 0.9.5 (Apache-2.0) for Aterus. See /NOTICE.
 //! Why the server is stopping, recorded where the request arrives and logged
 //! once when shutdown begins.
 

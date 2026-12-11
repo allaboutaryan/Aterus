@@ -1,3 +1,4 @@
+// Modified from herdr 0.9.5 (Apache-2.0) for Aterus. See /NOTICE.
 use std::io::{self, Write};
 
 const BELL_CHUNK: [u8; 64] = [b'\x07'; 64];

@@ -1,3 +1,4 @@
+// Modified from herdr 0.9.5 (Apache-2.0) for Aterus. See /NOTICE.
 pub(crate) const REMOTE_PREFERENCES_ENV_VAR: &str = "ATERUS_REMOTE_PREFERENCES_IDENTITY";
 pub(crate) const REATTACH_COMMAND_ENV_VAR: &str = "ATERUS_REATTACH_COMMAND";
 pub(crate) const REMOTE_KEYBINDINGS_ENV_VAR: &str = "ATERUS_REMOTE_KEYBINDINGS";

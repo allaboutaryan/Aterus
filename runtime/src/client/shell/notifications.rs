@@ -1,3 +1,4 @@
+// Modified from herdr 0.9.5 (Apache-2.0) for Aterus. See /NOTICE.
 #[cfg(test)]
 use super::notification_policy::COMPLETION_RECHECK_INTERVAL;
 use super::*;

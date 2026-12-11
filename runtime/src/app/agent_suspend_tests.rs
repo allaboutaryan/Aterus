@@ -1,3 +1,4 @@
+// Modified from herdr 0.9.5 (Apache-2.0) for Aterus. See /NOTICE.
 //! Agent identity across foreground changes: real exits, relaunches, and
 //! an agent suspended behind the shell.
 

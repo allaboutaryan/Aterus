@@ -1,3 +1,4 @@
+// Modified from herdr 0.9.5 (Apache-2.0) for Aterus. See /NOTICE.
 use super::*;
 
 pub(super) fn merged_config_diagnostic(

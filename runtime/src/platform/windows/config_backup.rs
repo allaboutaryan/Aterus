@@ -1,3 +1,4 @@
+// Modified from herdr 0.9.5 (Apache-2.0) for Aterus. See /NOTICE.
 //! Recovery-backed writes for existing Windows integration configs.
 
 use std::fs::{self, File, OpenOptions};

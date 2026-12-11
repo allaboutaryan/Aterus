@@ -1,3 +1,4 @@
+// Modified from herdr 0.9.5 (Apache-2.0) for Aterus. See /NOTICE.
 // Test-only Windows desktop/console adapter. No calls occur when this file is compiled.
 using System;
 using System.Collections.Generic;

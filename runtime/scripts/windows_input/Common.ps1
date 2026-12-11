@@ -1,3 +1,4 @@
+# Modified from herdr 0.9.5 (Apache-2.0) for Aterus. See /NOTICE.
 # Shared test helpers. Dot-sourcing does not touch the desktop or console.
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'

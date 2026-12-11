@@ -1,3 +1,4 @@
+// Modified from herdr 0.9.5 (Apache-2.0) for Aterus. See /NOTICE.
 //! Unix-owned Kitty temporary-file ledger and bounded crash recovery.
 
 use std::fs::{self, DirBuilder, OpenOptions};

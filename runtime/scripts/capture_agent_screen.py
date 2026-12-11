@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# Modified from herdr 0.9.5 (Apache-2.0) for Aterus. See /NOTICE.
 """Capture repeated Aterus pane reads for agent screen detection fixtures."""
 
 from __future__ import annotations

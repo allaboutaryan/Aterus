@@ -1,3 +1,4 @@
+<!-- Modified from herdr 0.9.5 (Apache-2.0) for Aterus. See /NOTICE. -->
 # portable-pty local patches
 
 This file tracks intentional local changes applied on top of the vendored

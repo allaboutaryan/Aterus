@@ -1,4 +1,5 @@
 #![cfg(unix)]
+// Modified from herdr 0.9.5 (Apache-2.0) for Aterus. See /NOTICE.
 
 use std::os::fd::{FromRawFd, OwnedFd};
 use std::os::unix::process::ExitStatusExt;

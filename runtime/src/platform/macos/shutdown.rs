@@ -1,3 +1,4 @@
+// Modified from herdr 0.9.5 (Apache-2.0) for Aterus. See /NOTICE.
 //! Restart and shutdown detection through loginwindow's notify(3) keys.
 //!
 //! During a restart or shutdown, loginwindow kills LaunchServices-registered

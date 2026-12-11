@@ -1,3 +1,4 @@
+// Modified from herdr 0.9.5 (Apache-2.0) for Aterus. See /NOTICE.
 //! Starts the server daemon outside the launching terminal app.
 //!
 //! A process started from a terminal stays in that terminal app's launchd job

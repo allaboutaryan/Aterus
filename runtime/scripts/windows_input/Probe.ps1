@@ -1,3 +1,4 @@
+# Modified from herdr 0.9.5 (Apache-2.0) for Aterus. See /NOTICE.
 #Requires -Version 7.0
 param([Parameter(Mandatory)][string] $PlanPath)
 . "$PSScriptRoot/Common.ps1"

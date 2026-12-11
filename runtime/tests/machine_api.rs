@@ -1,4 +1,5 @@
 #![cfg(all(unix, not(target_os = "macos")))]
+// Modified from herdr 0.9.5 (Apache-2.0) for Aterus. See /NOTICE.
 
 use std::fs;
 use std::io::{BufRead, BufReader, Write};

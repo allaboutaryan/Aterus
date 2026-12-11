@@ -1,3 +1,4 @@
+# Modified from herdr 0.9.5 (Apache-2.0) for Aterus. See /NOTICE.
 from __future__ import annotations
 
 import hashlib

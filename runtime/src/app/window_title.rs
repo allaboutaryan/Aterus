@@ -1,3 +1,4 @@
+// Modified from herdr 0.9.5 (Apache-2.0) for Aterus. See /NOTICE.
 //! Outer terminal window title.
 //!
 //! Aterus is a terminal emulator, so `OSC 0`/`OSC 2` written by a pane stops at

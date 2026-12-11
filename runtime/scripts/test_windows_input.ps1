@@ -1,3 +1,4 @@
+# Modified from herdr 0.9.5 (Apache-2.0) for Aterus. See /NOTICE.
 #Requires -Version 7.0
 <# Local interactive qualification, deliberately excluded from normal CI.
    F12 aborts before the next injected gesture. Use an isolated unlocked desktop.

@@ -1,3 +1,4 @@
+# Modified from herdr 0.9.5 (Apache-2.0) for Aterus. See /NOTICE.
 [package]
 name = "ghostty-vt"
 version = "0.0.0"

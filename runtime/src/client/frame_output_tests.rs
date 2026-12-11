@@ -1,3 +1,4 @@
+// Modified from herdr 0.9.5 (Apache-2.0) for Aterus. See /NOTICE.
 use super::frame_output::*;
 use super::image_files::FileTransport;
 use crate::kitty_graphics::{GraphicsOperation, GraphicsOutput};

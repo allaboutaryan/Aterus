@@ -1,3 +1,4 @@
+// Modified from herdr 0.9.5 (Apache-2.0) for Aterus. See /NOTICE.
 //! Agent state detection via terminal tail pattern matching.
 //!
 //! Each pane's live bottom-of-buffer text is read periodically and matched

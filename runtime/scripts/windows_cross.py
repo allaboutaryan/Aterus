@@ -1,3 +1,4 @@
+# Modified from herdr 0.9.5 (Apache-2.0) for Aterus. See /NOTICE.
 """One-time Windows SDK setup and Windows target linting from Unix hosts."""
 
 import argparse

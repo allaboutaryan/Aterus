@@ -1,3 +1,4 @@
+// Modified from herdr 0.9.5 (Apache-2.0) for Aterus. See /NOTICE.
 //! Client-owned Kitty `t=t` files, prepared only at the final output boundary.
 //!
 //! A returned path is published: it must stay readable until the terminal unlinks

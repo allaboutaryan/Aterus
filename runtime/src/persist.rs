@@ -1,3 +1,4 @@
+// Modified from herdr 0.9.5 (Apache-2.0) for Aterus. See /NOTICE.
 //! Session persistence — save/restore workspaces, layouts, and working directories.
 //!
 //! Stored at `~/.config/aterus/session.json`.

@@ -1,3 +1,4 @@
+// Modified from herdr 0.9.5 (Apache-2.0) for Aterus. See /NOTICE.
 use crate::api::schema::InstalledPluginInfo;
 
 pub(super) fn plugin_config_dir(plugin_id: &str) -> std::path::PathBuf {

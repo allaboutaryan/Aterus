@@ -1,3 +1,4 @@
+// Modified from herdr 0.9.5 (Apache-2.0) for Aterus. See /NOTICE.
 //! Stdin input reading for the thin client.
 //!
 //! On Unix, reads stdin bytes and forwards framed input to the main event loop.

@@ -1,3 +1,4 @@
+// Modified from herdr 0.9.5 (Apache-2.0) for Aterus. See /NOTICE.
 use ratatui::layout::Rect;
 
 pub(crate) const ONBOARDING_TITLE: &str = "  aterus";

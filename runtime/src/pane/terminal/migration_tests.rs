@@ -1,3 +1,4 @@
+// Modified from herdr 0.9.5 (Apache-2.0) for Aterus. See /NOTICE.
 //! Bounded semantic migration gates. No opaque IDs, timing, or render scheduling
 //! decisions enter this oracle. Keep the same runner for old/candidate captures.
 use super::*;

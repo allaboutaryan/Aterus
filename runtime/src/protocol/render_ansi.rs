@@ -1,3 +1,4 @@
+// Modified from herdr 0.9.5 (Apache-2.0) for Aterus. See /NOTICE.
 //! Frame blitting — renders FrameData to the terminal using diff-based updates.
 //!
 //! The blitting strategy:

@@ -1,3 +1,4 @@
+// Modified from herdr 0.9.5 (Apache-2.0) for Aterus. See /NOTICE.
 use std::io::{self, Write};
 
 const DISABLE_HOST_MOUSE_REPORTING_SEQUENCE: &[u8] =

@@ -1,3 +1,4 @@
+// Modified from herdr 0.9.5 (Apache-2.0) for Aterus. See /NOTICE.
 //! Auto-detect launch behavior for the `aterus` command.
 //!
 //! When the user runs `aterus` with no subcommand:

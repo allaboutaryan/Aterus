@@ -1,3 +1,4 @@
+# Modified from herdr 0.9.5 (Apache-2.0) for Aterus. See /NOTICE.
 name: aterus-agent-state
 version: "1.0"
 description: Report Hermes Agent lifecycle state to Aterus panes

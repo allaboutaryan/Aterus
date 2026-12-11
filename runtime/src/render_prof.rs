@@ -1,3 +1,4 @@
+// Modified from herdr 0.9.5 (Apache-2.0) for Aterus. See /NOTICE.
 //! Lightweight opt-in render profiling for local performance investigations.
 
 use std::collections::BTreeMap;

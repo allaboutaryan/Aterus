@@ -1,3 +1,4 @@
+// Modified from herdr 0.9.5 (Apache-2.0) for Aterus. See /NOTICE.
 //! Session-local indirection for SSH agents whose sockets belong to an attachment.
 
 use std::fs;
