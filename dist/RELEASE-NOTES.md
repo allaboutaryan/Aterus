@@ -4,6 +4,8 @@
 
 The isolated Docker run for source revision cc056988c877899016c61a8a4db975de538a8ce6 reports 447 tests, OK (skipped=1): 446 passed, with only native Windows ConPTY execution skipped. `npm test` passes, and `npm run test:e2e` passes 84 of 84 (fourteen flows, the push flow with a Python that has the push packages, at 1440, 390 and 360 px, light and dark, axe-core clean on every page). The Mac app reports version 0.3.0; its code signature is ad-hoc and it is not notarized. The downloads were rebuilt from that revision.
 
+P1, phone first run (11 December 2026): the isolated Docker run for source revision 4d7a1939ba483c5a926ee53e177392482144e5d2 reports 447 tests, OK (skipped=1): 446 passed, with only native Windows ConPTY execution skipped. `npm test` passes, and `npm run test:e2e` passes 84 of 84 (fourteen flows, the push flow with a Python that has the push packages, at 1440, 390 and 360 px, light and dark, axe-core clean on every page). The downloads were rebuilt from that revision.
+
 ## 0.2.0 verification (9 December 2026)
 
 Phase 16 (10 December 2026): the isolated Docker run for source revision 3bef51c20996e30622f361d18dc88716c170c92b reports 447 tests, OK (skipped=1): 446 passed, with only native Windows ConPTY execution skipped. `npm test` passes, and `npm run test:e2e` passes 84 of 84 (fourteen flows, the push flow with a Python that has the push packages, at 1440, 390 and 360 px, light and dark, axe-core clean on every page). The downloads were rebuilt from that revision.
