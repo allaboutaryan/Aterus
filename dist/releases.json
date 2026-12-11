@@ -23,7 +23,7 @@
     "total": 452,
     "passed": 451,
     "skipped": 1,
-    "source_revision": "3c40ea54764619df36f226c7a45e8aed06f47ccf",
+    "source_revision": "fb49ff308d3204f735bf6ab24f0aeb9295296bf4",
     "environment": "isolated Docker (scripts/check-security.sh: no network, read-only, all capabilities dropped)"
   }
 }

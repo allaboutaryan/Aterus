@@ -21,6 +21,13 @@ signing does not descend into the nested binaries.
 `tests/release.cjs` now reads that seal out of the download itself and re-hashes all 281 sealed
 files, so a release with a stale signature fails `npm test` on any machine.
 
+The isolated Docker run for source revision fb49ff308d3204f735bf6ab24f0aeb9295296bf4 reports 452 tests, OK
+(skipped=1): 451 passed, with only native Windows ConPTY execution skipped. `npm test` passes, and
+`npm run test:e2e` passes 114 of 120 at 1440, 390 and 360 px, light and dark, axe-core clean on
+every page; the six skips are the one notification flow per viewport, which needs ATERUS_E2E_PYTHON
+set to a Python that has the push packages. The downloads were rebuilt and signed from that
+revision.
+
 ## 0.3.0 verification (10 December 2026)
 
 The isolated Docker run for source revision cc056988c877899016c61a8a4db975de538a8ce6 reports 447 tests, OK (skipped=1): 446 passed, with only native Windows ConPTY execution skipped. `npm test` passes, and `npm run test:e2e` passes 84 of 84 (fourteen flows, the push flow with a Python that has the push packages, at 1440, 390 and 360 px, light and dark, axe-core clean on every page). The Mac app reports version 0.3.0; its code signature is ad-hoc and it is not notarized. The downloads were rebuilt from that revision.
