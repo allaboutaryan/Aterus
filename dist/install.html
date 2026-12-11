@@ -4,15 +4,34 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#18231c">
-<meta name="description" content="Install Aterus on Mac, Windows or Linux, install your coding agents, and pair your phone.">
+<meta name="description" content="Download the free Aterus Mac app or run it from source on Linux and WSL, install your coding agents, then pair your phone with a QR code and a 6-digit code.">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Aterus">
-<title>Install Aterus</title>
+<title>Install Aterus on Mac, Linux or WSL and Pair Your iPhone</title>
+<link rel="canonical" href="https://aterus.onrender.com/install.html">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="en_US">
+<meta property="og:site_name" content="Aterus">
+<meta property="og:title" content="Install Aterus on Mac, Linux or WSL and Pair Your iPhone">
+<meta property="og:description" content="Download the free Aterus Mac app or run it from source on Linux and WSL, install your coding agents, then pair your phone with a QR code and a 6-digit code.">
+<meta property="og:url" content="https://aterus.onrender.com/install.html">
+<meta property="og:image" content="https://aterus.onrender.com/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:alt" content="Aterus: your coding agents, within reach. A phone shows a Codex session asking to run npm test.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Install Aterus on Mac, Linux or WSL and Pair Your iPhone">
+<meta name="twitter:description" content="Download the free Aterus Mac app or run it from source on Linux and WSL, install your coding agents, then pair your phone with a QR code and a 6-digit code.">
+<meta name="twitter:image" content="https://aterus.onrender.com/og-image.png">
+<meta name="twitter:image:alt" content="Aterus: your coding agents, within reach. A phone shows a Codex session asking to run npm test.">
 <script src="theme.js"></script>
 <link rel="stylesheet" href="tokens.css">
 <link rel="stylesheet" href="style.css">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="icon" href="icon-192.png" sizes="192x192" type="image/png">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
 <script src="install.js" defer></script>
@@ -21,7 +40,7 @@
 <a class="skip" href="#main">Skip to content</a>
 <header class="site-header wrap">
 <a class="brand" href="./">aterus<span aria-hidden="true">↗</span></a>
-<nav aria-label="Main"><a href="./">Home</a><a href="install.html" aria-current="page">Install</a><a href="security.html">Security</a></nav>
+<nav aria-label="Main"><a href="./">Home</a><a href="install.html" aria-current="page">Install</a><a href="security.html">Security</a><a href="faq.html">FAQ</a></nav>
 <a class="button" href="./#connect">Open my workspace</a>
 </header>
 <main id="main">
@@ -92,7 +111,7 @@
 <section class="wrap" id="phone" aria-labelledby="phone-title">
 <h2 id="phone-title">Your phone</h2>
 <ol class="steps">
-<li>On your computer, open <strong>Devices</strong>, choose <strong>Enable phone access</strong>, then <strong>Create phone QR code</strong>.</li>
+<li>On your computer, open <strong>Devices</strong>, choose <strong>Enable phone access</strong>, then <strong>Create QR code</strong>.</li>
 <li>Scan the code with your phone’s camera and open the link.</li>
 <li>Type the 6-digit code your phone shows into your computer, and approve.</li>
 <li>Add the page to your Home Screen: in Safari, Share then <strong>Add to Home Screen</strong>; in Chrome, the menu then <strong>Install</strong>.</li>
@@ -101,12 +120,14 @@
 </section>
 </main>
 <footer class="site-footer wrap">
+<nav class="footer-guides" aria-label="Guides"><span class="footer-label">Guides</span><a href="claude-code-iphone.html">Claude Code on iPhone</a><a href="codex-phone.html">Codex from your phone</a><a href="approve-from-phone.html">Answer agent questions</a><a href="continue-on-phone.html">Continue on your phone</a></nav>
 <a class="brand" href="./">aterus<span aria-hidden="true">↗</span></a>
 <span>Your coding agents, within reach.</span>
 <a class="push" href="RELEASE-NOTES.md">Build notes</a>
 <a href="https://github.com/allaboutaryan/Aterus" target="_blank" rel="noopener noreferrer">Source on GitHub<span class="visually-hidden"> (opens in a new tab)</span></a>
 <a href="https://github.com/allaboutaryan/Aterus/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">License<span class="visually-hidden"> (opens in a new tab)</span></a>
 <span>© 2026 Aterus</span>
+<p class="footer-note">Claude Code, Codex, Gemini CLI, OpenCode, Kiro and Pi belong to their own makers. Aterus is an independent open-source project, not affiliated with them.</p>
 </footer>
 </body>
 </html>

@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#18231c">
+<meta name="description" content="Aterus marks a coding agent's session Needs you when it asks for approval and can send a push alert to your phone. Answer it there, in the agent's own terminal.">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Aterus">
+<title>Answer Coding Agent Questions and Approvals From Your Phone</title>
+<link rel="canonical" href="https://aterus.onrender.com/approve-from-phone.html">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="en_US">
+<meta property="og:site_name" content="Aterus">
+<meta property="og:title" content="Answer Coding Agent Questions and Approvals From Your Phone">
+<meta property="og:description" content="Aterus marks a coding agent's session Needs you when it asks for approval and can send a push alert to your phone. Answer it there, in the agent's own terminal.">
+<meta property="og:url" content="https://aterus.onrender.com/approve-from-phone.html">
+<meta property="og:image" content="https://aterus.onrender.com/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:alt" content="Aterus: your coding agents, within reach. A phone shows a Codex session asking to run npm test.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Answer Coding Agent Questions and Approvals From Your Phone">
+<meta name="twitter:description" content="Aterus marks a coding agent's session Needs you when it asks for approval and can send a push alert to your phone. Answer it there, in the agent's own terminal.">
+<meta name="twitter:image" content="https://aterus.onrender.com/og-image.png">
+<meta name="twitter:image:alt" content="Aterus: your coding agents, within reach. A phone shows a Codex session asking to run npm test.">
+<script src="theme.js"></script>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="icon" href="icon-192.png" sizes="192x192" type="image/png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<script src="install.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header wrap">
+<a class="brand" href="./">aterus<span aria-hidden="true">↗</span></a>
+<nav aria-label="Main"><a href="./">Home</a><a href="install.html">Install</a><a href="security.html">Security</a><a href="faq.html">FAQ</a></nav>
+<a class="button" href="./#connect">Open my workspace</a>
+</header>
+<main id="main">
+<section class="wrap hero guide-hero" aria-labelledby="guide-title">
+<div>
+<p class="eyebrow">Answer agent questions</p>
+<h1 id="guide-title">Answer your coding agent's questions from your phone</h1>
+<p class="lede">Coding agents stop to ask before they run a command or edit a file. Aterus shows you which sessions are waiting, can send a push alert to your phone, and lets you answer right in the agent's terminal.</p>
+<div class="actions"><a class="button" href="install.html">Get Aterus, free</a><a class="button secondary" href="faq.html">Read the FAQ</a></div>
+</div>
+<figure class="shot">
+<picture>
+<source media="(prefers-color-scheme: dark)" srcset="media/phone-done-dark.webp">
+<img src="media/phone-done-light.webp" alt="After the answer is sent from the phone, the agent runs npm test: 42 passing, and the fix is done." width="390" height="844" fetchpriority="high">
+</picture>
+<figcaption class="small">A demo project and a stand-in agent, captured from the Aterus test harness.</figcaption>
+</figure>
+</section>
+
+<section class="wrap" aria-labelledby="how-title">
+<h2 id="how-title">How Aterus knows an agent is waiting</h2>
+<ul class="check-list">
+<li><strong>Codex, Gemini CLI and OpenCode</strong>: Aterus recognises their approval questions in the terminal, with no setup. Claude Code, Kiro and Pi are not recognised from their output, so turn on question signals for Claude Code.</li>
+<li><strong>Question signals</strong> (Settings, on the computer): Codex, Gemini CLI and Claude Code can tell Aterus the moment they ask. Each switch is off until you turn it on, and says exactly what it adds to new sessions.</li>
+<li>A waiting session moves to <strong>Needs you</strong> at the top of Sessions, and the count shows in the page title. It stays there until you type in that session.</li>
+</ul>
+</section>
+
+<section class="wrap" aria-labelledby="alert-title">
+<h2 id="alert-title">Alerts on your phone</h2>
+<ul class="check-list">
+<li>Alerts are sent for questions that arrive through question signals, so turn those on for the agent first (Codex, Gemini CLI or Claude Code). Then turn alerts on in Settings → Notifications on this device. On iPhone, open Aterus from the Home Screen first.</li>
+<li>By default an alert says only "A session needs you." Showing the agent and session name on the lock screen is your choice, per device. The question itself is never sent.</li>
+<li>Alerts are encrypted to your device: one per question, at most one per session every 2 minutes and 20 per device per hour, and quiet hours you set per device.</li>
+</ul>
+</section>
+
+<section class="wrap" aria-labelledby="answer-title">
+<h2 id="answer-title">Answering</h2>
+<p>Tap the waiting session. The agent's own question is in its terminal, so whatever you send goes straight to the agent: type a reply in the message box, or tap <strong>y</strong>, <strong>n</strong>, <strong>Enter</strong> or, under ⋯, <strong>1 ↵</strong> to <strong>3 ↵</strong>. <strong>Esc</strong> interrupts an agent that went the wrong way.</p>
+<p class="small">Alerts need the Mac app, or a source install with the push packages. Your computer must be awake and online.</p>
+</section>
+
+<section class="wrap" aria-labelledby="next-title">
+<h2 id="next-title">Next</h2>
+<ul class="next-links"><li><a href="claude-code-iphone.html">Claude Code on iPhone</a></li><li><a href="codex-phone.html">Codex from your phone</a></li><li><a href="continue-on-phone.html">Continue on your phone</a></li><li><a href="security.html">How Aterus works and stays secure</a></li></ul>
+</section>
+</main>
+<footer class="site-footer wrap">
+<nav class="footer-guides" aria-label="Guides"><span class="footer-label">Guides</span><a href="claude-code-iphone.html">Claude Code on iPhone</a><a href="codex-phone.html">Codex from your phone</a><a href="approve-from-phone.html" aria-current="page">Answer agent questions</a><a href="continue-on-phone.html">Continue on your phone</a></nav>
+<a class="brand" href="./">aterus<span aria-hidden="true">↗</span></a>
+<span>Your coding agents, within reach.</span>
+<a class="push" href="RELEASE-NOTES.md">Build notes</a>
+<a href="https://github.com/allaboutaryan/Aterus" target="_blank" rel="noopener noreferrer">Source on GitHub<span class="visually-hidden"> (opens in a new tab)</span></a>
+<a href="https://github.com/allaboutaryan/Aterus/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">License<span class="visually-hidden"> (opens in a new tab)</span></a>
+<span>© 2026 Aterus</span>
+<p class="footer-note">Claude Code, Codex, Gemini CLI, OpenCode, Kiro and Pi belong to their own makers. Aterus is an independent open-source project, not affiliated with them.</p>
+</footer>
+</body>
+</html>

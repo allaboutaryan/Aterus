@@ -35,7 +35,7 @@ Aterus is a small app on the computer where your projects live. It runs the agen
 
 - **Live sessions in your browser.** Each agent runs in a real terminal. Read its output live, type into it, or use the message box.
 - **A phone app that fits a phone.** Add Aterus to your Home Screen. Sessions open full screen with a one-row header, a two-row key bar (Esc, Tab, arrows, y/n, Ctrl+C and more), adjustable text size and copy as text.
-- **Needs you.** Codex's approval questions are recognised in its output. With **question signals** turned on, Codex, Gemini CLI and Claude Code tell Aterus the moment they ask. Waiting sessions sort to the top.
+- **Needs you.** The approval questions of Codex, Gemini CLI and OpenCode are recognised in their output. With **question signals** turned on, Codex, Gemini CLI and Claude Code tell Aterus the moment they ask. Waiting sessions sort to the top.
 - **Push alerts** to a paired phone when a session needs you (the Mac app, or a source install with `host/requirements-push.txt`). By default an alert says only "A session needs you", and the question itself is never sent.
 - **Workspaces.** Choose the folders agents may use. Every device picks its project from the top bar. Phones see project names, never full paths.
 - **Continue laptop sessions.** Pick up an earlier Claude Code, Codex, Pi, OpenCode, Kiro or Gemini CLI session in the same folder, or continue a copy.

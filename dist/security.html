@@ -4,15 +4,34 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#18231c">
-<meta name="description" content="How Aterus protects your code, your agents and your devices.">
+<meta name="description" content="Agents run on your computer, phones pair with a QR code and a code you type, and phone access starts only when you turn it on. How Aterus protects your work.">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Aterus">
-<title>Security · Aterus</title>
+<title>How Aterus Works: Local Agents, Paired Phones, Security</title>
+<link rel="canonical" href="https://aterus.onrender.com/security.html">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="en_US">
+<meta property="og:site_name" content="Aterus">
+<meta property="og:title" content="How Aterus Works: Local Agents, Paired Phones, Security">
+<meta property="og:description" content="Agents run on your computer, phones pair with a QR code and a code you type, and phone access starts only when you turn it on. How Aterus protects your work.">
+<meta property="og:url" content="https://aterus.onrender.com/security.html">
+<meta property="og:image" content="https://aterus.onrender.com/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:alt" content="Aterus: your coding agents, within reach. A phone shows a Codex session asking to run npm test.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="How Aterus Works: Local Agents, Paired Phones, Security">
+<meta name="twitter:description" content="Agents run on your computer, phones pair with a QR code and a code you type, and phone access starts only when you turn it on. How Aterus protects your work.">
+<meta name="twitter:image" content="https://aterus.onrender.com/og-image.png">
+<meta name="twitter:image:alt" content="Aterus: your coding agents, within reach. A phone shows a Codex session asking to run npm test.">
 <script src="theme.js"></script>
 <link rel="stylesheet" href="tokens.css">
 <link rel="stylesheet" href="style.css">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="icon" href="icon-192.png" sizes="192x192" type="image/png">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
 <script src="install.js" defer></script>
@@ -21,21 +40,33 @@
 <a class="skip" href="#main">Skip to content</a>
 <header class="site-header wrap">
 <a class="brand" href="./">aterus<span aria-hidden="true">↗</span></a>
-<nav aria-label="Main"><a href="./">Home</a><a href="install.html">Install</a><a href="security.html" aria-current="page">Security</a></nav>
+<nav aria-label="Main"><a href="./">Home</a><a href="install.html">Install</a><a href="security.html" aria-current="page">Security</a><a href="faq.html">FAQ</a></nav>
 <a class="button" href="./#connect">Open my workspace</a>
 </header>
 <main id="main">
 <section class="wrap" aria-labelledby="security-title">
-<p class="eyebrow">Security</p>
-<h1 id="security-title">How Aterus keeps your work yours</h1>
-<p class="lede">Your code, your agents and your accounts stay on your computer. Here is what protects them, in plain words.</p>
+<p class="eyebrow">How it works</p>
+<h1 id="security-title">How Aterus works, and keeps your work yours</h1>
+<p class="lede">Your code, your agents and your accounts stay on your computer. Here is how a phone reaches them, and what protects them, in plain words.</p>
+</section>
+
+<section class="wrap" id="how" aria-labelledby="how-title">
+<h2 id="how-title">How it works</h2>
+<ol class="steps">
+<li><strong>Aterus runs on your computer</strong> and listens only on the computer itself. You open it there with a private link that works once.</li>
+<li><strong>Each agent runs in its own terminal</strong>, starting in one of the workspace folders you added. It talks to its own provider, as it would in a normal terminal.</li>
+<li><strong>When you choose Enable phone access</strong>, Aterus starts a Cloudflare quick tunnel, which gives your computer a temporary HTTPS address. Before that, nothing is reachable from outside.</li>
+<li><strong>A phone pairs once</strong>: it scans a QR code from your computer, and you type the 6-digit code it shows into your computer to approve it.</li>
+<li><strong>The paired phone opens your computer's address</strong> to read sessions, type into them and get alerts. This website is not part of that connection.</li>
+</ol>
+<p class="small">While phone access is on, the traffic passes through Cloudflare's network, where the tunnel's HTTPS ends. End-to-end encryption between your phone and your computer is planned and not released yet.</p>
 </section>
 
 <section class="wrap" aria-labelledby="computer-title">
 <h2 id="computer-title">On your computer</h2>
 <ul class="protections">
 <li class="card"><h3>Your agents run on your computer</h3><p>Aterus starts each agent directly on your computer, in the workspace folder you choose. Nothing runs on a server of ours. Each agent talks to its own provider, as it would in a normal terminal, and can reach whatever your user account can.</p></li>
-<li class="card"><h3>File browsing stays inside your workspace folder</h3><p>Project files, previews, downloads and uploads in Aterus are limited to the workspace folder you choose, and links that point outside it are not followed. On Windows, file access is turned off.</p></li>
+<li class="card"><h3>File browsing stays inside your workspace folders</h3><p>Project files, previews, downloads and uploads in Aterus are limited to the workspace folders you added, and links are never followed. Your home folder, system folders and hidden folders cannot be added. Phones see project names, never full paths. On Windows, file access is turned off.</p></li>
 <li class="card"><h3>Your agent sign-ins stay with the agent</h3><p>Each agent keeps its own sign-in on your computer. Aterus never reads, stores or sends your agent credentials.</p></li>
 <li class="card"><h3>The owner link works only on this computer</h3><p>When Aterus starts, it gives you a private link that works once, and only from this computer itself. Phones must pair instead.</p></li>
 </ul>
@@ -47,7 +78,7 @@
 <li class="card"><h3>Phone access is off until you choose it</h3><p>Nothing on your computer is reachable from outside until you choose <strong>Enable phone access</strong>. It then opens a secure HTTPS address through Cloudflare. Turn it off at any time.</p></li>
 <li class="card"><h3>You approve each phone with a code</h3><p>The QR code works once and expires after 10 minutes. Your phone shows a 6-digit code that you type into your computer. Three wrong codes turn the request down.</p></li>
 <li class="card"><h3>Revoke a device at any time</h3><p>Devices lists every paired phone and browser. Revoke one and its next request is refused; a live session on it closes within about 15 seconds.</p></li>
-<li class="card"><h3>Owner-only settings</h3><p>Only your computer can pair or revoke devices, change the workspace or turn phone access on and off.</p></li>
+<li class="card"><h3>Owner-only settings</h3><p>Only your computer can pair or revoke devices, add or remove workspace folders, or turn phone access on and off.</p></li>
 </ul>
 </section>
 
@@ -68,12 +99,14 @@
 </section>
 </main>
 <footer class="site-footer wrap">
+<nav class="footer-guides" aria-label="Guides"><span class="footer-label">Guides</span><a href="claude-code-iphone.html">Claude Code on iPhone</a><a href="codex-phone.html">Codex from your phone</a><a href="approve-from-phone.html">Answer agent questions</a><a href="continue-on-phone.html">Continue on your phone</a></nav>
 <a class="brand" href="./">aterus<span aria-hidden="true">↗</span></a>
 <span>Your coding agents, within reach.</span>
 <a class="push" href="RELEASE-NOTES.md">Build notes</a>
 <a href="https://github.com/allaboutaryan/Aterus" target="_blank" rel="noopener noreferrer">Source on GitHub<span class="visually-hidden"> (opens in a new tab)</span></a>
 <a href="https://github.com/allaboutaryan/Aterus/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">License<span class="visually-hidden"> (opens in a new tab)</span></a>
 <span>© 2026 Aterus</span>
+<p class="footer-note">Claude Code, Codex, Gemini CLI, OpenCode, Kiro and Pi belong to their own makers. Aterus is an independent open-source project, not affiliated with them.</p>
 </footer>
 </body>
 </html>

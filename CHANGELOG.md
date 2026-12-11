@@ -25,6 +25,17 @@ Workspaces: the owner chooses which folders agents may use, and every device pic
 - Windows has no folder dialog yet: type the path.
 - Attaching to sessions already running outside Aterus still looks only in the folder Aterus started with.
 
+### Website
+
+#### Added
+- Four guides: Claude Code on iPhone, Codex from your phone, Answer agent questions, Continue on your phone; and an FAQ page. They are linked from every page's footer and from the home page.
+- The security page opens with how Aterus works, step by step, and says that phone traffic passes through Cloudflare's network while phone access is on.
+- Search and sharing: a unique title and description on every page, canonical addresses, Open Graph and Twitter cards with a share image, structured data (the app, the organization, the site and the FAQ), `sitemap.xml` and `robots.txt`. The site tests check all of it, and that the only inline script is a JSON-LD data block.
+- Three phone screenshots from the test harness, in light and dark.
+
+#### Security
+- The website server still serves only files on its allowlist; each new page and image is named there. The Content Security Policy is unchanged: no inline scripts, no remote assets, no trackers.
+
 ### Repository
 
 #### Added

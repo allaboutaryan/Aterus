@@ -8,7 +8,15 @@ const releases = require('../dist/releases.json');
 const publicRoot = path.join(__dirname, '../dist');
 // Only these published files are served; never expose repository or host files.
 const assets = new Map([
-  ...['index.html', 'install.html', 'security.html'].map(file => [file, 'text/html; charset=utf-8']),
+  ...['index.html', 'install.html', 'security.html', 'faq.html', 'claude-code-iphone.html', 'codex-phone.html',
+    'approve-from-phone.html', 'continue-on-phone.html'].map(file => [file, 'text/html; charset=utf-8']),
+  ['robots.txt', 'text/plain; charset=utf-8'],
+  ['sitemap.xml', 'application/xml; charset=utf-8'],
+  ['og-image.png', 'image/png'],
+  // Each screenshot is named; nothing else under media/ is served.
+  ...['media/phone-sessions-light.webp', 'media/phone-sessions-dark.webp', 'media/phone-question-light.webp',
+    'media/phone-question-dark.webp', 'media/phone-done-light.webp', 'media/phone-done-dark.webp',
+    'media/mac-sessions-light.webp', 'media/mac-sessions-dark.webp'].map(file => [file, 'image/webp']),
   ...['tokens.css', 'style.css'].map(file => [file, 'text/css; charset=utf-8']),
   ...['theme.js', 'connect.js', 'install.js', 'sw.js'].map(file => [file, 'text/javascript; charset=utf-8']),
   ['manifest.webmanifest', 'application/manifest+json'],
@@ -36,8 +44,20 @@ function createServer() {
     } else if (req.url === '/v1/releases') {
       body = releases;
     } else {
-      const file = req.url === '/' ? 'index.html' : req.url.slice(1);
-      if (req.url.startsWith('/') && assets.has(file)) {
+      // The raw path is matched before anything is decoded: no '..', no percent-escapes, no
+      // scheme-relative '//'. Only the exact names in the allowlist are served.
+      const mark = req.url.indexOf('?');
+      const rawPath = mark < 0 ? req.url : req.url.slice(0, mark);
+      const unsafe = !rawPath.startsWith('/') || rawPath.startsWith('//') || /%|\.\./.test(rawPath);
+      const file = rawPath === '/' ? 'index.html' : rawPath.slice(1);
+      if (!unsafe && mark >= 0 && assets.has(file) && file.endsWith('.html')) {
+        // A page address with a query (a share or campaign link) goes to the clean address; the
+        // query is never echoed and never reaches a file.
+        res.setHeader('Location', rawPath);
+        res.writeHead(301); res.end();
+        return;
+      }
+      if (!unsafe && mark < 0 && assets.has(file)) {
         try {
           const handle = await fs.open(path.join(publicRoot, file), 'r');
           const stat = await handle.stat();
@@ -46,6 +66,10 @@ function createServer() {
           res.setHeader('Cache-Control', 'no-cache');
           res.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests");
           if (file.endsWith('.zip')) res.setHeader('Content-Disposition', `attachment; filename="${file}"`);
+          // Downloads and documents are not pages: search engines should not index them.
+          if (/\.(zip|md|json)$/.test(file)) res.setHeader('X-Robots-Tag', 'noindex');
+          // Images change only with a new build; pages, styles and scripts are always revalidated.
+          if (/\.(png|webp|svg)$/.test(file)) res.setHeader('Cache-Control', 'public, max-age=86400');
           if (req.method === 'HEAD') {
             await handle.close();
             res.writeHead(200); res.end();
