@@ -102,6 +102,19 @@ const REPORT = REPO + '/security/advisories/new';
     assert.equal(meta('twitter:card'), 'summary_large_image', where + ': twitter card');
     for (const name of ['twitter:title', 'twitter:description', 'twitter:image']) assert(meta(name), where + ': ' + name);
     assert.doesNotMatch(head, /noindex/, where + ': indexable');
+    // Search engines verify ownership with a meta tag. Only the two known names are accepted, only on
+    // the home page, and only a plausible public token: never a secret, a URL or markup.
+    const VERIFY = /<meta name="(google-site-verification|msvalidate\.01)" content="([^"]*)">/g;
+    for (const match of head.matchAll(VERIFY)) {
+      assert.equal(page, 'index.html', where + ': a verification tag belongs on the home page only');
+      assert.match(match[2], /^[A-Za-z0-9_-]{20,100}$/, where + ': verification token is a plain public token');
+    }
+    if (page === 'index.html') {
+      assert.match(head, /<!-- search-engine verification: one meta tag per line below this comment, nothing else\. See DEPLOY\.md\. -->/,
+        where + ': the verification insertion point is documented in the head');
+      const names = [...head.matchAll(VERIFY)].map(match => match[1]);
+      assert.equal(new Set(names).size, names.length, where + ': one verification tag per search engine');
+    }
     // Images keep their space while loading (no layout shift).
     for (const match of html.matchAll(/<img\b[^>]*>/g)) assert.match(match[0], /\swidth="\d+" height="\d+"/, where + ': image has width and height');
     assert.match(html, /<footer\b/, where + ': footer');
