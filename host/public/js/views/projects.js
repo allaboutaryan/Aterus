@@ -2,7 +2,7 @@
 // it works in from the top bar; phones see names only. The owner computer adds, pins and removes
 // folders on the Workspaces page (#/workspaces). Sessions that are running keep their own folder.
 import {api} from '../api.js';
-import {$, element, protect, setText} from '../dom.js';
+import {$, element, openSheet, protect, setText} from '../dom.js';
 import {onRoute} from '../router.js';
 import {store} from '../store.js';
 
@@ -107,7 +107,7 @@ function renderSwitcher() {
 export function openSwitcher() {
   $('project-search').value = '';
   renderSwitcher();
-  $('project-dialog').showModal();
+  openSheet($('project-dialog'));
 }
 
 // ---- New session: project cards (pinned and recent), with a search over all of them.
@@ -157,7 +157,7 @@ function askRemove(item) {
   setText($('workspace-error'), '');
   $('workspace-remove-text').textContent = 'Agents will no longer be able to start in ' + item.name
     + '. Ended sessions there are hidden until you add it again. Nothing in the folder is changed.';
-  $('workspace-remove-dialog').showModal();
+  openSheet($('workspace-remove-dialog'));
 }
 
 function applyList(result) {

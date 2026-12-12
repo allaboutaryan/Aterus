@@ -48,3 +48,46 @@ export function protect(handler, errorId) {
     }
   };
 }
+
+// Android's Back button navigates the page. It does not close a sheet standing over it, so
+// Back there means leaving the work underneath instead of putting away what is on top of it.
+// A sheet therefore puts one entry in the history when it opens and takes that entry back when
+// it closes: Back lands on closing the sheet, and the work is still there behind it. The entry
+// keeps the same address, so the router sees no route change and nothing is drawn again.
+// Escape, and the sheet's own buttons, are untouched: they close it and the entry goes back.
+const sheets = [];
+let givenBack = 0;
+// The window this is listening to, rather than a flag saying it listened once: a page has one
+// window, and binding to whichever existed first would quietly answer to the wrong one.
+const watched = new WeakSet();
+
+function closeTopSheet() {
+  // An entry this module handed back itself; that is the tidy-up, not someone pressing Back.
+  if (givenBack > 0) {
+    givenBack--;
+    return;
+  }
+  const dialog = sheets.pop();
+  if (dialog?.open) dialog.close();
+}
+
+export function openSheet(dialog) {
+  if (dialog.open) return;
+  dialog.showModal();
+  const view = globalThis.window;
+  if (!view?.addEventListener || typeof history === 'undefined') return;
+  if (!watched.has(view)) {
+    watched.add(view);
+    view.addEventListener('popstate', closeTopSheet);
+  }
+  sheets.push(dialog);
+  history.pushState({sheet: sheets.length}, '', location.pathname + location.search + location.hash);
+  dialog.addEventListener('close', () => {
+    const index = sheets.indexOf(dialog);
+    // Back has already taken it off the stack, and with it the entry it added.
+    if (index === -1) return;
+    sheets.splice(index, 1);
+    givenBack++;
+    history.back();
+  }, {once: true});
+}

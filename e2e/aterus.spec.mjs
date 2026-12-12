@@ -139,6 +139,16 @@ test('new session: folder picker, typing, Back keeps it running, End asks first'
   await page.locator('#session-title').fill('E2E session');
   await audit(page, testInfo, 'new-session');
 
+  // Back closes the sheet, not the page under it. On Android that button navigates, so a sheet
+  // that ignored it would throw away what was being filled in and leave the session list.
+  await page.goBack();
+  await expect(dialog).toBeHidden();
+  await expect(page).toHaveURL(/#\/sessions$/, {timeout: 5_000});
+  await page.locator('#empty-new').click();
+  await expect(dialog).toBeVisible();
+  await dialog.locator('label.agent-card', {hasText: 'Claude Code'}).click();
+  await page.locator('#session-title').fill('E2E session');
+
   await page.locator('#launch-button').click();
   await expect(dialog).toBeHidden();
   await expect(page).toHaveURL(/#\/sessions\/[A-Za-z0-9_-]+$/);

@@ -3,7 +3,7 @@
 import {api} from '../api.js';
 import {pageTitle} from '../attention.js';
 import {connectionTrouble, onReconnect, retryDelay} from '../connection.js';
-import {$, clearToast, element, option, protect, setText, toast} from '../dom.js';
+import {$, clearToast, element, openSheet, option, protect, setText, toast} from '../dom.js';
 import {sessionProblem} from '../problems.js';
 import {draftFor, saveDraft, terminalFontSize, terminalScreenReader, tipSeen} from '../preferences.js';
 import {currentHash, onEveryRoute, onRoute, reflect, showView} from '../router.js';
@@ -619,7 +619,7 @@ function openHandoff() {
   $('handoff-error').textContent = '';
   $('handoff-context').value = '';
   openContext(view.selected.id);
-  $('handoff-dialog').showModal();
+  openSheet($('handoff-dialog'));
 }
 
 export function bindTerminal({refresh, loadFiles}) {
@@ -703,7 +703,7 @@ export function bindTerminal({refresh, loadFiles}) {
     if (!view.selected) return;
     if (view.selected.attachment_kind) return stop(view.selected.id);
     ending = view.selected.id;
-    $('end-dialog').showModal();
+    openSheet($('end-dialog'));
   }, 'terminal-error');
   $('end-cancel').onclick = () => { ending = null; $('end-dialog').close(); };
   $('end-confirm').onclick = protect(async () => {

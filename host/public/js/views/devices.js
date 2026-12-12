@@ -2,7 +2,7 @@
 // phone's code), and the list of paired devices with rename and revoke.
 import {api} from '../api.js';
 import {codeField} from '../code-field.js';
-import {$, element, protect, setText} from '../dom.js';
+import {$, element, openSheet, protect, setText} from '../dom.js';
 import {onRoute} from '../router.js';
 import {store} from '../store.js';
 import {onSignedOut} from './auth.js';
@@ -104,14 +104,14 @@ function openRevoke(device, opener) {
   chosen = {device, opener};
   setText($('revoke-title'), 'Revoke ' + device.name + '?');
   $('revoke-error').textContent = '';
-  $('revoke-dialog').showModal();
+  openSheet($('revoke-dialog'));
 }
 
 function openRename(device, opener) {
   chosen = {device, opener};
   $('rename-input').value = device.name;
   $('rename-error').textContent = '';
-  $('rename-dialog').showModal();
+  openSheet($('rename-dialog'));
 }
 
 function bindDeviceDialogs() {

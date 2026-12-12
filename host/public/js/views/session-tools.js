@@ -2,7 +2,7 @@
 // menu (Files, Copy text, Handoff, text size, End session), copy mode, pinch-to-resize, the
 // growing message box and hardware-keyboard detection. Everything typed or pressed still goes
 // through the terminal view's one input queue.
-import {$, protect, setText} from '../dom.js';
+import {$, openSheet, protect, setText} from '../dom.js';
 import {keyLayout} from '../keys.js';
 import {FONT_SIZES, markTipSeen, setTerminalFontSize as saveFontSize, terminalFontSize} from '../preferences.js';
 
@@ -13,7 +13,7 @@ let bar = [];
 let tools = null;
 
 const clamp = size => Math.max(SMALLEST, Math.min(LARGEST, size));
-const openDialog = dialog => { if (!dialog.open) dialog.showModal(); };
+const openDialog = openSheet;
 
 function keyButton(item, onPress) {
   const button = document.createElement('button');

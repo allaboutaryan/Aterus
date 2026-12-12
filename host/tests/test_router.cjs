@@ -320,5 +320,41 @@ function browser(initial) {
   assert.equal(confirm.open, false);
   assert.deepEqual(h.requests('POST /api/stop').at(-1).body, {id: 's3'});
 
-  console.log('PASS: router parses only known routes, ignores secret fragments, replaces unknown routes, sets aria-current and moves focus on navigation; session links open, Back/Close never stop the agent');
+  // ---- Back closes the sheet, not the page under it. Android's Back button navigates, so a
+  // sheet that did nothing would send a phone out of the work it was in the middle of.
+  {
+    const page = browser('#/sessions');
+    const history = page.history;
+    const {openSheet} = await load('dom.js');
+    const h = createHost();
+    const sheet = h.$('create-dialog');
+    const before = history.backs;
+
+    openSheet(sheet);
+    assert.equal(sheet.open, true);
+    assert.equal(history.backs, before, 'opening a sheet navigates nowhere');
+    page.fire('popstate');
+    assert.equal(sheet.open, false, 'Back puts the sheet away');
+    await tick();
+    assert.equal(history.backs, before, 'and does not then go back a second time');
+
+    // Closed by Escape or its own button: the entry it added goes back with it, so the next
+    // Back is the page's own, not a press that lands on a sheet already gone.
+    openSheet(sheet);
+    sheet.close();
+    await tick();
+    assert.equal(history.backs, before + 1, 'the entry is handed back');
+    page.fire('popstate');
+    assert.equal(sheet.open, false);
+
+    // A sheet already open is not opened again, and adds no second entry to press Back through.
+    openSheet(sheet);
+    const entries = history.backs;
+    openSheet(sheet);
+    sheet.close();
+    await tick();
+    assert.equal(history.backs, entries + 1, 'one entry per sheet, however many times it is asked');
+  }
+
+  console.log('PASS: router parses only known routes, ignores secret fragments, replaces unknown routes, sets aria-current and moves focus on navigation; session links open, Back/Close never stop the agent; Back closes a sheet rather than the page under it');
 })().catch(error => { console.error(error); process.exit(1); });

@@ -2,7 +2,7 @@
 // the ended card). Deleting is the owner's, from the Archived sheet on the Sessions page.
 import {api} from '../api.js';
 import {pageTitle} from '../attention.js';
-import {$, protect, setText, toast} from '../dom.js';
+import {$, openSheet, protect, setText, toast} from '../dom.js';
 import {updateListed} from './session-list.js';
 
 const TITLE_LIMIT = 120;
@@ -16,7 +16,7 @@ export function bindSessionActions({view, refresh, leave}) {
     if (!view.selected) return;
     field.value = view.selected.title;
     setText($('session-rename-error'), '');
-    dialog.showModal();
+    openSheet(dialog);
     field.focus();
     field.select?.();
   };

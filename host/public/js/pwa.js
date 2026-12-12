@@ -4,6 +4,52 @@
 // notices live in connection.js.
 import {appleMobile, homeScreenApp, installSteps} from './install.js';
 
+// The browser's own install offer. It lives at the top of this module because two screens use
+// it: the button and banner below, and the phone's Finish setting up card. An offer can be
+// taken up once; afterwards, and in browsers that never make one, the written steps are the
+// way in. Nothing here asks for the offer -- the browser decides whether to make it.
+let installPrompt = null;
+const offerWatchers = [];
+
+export function installOffered() {
+  return installPrompt !== null;
+}
+
+// Told when an offer arrives or is used up, so a card already on screen can change its button
+// instead of waiting for the next thing that happens to redraw it.
+export function onInstallOffer(watcher) {
+  offerWatchers.push(watcher);
+}
+
+function setOffer(offer) {
+  installPrompt = offer;
+  for (const watcher of offerWatchers) watcher(installPrompt !== null);
+}
+
+// Starts listening for the browser's offer. Given the window rather than reaching for it, so
+// the screens that show an offer and the tests that drive one are looking at the same one.
+export function watchInstallOffer(view) {
+  view.addEventListener('beforeinstallprompt', event => {
+    event.preventDefault();
+    setOffer(event);
+  });
+  view.addEventListener('appinstalled', () => setOffer(null));
+}
+
+// Takes up the offer and says whether the person accepted. A browser that throws here has
+// decided for them: that is a no, and the caller shows the written steps instead.
+export async function useInstallOffer() {
+  if (!installPrompt) return false;
+  const offer = installPrompt;
+  setOffer(null);
+  try {
+    await offer.prompt();
+    return (await offer.userChoice).outcome === 'accepted';
+  } catch (_) {
+    return false;
+  }
+}
+
 // iOS keyboards shrink the visual viewport before layout viewport units.
 // Keep the terminal controls inside the visible area, without forcing focus.
 function trackViewport() {
@@ -40,7 +86,6 @@ export function startPwa() {
   const bannerOpen = byId('install-open');
   const dismiss = byId('install-dismiss');
 
-  let installPrompt = null;
   let registration = null;
   let reloadRequested = false;
   // Dismissal lasts for this page session only; nothing is stored.
@@ -59,7 +104,7 @@ export function startPwa() {
 
   // Offer the banner only where installing is possible and not done yet.
   function bannerState() {
-    const possible = window.isSecureContext && !isStandalone() && (installPrompt !== null || isAppleMobile());
+    const possible = window.isSecureContext && !isStandalone() && (installOffered() || isAppleMobile());
     banner.hidden = bannerDismissed || !possible;
   }
 
@@ -74,16 +119,8 @@ export function startPwa() {
 
   // The browser's install prompt can be used once; afterwards show written guidance.
   async function usePrompt(onFallback) {
-    if (!installPrompt) return onFallback();
-    const prompt = installPrompt;
-    installPrompt = null;
-    try {
-      await prompt.prompt();
-      const result = await prompt.userChoice;
-      if (result.outcome !== 'accepted') onFallback();
-    } catch (_) {
-      onFallback();
-    }
+    if (!installOffered()) return onFallback();
+    if (!await useInstallOffer()) onFallback();
   }
 
   install.addEventListener('click', async () => {
@@ -95,7 +132,7 @@ export function startPwa() {
     }
   });
   bannerOpen.addEventListener('click', async () => {
-    if (!installPrompt) {
+    if (!installOffered()) {
       bannerText.textContent = guideText();
       bannerOpen.hidden = true;
       return;
@@ -118,13 +155,12 @@ export function startPwa() {
     install.setAttribute('aria-expanded', 'false');
     install.focus();
   });
-  window.addEventListener('beforeinstallprompt', event => {
-    event.preventDefault();
-    installPrompt = event;
-    installedState();
-  });
+  // The offer is taken first, then this screen's buttons follow it: both listen to the same
+  // window, and a listener added first runs first. No lasting subscription, so a screen that
+  // is built again does not leave the old one behind still answering.
+  watchInstallOffer(window);
+  window.addEventListener('beforeinstallprompt', installedState);
   window.addEventListener('appinstalled', () => {
-    installPrompt = null;
     install.hidden = true;
     guidance.hidden = true;
     banner.hidden = true;

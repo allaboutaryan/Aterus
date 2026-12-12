@@ -3,7 +3,7 @@
 // page at a time, and the Archived sheet (restore for every device, delete for the owner).
 // Search runs on this device only; nothing typed in it is sent anywhere.
 import {api} from '../api.js';
-import {$, element, protect, setText} from '../dom.js';
+import {$, element, openSheet, protect, setText} from '../dom.js';
 import {statusChip} from '../status.js';
 import {agentById, store} from '../store.js';
 import {showSession} from './terminal.js';
@@ -235,7 +235,7 @@ async function openArchived() {
   setText($('archived-error'), '');
   archived = await api('/api/sessions?archived=1');
   renderArchived();
-  if (!$('archived-dialog').open) $('archived-dialog').showModal();
+  openSheet($('archived-dialog'));
 }
 
 async function moreArchived() {
@@ -252,7 +252,7 @@ function askDelete(session, index) {
   pendingDelete = {session, index};
   setText($('delete-error'), '');
   setText($('delete-text'), 'Delete “' + session.title + '”? Aterus removes its record and saved terminal output from this computer. Project files are not touched.');
-  $('delete-dialog').showModal();
+  openSheet($('delete-dialog'));
 }
 
 export function bindSessionList({refresh}) {
