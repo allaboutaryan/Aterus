@@ -8,7 +8,7 @@ const releases = require('../dist/releases.json');
 const publicRoot = path.join(__dirname, '../dist');
 // Only these published files are served; never expose repository or host files.
 const assets = new Map([
-  ...['index.html', 'install.html', 'guide.html', 'security.html', 'faq.html', 'claude-code-iphone.html',
+  ...['index.html', 'start.html', 'install.html', 'guide.html', 'security.html', 'faq.html', 'claude-code-iphone.html',
     'codex-phone.html', 'approve-from-phone.html', 'continue-on-phone.html'].map(file => [file, 'text/html; charset=utf-8']),
   ['robots.txt', 'text/plain; charset=utf-8'],
   ['sitemap.xml', 'application/xml; charset=utf-8'],
@@ -23,6 +23,7 @@ const assets = new Map([
     'media/phone-finish-setup-light.webp', 'media/phone-finish-setup-dark.webp',
     'media/phone-question-light.webp', 'media/phone-question-dark.webp',
     'media/phone-sessions-light.webp', 'media/phone-sessions-dark.webp',
+    'media/setup-wizard-light.webp', 'media/setup-wizard-dark.webp',
     'media/tile/mac-devices-light.webp', 'media/tile/mac-devices-dark.webp',
     'media/tile/mac-new-session-light.webp', 'media/tile/mac-new-session-dark.webp',
     'media/tile/mac-session-light.webp', 'media/tile/mac-session-dark.webp',
@@ -32,9 +33,10 @@ const assets = new Map([
     'media/tile/phone-done-light.webp', 'media/tile/phone-done-dark.webp',
     'media/tile/phone-finish-setup-light.webp', 'media/tile/phone-finish-setup-dark.webp',
     'media/tile/phone-question-light.webp', 'media/tile/phone-question-dark.webp',
-    'media/tile/phone-sessions-light.webp', 'media/tile/phone-sessions-dark.webp'].map(file => [file, 'image/webp']),
+    'media/tile/phone-sessions-light.webp', 'media/tile/phone-sessions-dark.webp',
+    'media/tile/setup-wizard-light.webp', 'media/tile/setup-wizard-dark.webp'].map(file => [file, 'image/webp']),
   ...['tokens.css', 'style.css'].map(file => [file, 'text/css; charset=utf-8']),
-  ...['theme.js', 'connect.js', 'install.js', 'showcase.js', 'demo.js', 'copy.js', 'sw.js'].map(file => [file, 'text/javascript; charset=utf-8']),
+  ...['theme.js', 'connect.js', 'install.js', 'start.js', 'showcase.js', 'demo.js', 'copy.js', 'sw.js'].map(file => [file, 'text/javascript; charset=utf-8']),
   ['manifest.webmanifest', 'application/manifest+json'],
   ['icon.svg', 'image/svg+xml'],
   ...['icon-180.png', 'icon-192.png', 'icon-512.png'].map(file => [file, 'image/png']),

@@ -380,3 +380,65 @@ h2 .muted, h3 .muted { color: var(--text-display-muted); }
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
+
+/* Get started: the wizard picture, the drawn macOS pane, and the detected platform. */
+.start-shot {
+  display: block;
+  width: 100%;
+  /* The tile is 640px wide; drawing it any wider would upscale it. */
+  max-width: 640px;
+  height: auto;
+  margin-top: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+.gate { margin: 20px 0 24px; max-width: 480px; }
+
+.gate-pane {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  padding: 16px;
+  margin-bottom: 8px;
+}
+
+.gate-where {
+  font-size: var(--text-xs);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin: 0 0 12px;
+}
+
+.gate-message { margin: 0 0 14px; font-weight: 600; }
+
+/* Drawn to look like the button macOS shows, but it is a paragraph: nothing here is clickable,
+   and the words beside it say where the real one is. */
+.gate-action {
+  display: inline-block;
+  margin: 0;
+  padding: 8px 16px;
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius-sm);
+  background: var(--surface-subtle);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+#start-detected { max-width: 60ch; margin-top: 12px; }
+
+.toc a.is-detected { font-weight: 700; }
+
+.platform.is-detected > h2::after {
+  content: "Detected";
+  font-size: var(--text-xs);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 2px 8px;
+}

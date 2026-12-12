@@ -34,7 +34,6 @@
 <link rel="icon" href="icon-192.png" sizes="192x192" type="image/png">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
-<script src="connect.js" defer></script>
 <script src="install.js" defer></script>
 <script src="showcase.js" defer></script>
 <script src="demo.js" defer></script>
@@ -45,8 +44,8 @@
 <a class="skip" href="#main">Skip to content</a>
 <header class="site-header wrap">
 <a class="brand" href="./">aterus<span aria-hidden="true">↗</span></a>
-<nav aria-label="Main"><a href="./" aria-current="page">Home</a><a href="install.html">Install</a><a href="guide.html">Guide</a><a href="security.html">Security</a><a href="faq.html">FAQ</a></nav>
-<a class="button" href="#connect">Open my workspace</a>
+<nav aria-label="Main"><a href="./" aria-current="page">Home</a><a href="start.html">Get started</a><a href="install.html">Install</a><a href="guide.html">Guide</a><a href="security.html">Security</a><a href="faq.html">FAQ</a></nav>
+<a class="button" href="start.html">Get started</a>
 </header>
 <main id="main">
 <section class="hero" aria-labelledby="hero-title">
@@ -55,7 +54,7 @@
 <p class="eyebrow">Your coding agents, within reach</p>
 <h1 id="hero-title">Your agents keep working. <span class="muted">You keep moving.</span></h1>
 <p class="lede">Aterus runs Claude Code, Codex and four more agents on your own Mac, and hands you the keyboard from your phone.</p>
-<div class="actions"><a class="button" href="Aterus-mac-arm64.zip" download>Download for Mac</a><a class="button secondary" href="#connect">Open on your phone <span aria-hidden="true">→</span></a></div>
+<div class="actions"><a class="button" href="Aterus-mac-arm64.zip" download>Download for Mac</a><a class="button secondary" href="start.html">Get started <span aria-hidden="true">→</span></a></div>
 <p class="small" id="platform-line">macOS (Apple Silicon)<span id="platform-release"></span> · Windows (WSL) and Linux from source · free and open source</p>
 <ul class="facts">
 <li><b>6</b><span>agents supported</span></li>
@@ -241,19 +240,12 @@ python3 aterus.py --workspace /path/to/your/project</code></pre><button class="b
 <p class="small">Not yet notarized by Apple: on macOS 15 and later, open System Settings → Privacy &amp; Security → Open Anyway. Only open it if you trust the download. <a href="releases.json">Checksums</a></p>
 </article>
 <article class="card" id="connect">
-<h3>Already paired?</h3>
-<p>Enter the HTTPS address shown in your computer’s Devices page. Your computer checks who you are; this website only takes you there.</p>
-<form id="connect-form">
-<label for="host-url">Your computer’s Aterus address</label>
-<input id="host-url" type="url" placeholder="https://your-host.trycloudflare.com" required autocomplete="url" inputmode="url" autocapitalize="off" spellcheck="false" aria-describedby="host-help connect-error">
-<p id="host-help">HTTPS address only. Never paste owner links or pairing codes here.</p>
-<button class="button" type="submit">Open my workspace</button>
-<p id="connect-error" role="alert"></p>
-</form>
-<p class="divider-label">A place on your phone</p>
-<button class="button secondary" id="install-app" type="button" aria-controls="install-guide" aria-expanded="false">Add Aterus to this device</button>
-<div id="install-guide" hidden><p id="install-instructions"></p><button class="text-button" id="close-install" type="button">Got it</button></div>
-<p class="small">iPhone, iPad, Android and desktop browsers. No app store needed.</p>
+<h3>Set it up, step by step</h3>
+<p>Three steps on your computer, with the exact words macOS shows the first time, and the Windows and Linux paths from source.</p>
+<div class="actions"><a class="button" href="start.html">Get started</a></div>
+<p class="divider-label">Already have it?</p>
+<p>If Aterus is already running on your computer, your phone needs its address or an icon on your Home Screen. Both are on the Get started page, under <a class="text-link" href="start.html#connect">I already have Aterus</a>.</p>
+<p class="small">No new visitor is asked for a URL.</p>
 </article>
 </div>
 <ul class="next-links">
