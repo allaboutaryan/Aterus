@@ -113,8 +113,8 @@ export function forgetDrawn() {
 // The agents last drawn in the New session picker, which waits while the sheet is open.
 let pickerDrawn = '';
 
-export async function refresh() {
-  const state = await api('/api/state');
+export async function refresh(signal) {
+  const state = await api('/api/state', undefined, {signal});
   store.state = state;
   $('auth').classList.add('hidden');
   $('shell').classList.remove('hidden');

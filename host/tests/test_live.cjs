@@ -549,6 +549,35 @@ function setup({eventSource = true} = {}) {
     connection.stopConnection();
   }
 
+  // A host that accepts the poll and then answers nothing at all -- a tunnel still standing in
+  // front of a computer that has gone. Without a deadline the page would say "Online" for ever.
+  {
+    const {h, clock} = setup();
+    await refresh();
+    connection.startConnection(refresh);
+    assert.equal(h.$('connection-state').textContent, 'Online');
+    let answered = 0;
+    h.route({'GET /api/state': () => new Promise(() => { answered++; })});
+    await clock.advance(4000);
+    assert.equal(answered, 1, 'the poll went out and is waiting');
+    // A slow answer is given room: nothing is declared lost before the deadline.
+    await clock.advance(9000);
+    assert.equal(h.$('connection-state').textContent, 'Online', 'a slow host is not called lost');
+    assert.equal(h.$('connection-banner').hidden, true);
+    await clock.advance(1000);
+    await tick();
+    assert.equal(h.$('connection-state').textContent, 'Reconnecting', 'a poll that never answers is a lost host');
+    assert.equal(h.$('connection-banner').hidden, false);
+    assert.match(h.$('connection-message').textContent, /Can't reach Aterus on your computer/);
+    // And the loop keeps running rather than wedging: it recovers by itself once answered.
+    h.route({'GET /api/state': () => state()});
+    await clock.advance(1300);
+    await tick();
+    assert.equal(h.$('connection-state').textContent, 'Online', 'it comes back on its own');
+    assert.equal(h.$('connection-banner').hidden, true);
+    connection.stopConnection();
+  }
+
   // Jitter spreads retries but never past 30 s.
   {
     const {h, clock} = setup();
@@ -689,5 +718,5 @@ function setup({eventSource = true} = {}) {
     assert.equal(h.requests('GET /api/state').length, 1);
   }
 
-  console.log('PASS: live output streams with resume, backoff, 401 probe, 20 s buffering fallback and polling fallback; connection states online, reconnecting, offline, signed out and host restarted (fixtures only)');
+  console.log('PASS: live output streams with resume, backoff, 401 probe, 20 s buffering fallback and polling fallback; connection states online, reconnecting, offline, signed out and host restarted; a poll that is accepted and never answered is given a deadline and then called lost (fixtures only)');
 })().catch(error => { console.error(error); process.exit(1); });

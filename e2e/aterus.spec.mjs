@@ -2,6 +2,7 @@
 // agent. The tunnel is never started; the phone is a second browser context on the same host.
 import crypto from 'node:crypto';
 import fs from 'node:fs';
+import net from 'node:net';
 import path from 'node:path';
 import {audit, expect, signIn, test, watch} from './harness.mjs';
 
@@ -38,6 +39,21 @@ test('owner first run: a guided setup, one step at a time', async ({page, host},
   await page.locator('#welcome-next').click();
   await expect(page).toHaveURL(/#\/welcome\/agent$/);
   await expect(page.locator('#welcome-agents')).toContainText('Claude Code');
+  // This subtitle has the column to itself, unlike a page heading's, where buttons sit beside
+  // it: capping it to a narrow strip wrapped it over three short lines on a phone.
+  expect(await page.locator('#welcome-lead').evaluate(lead => getComputedStyle(lead).maxWidth),
+    'the guided setup subtitle is not capped to a narrow strip').toBe('none');
+  // What is ready to use is listed before what would have to be installed first.
+  expect(await page.locator('#welcome-agents .guide-name').allTextContents())
+    .toEqual(['Claude Code', 'Codex', 'Kiro']);
+  // The install page is a link that shows where it goes, and the tab it opens is cut off from
+  // this one. It is the only link in the step.
+  const installLink = page.locator('#welcome-agents a');
+  await expect(installLink).toHaveCount(1);
+  await expect(installLink).toHaveAttribute('rel', 'noopener noreferrer');
+  await expect(installLink).toHaveAttribute('target', '_blank');
+  await expect(installLink).toHaveAttribute('href', /^https:\/\//);
+  expect(await installLink.textContent()).toBe(await installLink.getAttribute('href'));
   await audit(page, testInfo, 'setup-3-agent');
 
   // Step 4: the phone. Nothing here starts a tunnel; watch() would catch it if it did.
@@ -227,6 +243,43 @@ test('phone pairing: QR code, 6-digit code, approve, paired, revoke, signed out'
   } finally {
     await phoneContext.close();
   }
+});
+
+test('a host that accepts the poll and never answers does not leave the page saying Online', async ({page, host}) => {
+  const problems = watch(page);
+  await signIn(page, await host.start());
+  await expect(page.locator('#connection-state')).toHaveText('Online');
+  await page.bringToFront();
+  const before = problems.length;
+
+  // Take the host away and leave a socket listening in its place: it accepts the connection and
+  // then answers nothing, which is what a tunnel still standing in front of a computer that has
+  // gone will do. The poll connects, sends, and nothing ever comes back.
+  const {port} = host;
+  await host.stop();
+  const held = [];
+  const stall = net.createServer(socket => held.push(socket));
+  await new Promise((resolve, reject) => {
+    stall.once('error', reject);
+    stall.listen(port, '127.0.0.1', resolve);
+  });
+  try {
+    // It must say so rather than going on claiming the host is there.
+    await expect(page.locator('#connection-banner')).toBeVisible({timeout: 20_000});
+    await expect(page.locator('#connection-state')).toHaveText(/Reconnecting|Offline/);
+
+    // And it must keep trying. A poll with no deadline would still be waiting on the first of
+    // these connections, with no further check ever scheduled, so a second one is the proof
+    // that the deadline ended the first and the loop carried on.
+    await expect.poll(() => held.length, {timeout: 40_000}).toBeGreaterThan(1);
+    await expect(page.locator('#connection-state')).not.toHaveText('Online');
+  } finally {
+    for (const socket of held) socket.destroy();
+    await new Promise(resolve => stall.close(resolve));
+  }
+  // Those polls were meant to fail; nothing else may have gone wrong.
+  problems.splice(before);
+  expect(problems).toEqual([]);
 });
 
 test('reconnects after the host restarts on the computer', async ({page, host}, testInfo) => {

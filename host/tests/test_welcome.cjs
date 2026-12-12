@@ -74,8 +74,26 @@ const state = (owner = true) => ({owner, device: owner ? 'This computer' : 'Phon
   assert.match(guide.installGuide('kiro', 'Kiro').text, /Kiro is not installed on this computer/);
   createHost();  // installNodes builds elements
   const kiroNodes = guide.installNodes(guide.installGuide('kiro', 'Kiro'));
-  assert.ok(kiroNodes.every(node => typeof node === 'string' || node.tag !== 'a'), 'text only: the host links nowhere new');
   assert.match(kiroNodes.map(node => typeof node === 'string' ? node : node.textContent).join(''), /Official install page: https:\/\/kiro\.dev\//);
+  // The install page is a link worth following, and it is the only link here. An href is only
+  // ever an address from the INSTALL table: nothing a customer or an agent chooses reaches one,
+  // and the new tab cannot reach back through window.opener or learn where Aterus is served.
+  const pages = new Set(Object.values(guide.INSTALL).map(entry => entry.page).filter(Boolean));
+  for (const id of Object.keys(guide.INSTALL)) {
+    const links = guide.installNodes(guide.installGuide(id, id)).filter(node => node.tag === 'a');
+    assert.equal(links.length, 1, id + ': exactly one link, the official install page');
+    assert.equal(links[0].attributes.href, guide.INSTALL[id].page, id + ': the href is that agent\'s own page');
+    assert.ok(pages.has(links[0].attributes.href), id + ': the href comes from the INSTALL table');
+    assert.match(links[0].attributes.href, /^https:\/\//, id + ': HTTPS only');
+    assert.equal(links[0].attributes.rel, 'noopener noreferrer', id + ': the new tab is cut off from this one');
+    assert.equal(links[0].attributes.target, '_blank', id + ': Aterus stays where it was');
+    assert.equal(links[0].textContent, guide.INSTALL[id].page, id + ': the link shows where it goes');
+  }
+  // Sign-in guidance names no address at all, so it can carry no link.
+  for (const id of Object.keys(guide.INSTALL)) {
+    assert.equal(guide.guideNodes(guide.signInGuide(id, id)).filter(node => node.tag === 'a').length, 0,
+      id + ': sign-in guidance links nowhere');
+  }
   const codexNodes = guide.installNodes(guide.installGuide('codex', 'Codex'));
   const commands = codexNodes.filter(node => node.tag === 'span');
   assert.deepEqual(commands.map(node => node.children[0].textContent), guide.INSTALL.codex.commands, 'commands set as code');
@@ -202,7 +220,7 @@ const state = (owner = true) => ({owner, device: owner ? 'This computer' : 'Phon
     assert.doesNotMatch(byName.Kiro.text, /Sign-in unknown/);
     const button = item => item.children.find(child => child.tag === 'button');
     assert.equal(button(byName.Kiro), undefined, 'nothing to sign in to when the agent is not installed');
-    assert.match(byName.Kiro.text, /Official install page: https:\/\/kiro\.dev\//, 'how to install it instead');
+    assert.match(byName.Kiro.text, /Official install page:\s+https:\/\/kiro\.dev\//, 'how to install it instead');
     assert.doesNotMatch(byName['Claude Code'].text, /Official install page/, 'installed agents show sign-in only');
     assert.equal(button(byName['Claude Code']).attributes['aria-label'], 'Sign in to Claude Code');
     assert.equal(h.requests('GET /api/onboarding').length, 0);
@@ -381,6 +399,12 @@ const state = (owner = true) => ({owner, device: owner ? 'This computer' : 'Phon
     await tick();
     const claude = cards().find(item => item.children[0].textContent === 'Claude Code');
     assert.equal(claude.children[1].textContent, 'Sign in required', 'the card changes on its own within 2 s');
+    // What is ready to use comes first; the rest keep the order the host gave them.
+    assert.equal(cards()[0].children[0].textContent, 'Claude Code',
+      'the installed agent is listed before every agent that is not installed');
+    assert.deepEqual(cards().slice(1).map(item => item.children[0].textContent),
+      bare.filter(agent => agent.id !== 'claude').map(agent => agent.name),
+      'the agents still to install keep their own order below it');
     await toggle().onclick();
   }
 
@@ -507,7 +531,7 @@ const state = (owner = true) => ({owner, device: owner ? 'This computer' : 'Phon
     assert.equal(rows.length, AGENTS.length);
     assert.match(rows.map(row => row.text).join('\n'), /Claude Code[\s\S]*claude auth login/);
     const kiro = rows.find(row => row.children[0].textContent === 'Kiro: ');
-    assert.match(kiro.text, /Official install page: https:\/\/kiro\.dev\//, 'Help shows how to install a missing agent');
+    assert.match(kiro.text, /Official install page:\s+https:\/\/kiro\.dev\//, 'Help shows how to install a missing agent');
     assert.match(h.$('help-credentials').textContent, /never reads, stores or sends/);
   }
 
@@ -532,8 +556,8 @@ const state = (owner = true) => ({owner, device: owner ? 'This computer' : 'Phon
     h.$('agent-select').value = 'kiro';
     h.$('agent-select').onchange();
     assert.doesNotMatch(h.$('agent-signin').text, /kiro-cli login/, 'no sign-in promise for an agent that is not installed');
-    assert.match(h.$('agent-signin').text, /Official install page: https:\/\/kiro\.dev\//, 'install guidance instead');
+    assert.match(h.$('agent-signin').text, /Official install page:\s+https:\/\/kiro\.dev\//, 'install guidance instead');
   }
 
-  console.log('PASS: guided setup — five steps, each its own address, with Back, a count, one task on screen and a way out; folders by name through the computer\'s dialog or a typed path; agents and sign-in; an honest last step; a Copy button on every command; the long tail of agents folded behind one row; a newly installed agent noticed within 2 s with no refresh button; plain wording where a CLI reports no sign-in; first-run redirect, owner only, Help reopen, shared sign-in guidance in setup, Help and New session; no probes (fixtures only)');
+  console.log('PASS: guided setup — five steps, each its own address, with Back, a count, one task on screen and a way out; folders by name through the computer\'s dialog or a typed path; agents and sign-in; an honest last step; a Copy button on every command; the long tail of agents folded behind one row; installed agents listed first; the official install page a link and the only one; a newly installed agent noticed within 2 s with no refresh button; plain wording where a CLI reports no sign-in; first-run redirect, owner only, Help reopen, shared sign-in guidance in setup, Help and New session; no probes (fixtures only)');
 })().catch(error => { console.error(error); process.exit(1); });
