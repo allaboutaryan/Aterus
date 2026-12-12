@@ -197,7 +197,7 @@ main {
 }
 
 .guide-list code,
-.welcome-step code {
+.wizard-step code {
   font-family: var(--font-mono);
   overflow-wrap: anywhere;
 }
@@ -237,72 +237,152 @@ main {
   font-size: var(--text-sm);
 }
 
-/* Welcome: three numbered steps, then what to do next. */
-.welcome-steps {
-  counter-reset: welcome;
-  display: grid;
-  gap: 16px;
+/* Guided setup: one task per step, with a count and a bar that fills as it goes. */
+.wizard {
   max-width: 760px;
+  padding-bottom: 40px;
+}
+
+.wizard-head {
+  margin-bottom: 24px;
+}
+
+.wizard-head h1 {
+  margin: 12px 0 0;
+}
+
+.wizard-bar {
+  height: 6px;
+  margin-top: 10px;
+  border-radius: 999px;
+  background: var(--surface-subtle);
+  overflow: hidden;
+}
+
+.wizard-bar-fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--accent);
+  transition: width 240ms ease;
+}
+
+#welcome-wizard[data-step="intro"] .wizard-bar-fill { width: 20%; }
+#welcome-wizard[data-step="folder"] .wizard-bar-fill { width: 40%; }
+#welcome-wizard[data-step="agent"] .wizard-bar-fill { width: 60%; }
+#welcome-wizard[data-step="phone"] .wizard-bar-fill { width: 80%; }
+#welcome-wizard[data-step="done"] .wizard-bar-fill { width: 100%; }
+
+.wizard-step {
+  line-height: 1.6;
+}
+
+.wizard-step > p {
+  margin: 0 0 12px;
+}
+
+.wizard-facts,
+.wizard-list,
+.wizard-summary {
+  display: grid;
+  gap: 10px;
   padding: 0;
   margin: 0;
   list-style: none;
 }
 
-.welcome-step {
-  counter-increment: welcome;
-  padding: 22px;
+.wizard-facts li {
+  padding: 18px 20px;
   border: 1px solid var(--border);
   border-radius: 14px;
   background: var(--surface);
-  line-height: 1.6;
 }
 
-.welcome-step h2 {
+.wizard-project,
+.wizard-summary-row {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.wizard-mark {
+  flex: none;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.wizard-project .wizard-mark,
+.wizard-summary-row.done .wizard-mark {
+  color: var(--accent-strong);
+}
+
+.wizard-tag,
+.wizard-summary-value {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.wizard-summary-value {
+  flex-basis: 100%;
+}
+
+.wizard-choose {
+  display: grid;
+  justify-items: start;
+  gap: 16px;
+  margin: 16px 0 0;
+}
+
+.wizard-typed {
+  width: 100%;
+}
+
+.wizard-typed label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+.wizard-typed-row {
+  display: flex;
+  gap: 10px;
+}
+
+.wizard-typed-row input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.wizard-actions {
   display: flex;
   align-items: center;
-  gap: 10px;
-  margin: 0 0 8px;
-  font-size: var(--text-lg);
-  font-weight: 500;
-}
-
-.welcome-step h2::before {
-  content: counter(welcome) / "";
-  display: inline-grid;
-  place-items: center;
-  flex: none;
-  width: 28px;
-  height: 28px;
-  border: 1px solid var(--border-control);
-  border-radius: 50%;
-  font-size: var(--text-xs);
-}
-
-.welcome-step p {
-  margin: 8px 0 0;
-}
-
-.welcome-path {
-  padding: 10px 12px;
-  border-radius: 10px;
-  background: var(--surface-accent-subtle);
-}
-
-.welcome-next {
-  max-width: 760px;
-  margin: 28px 0 40px;
-}
-
-.welcome-next .form-actions {
-  justify-content: flex-start;
   flex-wrap: wrap;
-  margin-top: 0;
+  gap: 12px;
+  margin: 28px 0 0;
 }
 
-.welcome-next h2 {
-  margin: 0 0 12px;
-  font-size: var(--text-lg);
-  font-weight: 500;
+/* .link-button is coloured for the strong sidebar; on the page it needs the page's own text
+   colour to stay readable, and a 44px target like every other control here. */
+.wizard-actions .link-button,
+.wizard-exit .link-button {
+  color: var(--text);
+  text-decoration: underline;
+  font-size: var(--text-sm);
+  min-height: var(--touch);
+}
+
+.wizard-actions .link-button {
+  margin-left: auto;
+}
+
+.wizard-exit {
+  margin: 20px 0 0;
 }
 
 @media (max-width: 640px) {

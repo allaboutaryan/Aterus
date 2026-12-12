@@ -1,5 +1,7 @@
 // Hash routes for the app shell: #/sessions, #/sessions/:id, #/devices, #/help, #/settings,
-// #/workspaces (its nav link is the owner computer's), and #/welcome (owner only; no nav link).
+// #/workspaces (its nav link is the owner computer's), and #/welcome plus its guided setup steps
+// #/welcome/folder, /agent, /phone and /done (owner only; no nav link). Only those four step
+// names are routes, so a made-up one redirects like any other unknown address.
 // Secret fragments (#owner=…, #pair=…) are never routes: auth.js strips them first.
 import {pageTitle} from './attention.js';
 import {$} from './dom.js';
@@ -11,6 +13,8 @@ const HEADINGS = {session: 'session-heading'};
 // The nav link marked current for each page.
 const NAV = {session: 'sessions'};
 const SECRET = /(^#|&)(owner|pair)=/;
+// The guided setup steps that have an address of their own; the first step is plain #/welcome.
+export const WELCOME_STEPS = ['folder', 'agent', 'phone', 'done'];
 const handlers = {};
 const watchers = [];
 let started = false;
@@ -19,8 +23,11 @@ let lastHash = null;
 export function parse(hash) {
   if (SECRET.test(hash)) return null;
   const match = /^#\/(sessions|devices|help|settings|workspaces|welcome)(?:\/([A-Za-z0-9_-]{1,64}))?\/?$/.exec(hash);
-  if (!match || (match[2] && match[1] !== 'sessions')) return {name: 'sessions', params: {}, redirect: true};
-  return match[2] ? {name: 'session', params: {id: match[2]}} : {name: match[1], params: {}};
+  if (!match) return {name: 'sessions', params: {}, redirect: true};
+  if (!match[2]) return {name: match[1], params: {}};
+  if (match[1] === 'sessions') return {name: 'session', params: {id: match[2]}};
+  if (match[1] === 'welcome' && WELCOME_STEPS.includes(match[2])) return {name: 'welcome', params: {step: match[2]}};
+  return {name: 'sessions', params: {}, redirect: true};
 }
 
 export function onRoute(name, handler) {

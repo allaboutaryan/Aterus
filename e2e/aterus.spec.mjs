@@ -12,23 +12,65 @@ async function endSession(page) {
   await page.locator('#menu-end').click();
 }
 
-test('owner first run: welcome, then skip to Sessions', async ({page, host}, testInfo) => {
+test('owner first run: a guided setup, one step at a time', async ({page, host}, testInfo) => {
   const problems = watch(page);
   const owner = await host.start();
   await page.goto(owner);
   await expect(page).toHaveURL(/#\/welcome$/);
   expect(page.url(), 'the one-use owner token leaves the address bar').not.toContain('owner=');
   await expect(page.locator('#welcome-page')).toBeVisible();
-  await expect(page.locator('#welcome-agents')).toContainText('Claude Code');
-  await audit(page, testInfo, 'welcome');
+  await expect(page.locator('#welcome-count')).toHaveText('Step 1 of 5');
+  await expect(page.locator('.wizard-step:visible')).toHaveCount(1);
+  await expect(page.locator('#welcome-back')).toBeHidden();
+  await audit(page, testInfo, 'setup-1-intro');
 
+  // Step 2: the folders agents may use, by name. The path is never on this screen.
+  await page.locator('#welcome-next').click();
+  await expect(page).toHaveURL(/#\/welcome\/folder$/);
+  await expect(page.locator('#welcome-count')).toHaveText('Step 2 of 5');
+  await expect(page.locator('#welcome-title')).toBeFocused();
+  await expect(page.locator('.wizard-step:visible')).toHaveCount(1);
+  await expect(page.locator('#welcome-projects li')).toHaveCount(1);
+  await expect(page.locator('#welcome-folder')).not.toContainText(host.workspace);
+  await audit(page, testInfo, 'setup-2-folder');
+
+  // Step 3: the agents on this computer, with the guidance each one needs.
+  await page.locator('#welcome-next').click();
+  await expect(page).toHaveURL(/#\/welcome\/agent$/);
+  await expect(page.locator('#welcome-agents')).toContainText('Claude Code');
+  await audit(page, testInfo, 'setup-3-agent');
+
+  // Step 4: the phone. Nothing here starts a tunnel; watch() would catch it if it did.
+  await page.locator('#welcome-next').click();
+  await expect(page).toHaveURL(/#\/welcome\/phone$/);
+  await expect(page.locator('#welcome-pair')).toBeVisible();
+  await expect(page.locator('#welcome-next')).toBeHidden();
+  await audit(page, testInfo, 'setup-4-phone');
+
+  // Each step is a real address: Back walks them, and a reload stays where it was.
+  await page.locator('#welcome-back').click();
+  await expect(page).toHaveURL(/#\/welcome\/agent$/);
+  await page.reload();
+  await expect(page).toHaveURL(/#\/welcome\/agent$/);
+  await expect(page.locator('#welcome-count')).toHaveText('Step 3 of 5');
+
+  // Step 5: what is ready, and what is not, said rather than ticked.
+  await page.locator('#welcome-next').click();
+  await page.locator('#welcome-skip-step').click();
+  await expect(page).toHaveURL(/#\/welcome\/done$/);
+  await expect(page.locator('#welcome-count')).toHaveText('Step 5 of 5');
+  await expect(page.locator('#welcome-summary li')).toHaveCount(3);
+  await expect(page.locator('#welcome-summary li').nth(2)).toContainText('Your phone');
+  await expect(page.locator('#welcome-start')).toBeVisible();
+  await audit(page, testInfo, 'setup-5-done');
+
+  // The way out is on every step, and it is remembered.
   await page.locator('#welcome-skip').click();
   await expect(page).toHaveURL(/#\/sessions$/);
   await expect(page.locator('#sessions-title')).toBeFocused();
   await expect(page.locator('#empty')).toBeVisible();
   await audit(page, testInfo, 'sessions-empty');
 
-  // Skipping is remembered: the welcome does not come back.
   await page.reload();
   await expect(page).toHaveURL(/#\/sessions$/);
   await expect(page.locator('#welcome-page')).toBeHidden();

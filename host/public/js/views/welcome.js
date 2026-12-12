@@ -1,18 +1,44 @@
-// First-run welcome for the owner (#/welcome): where agents run, the workspace folder, and
-// how to sign in to each agent. Skip is always there; Help reopens it. Paired devices never
-// see it. Sign-in status is not probed here: the guidance comes from agent-guide.js.
+// First-run guided setup for the owner: #/welcome and its steps #/welcome/folder, /agent,
+// /phone and /done. One task per step, with a count, a Back button and a way out at every
+// point. Help reopens it. Paired devices never see it. Sign-in status is not probed here: the
+// guidance comes from agent-guide.js and the readiness the host already reported.
 import {api} from '../api.js';
 import {CREDENTIALS_NOTE, guideNodes, installGuide, installNodes, signInGuide} from '../agent-guide.js';
-import {$, element, protect} from '../dom.js';
-import {onRoute, reflect, render, showView} from '../router.js';
+import {$, element, protect, setText} from '../dom.js';
+import {onRoute, reflect, render, showView, WELCOME_STEPS} from '../router.js';
 import {readinessText, store} from '../store.js';
 import {openCreate} from './create.js';
 import {showSession} from './terminal.js';
-import {projectPlace} from './projects.js';
+import {currentProject, projectPlace, projects} from './projects.js';
 import {refresh} from './workspace.js';
 
 // Addresses that mean "the start page": only these become the welcome on first run.
 const HOME = ['', '#', '#/', '#/sessions'];
+// The first step has no name of its own; the rest are addresses, so Back and a reload work.
+const STEPS = ['intro', ...WELCOME_STEPS];
+const TITLES = {
+  intro: 'Your coding agents, within reach.',
+  folder: 'Which project should agents work in?',
+  agent: 'Pick a coding agent',
+  phone: 'Connect your phone',
+  done: 'You’re set up.',
+};
+const LEADS = {
+  intro: 'Three things to know, then four short steps. You can reopen this from Help.',
+  folder: 'Agents can only open files inside the folders you pick.',
+  agent: 'Each agent keeps its own sign-in on this computer.',
+  phone: 'Optional. You can do this whenever you like.',
+  done: 'Your agents are ready when you are.',
+};
+// Which buttons each step offers, and what the one that moves forward says.
+const ACTIONS = {
+  intro: {next: 'Get started'},
+  folder: {back: true, next: 'Continue'},
+  agent: {back: true, next: 'Continue'},
+  phone: {back: true, pair: true, skip: 'Skip for now'},
+  done: {back: true, start: true},
+};
+const hashFor = step => (step === 'intro' ? '#/welcome' : '#/welcome/' + step);
 
 // Before the first route renders: an owner who has not finished or skipped the welcome
 // lands on it. A deep link (a session, Devices) is respected. Errors never block startup.
@@ -71,7 +97,103 @@ function drawAgents() {
   $('welcome-agents').replaceChildren(...agents.map(agentItem));
 }
 
-function showWelcome() {
+// ---- The folder step. Names only: the paths live on the Workspaces page.
+
+function renderProjects() {
+  const current = currentProject();
+  $('welcome-projects').replaceChildren(...projects().map(item => {
+    const row = element('li', 'wizard-project');
+    row.append(element('span', 'wizard-mark', item.missing ? '!' : '✓'));
+    if (item.missing) row.append(element('span', 'visually-hidden', 'Missing: '));
+    row.append(element('strong', 'wizard-project-name', item.name));
+    const tags = [];
+    if (item.default) tags.push('started here');
+    if (current && current.id === item.id) tags.push('this device works here');
+    if (tags.length) row.append(element('span', 'wizard-tag', tags.join(' · ')));
+    return row;
+  }));
+  // Windows has no folder dialog Aterus can open: the path is typed.
+  $('welcome-choose').hidden = /^win/.test(store.state?.platform || '');
+}
+
+async function applyFolders(message) {
+  await refresh();
+  renderProjects();
+  setText($('welcome-folder-status'), message);
+}
+
+async function chooseFolder() {
+  setText($('welcome-folder-error'), '');
+  setText($('welcome-folder-status'), 'Choose a folder in the window that opened on this computer…');
+  $('welcome-choose').disabled = true;
+  try {
+    const result = await api('/api/workspaces/choose', {});
+    await applyFolders(result.cancelled ? 'No folder was added.' : result.workspace.name + ' added.');
+  } catch (error) {
+    setText($('welcome-folder-status'), '');
+    throw error;
+  } finally {
+    $('welcome-choose').disabled = false;
+  }
+}
+
+async function addTypedFolder(event) {
+  event.preventDefault();
+  setText($('welcome-folder-error'), '');
+  const path = $('welcome-folder-input').value.trim();
+  if (!path) {
+    setText($('welcome-folder-error'), 'Type the full path of a folder on this computer.');
+    return;
+  }
+  const result = await api('/api/workspaces/add', {path});
+  $('welcome-folder-input').value = '';
+  await applyFolders(result.workspace.name + ' added.');
+}
+
+// ---- The last step: what is ready, and what is not. A tick is only for what is really done.
+
+function renderSummary() {
+  const current = currentProject();
+  const installed = (store.state?.agents || []).filter(agent => agent.installed);
+  const rows = [
+    [!!current, 'Project', current ? current.name : 'No folder chosen yet'],
+    [installed.length > 0, 'Agents on this computer',
+      installed.length ? installed.map(agent => agent.name).join(', ') : 'None installed yet'],
+    [false, 'Your phone', 'Pair one whenever you like, from Devices'],
+  ];
+  $('welcome-summary').replaceChildren(...rows.map(([done, label, value]) => {
+    const row = element('li', 'wizard-summary-row' + (done ? ' done' : ''));
+    const mark = element('span', 'wizard-mark', done ? '✓' : '–');
+    mark.setAttribute('aria-hidden', 'true');
+    row.append(mark, element('span', 'visually-hidden', done ? 'Done: ' : 'Not done: '),
+      element('strong', '', label), element('span', 'wizard-summary-value', value));
+    return row;
+  }));
+}
+
+// ---- Showing a step.
+
+function stepNow() {
+  return $('welcome-wizard').dataset.step || 'intro';
+}
+
+function showStep(step) {
+  const actions = ACTIONS[step];
+  $('welcome-wizard').dataset.step = step;
+  setText($('welcome-count'), 'Step ' + (STEPS.indexOf(step) + 1) + ' of ' + STEPS.length);
+  setText($('welcome-title'), TITLES[step]);
+  setText($('welcome-lead'), LEADS[step]);
+  for (const name of STEPS) $('welcome-' + name).hidden = name !== step;
+  $('welcome-back').hidden = !actions.back;
+  $('welcome-next').hidden = !actions.next;
+  if (actions.next) setText($('welcome-next'), actions.next);
+  $('welcome-pair').hidden = !actions.pair;
+  $('welcome-start').hidden = !actions.start;
+  $('welcome-skip-step').hidden = !actions.skip;
+  if (actions.skip) setText($('welcome-skip-step'), actions.skip);
+}
+
+function showWelcome(params = {}) {
   if (!store.state?.owner) {
     // Owner only: a paired device goes to Sessions and is told nothing about setup.
     $('welcome-agents').replaceChildren();
@@ -79,13 +201,29 @@ function showWelcome() {
     showView('sessions');
     return;
   }
-  $('welcome-error').textContent = '';
-  $('welcome-next-error').textContent = '';
-  $('welcome-workspace').textContent = store.state.workspace;
+  // parse() admits only the four named steps, so the only other value is the first step's
+  // plain address, which carries no step at all.
+  const step = params.step || 'intro';
+  setText($('welcome-error'), '');
+  setText($('welcome-next-error'), '');
+  setText($('welcome-folder-error'), '');
   $('welcome-credentials').textContent = CREDENTIALS_NOTE;
-  drawn = '';
-  drawAgents();
+  showStep(step);
+  if (step === 'folder') renderProjects();
+  if (step === 'agent') {
+    drawn = '';
+    drawAgents();
+  }
+  if (step === 'done') renderSummary();
 }
+
+// Each step is its own address, so Back, a reload and the browser's own Back all work.
+function goStep(step) {
+  reflect(hashFor(step));
+  render(true);
+}
+
+const move = by => () => goStep(STEPS[Math.min(STEPS.length - 1, Math.max(0, STEPS.indexOf(stepNow()) + by))]);
 
 function showHelp() {
   $('help-welcome').hidden = !store.state?.owner;
@@ -98,7 +236,7 @@ function showHelp() {
   }));
 }
 
-// Finishing or skipping is saved once for this install, then the welcome is out of the way.
+// Finishing or skipping is saved once for this install, then setup is out of the way.
 // The next page renders at once (focus on its heading), before anything opens on top of it.
 async function finish(next) {
   $('welcome-next-error').textContent = '';
@@ -110,6 +248,11 @@ async function finish(next) {
 export function bindWelcome() {
   onRoute('welcome', showWelcome);
   onRoute('help', showHelp);
+  $('welcome-back').onclick = move(-1);
+  $('welcome-next').onclick = move(1);
+  $('welcome-skip-step').onclick = move(1);
+  $('welcome-choose').onclick = protect(chooseFolder, 'welcome-folder-error');
+  $('welcome-folder-form').onsubmit = protect(addTypedFolder, 'welcome-folder-error');
   $('welcome-skip').onclick = protect(() => finish('#/sessions'), 'welcome-next-error');
   $('welcome-pair').onclick = protect(() => finish('#/devices'), 'welcome-next-error');
   $('welcome-start').onclick = protect(async () => {
@@ -118,8 +261,8 @@ export function bindWelcome() {
     $('new-session').focus();
     await protect(openCreate, 'create-error')();
   }, 'welcome-next-error');
-  // Agent status is refreshed in the background; keep an open welcome page current.
+  // Agent status is refreshed in the background; keep an open agent step current.
   setInterval(() => {
-    if (store.state?.owner && !$('welcome-page').hidden) drawAgents();
+    if (store.state?.owner && !$('welcome-page').hidden && stepNow() === 'agent') drawAgents();
   }, 4000);
 }

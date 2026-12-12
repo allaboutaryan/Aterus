@@ -1,4 +1,4 @@
-// First-run welcome page and agent sign-in guidance, against a fake DOM and fake host.
+// First-run guided setup and agent sign-in guidance, against a fake DOM and fake host.
 // Fixtures only: no browser, network, tunnel or real agent. No sign-in status is probed.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -99,7 +99,7 @@ const state = (owner = true) => ({owner, device: owner ? 'This computer' : 'Phon
   assert.equal(readinessText({}), 'Sign-in unknown');
   assert.equal(readinessText({installed: false, readiness: 'unverified'}), 'Not installed', 'installed wins over a stale readiness');
 
-  // ---- Owner: the welcome page shows the workspace, every agent and its sign-in guidance.
+  // ---- Owner: guided setup. One task per step, each step its own address.
   {
     const location = browser('#/welcome');
     const h = createHost();
@@ -115,8 +115,63 @@ const state = (owner = true) => ({owner, device: owner ? 'This computer' : 'Phon
     bindWelcome();
     router.render();
     await tick();
+    const step = () => h.$('welcome-wizard').dataset.step;
+    const shown = () => ['intro', 'folder', 'agent', 'phone', 'done'].filter(name => !h.$('welcome-' + name).hidden);
+
+    // Step 1: one task on screen, counted, with nothing else competing for the eye.
     assert.equal(h.$('welcome-page').hidden, false);
-    assert.equal(h.$('welcome-workspace').textContent, WORKSPACE, 'the path is text, never markup');
+    assert.equal(step(), 'intro');
+    assert.deepEqual(shown(), ['intro'], 'exactly one step is on screen');
+    assert.equal(h.$('welcome-count').textContent, 'Step 1 of 5');
+    assert.equal(h.$('welcome-next').textContent, 'Get started');
+    assert.equal(h.$('welcome-back').hidden, true, 'nothing to go back to on the first step');
+    for (const id of ['welcome-pair', 'welcome-start', 'welcome-skip-step']) {
+      assert.equal(h.$(id).hidden, true, id + ' belongs to a later step');
+    }
+    assert.equal(h.$('welcome-skip').hidden, false, 'a way out is on every step');
+
+    // Forward: each step has its own address, so a reload and the browser's Back both work.
+    const walk = ['folder', 'agent', 'phone'];
+    for (const [index, name] of walk.entries()) {
+      await h.$('welcome-next').onclick();
+      assert.equal(location.hash, '#/welcome/' + name, 'step ' + name + ' has its own address');
+      assert.equal(step(), name);
+      assert.deepEqual(shown(), [name]);
+      assert.equal(h.$('welcome-count').textContent, 'Step ' + (index + 2) + ' of 5');
+      assert.equal(h.$('welcome-back').hidden, false, name + ' can go back');
+      assert.equal(globalThis.document.activeElement, h.$('welcome-title'), 'focus moves to the step heading');
+      assert.ok(h.$('welcome-title').textContent.length > 0, name + ' names its task');
+    }
+
+    // The phone step offers pairing or skipping, never a bare "Continue".
+    assert.equal(h.$('welcome-next').hidden, true);
+    assert.equal(h.$('welcome-pair').hidden, false);
+    assert.equal(h.$('welcome-skip-step').textContent, 'Skip for now');
+
+    // Back walks the steps in order.
+    await h.$('welcome-back').onclick();
+    assert.equal(location.hash, '#/welcome/agent');
+    assert.equal(step(), 'agent');
+    await h.$('welcome-back').onclick();
+    assert.equal(location.hash, '#/welcome/folder');
+    await h.$('welcome-back').onclick();
+    assert.equal(location.hash, '#/welcome', 'the first step is the plain address');
+    assert.equal(step(), 'intro');
+    await h.$('welcome-back').onclick();
+    assert.equal(step(), 'intro', 'Back on the first step stays put');
+
+    // The folder step names folders and never shows a path: paths live on Workspaces.
+    location.hash = '#/welcome/folder';
+    router.render();
+    const rows = h.$('welcome-projects').children;
+    assert.equal(rows.length, 1, 'a host from before workspaces still lists the folder it started with');
+    assert.doesNotMatch(rows[0].text, /\/Users\/me/, 'the step shows the folder name, not its path');
+    assert.match(rows[0].text, /started here/);
+    assert.equal(h.$('welcome-choose').hidden, false, 'this computer can open its own folder dialog');
+
+    // The agent step keeps the sign-in guidance, unchanged.
+    location.hash = '#/welcome/agent';
+    router.render();
     assert.match(h.$('welcome-credentials').textContent, /never reads, stores or sends/);
     const items = h.$('welcome-agents').children;
     assert.equal(items.length, AGENTS.length);
@@ -138,21 +193,48 @@ const state = (owner = true) => ({owner, device: owner ? 'This computer' : 'Phon
     assert.deepEqual(h.requests('POST /api/sessions').at(-1).body,
       {agent: 'claude', cwd: WORKSPACE, title: 'Claude Code sign-in', kind: 'login'});
     assert.equal(h.$('session-page').hidden, false, 'the sign-in terminal opens');
-    assert.equal(h.requests('POST /api/onboarding').length, 0, 'signing in to one agent does not end the welcome');
+    assert.equal(h.requests('POST /api/onboarding').length, 0, 'signing in to one agent does not end setup');
 
     // Gemini has no CLI login command: Sign in opens a normal Gemini session.
+    location.hash = '#/welcome/agent';
+    router.render();
     await button(byName.Gemini).onclick();
     assert.deepEqual(h.requests('POST /api/sessions').at(-1).body,
       {agent: 'gemini', cwd: WORKSPACE, title: 'Gemini sign-in', kind: 'chat'});
 
-    // A refusal from the host (for example an older OpenCode) is shown on the page.
+    // A refusal from the host (for example an older OpenCode) is shown on the step.
+    location.hash = '#/welcome/agent';
+    router.render();
     h.route({'POST /api/sessions': () => fail(400, 'This OpenCode version has no CLI login command.', 'BAD_REQUEST')});
     await button(byName.OpenCode).onclick();
     assert.match(h.$('welcome-error').textContent, /no CLI login command/);
     assert.equal(button(byName.OpenCode).disabled, false);
 
-    // Skip is always there: it saves "done" and goes to Sessions.
+    // The last step ticks only what is really done, and says plainly what is not.
+    location.hash = '#/welcome/done';
+    router.render();
+    assert.equal(step(), 'done');
+    assert.equal(h.$('welcome-count').textContent, 'Step 5 of 5');
+    assert.equal(h.$('welcome-start').hidden, false);
+    assert.equal(h.$('welcome-next').hidden, true);
+    const summary = h.$('welcome-summary').children;
+    assert.equal(summary.length, 3);
+    assert.match(summary[0].text, /Done:.*Project/s, 'a folder is chosen, so it is ticked');
+    assert.match(summary[1].text, /Done:.*Claude Code/s, 'the installed agents are named');
+    assert.match(summary[2].text, /Not done:.*Your phone/s, 'no phone is paired, and the step says so rather than ticking it');
+    // The mark a sighted reader sees must agree with the words a screen reader hears.
+    assert.deepEqual(summary.map(row => row.children[0].textContent), ['\u2713', '\u2713', '\u2013'],
+      'a tick is only for what is really done');
+    assert.deepEqual(summary.map(row => row.classList.contains('done')), [true, true, false]);
+    assert.deepEqual(summary.map(row => row.children[0].attributes['aria-hidden']), ['true', 'true', 'true'],
+      'the mark is decoration; the words beside it carry the meaning');
+
+    // An address that is not a step opens the first one rather than an empty page.
     location.hash = '#/welcome';
+    router.render();
+    assert.equal(step(), 'intro');
+
+    // Skip is on every step: it saves "done" and goes to Sessions.
     await h.$('welcome-skip').onclick();
     assert.deepEqual(h.requests('POST /api/onboarding').at(-1).body, {done: true});
     assert.equal(location.hash, '#/sessions');
@@ -160,31 +242,40 @@ const state = (owner = true) => ({owner, device: owner ? 'This computer' : 'Phon
     assert.equal(h.$('welcome-page').hidden, true);
     assert.equal(globalThis.document.activeElement, h.$('sessions-title'), 'focus lands on the Sessions heading');
 
-    // Pair your phone: done, then Devices.
-    location.hash = '#/welcome';
+    // Connect my phone: done, then Devices.
+    location.hash = '#/welcome/phone';
+    router.render();
     await h.$('welcome-pair').onclick();
     assert.equal(location.hash, '#/devices');
 
+    // Skip for now on the phone step goes on to the last step instead of leaving setup.
+    location.hash = '#/welcome/phone';
+    router.render();
+    const beforeSkip = h.requests('POST /api/onboarding').length;
+    await h.$('welcome-skip-step').onclick();
+    assert.equal(location.hash, '#/welcome/done');
+    assert.equal(h.requests('POST /api/onboarding').length, beforeSkip, 'skipping a step does not end setup');
+
     // Start your first session: done, then Sessions with the New session sheet open.
-    location.hash = '#/welcome';
     await h.$('welcome-start').onclick();
     assert.equal(location.hash, '#/sessions');
     assert.equal(h.$('sessions-page').hidden, false);
     assert.equal(h.$('create-dialog').open, true);
     // The sheet was opened from New session, so closing it returns focus there, not to a hidden page.
     assert.equal(globalThis.document.activeElement, h.$('new-session'));
-    assert.equal(h.requests('POST /api/onboarding').length, 3);
 
     // If saving fails, say so and stay.
     location.hash = '#/welcome';
+    router.render();
     h.route({'POST /api/onboarding': () => fail(500, 'Could not save.', 'INTERNAL')});
     await h.$('welcome-skip').onclick();
     assert.equal(location.hash, '#/welcome');
     assert.match(h.$('welcome-next-error').textContent, /Could not save/, 'shown next to the actions, not in the agent list');
     assert.doesNotMatch(h.$('welcome-error').textContent, /Could not save/);
 
-    // Agent status changes while the page is open: the list follows, without rebuilding
+    // Agent status changes while the step is open: the list follows, without rebuilding
     // (and dropping focus) when nothing changed.
+    location.hash = '#/welcome/agent';
     router.render();
     const before = h.$('welcome-agents').children;
     store.state = {...state(true), agents: AGENTS.map(agent => agent.id === 'kiro' ? {...agent, installed: true} : agent)};
@@ -194,6 +285,82 @@ const state = (owner = true) => ({owner, device: owner ? 'This computer' : 'Phon
     assert(after[0].children.some(child => child.tag === 'button'), 'a newly installed agent gets Sign in');
     for (const timer of h.timers) timer();
     assert.equal(h.$('welcome-agents').children, after, 'no rebuild without a change');
+
+    // The poll leaves the other steps alone.
+    store.state = state(true);
+    location.hash = '#/welcome/folder';
+    router.render();
+    const folderRows = h.$('welcome-projects').children;
+    for (const timer of h.timers) timer();
+    assert.equal(h.$('welcome-projects').children, folderRows, 'the agent poll does not touch another step');
+  }
+
+  // ---- The folder step adds folders with the computer's own dialog, or a typed path.
+  {
+    const ADDED = {id: 'w2', name: 'notes', path: '/Users/me/notes', default: false, pinned: false, used: null, missing: false};
+    const LISTED = [{id: 'w1', name: 'code', path: '/Users/me/code', default: true, pinned: false, used: null, missing: false}];
+    const withFolders = (extra = {}) => ({...state(true), workspaces: LISTED, platform: 'darwin', ...extra});
+    const location = browser('#/welcome/folder');
+    const h = createHost();
+    store.state = withFolders();
+    let added = false;
+    h.route({
+      'GET /api/state': () => withFolders({workspaces: added ? [...LISTED, ADDED] : LISTED}),
+      'POST /api/workspaces/choose': () => { added = true; return {workspace: ADDED, workspaces: [...LISTED, ADDED]}; },
+      'POST /api/workspaces/add': () => { added = true; return {workspace: ADDED, workspaces: [...LISTED, ADDED]}; },
+    });
+    bindWelcome();
+    router.render();
+    await tick();
+    assert.deepEqual(h.$('welcome-projects').children.map(row => row.children[1].textContent), ['code']);
+
+    // The computer's own folder dialog, with a line saying where to look while it is open.
+    await h.$('welcome-choose').onclick();
+    assert.equal(h.requests('POST /api/workspaces/choose').length, 1);
+    assert.deepEqual(h.$('welcome-projects').children.map(row => row.children[1].textContent), ['code', 'notes']);
+    assert.match(h.$('welcome-folder-status').textContent, /notes added/);
+    assert.equal(h.$('welcome-choose').disabled, false, 'the button comes back whatever happened');
+    assert.doesNotMatch(h.$('welcome-projects').text, /\/Users\/me/, 'still names only, never paths');
+
+    // Cancelling the dialog says so and adds nothing.
+    h.route({'POST /api/workspaces/choose': () => ({cancelled: true, workspaces: [...LISTED, ADDED]})});
+    await h.$('welcome-choose').onclick();
+    assert.match(h.$('welcome-folder-status').textContent, /No folder was added/);
+
+    // A typed path, for a computer whose folder dialog Aterus cannot open.
+    h.$('welcome-folder-input').value = '  /Users/me/notes  ';
+    await h.$('welcome-folder-form').onsubmit({preventDefault() {}});
+    assert.deepEqual(h.requests('POST /api/workspaces/add').at(-1).body, {path: '/Users/me/notes'});
+    assert.equal(h.$('welcome-folder-input').value, '', 'the field is cleared for the next one');
+
+    // An empty path is refused here, without asking the host.
+    const asks = h.requests('POST /api/workspaces/add').length;
+    h.$('welcome-folder-input').value = '   ';
+    await h.$('welcome-folder-form').onsubmit({preventDefault() {}});
+    assert.equal(h.requests('POST /api/workspaces/add').length, asks, 'nothing is sent');
+    assert.match(h.$('welcome-folder-error').textContent, /Type the full path/);
+
+    // A refusal from the host is shown on the step, not swallowed.
+    h.route({'POST /api/workspaces/add': () => fail(400, 'That folder is inside your home folder.', 'BAD_REQUEST')});
+    h.$('welcome-folder-input').value = '/Users/me';
+    await h.$('welcome-folder-form').onsubmit({preventDefault() {}});
+    assert.match(h.$('welcome-folder-error').textContent, /inside your home folder/);
+
+    // A folder the computer can no longer reach is marked, not quietly listed as fine.
+    const GONE = {id: 'w3', name: 'archive', path: '/Volumes/usb/archive', default: false, pinned: false, used: null, missing: true};
+    store.state = withFolders({workspaces: [...LISTED, GONE]});
+    router.render();
+    const marks = h.$('welcome-projects').children.map(row => row.children[0].textContent);
+    assert.deepEqual(marks, ['\u2713', '!'], 'a missing folder is marked differently from a usable one');
+    const gone = h.$('welcome-projects').children[1];
+    assert.match(gone.text, /Missing:/, 'and says so in words, not by colour alone');
+    assert.match(gone.text, /archive/);
+
+    // Windows has no folder dialog Aterus can open: the typed path is the only way.
+    store.state = withFolders({platform: 'win32'});
+    router.render();
+    assert.equal(h.$('welcome-choose').hidden, true);
+    assert.equal(h.$('welcome-folder-form').hidden, false, 'the typed path is always there');
   }
 
   // ---- Paired devices never see the welcome page: it redirects to Sessions.
@@ -279,5 +446,5 @@ const state = (owner = true) => ({owner, device: owner ? 'This computer' : 'Phon
     assert.match(h.$('agent-signin').text, /Official install page: https:\/\/kiro\.dev\//, 'install guidance instead');
   }
 
-  console.log('PASS: welcome page (owner only, workspace, agents, sign-in, skip and next steps), first-run redirect, Help reopen, shared sign-in guidance in Welcome, Help and New session; no probes (fixtures only)');
+  console.log('PASS: guided setup — five steps, each its own address, with Back, a count, one task on screen and a way out; folders by name through the computer\'s dialog or a typed path; agents and sign-in; an honest last step; first-run redirect, owner only, Help reopen, shared sign-in guidance in setup, Help and New session; no probes (fixtures only)');
 })().catch(error => { console.error(error); process.exit(1); });

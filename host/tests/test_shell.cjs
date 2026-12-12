@@ -84,10 +84,20 @@ assert.match(help, /type the 6-digit code/);
 assert.doesNotMatch(html, /id="nav-welcome"/, 'the welcome page has no nav link');
 const welcome = html.slice(html.indexOf('<section id="welcome-page"'), html.indexOf('</section>', html.indexOf('<section id="welcome-page"')));
 assert.match(welcome, /^<section id="welcome-page" aria-labelledby="welcome-title" hidden>/);
-assert.match(welcome, /<button id="welcome-skip" type="button" class="secondary">Skip for now<\/button>/);
-assert(welcome.indexOf('id="welcome-skip"') < welcome.indexOf('<ol'), 'Skip comes before the steps');
-assert.match(welcome, /<code id="welcome-workspace"><\/code>/);
+// Guided setup: five steps, each its own panel, with a count and a bar that is decoration only.
+assert.match(welcome, /<div class="wizard" id="welcome-wizard" data-step="intro">/);
+assert.match(welcome, /<p class="eyebrow" id="welcome-count">Step 1 of 5<\/p>/);
+assert.match(welcome, /<div class="wizard-bar"><span class="wizard-bar-fill"><\/span><\/div>/);
+assert.match(welcome, /<h1 id="welcome-title" tabindex="-1">/, 'one heading, renamed per step, for focus to land on');
+for (const step of ['intro', 'folder', 'agent', 'phone', 'done']) {
+  assert.match(welcome, new RegExp('<div id="welcome-' + step + '" class="wizard-step" hidden>'), step + ' is a step panel');
+}
+assert.equal(welcome.match(/class="wizard-step"/g).length, 5, 'five steps, no more');
+assert.doesNotMatch(welcome, /id="welcome-workspace"/, 'the setup steps name folders, never a path');
 assert.match(welcome, /<a href="#\/workspaces">Workspaces<\/a>/, 'more folders are added under Workspaces');
+// A way out on every step, and it is the last thing in the page, not competing with the task.
+assert.match(welcome, /<button id="welcome-skip" type="button" class="link-button">Already set up\? Skip setup<\/button>/);
+assert(welcome.indexOf('id="welcome-skip"') > welcome.indexOf('id="welcome-done"'), 'the way out comes after the steps');
 
 // Workspaces (Phase 16): an owner-only nav link, the computer's folder dialog or a typed path,
 // a confirmation before removing, and the project switcher in the top bar.
@@ -104,8 +114,17 @@ assert.match(html, /<label class="visually-hidden" for="create-project-search">F
 assert.doesNotMatch(html, /<input id="cwd"[^>]*required/, 'phones have no typed path to fill in');
 assert.match(welcome, /<ul id="welcome-agents" class="guide-list"><\/ul>/);
 assert.match(welcome, /<p id="welcome-error" class="form-error" role="alert"><\/p>/);
-assert.match(welcome, /<button id="welcome-start" type="button" class="primary">Start your first session<\/button>/);
-assert.match(welcome, /<button id="welcome-pair" type="button" class="secondary">Pair your phone<\/button>/);
+// The folder step: the computer's own dialog, or a typed path, with its own labelled field.
+assert.match(welcome, /<button id="welcome-choose" type="button" class="secondary">Choose a folder…<\/button>/);
+assert.match(welcome, /<label for="welcome-folder-input">Or type the full path of a folder on this computer<\/label>/);
+assert.match(welcome, /<p id="welcome-folder-status" class="muted" role="status"><\/p>/);
+assert.match(welcome, /<p id="welcome-folder-error" class="form-error" role="alert"><\/p>/);
+// One forward action per step, each starting hidden except the first.
+assert.match(welcome, /<button id="welcome-back" type="button" class="secondary" hidden>Back<\/button>/);
+assert.match(welcome, /<button id="welcome-next" type="button" class="primary">Get started<\/button>/);
+assert.match(welcome, /<button id="welcome-pair" type="button" class="primary" hidden>Connect my phone<\/button>/);
+assert.match(welcome, /<button id="welcome-start" type="button" class="primary" hidden>Start your first session<\/button>/);
+assert.match(welcome, /<button id="welcome-skip-step" type="button" class="link-button" hidden>Skip for now<\/button>/);
 assert.match(welcome, /<p id="welcome-next-error" class="form-error" role="alert"><\/p>/);
 // New session: the selected agent's sign-in guidance, next to the Sign in button.
 assert.match(html, /<p id="agent-signin" class="muted"><\/p>/);
