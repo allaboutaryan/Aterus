@@ -218,7 +218,8 @@ test('phone pairing: QR code, 6-digit code, approve, paired, revoke, signed out'
   await expect(request).toBeVisible();
   await audit(page, testInfo, 'devices-request');
   await request.locator('input').fill(code);
-  await request.getByRole('button', {name: 'Approve phone'}).click();
+  // The sixth digit approves by itself: nothing is pressed here, and the row goes once it has.
+  await expect(request).toBeHidden();
   await expect(page.locator('#phone-setup')).toHaveAttribute('data-state', 'paired');
   await expect(phone).toHaveURL(/#\/sessions$/);
   await expect(phone.locator('#shell')).toBeVisible();
@@ -972,7 +973,7 @@ test('workspaces: the owner adds and pins a folder, switches project, runs a ses
     const code = (await phone.locator('#pair-verification').textContent()).replace(/\s/g, '');
     const request = page.locator('#phone-requests li', {hasText: 'E2E phone'});
     await request.locator('input').fill(code);
-    await request.getByRole('button', {name: 'Approve phone'}).click();
+    await expect(request, 'the sixth digit approves without anything being pressed').toBeHidden();
     await expect(phone.locator('#shell')).toBeVisible();
     await expect(phone.locator('#project-name')).toHaveText('workspace', {timeout: 10_000});
     await expect(phone.locator('#nav-workspaces')).toBeHidden();
