@@ -34,6 +34,38 @@ class AgentTests(unittest.TestCase):
         with patch.object(agents.shutil,'which',return_value=None):
             self.assertEqual(agents.agent_status('kiro')['readiness'],'not_installed')
 
+    def test_sign_in_read_only_where_the_cli_reports_it(self):
+        """OpenCode documents `auth list --format json`, so Aterus reads it. Gemini CLI and Pi
+        document no command that reports sign-in without being told which provider to ask
+        about, so Aterus says that rather than guessing from an exit code."""
+        with patch.object(agents.shutil,'which',return_value='/bin/agent'), \
+             patch.object(agents,'help_text',return_value='--session'):
+            for output,auth,readiness in [('[]','signed_out','login_required'),
+                                          ('["anthropic"]','signed_in','authentication_reported'),
+                                          ('{"providers":{}}','signed_out','login_required'),
+                                          ('{"providers":{"anthropic":{}}}','signed_in','authentication_reported')]:
+                with patch.object(agents,'probe',side_effect=[(0,'opencode 1.2.3',''),(0,output,'')]):
+                    result=agents.agent_status('opencode')
+                    self.assertEqual(result['auth'],auth,output)
+                    self.assertEqual(result['readiness'],readiness,output)
+            # The JSON shape is not documented, so a shape Aterus cannot read is left unread:
+            # no tick, no warning, and nothing invented from it.
+            for output in ('not json at all','{"error":"nope"}','"signed in"','42','null'):
+                with patch.object(agents,'probe',side_effect=[(0,'opencode 1.2.3',''),(0,output,'')]):
+                    result=agents.agent_status('opencode')
+                    self.assertEqual(result['auth'],'unknown',output)
+                    self.assertEqual(result['readiness'],'provider_unverified',output)
+            # A secret in the answer is never carried into the state Aterus reports.
+            with patch.object(agents,'probe',side_effect=[(0,'opencode 1.2.3',''),(0,'{"providers":{"anthropic":{"key":"private-token"}}}','')]):
+                self.assertNotIn('private',str(agents.agent_status('opencode')))
+            # Gemini CLI and Pi are asked for their version and nothing else.
+            for agent in agents.NO_STATUS:
+                with patch.object(agents,'probe',side_effect=[(0,'agent 1.0.0','')]) as probe:
+                    result=agents.agent_status(agent)
+                    self.assertEqual(result['readiness'],'no_status_command')
+                    self.assertEqual(result['auth'],'unknown')
+                    self.assertEqual(probe.call_count,1,agent+' is asked only for its version')
+
     def test_native_identity_and_schema_fail_closed(self):
         with patch.object(agents,'_kiro_list',return_value=({'sessions':[{'session_id':'exact-id','title':'native'}]},'')):
             self.assertEqual(agents.native_sessions('kiro','/tmp')['items'][0]['id'],'exact-id')

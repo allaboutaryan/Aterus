@@ -2,7 +2,7 @@
 // Aterus never checks, reads, stores or sends agent credentials; Sign in only opens the
 // agent's own sign-in in a terminal on this computer. The commands below are the ones the
 // host runs for a sign-in session (agents.login_command), shown here so nothing is hidden.
-import {element} from './dom.js';
+import {element, setText} from './dom.js';
 
 export const CREDENTIALS_NOTE = 'Each agent keeps its own sign-in on this computer. Aterus never reads, stores or sends your agent credentials.';
 
@@ -12,9 +12,46 @@ const GUIDE = {
   codex: {command: 'codex login'},
   opencode: {command: 'opencode auth login',
     extra: 'Older OpenCode versions have no login command: set up a provider inside OpenCode instead.'},
-  gemini: {steps: 'Sign in opens a Gemini session. The first time, Gemini asks how to sign in: Google account, API key or Vertex AI. Type /auth there to change it later.'},
-  pi: {steps: 'Sign in opens a Pi session. Type /login there and choose a provider.'},
+  gemini: {steps: 'Sign in opens a Gemini session. The first time, Gemini asks how to sign in: Google account, API key or Vertex AI. Type /auth there to change it later.', noStatus: true},
+  pi: {steps: 'Sign in opens a Pi session. Type /login there and choose a provider.', noStatus: true},
 };
+
+// Said about an agent whose CLI offers no way to ask whether you are signed in, so the card
+// cannot show it. Checked 12 December 2026: Gemini CLI's authentication documentation
+// (https://google-gemini.github.io/gemini-cli/docs/get-started/authentication.html) documents
+// no status command, and Pi's `pi auth check`
+// (https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/cli.md) needs
+// `--provider <name>` and documents no list of valid providers, so there is nothing to ask.
+// Aterus says so rather than guessing from an undocumented command.
+export const NO_STATUS_NOTE = 'This CLI has no command that reports whether you are signed in, so Aterus cannot show it here.';
+
+// A command the customer is asked to type, with a button that copies it so none of it has to be
+// retyped by hand. The button only writes to the clipboard; nothing leaves this computer.
+export function commandNode(command) {
+  const wrap = element('span', 'command');
+  const copy = element('button', 'copy-command', 'Copy');
+  copy.type = 'button';
+  copy.setAttribute('aria-label', 'Copy the command ' + command);
+  // The button's own label is the sighted cue; this carries the same news to a screen reader.
+  const said = element('span', 'visually-hidden');
+  said.setAttribute('role', 'status');
+  let reset = 0;
+  copy.onclick = async () => {
+    clearTimeout(reset);
+    try {
+      if (!globalThis.navigator?.clipboard?.writeText) throw new Error('no clipboard');
+      await globalThis.navigator.clipboard.writeText(command);
+      setText(copy, 'Copied');
+      setText(said, 'Copied ' + command);
+    } catch (_) {
+      setText(copy, 'Copy');
+      setText(said, 'Copying is not available here. Select the command and copy it.');
+    }
+    reset = setTimeout(() => { setText(copy, 'Copy'); setText(said, ''); }, 4000);
+  };
+  wrap.append(element('code', '', command), copy, said);
+  return wrap;
+}
 
 // How to install each agent, from its official install documentation (checked on the date
 // given). Only npm and Homebrew commands are printed; an agent whose only official install is a
@@ -52,7 +89,7 @@ export function installGuide(id, name = id) {
 export function installNodes(guide) {
   const nodes = [guide.text];
   guide.commands.forEach((command, index) => {
-    nodes.push(index ? ' or ' : ' Install it with ', element('code', '', command));
+    nodes.push(index ? ' or ' : ' Install it with ', commandNode(command));
   });
   if (guide.commands.length) nodes.push('.');
   if (guide.page) nodes.push(' Official install page: ' + guide.page);
@@ -68,14 +105,14 @@ export function signInGuide(id, name = id) {
     return {kind: 'login', command: entry.command,
       text: 'Sign in opens a terminal on this computer and runs ' + entry.command + '.' + (entry.extra ? ' ' + entry.extra : '')};
   }
-  return {kind: 'chat', text: entry.steps};
+  return {kind: 'chat', text: entry.steps + (entry.noStatus ? ' ' + NO_STATUS_NOTE : '')};
 }
 
 // The guidance as text nodes, with the command set as code. Never markup.
 export function guideNodes(guide) {
   if (!guide.command) return [guide.text];
   const [before, after] = guide.text.split(guide.command);
-  return [before, element('code', '', guide.command), after];
+  return [before, commandNode(guide.command), after];
 }
 
 // ---- File references from + File. The default is a plain relative path, which every agent

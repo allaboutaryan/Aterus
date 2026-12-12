@@ -39,6 +39,13 @@ const ACTIONS = {
   done: {back: true, start: true},
 };
 const hashFor = step => (step === 'intro' ? '#/welcome' : '#/welcome/' + step);
+// How often the open agent step looks for an agent that has just been installed.
+const DETECT_MS = 2000;
+// The three Aterus supports best: each one's CLI reports its own sign-in, so their cards can
+// say something true. They stay on screen and the rest fold away, keeping the step one
+// decision; an agent that is installed is always shown, wherever it comes in this list.
+const PRIMARY = ['claude', 'codex', 'kiro'];
+let unfolded = false;
 
 // Before the first route renders: an owner who has not finished or skipped the welcome
 // lands on it. A deep link (a session, Devices) is respected. Errors never block startup.
@@ -91,10 +98,33 @@ function agentItem(agent) {
 let drawn = '';
 function drawAgents() {
   const agents = store.state.agents;
-  const shown = JSON.stringify(agents.map(agent => [agent.id, agent.name, agent.installed, agent.readiness]));
+  const front = agents.filter(agent => agent.installed || PRIMARY.includes(agent.id));
+  const folded = agents.filter(agent => !front.includes(agent));
+  const shown = JSON.stringify([unfolded, folded.length,
+    agents.map(agent => [agent.id, agent.name, agent.installed, agent.readiness])]);
   if (shown === drawn) return;
   drawn = shown;
-  $('welcome-agents').replaceChildren(...agents.map(agentItem));
+  const items = (unfolded ? agents : front).map(agentItem);
+  if (folded.length) items.push(foldToggle(folded.length));
+  $('welcome-agents').replaceChildren(...items);
+}
+
+// One row that reveals the agents held back, and folds them away again.
+function foldToggle(count) {
+  const item = element('li', 'guide-more');
+  const button = element('button', 'link-button',
+    unfolded ? 'Show fewer agents' : 'Show ' + count + ' more agent' + (count === 1 ? '' : 's'));
+  button.type = 'button';
+  button.setAttribute('aria-expanded', unfolded ? 'true' : 'false');
+  button.onclick = () => {
+    unfolded = !unfolded;
+    drawAgents();
+    // The row keeps its place at the end of the list, so keep the keyboard on it.
+    const rows = $('welcome-agents').children;
+    rows[rows.length - 1]?.children[0]?.focus();
+  };
+  item.append(button);
+  return item;
 }
 
 // ---- The folder step. Names only: the paths live on the Workspaces page.
@@ -191,6 +221,8 @@ function showStep(step) {
   $('welcome-start').hidden = !actions.start;
   $('welcome-skip-step').hidden = !actions.skip;
   if (actions.skip) setText($('welcome-skip-step'), actions.skip);
+  // Nothing is left to skip on the last step, and the way on is the primary button.
+  $('welcome-skip').hidden = step === 'done';
 }
 
 function showWelcome(params = {}) {
@@ -261,8 +293,17 @@ export function bindWelcome() {
     $('new-session').focus();
     await protect(openCreate, 'create-error')();
   }, 'welcome-next-error');
-  // Agent status is refreshed in the background; keep an open agent step current.
-  setInterval(() => {
-    if (store.state?.owner && !$('welcome-page').hidden && stepNow() === 'agent') drawAgents();
-  }, 4000);
+  // While the agent step is open, Aterus looks for a newly installed agent every 2 s, so
+  // someone who runs the install command in a terminal watches the card change by itself and
+  // is never asked to refresh anything.
+  setInterval(async () => {
+    if (!store.state?.owner || $('welcome-page').hidden || stepNow() !== 'agent') return;
+    if (globalThis.document?.hidden) return;
+    try {
+      await refresh();
+    } catch (_) {
+      // The host could not be reached; the connection banner already says so.
+    }
+    drawAgents();
+  }, DETECT_MS);
 }

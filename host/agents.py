@@ -129,6 +129,30 @@ def command(agent, model='', resume='', fork=False):
     return [executable, *args]
 
 
+# Agents whose CLI publishes no command that reports sign-in without being told which provider
+# to ask about (checked 12 December 2026). Gemini CLI's own authentication documentation
+# documents no status command, and `pi auth check` requires `--provider <name>` while
+# documenting no list of valid providers, so there is nothing Aterus can ask. These report
+# 'no_status_command' rather than guessing from an undocumented command or an exit code.
+NO_STATUS = ('gemini', 'pi')
+
+
+def _opencode_signed_in(data):
+    """Whether `opencode auth list --format json` reports a provider, or None for "cannot tell".
+
+    OpenCode documents the command and that it lists providers as JSON, but not the shape of
+    that JSON, so only the two shapes Aterus can read are accepted: a list of entries, or an
+    object holding one under a named key. Any other shape is left unread, as elsewhere here."""
+    if isinstance(data, list):
+        return bool(data)
+    if isinstance(data, dict):
+        for key in ('providers', 'accounts', 'auth', 'credentials'):
+            value = data.get(key)
+            if isinstance(value, (list, dict)):
+                return bool(value)
+    return None
+
+
 def agent_status(agent):
     executable = shutil.which(EXECUTABLES[agent])
     result = {'installed':bool(executable), 'version':None, 'auth':'unknown',
@@ -140,10 +164,15 @@ def agent_status(agent):
     if code == 0 and match:
         result['version'] = match.group()
     checks = {'kiro':['whoami','--format','json'],
-              'claude':['auth','status','--json'], 'codex':['login','status']}
+              'claude':['auth','status','--json'], 'codex':['login','status'],
+              'opencode':['auth','list','--format','json']}
     if agent == 'opencode':
+        # The controls caveat stands whatever the sign-in says; an unreadable answer below
+        # leaves this readiness exactly as it was before the probe.
         result['controls'] = controls(agent)
         result['readiness'] = 'provider_unverified'
+    if agent in NO_STATUS:
+        result['readiness'] = 'no_status_command'
         return result
     if agent not in checks:
         return result
@@ -161,6 +190,11 @@ def agent_status(agent):
         result['auth'] = 'signed_in' if data['loggedIn'] else 'signed_out'
     elif agent == 'codex' and code == 0 and 'logged in' in output.lower():
         result['auth'] = 'signed_in'
+    elif agent == 'opencode':
+        signed_in = _opencode_signed_in(data)
+        if signed_in is None:
+            return result
+        result['auth'] = 'signed_in' if signed_in else 'signed_out'
     elif 'not logged in' in output.lower():
         result['auth'] = 'signed_out'
     if 'operation not permitted' in output.lower() or 'permission denied' in output.lower():

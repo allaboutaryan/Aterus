@@ -202,6 +202,39 @@ main {
   overflow-wrap: anywhere;
 }
 
+/* A command and the button that copies it stay on one line together, so the button is never
+   orphaned from the text it copies. WCAG 2.2 asks 24px of a target inline in prose; this is
+   larger, and the command itself is selectable as before for anyone who prefers that. */
+.command {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.copy-command {
+  min-height: 28px;
+  padding: 2px 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface-subtle);
+  color: var(--text);
+  font-size: var(--text-xs);
+  cursor: pointer;
+}
+
+/* The row that folds the remaining agents away: a plain row, not a card. */
+.guide-more {
+  display: flex;
+  padding: 0 16px;
+}
+
+.guide-more .link-button {
+  color: var(--text);
+  text-decoration: underline;
+  font-size: var(--text-sm);
+  min-height: var(--touch);
+}
+
 .guide-item {
   display: grid;
   grid-template-columns: 1fr auto;

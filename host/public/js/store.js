@@ -17,6 +17,7 @@ export const READINESS = {
   authentication_reported: 'Signed in · response unverified',
   login_required: 'Sign in required',
   provider_unverified: 'Provider access unverified',
+  no_status_command: 'Sign-in not reported by this CLI',
 };
 
 // A missing agent is "Not installed", whatever an older readiness check said.
@@ -29,6 +30,8 @@ const READINESS_MARK = {
   login_required: ['!', 'warn'],
   probe_failed: ['!', 'warn'],
   access_blocked: ['✕', 'bad'],
+  // The CLI offers no way to ask, so neither a tick nor a warning would be true.
+  no_status_command: ['?', 'neutral'],
 };
 export const readinessMark = agent => READINESS_MARK[agent.readiness] || ['?', 'neutral'];
 

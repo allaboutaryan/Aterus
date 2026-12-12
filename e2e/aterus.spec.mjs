@@ -62,9 +62,24 @@ test('owner first run: a guided setup, one step at a time', async ({page, host},
   await expect(page.locator('#welcome-summary li')).toHaveCount(3);
   await expect(page.locator('#welcome-summary li').nth(2)).toContainText('Your phone');
   await expect(page.locator('#welcome-start')).toBeVisible();
+  // Setup is over: nothing is left to skip, so the exit link goes and the primary button is
+  // the only way on.
+  await expect(page.locator('#welcome-skip')).toBeHidden();
+  // The bar reads full on the last step. It sweeps there over 240 ms, so settle before
+  // measuring (and before the screenshot): a mid-sweep frame reads about 94%.
+  await expect(async () => {
+    const gap = await page.evaluate(() => {
+      const track = document.querySelector('.wizard-bar').getBoundingClientRect().width;
+      const fill = document.querySelector('.wizard-bar-fill').getBoundingClientRect().width;
+      return track - fill;
+    });
+    expect(gap, 'the last step shows a full progress bar').toBeLessThan(1);
+  }).toPass({timeout: 2_000});
   await audit(page, testInfo, 'setup-5-done');
 
-  // The way out is on every step, and it is remembered.
+  // The way out is offered until the last step, and it is remembered.
+  await page.locator('#welcome-back').click();
+  await expect(page).toHaveURL(/#\/welcome\/phone$/);
   await page.locator('#welcome-skip').click();
   await expect(page).toHaveURL(/#\/sessions$/);
   await expect(page.locator('#sessions-title')).toBeFocused();
@@ -220,8 +235,22 @@ test('reconnects after the host restarts on the computer', async ({page, host}, 
   await expect(page.locator('#connection-state')).toHaveText('Online');
 
   const before = problems.length;
+  // The app drops to a 30 s heartbeat while the page is hidden (HIDDEN_MS), which was exactly
+  // the budget this assertion allowed: a hidden page noticed the outage at 30.2 s and failed by
+  // ~300 ms, about once a suite. Keep the page in front so the 4 s cadence is the one under
+  // test, and wait for the poll that actually discovers the outage rather than for a deadline
+  // of our own — once that poll has failed, the banner is one render away, and that promptness
+  // is the real contract. A loaded machine now delays this test instead of failing it.
+  await page.bringToFront();
+  expect(await page.evaluate(() => document.visibilityState),
+    'the host-down banner follows the 4 s poll, which only runs while the page is visible').toBe('visible');
+  const lostPoll = page.waitForEvent('requestfailed', {
+    predicate: request => new URL(request.url()).pathname === '/api/state',
+    timeout: 15_000,
+  });
   await host.stop();
-  await expect(page.locator('#connection-banner')).toBeVisible({timeout: 30_000});
+  await lostPoll;
+  await expect(page.locator('#connection-banner')).toBeVisible({timeout: 5_000});
   await expect(page.locator('#connection-message')).toContainText("Can't reach Aterus on your computer");
   await expect(page.locator('#connection-state')).toHaveText(/Reconnecting|Offline/);
   await audit(page, testInfo, 'reconnecting');
