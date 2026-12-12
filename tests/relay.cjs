@@ -1,0 +1,171 @@
+'use strict';
+// The relay, held to the four things it claims: room ids it does not issue, one door, two
+// parties, and no path a readable frame can take. Fixtures only — no network, no wrangler, and
+// no Cloudflare account, so this runs the same on a laptop as in CI.
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const {pathToFileURL} = require('node:url');
+
+const ROOT = path.join(__dirname, '..');
+const ROOM = 'A'.repeat(43);            // a well-formed room id: 32 bytes of base64url
+const OTHER = 'B'.repeat(43);
+
+// ---- The Cloudflare runtime, as much of it as this Worker touches.
+class FakeSocket {
+  constructor(name) { this.name = name; this.sent = []; this.closed = null; }
+  send(message) { assert.equal(this.closed, null, this.name + ' was sent a frame after closing'); this.sent.push(message); }
+  close(code, reason) { this.closed = {code, reason}; }
+  // The Worker must never call this: a socket accepted this way keeps the object awake.
+  accept() { throw new Error('ws.accept() would stop the object hibernating'); }
+}
+
+class FakeState {
+  constructor() { this.sockets = new Map(); this.storageCalls = []; }
+  acceptWebSocket(ws, tags) { this.sockets.set(ws, tags); }
+  getWebSockets(tag) { return [...this.sockets].filter(([, tags]) => tags.includes(tag)).map(([ws]) => ws); }
+  getTags(ws) { return this.sockets.get(ws) || []; }
+  // Any use of storage is recorded rather than implemented: the object is supposed to hold the
+  // two sockets and nothing else.
+  get storage() { const calls = this.storageCalls; return new Proxy({}, {get: (_, name) => (...args) => { calls.push([name, args]); }}); }
+}
+
+function install() {
+  globalThis.WebSocketPair = function WebSocketPair() {
+    const client = new FakeSocket('client'), server = new FakeSocket('server');
+    client.peer = server; server.peer = client;
+    return {0: client, 1: server};
+  };
+  // Node refuses to construct a 101 response, which is exactly what a WebSocket upgrade is.
+  globalThis.Response = class FakeResponse {
+    constructor(body, init = {}) { this.body = body; this.status = init.status || 200; this.webSocket = init.webSocket || null; }
+  };
+}
+
+const request = (url, {upgrade = true} = {}) => ({
+  url,
+  headers: {get: name => (name === 'Upgrade' && upgrade ? 'websocket' : null)},
+});
+
+(async () => {
+  install();
+  const {default: worker, Room, CLOSE} = await import(pathToFileURL(path.join(ROOT, 'relay/src/worker.mjs')).href);
+
+  // ---- One door. Everything that is not a WebSocket upgrade to a well-formed room is refused,
+  // and refused before any Durable Object is reached.
+  const reached = [];
+  const env = {ROOM: {
+    idFromName(name) { return {name}; },
+    get(id) { reached.push(id.name); return {fetch: async req => new Room(new FakeState()).fetch(req)}; },
+  }};
+  const status = async (url, options) => (await worker.fetch(request(url, options), env)).status;
+
+  assert.equal(await status('https://r.example/'), 404, 'the root is not a room');
+  assert.equal(await status('https://r.example/r/'), 404, 'an empty room id is not a room');
+  assert.equal(await status('https://r.example/r/short'), 404, 'a short room id is refused');
+  assert.equal(await status('https://r.example/r/' + 'A'.repeat(44)), 404, 'an over-long room id is refused');
+  assert.equal(await status('https://r.example/r/' + '.'.repeat(43)), 404, 'a room id outside base64url is refused');
+  assert.equal(await status('https://r.example/r/' + ROOM + '/anything'), 404, 'there is nothing below a room');
+  assert.equal(await status('https://r.example/rooms', {upgrade: false}), 404, 'there is no endpoint that issues a room');
+  assert.deepEqual(reached, [], 'a refused request never reaches a Durable Object');
+
+  assert.equal(await status('https://r.example/r/' + ROOM + '?role=host', {upgrade: false}), 426, 'only a WebSocket is served');
+  assert.equal(await status('https://r.example/r/' + ROOM), 400, 'a role is required');
+  assert.equal(await status('https://r.example/r/' + ROOM + '?role=watcher'), 400, 'an unknown role is refused');
+  assert.deepEqual(reached, [], 'none of those reached a Durable Object either');
+
+  // ---- Routing: the room id names the object, so the same id is the same room and a different
+  // id is a different one. This is the whole addressing scheme.
+  assert.equal(await status('https://r.example/r/' + ROOM + '?role=host'), 101);
+  assert.equal(await status('https://r.example/r/' + ROOM + '?role=phone'), 101);
+  assert.equal(await status('https://r.example/r/' + OTHER + '?role=host'), 101);
+  assert.deepEqual(reached, [ROOM, ROOM, OTHER], 'the room id, and only the room id, names the object');
+
+  // ---- A room, with both parties in it.
+  const state = new FakeState();
+  const room = new Room(state);
+  const join = async role => {
+    const response = await room.fetch(request('https://r.example/r/' + ROOM + '?role=' + role));
+    assert.equal(response.status, 101, role + ' gets an upgrade');
+    assert.ok(response.webSocket, role + ' gets a socket back');
+    return response.webSocket.peer;  // the server side, the one the object holds
+  };
+  const host = await join('host');
+  const phone = await join('phone');
+  assert.deepEqual(state.getTags(host), ['host']);
+  assert.deepEqual(state.getTags(phone), ['phone']);
+
+  // ---- Opaque bytes cross; readable ones do not.
+  const sealed = new Uint8Array([0, 1, 2, 250]).buffer;
+  room.webSocketMessage(host, sealed);
+  assert.deepEqual(phone.sent, [sealed], 'a frame from the computer reaches the phone, unchanged');
+  assert.deepEqual(host.sent, [], 'and is not echoed back to the sender');
+  room.webSocketMessage(phone, sealed);
+  assert.deepEqual(host.sent, [sealed], 'a frame from the phone reaches the computer');
+
+  room.webSocketMessage(host, 'hello');
+  assert.deepEqual(phone.sent, [sealed], 'a text frame is not forwarded');
+  assert.equal(host.closed.code, CLOSE.textFrame, 'the sender is closed instead');
+  assert.deepEqual(state.storageCalls, [], 'the room holds the two sockets and writes nothing');
+
+  // ---- Two parties, never three. A second computer takes the role and the first is closed,
+  // because whoever knows the room id owns it and a restarted computer must get back in.
+  const fresh = new FakeState();
+  const busy = new Room(fresh);
+  const first = (await busy.fetch(request('https://r.example/r/' + ROOM + '?role=host'))).webSocket.peer;
+  const second = (await busy.fetch(request('https://r.example/r/' + ROOM + '?role=host'))).webSocket.peer;
+  assert.equal(first.closed.code, CLOSE.replaced, 'the previous computer is closed');
+  assert.equal(second.closed, null, 'the new one is live');
+  assert.equal(fresh.getWebSockets('host').length, 2, 'the closed socket is the runtime’s to forget, not ours');
+  const waiting = (await busy.fetch(request('https://r.example/r/' + ROOM + '?role=phone'))).webSocket.peer;
+  assert.equal(waiting.closed, null);
+
+  // ---- A socket with no peer says so, with a close code rather than a message: a message from
+  // the relay would be the one frame the relay wrote, and there is no place for one.
+  const parting = new FakeState();
+  const pair = new Room(parting);
+  const leaving = (await pair.fetch(request('https://r.example/r/' + ROOM + '?role=host'))).webSocket.peer;
+  const left = (await pair.fetch(request('https://r.example/r/' + ROOM + '?role=phone'))).webSocket.peer;
+  pair.webSocketClose(leaving);
+  assert.equal(left.closed.code, CLOSE.peerGone, 'the phone is told the computer went away');
+  assert.deepEqual(left.sent, [], 'and told with a close code, not a frame');
+
+  const broken = new FakeState();
+  const errored = new Room(broken);
+  const a = (await errored.fetch(request('https://r.example/r/' + ROOM + '?role=host'))).webSocket.peer;
+  const b = (await errored.fetch(request('https://r.example/r/' + ROOM + '?role=phone'))).webSocket.peer;
+  errored.webSocketError(b);
+  assert.equal(a.closed.code, CLOSE.peerGone, 'an errored socket parts the same way a closed one does');
+
+  // A frame sent into a room with nobody else in it goes nowhere, and does not throw.
+  const alone = new Room(new FakeState());
+  const only = (await alone.fetch(request('https://r.example/r/' + ROOM + '?role=host'))).webSocket.peer;
+  alone.webSocketMessage(only, sealed);
+  assert.deepEqual(only.sent, [], 'a frame with no peer is dropped, not echoed');
+
+  // ---- Hibernation, read off the source: an object that cannot hibernate spends the whole
+  // daily duration allowance whether anyone is using it or not.
+  const source = fs.readFileSync(path.join(ROOT, 'relay/src/worker.mjs'), 'utf8');
+  // Comments are stripped first: a rule that a comment can satisfy is not a rule.
+  const code = source.split('\n').filter(line => !/^\s*\/\//.test(line)).map(line => line.replace(/\s+\/\/.*$/, '')).join('\n');
+  assert.match(code, /state\.acceptWebSocket\(/, 'sockets are accepted through the Hibernation API');
+  assert.doesNotMatch(code, /\.accept\(\)/, 'no raw socket accept');
+  for (const timer of ['setInterval', 'setTimeout', 'setAlarm']) {
+    assert.ok(!code.includes(timer), 'no ' + timer + ': a timer keeps the object awake');
+  }
+  assert.ok(!/\bfetch\(['\"`]http/.test(code), 'the relay calls nobody');
+
+  // ---- The deployment config says the same things the code does.
+  const config = fs.readFileSync(path.join(ROOT, 'relay/wrangler.toml'), 'utf8');
+  assert.match(config, /^main = "src\/worker\.mjs"$/m, 'the Worker entry');
+  assert.match(config, /^compatibility_date = "\d{4}-\d{2}-\d{2}"$/m, 'a pinned compatibility date');
+  assert.match(config, /^name = "ROOM"$/m, 'the binding the Worker reads');
+  assert.match(config, /^class_name = "Room"$/m);
+  // The Free plan offers the SQLite backend only, and a class cannot change backend later.
+  assert.match(config, /new_sqlite_classes = \["Room"\]/, 'the room is a SQLite-backed class from its first migration');
+  for (const binding of ['kv_namespaces', 'r2_buckets', 'd1_databases', 'analytics_engine', 'queues', 'vars']) {
+    assert.ok(!config.includes(binding), 'no ' + binding + ' binding: data cannot go where there is no door');
+  }
+
+  console.log('PASS: relay routes by room id alone, serves one WebSocket door, holds two parties, forwards only sealed bytes, keeps the object hibernatable (fixtures only)');
+})().catch(error => { console.error(error); process.exitCode = 1; });

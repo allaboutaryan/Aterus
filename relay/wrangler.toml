@@ -1,0 +1,20 @@
+# The Aterus relay. Deploy with `wrangler deploy` from this folder, onto a free Cloudflare
+# account — ours for the shared relay, or your own if you would rather hold the allowance
+# yourself (see README.md).
+name = "aterus-relay"
+main = "src/worker.mjs"
+compatibility_date = "2026-12-01"
+
+# One Durable Object per paired computer. The Free plan offers the SQLite backend only, so the
+# class is declared as a SQLite class from its first migration: moving an existing class between
+# backends later is not possible.
+[[durable_objects.bindings]]
+name = "ROOM"
+class_name = "Room"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Room"]
+
+# No routes, no KV, no R2, no secrets, no analytics binding. The relay needs none of them, and
+# every binding it does not have is a place data cannot go.
