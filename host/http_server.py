@@ -36,12 +36,15 @@ CONTENT_TYPES = {
     '.svg': 'image/svg+xml',
     '.png': 'image/png',
     '.txt': 'text/plain; charset=utf-8',
+    '.json': 'application/json',
 }
 # Explicit allowlist of served shell files; there is no directory serving.
 SHELL_FILES = (
     'css/tokens.css', 'css/base.css', 'css/components.css', 'css/views.css',
     'js/theme.js', 'js/main.js', 'js/api.js', 'js/dom.js', 'js/store.js', 'js/pwa.js',
-    'js/router.js', 'js/attention.js', 'js/preferences.js', 'js/install.js', 'js/keys.js', 'js/status.js', 'js/agent-guide.js', 'js/connection.js', 'js/problems.js', 'js/code-field.js', 'js/install-picture.js', 'js/seal.js', 'js/keystore.js', 'js/views/attach.js', 'js/views/auth.js', 'js/views/context.js', 'js/views/create.js', 'js/views/devices.js',
+    'js/router.js', 'js/attention.js', 'js/preferences.js', 'js/install.js', 'js/keys.js', 'js/status.js', 'js/agent-guide.js', 'js/connection.js', 'js/problems.js', 'js/code-field.js', 'js/install-picture.js', 'js/seal.js', 'js/keystore.js',
+    # The signed shell. Absent in a build that was never signed, and then simply not found.
+    'shell.json', 'shell-signature.txt', 'js/views/attach.js', 'js/views/auth.js', 'js/views/context.js', 'js/views/create.js', 'js/views/devices.js',
     'js/views/files.js', 'js/views/projects.js', 'js/views/push.js', 'js/views/refs.js', 'js/views/session-actions.js', 'js/views/session-list.js', 'js/views/session-tools.js', 'js/views/settings.js', 'js/views/setup.js', 'js/views/terminal.js', 'js/views/welcome.js', 'js/views/workspace.js',
     'vendor/xterm.js', 'vendor/xterm.css', 'vendor/xterm-LICENSE.txt', 'vendor/NOTICE.txt',
     'manifest.webmanifest', 'sw.js', 'icon.svg', 'icon-180.png', 'icon-192.png', 'icon-512.png',
@@ -52,7 +55,7 @@ for _name in ASSETS.values():
         raise ValueError('Served asset has no explicit content type: ' + _name)
 PUBLIC_POST = public_paths('POST')
 # Text shell files travel gzipped; images are already compressed.
-COMPRESSIBLE = {'.html', '.js', '.css', '.webmanifest', '.svg', '.txt'}
+COMPRESSIBLE = {'.html', '.js', '.css', '.webmanifest', '.svg', '.txt', '.json'}
 _SHELL_CACHE = {}
 _SHELL_LOCK = threading.Lock()
 
@@ -499,7 +502,10 @@ class Handler(BaseHTTPRequestHandler):
         # Only text files are compressed; an image is sent as it is, whatever the browser accepts.
         compress = Path(name).suffix in COMPRESSIBLE and accepts_gzip(self.headers.get('Accept-Encoding', ''))
         encoding = 'gzip' if compress else ''
-        data, etag = shell_file(name, encoding)
+        try:
+            data, etag = shell_file(name, encoding)
+        except FileNotFoundError:
+            return self.reply(404, {'error': 'Not found', 'code': 'NOT_FOUND'})
         # Public shell only: the browser checks back each time (no-cache) and gets 304 when
         # nothing changed. No cookie is ever set on these responses.
         status = 304 if etag in [tag.strip() for tag in self.headers.get('If-None-Match', '').split(',')] else 200

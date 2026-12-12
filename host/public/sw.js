@@ -14,8 +14,88 @@ const PUBLIC = [
   '/js/views/files.js', '/js/views/projects.js', '/js/views/push.js', '/js/views/refs.js', '/js/views/session-actions.js', '/js/views/session-list.js', '/js/views/session-tools.js', '/js/views/settings.js', '/js/views/setup.js', '/js/views/terminal.js', '/js/views/welcome.js', '/js/views/workspace.js',
   '/vendor/xterm.js', '/vendor/xterm.css',
 ];
+// ---- The signed shell.
+//
+// A shell served by somebody else is the weak point of any end-to-end encryption done in a web
+// page: whoever serves the JavaScript can read everything it handles. So a release is signed,
+// and the first time this worker installs a signed shell it writes that key down. From then on
+// an update that is not signed by the same key does not install, and the shell already here
+// keeps running.
+//
+// The limit, plainly: the first install is trusted blindly. If that one was already tampered
+// with, this pins the wrong key and protects the wrong shell. SECURITY.md says so too.
+const SHELL_KEY = '';
+const TRUST = 'aterus-trust';
+const PINNED = '/__aterus_shell_key';
+
+const unb64 = text => Uint8Array.from(atob(text.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+
+async function pinnedKey() {
+  if (!self.caches || !self.crypto?.subtle) return null;
+  const held = await (await caches.open(TRUST)).match(PINNED).catch(() => null);
+  return held ? (await held.text()).trim() : null;
+}
+
+async function fetchText(path) {
+  try {
+    const response = await fetch(path, {cache: 'no-cache'});
+    return response && response.ok ? (await response.text()) : null;
+  } catch (_) {
+    return null;
+  }
+}
+
+async function signedBy(key, manifest, signature) {
+  const point = unb64(key);
+  if (point.length !== 65 || point[0] !== 4) return false;
+  const verifier = await crypto.subtle.importKey('raw', point, {name: 'ECDSA', namedCurve: 'P-256'}, false, ['verify']);
+  return crypto.subtle.verify({name: 'ECDSA', hash: 'SHA-256'}, verifier,
+    unb64(signature), new TextEncoder().encode(manifest));
+}
+
+const digest = async bytes =>
+  btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))))
+    .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+
+// Returns the shell's responses when it is signed and every file matches, null when this build
+// carries no signature and none has ever been pinned, and throws when a signature was expected
+// and did not hold up — which fails the install and leaves the running shell in place.
+async function verifiedShell() {
+  const pinned = await pinnedKey();
+  const manifest = await fetchText('/shell.json');
+  const signature = await fetchText('/shell-signature.txt');
+  if (!manifest || !signature) {
+    if (pinned) throw new Error('This update is not signed, and this device expects a signed shell.');
+    return null;
+  }
+  const key = pinned || SHELL_KEY;
+  if (!key) return null;
+  if (!(await signedBy(key, manifest, signature))) {
+    throw new Error('This update is not signed by the key this device trusts.');
+  }
+  const listed = JSON.parse(manifest).files || {};
+  const responses = new Map();
+  for (const path of PUBLIC) {
+    if (!(path in listed)) throw new Error('The signed list does not cover ' + path);
+    const response = await fetch(path, {cache: 'no-cache'});
+    if (!response || !response.ok) throw new Error('The shell is incomplete: ' + path);
+    const copy = response.clone();
+    if ((await digest(await response.arrayBuffer())) !== listed[path]) {
+      throw new Error('A shell file does not match what was signed: ' + path);
+    }
+    responses.set(path, copy);
+  }
+  if (!pinned) await (await caches.open(TRUST)).put(PINNED, new Response(key));
+  return responses;
+}
+
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(PUBLIC)));
+  event.waitUntil((async () => {
+    const verified = await verifiedShell();
+    const cache = await caches.open(CACHE);
+    if (!verified) return cache.addAll(PUBLIC);
+    for (const [path, response] of verified) await cache.put(path, response);
+  })());
 });
 self.addEventListener('activate', event => {
   event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key => key.startsWith('aterus-shell-') && key !== CACHE).map(key => caches.delete(key)))).then(() => self.clients.claim()));
