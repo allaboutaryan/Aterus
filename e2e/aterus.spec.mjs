@@ -217,6 +217,18 @@ test('phone pairing: QR code, 6-digit code, approve, paired, revoke, signed out'
   const request = page.locator('#phone-requests li', {hasText: 'E2E phone'});
   await expect(request).toBeVisible();
   await audit(page, testInfo, 'devices-request');
+
+  // A wrong code is a mistyped digit, not a dead end. The computer says so and counts the try
+  // against the three it allows, the field empties itself and keeps the cursor, and the request
+  // stays on screen to try again. Guessing is what the counting is for: six digits, three tries.
+  const wrong = String((Number(code) + 1) % 1_000_000).padStart(6, '0');
+  await request.locator('input').fill(wrong);
+  await expect(request.locator('.phone-error')).toHaveText('That code does not match the phone. 2 tries left.');
+  await expect(request.locator('input')).toHaveValue('', {timeout: 5_000});
+  await expect(request.locator('input')).toBeFocused();
+  await expect(request, 'a wrong try leaves the request there to try again').toBeVisible();
+  await expect(page.locator('#phone-setup')).toHaveAttribute('data-state', 'approve');
+
   await request.locator('input').fill(code);
   // The sixth digit approves by itself: nothing is pressed here, and the row goes once it has.
   await expect(request).toBeHidden();
@@ -248,7 +260,11 @@ test('phone pairing: QR code, 6-digit code, approve, paired, revoke, signed out'
   await expect(phone.locator('#auth-error')).toHaveText('This device was signed out. Pair again.', {timeout: 30_000});
   await expect(phone.locator('#shell')).toBeHidden();
   await audit(phone, testInfo, 'phone-signed-out');
-  expect(problems).toEqual([]);
+  // The wrong code typed above is refused with a 400, and a browser logs every 400 it sees.
+  // That one is pinned by count, so anything else still fails this check.
+  const refused = problems.filter(text => /400 \(Bad Request\)/.test(text));
+  expect(refused, 'the only refused request is the wrong code, typed on purpose').toHaveLength(1);
+  expect(problems.filter(text => !/400 \(Bad Request\)/.test(text))).toEqual([]);
   // A revoked device's last requests are refused (401); nothing else may fail.
   expect(phoneProblems.filter(text => !/401 \(Unauthorized\)/.test(text))).toEqual([]);
   } finally {
