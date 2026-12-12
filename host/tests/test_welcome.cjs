@@ -77,7 +77,26 @@ const state = (owner = true) => ({owner, device: owner ? 'This computer' : 'Phon
   assert.ok(kiroNodes.every(node => typeof node === 'string' || node.tag !== 'a'), 'text only: the host links nowhere new');
   assert.match(kiroNodes.map(node => typeof node === 'string' ? node : node.textContent).join(''), /Official install page: https:\/\/kiro\.dev\//);
   const codexNodes = guide.installNodes(guide.installGuide('codex', 'Codex'));
-  assert.deepEqual(codexNodes.filter(node => node.tag === 'code').map(node => node.textContent), guide.INSTALL.codex.commands, 'commands set as code');
+  const commands = codexNodes.filter(node => node.tag === 'span');
+  assert.deepEqual(commands.map(node => node.children[0].textContent), guide.INSTALL.codex.commands, 'commands set as code');
+  // Every command carries a Copy button, so none of it has to be retyped by hand.
+  assert.deepEqual(commands.map(node => node.children[1].textContent), ['Copy', 'Copy']);
+  assert.deepEqual(commands.map(node => node.children[1].attributes['aria-label']),
+    guide.INSTALL.codex.commands.map(command => 'Copy the command ' + command),
+    'the button names the command it copies');
+  let copied = '';
+  setGlobal('navigator', {clipboard: {writeText: async text => { copied = text; }}});
+  await commands[0].children[1].onclick();
+  assert.equal(copied, guide.INSTALL.codex.commands[0], 'Copy puts exactly that command on the clipboard');
+  assert.equal(commands[0].children[1].textContent, 'Copied', 'the button says it worked');
+  assert.equal(commands[0].children[2].textContent, 'Copied ' + copied, 'and a screen reader is told the same');
+  assert.equal(commands[0].children[2].attributes.role, 'status');
+  // No clipboard (an older browser, or a page the browser does not trust with one): say how to
+  // copy by hand rather than failing quietly or claiming success.
+  setGlobal('navigator', {});
+  await commands[1].children[1].onclick();
+  assert.equal(commands[1].children[1].textContent, 'Copy', 'the button never claims a copy that did not happen');
+  assert.match(commands[1].children[2].textContent, /Select the command and copy it/);
   // Caveats with their official source: OpenCode v2's flags are not yet verified against the
   // Aterus adapter, and Google moved unpaid and Google One users to Antigravity CLI.
   for (const [id, pattern, source] of [
@@ -128,7 +147,7 @@ const state = (owner = true) => ({owner, device: owner ? 'This computer' : 'Phon
     for (const id of ['welcome-pair', 'welcome-start', 'welcome-skip-step']) {
       assert.equal(h.$(id).hidden, true, id + ' belongs to a later step');
     }
-    assert.equal(h.$('welcome-skip').hidden, false, 'a way out is on every step');
+    assert.equal(h.$('welcome-skip').hidden, false, 'a way out is offered from the first step');
 
     // Forward: each step has its own address, so a reload and the browser's Back both work.
     const walk = ['folder', 'agent', 'phone'];
@@ -141,6 +160,7 @@ const state = (owner = true) => ({owner, device: owner ? 'This computer' : 'Phon
       assert.equal(h.$('welcome-back').hidden, false, name + ' can go back');
       assert.equal(globalThis.document.activeElement, h.$('welcome-title'), 'focus moves to the step heading');
       assert.ok(h.$('welcome-title').textContent.length > 0, name + ' names its task');
+      assert.equal(h.$('welcome-skip').hidden, false, name + ' still offers a way out');
     }
 
     // The phone step offers pairing or skipping, never a bare "Continue".
@@ -217,6 +237,8 @@ const state = (owner = true) => ({owner, device: owner ? 'This computer' : 'Phon
     assert.equal(h.$('welcome-count').textContent, 'Step 5 of 5');
     assert.equal(h.$('welcome-start').hidden, false);
     assert.equal(h.$('welcome-next').hidden, true);
+    // Setup is over, so there is nothing left to skip: the only way on is the primary button.
+    assert.equal(h.$('welcome-skip').hidden, true, 'the last step does not offer to skip setup');
     const summary = h.$('welcome-summary').children;
     assert.equal(summary.length, 3);
     assert.match(summary[0].text, /Done:.*Project/s, 'a folder is chosen, so it is ticked');
@@ -278,12 +300,17 @@ const state = (owner = true) => ({owner, device: owner ? 'This computer' : 'Phon
     location.hash = '#/welcome/agent';
     router.render();
     const before = h.$('welcome-agents').children;
-    store.state = {...state(true), agents: AGENTS.map(agent => agent.id === 'kiro' ? {...agent, installed: true} : agent)};
-    for (const timer of h.timers) timer();
+    // The open step asks the host again by itself, so an agent installed in a terminal appears
+    // without anyone pressing anything.
+    const installed = AGENTS.map(agent => (agent.id === 'kiro' ? {...agent, installed: true} : agent));
+    h.route({'GET /api/state': () => ({...state(true), sessions: [SESSION], agents: installed})});
+    for (const timer of h.timers) await timer();
+    await tick();
     const after = h.$('welcome-agents').children;
     assert.notEqual(after, before);
     assert(after[0].children.some(child => child.tag === 'button'), 'a newly installed agent gets Sign in');
-    for (const timer of h.timers) timer();
+    for (const timer of h.timers) await timer();
+    await tick();
     assert.equal(h.$('welcome-agents').children, after, 'no rebuild without a change');
 
     // The poll leaves the other steps alone.
@@ -293,6 +320,68 @@ const state = (owner = true) => ({owner, device: owner ? 'This computer' : 'Phon
     const folderRows = h.$('welcome-projects').children;
     for (const timer of h.timers) timer();
     assert.equal(h.$('welcome-projects').children, folderRows, 'the agent poll does not touch another step');
+  }
+
+  // ---- The agent step: the long tail folds away, a newly installed agent is noticed without
+  // being asked, and an agent whose CLI cannot report sign-in says so instead of guessing.
+  {
+    browser('#/welcome/agent');
+    const h = createHost();
+    // A real first run: nothing is installed yet. Gemini CLI and Pi publish no status command.
+    const bare = AGENTS.map(agent => ({...agent, installed: false,
+      readiness: ['gemini', 'pi'].includes(agent.id) ? 'no_status_command' : 'unverified'}));
+    let live = bare;
+    h.route({
+      'GET /api/state': () => ({...state(true), agents: live}),
+      'GET /api/agent-controls': () => ({login: true, variant: 'standard'}),
+    });
+    store.state = {...state(true), agents: bare};
+    bindWelcome();
+    router.render();
+    await tick();
+    const rows = () => [...h.$('welcome-agents').children];
+    const cards = () => rows().filter(item => !item.classList.contains('guide-more'));
+    const toggle = () => rows().find(item => item.classList.contains('guide-more'))?.children[0];
+
+    assert.deepEqual(cards().map(item => item.children[0].textContent), ['Kiro', 'Claude Code', 'Codex'],
+      'nothing installed: only the three agents Aterus supports best are on screen');
+    assert.equal(toggle().textContent, 'Show 3 more agents');
+    assert.equal(toggle().attributes['aria-expanded'], 'false');
+
+    // One row reveals the rest, and folds them away again, without moving the keyboard off it.
+    await toggle().onclick();
+    assert.deepEqual(cards().map(item => item.children[0].textContent), bare.map(agent => agent.name),
+      'the row reveals every agent');
+    assert.equal(toggle().textContent, 'Show fewer agents');
+    assert.equal(toggle().attributes['aria-expanded'], 'true');
+    assert.equal(globalThis.document.activeElement, toggle(), 'the keyboard stays on the row it opened');
+
+    // An agent whose CLI publishes no sign-in check says that, rather than showing a tick or a
+    // warning that neither would be true.
+    assert.equal(readinessText({installed: true, readiness: 'no_status_command'}), 'Sign-in not reported by this CLI');
+    for (const id of ['gemini', 'pi']) {
+      assert.match(guide.signInGuide(id, id).text, /no command that reports whether you are signed in/,
+        id + ': the step says plainly that Aterus cannot check it');
+    }
+    assert.doesNotMatch(guide.signInGuide('claude', 'Claude Code').text, /cannot show it here/,
+      'an agent whose CLI does report sign-in carries no such caveat');
+
+    // The subtitle and the credentials note sit one directly above the other, so they must
+    // not open with the same sentence.
+    const lead = h.$('welcome-lead').textContent;
+    assert.ok(lead.length > 0, 'the agent step has a subtitle');
+    assert.ok(!guide.CREDENTIALS_NOTE.startsWith(lead.trim()),
+      'the agent step does not print its subtitle again in the note below it');
+
+    // An agent installed in a terminal while this step is open is noticed by itself: no
+    // "click refresh" anywhere on the step.
+    assert.doesNotMatch(h.$('welcome-agent').text, /refresh/i);
+    live = bare.map(agent => (agent.id === 'claude' ? {...agent, installed: true, readiness: 'login_required'} : agent));
+    for (const timer of h.timers) await timer();
+    await tick();
+    const claude = cards().find(item => item.children[0].textContent === 'Claude Code');
+    assert.equal(claude.children[1].textContent, 'Sign in required', 'the card changes on its own within 2 s');
+    await toggle().onclick();
   }
 
   // ---- The folder step adds folders with the computer's own dialog, or a typed path.
@@ -446,5 +535,5 @@ const state = (owner = true) => ({owner, device: owner ? 'This computer' : 'Phon
     assert.match(h.$('agent-signin').text, /Official install page: https:\/\/kiro\.dev\//, 'install guidance instead');
   }
 
-  console.log('PASS: guided setup — five steps, each its own address, with Back, a count, one task on screen and a way out; folders by name through the computer\'s dialog or a typed path; agents and sign-in; an honest last step; first-run redirect, owner only, Help reopen, shared sign-in guidance in setup, Help and New session; no probes (fixtures only)');
+  console.log('PASS: guided setup — five steps, each its own address, with Back, a count, one task on screen and a way out; folders by name through the computer\'s dialog or a typed path; agents and sign-in; an honest last step; a Copy button on every command; the long tail of agents folded behind one row; a newly installed agent noticed within 2 s with no refresh button; plain wording where a CLI reports no sign-in; first-run redirect, owner only, Help reopen, shared sign-in guidance in setup, Help and New session; no probes (fixtures only)');
 })().catch(error => { console.error(error); process.exit(1); });

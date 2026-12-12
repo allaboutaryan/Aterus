@@ -1,5 +1,33 @@
 # Aterus validation — 1 November 2026
 
+## 0.4.0 verification (12 December 2026)
+
+A development build: nothing is published under this version, and the released 0.3.1 assets are
+untouched. `dist/` carries 0.4.0 so the downloads on the site stop naming a version that was
+already published.
+
+The downloads were rebuilt from source revision 969f5198d5f909936899b2377730874abd663f2d with
+`scripts/repack-mac-app.sh`, which signs last. `codesign --verify --deep --strict --verbose=2`
+reports *valid on disk* and *satisfies its Designated Requirement* both on the signed bundle and
+on the app extracted from the archive that ships, and `spctl --assess --type execute` reports
+**rejected** -- the ordinary verdict for an app that is signed but not notarized. The signature is
+still ad-hoc and the app is still not notarized.
+
+The isolated Docker run for that revision reports 453 tests, OK (skipped=1): 452 passed, with only
+native Windows ConPTY execution skipped. `npm test` passes, and `npm run test:e2e` passes 114 of
+120 at 1440, 390 and 360 px, light and dark, axe-core clean on every page; the six skips are the
+one notification flow per viewport, which needs ATERUS_E2E_PYTHON set to a Python that has the
+push packages.
+
+Sign-in is now read for OpenCode, from the `opencode auth list --format json` its documentation
+publishes. That JSON's shape is not documented, so a shape Aterus cannot read leaves the card
+unchanged rather than reporting a guess. Gemini CLI and Pi report that their CLIs offer no way to
+check: Gemini CLI's authentication documentation names no status command, and `pi auth check`
+requires `--provider <name>` while publishing no list of valid providers. No agent sign-in is
+probed in any test; every case runs against fixtures.
+
+Still not verified: native Windows, and any real phone.
+
 ## 0.3.1 verification (11 December 2026)
 
 The Mac app is signed again. The 0.3.0 download had been repackaged after signing, which left
