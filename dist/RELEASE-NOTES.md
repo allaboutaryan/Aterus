@@ -6,7 +6,7 @@ A development build: nothing is published under this version, and the released 0
 untouched. `dist/` carries 0.4.0 so the downloads on the site stop naming a version that was
 already published.
 
-The downloads were rebuilt from source revision a1116ba2c0cfb9bebcf1897022265c513e53b8d7 with
+The downloads were rebuilt from source revision 969f5198d5f909936899b2377730874abd663f2d with
 `scripts/repack-mac-app.sh`, which signs last. `codesign --verify --deep --strict --verbose=2`
 reports *valid on disk* and *satisfies its Designated Requirement* both on the signed bundle and
 on the app extracted from the archive that ships, and `spctl --assess --type execute` reports
