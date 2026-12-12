@@ -38,6 +38,7 @@ const state = (owner = true) => ({owner, device: owner ? 'This computer' : 'Phon
   const {store, readinessText} = await load('store.js');
   const guide = await load('agent-guide.js');
   const {bindWelcome, firstRun} = await load('views/welcome.js');
+  const {bindDevices} = await load('views/devices.js');
   const router = await load('router.js');
 
   // ---- One shared source: the commands match the host's own login commands (agents.py).
@@ -162,7 +163,7 @@ const state = (owner = true) => ({owner, device: owner ? 'This computer' : 'Phon
     assert.equal(h.$('welcome-count').textContent, 'Step 1 of 5');
     assert.equal(h.$('welcome-next').textContent, 'Get started');
     assert.equal(h.$('welcome-back').hidden, true, 'nothing to go back to on the first step');
-    for (const id of ['welcome-pair', 'welcome-start', 'welcome-skip-step']) {
+    for (const id of ['welcome-start', 'welcome-skip-step']) {
       assert.equal(h.$(id).hidden, true, id + ' belongs to a later step');
     }
     assert.equal(h.$('welcome-skip').hidden, false, 'a way out is offered from the first step');
@@ -181,15 +182,27 @@ const state = (owner = true) => ({owner, device: owner ? 'This computer' : 'Phon
       assert.equal(h.$('welcome-skip').hidden, false, name + ' still offers a way out');
     }
 
-    // The phone step offers pairing or skipping, never a bare "Continue".
+    // Pairing happens on this step rather than somewhere else: the one pairing panel moves
+    // into it, and skipping is the only other way on. Reaching the step starts no tunnel.
     assert.equal(h.$('welcome-next').hidden, true);
-    assert.equal(h.$('welcome-pair').hidden, false);
+    assert.equal(h.$('phone-setup').parentElement, h.$('welcome-phone-host'), 'the pairing panel is in the step');
+    assert.equal(h.$('phone-setup').hidden, false, 'and the owner can see it');
+    // The step's heading and words already say this; the panel does not repeat them on screen,
+    // and its heading stays for a screen reader, which reads a section by its name.
+    assert.equal(h.$('phone-setup-title').classList.contains('visually-hidden'), true);
+    assert.equal(h.$('phone-intro').hidden, true, 'the panel drops its intro inside the step');
     assert.equal(h.$('welcome-skip-step').textContent, 'Skip for now');
+    assert.deepEqual(h.requests('POST /api/connect/start'), [], 'reaching the step starts no tunnel by itself');
 
     // Back walks the steps in order.
     await h.$('welcome-back').onclick();
     assert.equal(location.hash, '#/welcome/agent');
     assert.equal(step(), 'agent');
+    assert.equal(h.$('phone-setup').parentElement, h.$('devices-phone-home'),
+      'leaving the step hands the one panel back to Devices, where it belongs the rest of the time');
+    assert.equal(h.$('phone-setup-title').classList.contains('visually-hidden'), false,
+      'and on its own page the panel gets its heading back');
+    assert.equal(h.$('phone-intro').hidden, false);
     await h.$('welcome-back').onclick();
     assert.equal(location.hash, '#/welcome/folder');
     await h.$('welcome-back').onclick();
@@ -281,12 +294,6 @@ const state = (owner = true) => ({owner, device: owner ? 'This computer' : 'Phon
     assert.equal(h.$('sessions-page').hidden, false, 'Sessions shows at once');
     assert.equal(h.$('welcome-page').hidden, true);
     assert.equal(globalThis.document.activeElement, h.$('sessions-title'), 'focus lands on the Sessions heading');
-
-    // Connect my phone: done, then Devices.
-    location.hash = '#/welcome/phone';
-    router.render();
-    await h.$('welcome-pair').onclick();
-    assert.equal(location.hash, '#/devices');
 
     // Skip for now on the phone step goes on to the last step instead of leaving setup.
     location.hash = '#/welcome/phone';
@@ -559,5 +566,76 @@ const state = (owner = true) => ({owner, device: owner ? 'This computer' : 'Phon
     assert.match(h.$('agent-signin').text, /Official install page:\s+https:\/\/kiro\.dev\//, 'install guidance instead');
   }
 
-  console.log('PASS: guided setup — five steps, each its own address, with Back, a count, one task on screen and a way out; folders by name through the computer\'s dialog or a typed path; agents and sign-in; an honest last step; a Copy button on every command; the long tail of agents folded behind one row; installed agents listed first; the official install page a link and the only one; a newly installed agent noticed within 2 s with no refresh button; plain wording where a CLI reports no sign-in; first-run redirect, owner only, Help reopen, shared sign-in guidance in setup, Help and New session; no probes (fixtures only)');
+
+  // ---- The phone step, end to end: one pairing panel, hosted by the step, and a paired phone
+  // carries the setup on by itself. No tunnel is started here; the panel is told access is
+  // already on, as a configured HTTPS address would be.
+  {
+    const location = browser('#/welcome/phone');
+    const h = createHost();
+    store.state = state(true);
+    let requests = [];
+    h.route({
+      'POST /api/onboarding': () => ({done: true}),
+      'GET /api/state': () => state(true),
+      'GET /api/folders': () => ({path: '', parent: null, truncated: false, folders: []}),
+      'GET /api/devices': () => [],
+      'GET /api/connect': () => ({connection: {state: 'ready', installed: true}, public_origin: 'https://example.trycloudflare.com'}),
+      'GET /api/pair-requests': () => requests,
+      'POST /api/pair-approve': () => ({state: 'approved'}),
+    });
+    const {phone} = bindDevices();
+    bindWelcome();
+    router.render();
+    await tick();
+    const step = () => h.$('welcome-wizard').dataset.step;
+    assert.equal(step(), 'phone');
+    assert.equal(h.$('phone-setup').parentElement, h.$('welcome-phone-host'));
+
+    // The Devices page is hidden, and the panel still watches for a phone: the poll follows the
+    // panel rather than the page it usually stands on.
+    assert.equal(h.$('devices-page').hidden, true);
+    requests = [{id: 'r9', name: 'Aryan phone', expires_at: Math.floor(Date.now() / 1000) + 300}];
+    for (const timer of h.timers) await timer();
+    await tick();
+    const row = h.$('phone-requests').children[0];
+    assert.ok(row, 'a phone that scanned is asked about inside the wizard');
+    const [form] = row.children.filter(child => child.tag === 'form');
+    const input = form.children[0].children[0];
+    assert.equal(globalThis.document.activeElement, input,
+      'the cursor is already in the code field: typing the six digits is the only thing left');
+
+    // The sixth digit approves, and the step that is now finished gives way to the last one.
+    requests = [];
+    input.value = '123456';
+    await input.oninput();
+    await tick();
+    assert.deepEqual(h.requests('POST /api/pair-approve').at(-1).body, {id: 'r9', code: '123456'});
+    assert.equal(location.hash, '#/welcome/done', 'a paired phone moves the setup on by itself');
+    assert.equal(step(), 'done');
+    assert.equal(h.$('phone-setup').parentElement, h.$('devices-phone-home'), 'and the panel goes home');
+    const summary = h.$('welcome-summary').children;
+    assert.match(summary[2].text, /Done:.*Your phone/s, 'the last step ticks the phone that was just paired');
+    assert.equal(summary[2].children[0].textContent, '\u2713');
+    assert.deepEqual(h.requests('POST /api/connect/start'), [], 'and no tunnel was ever started');
+
+    // Leaving setup from the phone step renders no further step, so nothing in the wizard can
+    // put the panel back: the Devices page takes it home itself, heading and intro and all.
+    location.hash = '#/welcome/phone';
+    router.render();
+    await tick();
+    assert.equal(h.$('phone-setup-title').classList.contains('visually-hidden'), true);
+    await h.$('welcome-skip').onclick();
+    assert.equal(location.hash, '#/sessions');
+    location.hash = '#/devices';
+    router.render();
+    await tick();
+    assert.equal(h.$('phone-setup').parentElement, h.$('devices-phone-home'));
+    assert.equal(h.$('phone-setup-title').classList.contains('visually-hidden'), false,
+      'the panel is whole again on its own page, however setup was left');
+    assert.equal(h.$('phone-intro').hidden, false);
+    phone.reset();
+  }
+
+  console.log('PASS: guided setup — five steps, each its own address, with Back, a count, one task on screen and a way out; folders by name through the computer\'s dialog or a typed path; agents and sign-in; an honest last step; a Copy button on every command; the long tail of agents folded behind one row; installed agents listed first; the official install page a link and the only one; a newly installed agent noticed within 2 s with no refresh button; plain wording where a CLI reports no sign-in; the phone step hosts the one pairing panel, polls while it holds it, starts no tunnel by itself, and a paired phone carries the setup on; first-run redirect, owner only, Help reopen, shared sign-in guidance in setup, Help and New session; no probes (fixtures only)');
 })().catch(error => { console.error(error); process.exit(1); });

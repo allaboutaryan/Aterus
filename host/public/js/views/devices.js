@@ -1,6 +1,7 @@
 // Devices view (owner computer): a guided three-step phone pairing (connect, scan, type the
 // phone's code), and the list of paired devices with rename and revoke.
 import {api} from '../api.js';
+import {codeField} from '../code-field.js';
 import {$, element, protect, setText} from '../dom.js';
 import {onRoute} from '../router.js';
 import {store} from '../store.js';
@@ -150,6 +151,38 @@ function bindDeviceDialogs() {
 // ---- Owner phone pairing. All pairing state lives in this closure, in memory only.
 // panel.dataset.state: off → ready → qr → approve → paired, or expired / failed.
 
+// There is one pairing panel, and it is used in two places: it stands on the Devices page, and
+// the guided setup borrows it for its phone step. One panel rather than a copy means one poll,
+// one tunnel state, and a one-use code that can only ever be on screen once. The page the panel
+// is standing in says when it polls, so a panel nobody can see asks the computer nothing.
+let panelPage = 'devices-page';
+let live = null;
+
+export function movePhoneSetup(parent, page) {
+  const panel = $('phone-setup');
+  panelPage = page;
+  // Wherever the panel is borrowed, the page borrowing it has already named this task in its
+  // own heading and words. The panel's heading stays for a screen reader, which reads a section
+  // by its name; its intro gives way rather than saying the same thing twice on one screen.
+  // This travels with the panel, so whatever route brings it home brings its heading back.
+  const borrowed = page !== 'devices-page';
+  $('phone-setup-title').classList.toggle('visually-hidden', borrowed);
+  $('phone-intro').hidden = borrowed;
+  if (panel.parentElement === parent) return;
+  parent.append(panel);
+  // Its new home may have had it put away for a while: say what the connection is now.
+  live?.refreshOwner();
+}
+
+// A pairing ends in one of three ways, and whoever is showing the panel may need to know: the
+// guided setup's phone step is finished the moment a phone is paired. Nothing here needs a
+// listener, and a listener never changes what the panel does.
+const pairingWatchers = [];
+
+export function onPairing(watcher) {
+  pairingWatchers.push(watcher);
+}
+
 export function createPhoneSetup() {
   const panel = $('phone-setup');
   const start = $('phone-start');
@@ -177,6 +210,7 @@ export function createPhoneSetup() {
   let awaitingDevice = null;
   let checkingDevices = false;
   const rows = new Map();  // request id → row, kept across polls so typing is never wiped
+  const fields = new Map();  // request id → its code field, so the cursor can be put in it
   const names = new Map();  // request id → name, to report a request that expired
   const decided = new Set();
 
@@ -204,6 +238,7 @@ export function createPhoneSetup() {
   function finish(state, message) {
     outcome = {state, message};
     result.textContent = message;
+    for (const watcher of pairingWatchers) watcher(state);
   }
 
   function render() {
@@ -252,12 +287,10 @@ export function createPhoneSetup() {
     const row = element('li', 'phone-request');
     const form = element('form', 'phone-approve');
     const label = element('label', '', 'Code shown on ' + item.name);
-    const input = element('input');
-    input.id = 'approve-code-' + item.id;
-    input.setAttribute('inputmode', 'numeric');
-    input.setAttribute('autocomplete', 'one-time-code');
-    input.setAttribute('maxlength', '6');
-    input.setAttribute('pattern', '[0-9]{6}');
+    // The sixth digit approves: there is nothing to press afterwards. Approve phone stays for
+    // anyone who would rather finish by hand, and for a code corrected after a wrong try.
+    const input = codeField('approve-code-' + item.id, () => form.onsubmit({preventDefault() {}}));
+    fields.set(item.id, input);
     label.append(input);
     const message = element('p', 'phone-error');
     message.setAttribute('role', 'alert');
@@ -318,6 +351,7 @@ export function createPhoneSetup() {
   function settle(id, state, message) {
     decided.add(id);
     rows.delete(id);
+    fields.delete(id);
     requests.replaceChildren(...rows.values());
     finish(state, message);
     render();
@@ -331,6 +365,8 @@ export function createPhoneSetup() {
     if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
     const still = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     $('pair-step-approve').scrollIntoView({block: 'nearest', behavior: still ? 'auto' : 'smooth'});
+    // Nothing is left to do on this screen but type the six digits: the cursor starts there.
+    fields.get(item.id)?.focus();
   }
 
   function renderRequests(all) {
@@ -340,6 +376,7 @@ export function createPhoneSetup() {
     for (const id of [...rows.keys()]) {
       if (current.has(id)) continue;
       rows.delete(id);
+      fields.delete(id);
       if (!decided.has(id)) finish('expired', 'The request from ' + names.get(id) + ' expired. Create a new QR code and scan it again.');
     }
     // Forget requests the computer no longer lists.
@@ -483,7 +520,7 @@ export function createPhoneSetup() {
     const busy = !!(expiresAt || rows.size || awaitingDevice);
     // A hidden page (another app in front, or the phone locked) does not poll; it catches up
     // within a few seconds of being shown again.
-    if (owner && !document.hidden && !$('devices-page').hidden && (busy || ticks++ % 3 === 0)) {
+    if (owner && !document.hidden && !$(panelPage).hidden && (busy || ticks++ % 3 === 0)) {
       refreshOwner();
       if (awaitingDevice) followNewDevice().catch(() => {});
     }
@@ -504,6 +541,7 @@ export function createPhoneSetup() {
     errors.textContent = '';
     awaitingDevice = null;
     rows.clear();
+    fields.clear();
     names.clear();
     decided.clear();
     requests.replaceChildren();
@@ -512,7 +550,8 @@ export function createPhoneSetup() {
 
   panel.hidden = !store.state?.owner;
   render();
-  return {refreshOwner, reset, tick};
+  live = {refreshOwner, reset, tick};
+  return live;
 }
 
 export function bindDevices() {
@@ -521,6 +560,8 @@ export function bindDevices() {
   bindDeviceDialogs();
   const show = protect(async () => {
     $('devices-status').textContent = '';
+    // However setup was left, the panel belongs here: take it back before showing the page.
+    movePhoneSetup($('devices-phone-home'), 'devices-page');
     phone.refreshOwner();
     await loadDevices();
   });

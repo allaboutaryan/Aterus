@@ -118,11 +118,14 @@ assert.match(welcome, /<p id="welcome-error" class="form-error" role="alert"><\/
 assert.match(welcome, /<button id="welcome-choose" type="button" class="secondary">Choose a folder…<\/button>/);
 assert.match(welcome, /<label for="welcome-folder-input">Or type the full path of a folder on this computer<\/label>/);
 assert.match(welcome, /<p id="welcome-folder-status" class="muted" role="status"><\/p>/);
+// Pairing is not described on the phone step, it happens there: the step is an empty host that
+// the one pairing panel moves into, and the Devices page keeps the place it moves back to.
+assert.match(welcome, /<div id="welcome-phone-host"><\/div>/);
+assert.match(html, /<div id="devices-phone-home">\s*<section id="phone-setup"/);
 assert.match(welcome, /<p id="welcome-folder-error" class="form-error" role="alert"><\/p>/);
 // One forward action per step, each starting hidden except the first.
 assert.match(welcome, /<button id="welcome-back" type="button" class="secondary" hidden>Back<\/button>/);
 assert.match(welcome, /<button id="welcome-next" type="button" class="primary">Get started<\/button>/);
-assert.match(welcome, /<button id="welcome-pair" type="button" class="primary" hidden>Connect my phone<\/button>/);
 assert.match(welcome, /<button id="welcome-start" type="button" class="primary" hidden>Start your first session<\/button>/);
 assert.match(welcome, /<button id="welcome-skip-step" type="button" class="link-button" hidden>Skip for now<\/button>/);
 assert.match(welcome, /<p id="welcome-next-error" class="form-error" role="alert"><\/p>/);
