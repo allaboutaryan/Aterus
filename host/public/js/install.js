@@ -39,7 +39,7 @@ const GUIDE = {
   // Chrome and Edge on Android offer this themselves, and the Install button beside these words
   // uses that offer. The menu is the way through when the offer has already been used or
   // dismissed, and Firefox on Android, which makes no offer, has only the menu.
-  android: 'On Android, open your browser menu (⋮) and tap Install app, or Add to Home screen, then confirm. Open the new Aterus icon and pair it with your Mac if requested. Keep your Mac awake and connected.',
+  android: 'On Android, open your browser menu — the three dots at the top right — and tap Install app, or Add to Home screen, then confirm. Open the new Aterus icon and pair it with your Mac if requested. Keep your Mac awake and connected.',
   other: 'Open your browser menu and choose Install Aterus or Add to Home Screen if offered. Installation support varies by browser. You can also bookmark this address. Keep your Mac awake and connected.',
 };
 

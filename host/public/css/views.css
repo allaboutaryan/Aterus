@@ -2153,7 +2153,7 @@ body:has(#session-page:not([hidden])) #install-banner {
   display: grid;
   grid-template-rows: auto 1fr;
   width: 124px;
-  height: 176px;
+  height: 116px;
   border: 1px solid var(--border-control);
   border-radius: 16px;
   background: var(--surface);
@@ -2170,6 +2170,19 @@ body:has(#session-page:not([hidden])) #install-banner {
   justify-content: space-between;
   gap: 8px;
   padding: 7px 9px;
+  background: var(--surface-subtle);
+}
+
+/* A hairline where the bar meets the screen, so the bar reads as a bar. */
+.install-phone.top .install-bar {
+  border-bottom: 1px solid var(--border);
+}
+
+.install-phone.bottom .install-bar {
+  border-top: 1px solid var(--border);
+}
+
+.install-screen {
   background: var(--surface-subtle);
 }
 

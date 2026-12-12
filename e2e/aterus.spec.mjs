@@ -196,6 +196,10 @@ test('new session: folder picker, typing, Back keeps it running, End asks first'
   expect(problems).toEqual([]);
 });
 
+// A real Android user agent. These contexts are phones, and the app's guidance is only
+// phone-shaped if it can tell: Chromium's own agent would have the page give desktop advice.
+const ANDROID = 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36';
+
 test('phone pairing: QR code, 6-digit code, approve, paired, revoke, signed out', async ({page, host, browser}, testInfo) => {
   const problems = watch(page);
   await signIn(page, await host.start());
@@ -210,7 +214,7 @@ test('phone pairing: QR code, 6-digit code, approve, paired, revoke, signed out'
 
   // The phone opens the same link (on this host, since the tunnel is never started).
   const phoneContext = await browser.newContext({viewport: {width: 390, height: 844}, isMobile: true, hasTouch: true,
-    colorScheme: testInfo.project.use.colorScheme});
+    userAgent: ANDROID, colorScheme: testInfo.project.use.colorScheme});
   try {
   const phone = await phoneContext.newPage();
   const phoneProblems = watch(phone);
@@ -250,7 +254,12 @@ test('phone pairing: QR code, 6-digit code, approve, paired, revoke, signed out'
   await expect(phone.locator('#setup-card')).toBeVisible();
   await expect(phone.locator('#setup-steps li')).toHaveText([/Add Aterus to your Home Screen/, /Start a session/]);
   await phone.locator('#setup-steps button', {hasText: 'How'}).click();
-  await expect(phone.locator('#setup-note')).toContainText('Add to Home Screen');
+  // A phone gets its own phone's words, and beside them a picture of the control they name,
+  // drawn where this browser keeps it. Desktop advice here would be advice for nobody.
+  await expect(phone.locator('#setup-note')).toContainText('open your browser menu \u2014 the three dots at the top right \u2014 and tap Install app');
+  await expect(phone.locator('#setup-picture .install-caption'))
+    .toHaveText('Your browser keeps its menu at the top right.');
+  await expect(phone.locator('#setup-picture .install-phone')).toHaveClass(/top/);
   await audit(phone, testInfo, 'phone-paired');
   await phone.locator('#setup-dismiss').click();
   await expect(phone.locator('#setup-card')).toBeHidden();
@@ -988,7 +997,7 @@ test('workspaces: the owner adds and pins a folder, switches project, runs a ses
   await expect(page.locator('#phone-qr')).toBeVisible();
   const pairUrl = (await page.locator('#phone-address').textContent()).trim();
   const phoneContext = await browser.newContext({viewport: {width: 390, height: 844}, isMobile: true, hasTouch: true,
-    colorScheme: testInfo.project.use.colorScheme});
+    userAgent: ANDROID, colorScheme: testInfo.project.use.colorScheme});
   try {
     const phone = await phoneContext.newPage();
     const phoneProblems = watch(phone);

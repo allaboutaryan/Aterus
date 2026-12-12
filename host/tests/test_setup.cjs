@@ -175,7 +175,7 @@ function reset({sessions = [], owner = false} = {}) {
     bindSetup();
     renderSetup(state);
     await stepButtons(host, 'Add Aterus to your Home Screen')[0].onclick();
-    assert.match(host.$('setup-note').textContent, /open your browser menu \(\u22ee\) and tap Install app/);
+    assert.match(host.$('setup-note').textContent, /open your browser menu \u2014 the three dots at the top right \u2014 and tap Install app/);
     const drawn = host.$('setup-picture').children[0];
     assert.match(drawn.text, /menu at the top right/);
     assert.ok(drawn.children[0].classList.contains('top'), 'the bar is drawn where Android puts it');

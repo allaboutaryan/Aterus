@@ -13,14 +13,33 @@ function browser(initial) {
   const location = {pathname: '/', search: '', _hash: initial};
   Object.defineProperty(location, 'hash', {
     get() { return this._hash; },
-    set(value) { this._hash = value.startsWith('#') ? value : '#' + value; entries.push(this._hash); (listeners.hashchange || []).forEach(fn => fn()); },
+    set(value) { this._hash = value.startsWith('#') ? value : '#' + value; entries.push({hash: this._hash, state: null}); history.state = null; (listeners.hashchange || []).forEach(fn => fn()); },
   });
   const history = {
     replaced: [],
-    replaceState(_, __, url) { const hash = url.includes('#') ? url.slice(url.indexOf('#')) : ''; location._hash = hash; this.replaced.push(url); },
-    pushState(_, __, url) { location._hash = url.slice(url.indexOf('#')); entries.push(location._hash); },
+    state: null,
+    replaceState(state, __, url) {
+      const hash = url.includes('#') ? url.slice(url.indexOf('#')) : '';
+      location._hash = hash;
+      this.state = state ?? null;
+      this.replaced.push(url);
+    },
+    pushState(state, __, url) {
+      location._hash = url.slice(url.indexOf('#'));
+      this.state = state ?? null;
+      entries.push({hash: location._hash, state: this.state});
+    },
     backs: 0,
-    back() { this.backs++; entries.pop(); location._hash = entries.at(-1) || '#/sessions'; (listeners.popstate || []).forEach(fn => fn()); },
+    back() { this.go(-1); },
+    // One popstate however many entries are stepped over, as a browser does.
+    go(by) {
+      this.backs++;
+      for (let step = 0; step < Math.abs(by); step++) entries.pop();
+      const top = entries.at(-1);
+      location._hash = top?.hash || '#/sessions';
+      this.state = top?.state ?? null;
+      (listeners.popstate || []).forEach(fn => fn());
+    },
   };
   setGlobal('location', location);
   setGlobal('history', history);
@@ -346,6 +365,32 @@ function browser(initial) {
     assert.equal(history.backs, before + 1, 'the entry is handed back');
     page.fire('popstate');
     assert.equal(sheet.open, false);
+
+    // Cancel, then open the same sheet again straight away. A dialog fires its close event in
+    // a later task, so that first close is handled when the second entry is already pushed.
+    // Both entries must still come back, or a stray one is left for the page's own Back to
+    // spend -- which is how ending a session stopped returning to the list.
+    openSheet(sheet);
+    sheet.close();
+    openSheet(sheet);
+    await tick();
+    assert.equal(sheet.open, true, 'the sheet opened again is open');
+    const twice = history.backs;
+    sheet.close();
+    await tick();
+    assert.equal(history.backs, twice + 1, 'both entries are handed back in one step');
+    assert.equal(location.hash, '#/sessions', 'and the page underneath is where it was');
+
+    // A sheet that starts something keeps its hands off the page that follows. Launching a
+    // session opens that session's own address on top of the sheet's entry; closing the sheet
+    // afterwards must not spend an entry that now belongs to the session.
+    openSheet(sheet);
+    history.pushState(null, '', '/#/sessions/abc');
+    const spent = history.backs;
+    sheet.close();
+    await tick();
+    assert.equal(history.backs, spent, 'the sheet leaves alone an entry that is no longer its own');
+    assert.equal(location.hash, '#/sessions/abc', 'so the session it just started stays open');
 
     // A sheet already open is not opened again, and adds no second entry to press Back through.
     openSheet(sheet);
