@@ -59,9 +59,19 @@ test('owner first run: a guided setup, one step at a time', async ({page, host},
   // Step 4: the phone. Nothing here starts a tunnel; watch() would catch it if it did.
   await page.locator('#welcome-next').click();
   await expect(page).toHaveURL(/#\/welcome\/phone$/);
-  await expect(page.locator('#welcome-pair')).toBeVisible();
+  // The pairing panel itself is on the step, not a link to it. This host was started with an
+  // HTTPS address of its own, so phone access is ready without a tunnel and the step goes
+  // straight to the QR code; reaching it starts nothing, which the problems check below proves.
+  await expect(page.locator('#welcome-phone-host #phone-setup')).toBeVisible();
+  await expect(page.locator('#phone-status')).toHaveText('Phone access is ready');
+  await expect(page.locator('#phone-create')).toBeEnabled();
+  // The panel's own heading and intro give way to the step's: this task is named once.
+  await expect(page.locator('#phone-intro')).toBeHidden();
   await expect(page.locator('#welcome-next')).toBeHidden();
   await audit(page, testInfo, 'setup-4-phone');
+  // The panel is live here, not a picture of one: the QR code is made inside the wizard.
+  await page.locator('#phone-create').click();
+  await expect(page.locator('#welcome-phone-host #phone-qr')).toBeVisible();
 
   // Each step is a real address: Back walks them, and a reload stays where it was.
   await page.locator('#welcome-back').click();

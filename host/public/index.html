@@ -158,41 +158,43 @@
           <p class="subtitle">Give your phone a seat at the desk.</p>
         </div>
       </div>
-      <section id="phone-setup" class="phone-setup" aria-labelledby="phone-setup-title" data-state="off" hidden>
-        <h2 id="phone-setup-title">Pair a phone</h2>
-        <p class="phone-intro">Three steps. Your coding agents keep running on this computer; the phone shows them.</p>
-        <ol class="pair-steps">
-          <li id="pair-step-connect" class="pair-step">
-            <h3>Turn on phone access</h3>
-            <p id="phone-status" class="phone-status" role="status">Checking connection…</p>
-            <p id="phone-details" class="phone-note"></p>
-            <div class="phone-actions">
-              <button id="phone-start" type="button" class="primary">Enable phone access</button>
-              <button id="phone-stop" type="button" class="secondary" hidden>Turn off tunnel</button>
-            </div>
-            <p id="phone-tunnel-note" class="phone-note">Enabling phone access starts a Cloudflare HTTPS tunnel with a temporary public address. Access still requires pairing and your approval. Keep this computer awake and online.</p>
-          </li>
-          <li id="pair-step-scan" class="pair-step">
-            <h3>Scan the QR code with your phone</h3>
-            <button id="phone-create" type="button" class="primary" disabled>Create QR code</button>
-            <img id="phone-qr" alt="QR code to pair a phone with this computer" width="224" height="224" hidden>
-            <output id="phone-code" class="phone-code"></output>
-            <div id="phone-link" class="phone-link" hidden>
-              <a id="phone-address" class="phone-address" rel="noreferrer"></a>
-              <button id="phone-copy" type="button" class="secondary">Copy phone link</button>
-              <p class="phone-warning">Only open this link on your own phone. It works once and expires in 10 minutes.</p>
-            </div>
-            <p id="phone-expires" class="phone-note"></p>
-          </li>
-          <li id="pair-step-approve" class="pair-step">
-            <h3>Type the code shown on your phone</h3>
-            <p class="phone-note">After scanning, your phone shows a 6-digit code. Type it here to approve that phone. Three wrong codes cancel the request.</p>
-            <ul id="phone-requests" class="phone-requests" aria-label="Phones waiting for approval"></ul>
-          </li>
-        </ol>
-        <p id="pair-result" class="pair-result" role="status" tabindex="-1"></p>
-        <p id="phone-error" class="phone-error" role="alert"></p>
-      </section>
+      <div id="devices-phone-home">
+        <section id="phone-setup" class="phone-setup" aria-labelledby="phone-setup-title" data-state="off" hidden>
+          <h2 id="phone-setup-title">Pair a phone</h2>
+          <p id="phone-intro" class="phone-intro">Three steps. Your coding agents keep running on this computer; the phone shows them.</p>
+          <ol class="pair-steps">
+            <li id="pair-step-connect" class="pair-step">
+              <h3>Turn on phone access</h3>
+              <p id="phone-status" class="phone-status" role="status">Checking connection…</p>
+              <p id="phone-details" class="phone-note"></p>
+              <div class="phone-actions">
+                <button id="phone-start" type="button" class="primary">Enable phone access</button>
+                <button id="phone-stop" type="button" class="secondary" hidden>Turn off tunnel</button>
+              </div>
+              <p id="phone-tunnel-note" class="phone-note">Enabling phone access starts a Cloudflare HTTPS tunnel with a temporary public address. Access still requires pairing and your approval. Keep this computer awake and online.</p>
+            </li>
+            <li id="pair-step-scan" class="pair-step">
+              <h3>Scan the QR code with your phone</h3>
+              <button id="phone-create" type="button" class="primary" disabled>Create QR code</button>
+              <img id="phone-qr" alt="QR code to pair a phone with this computer" width="224" height="224" hidden>
+              <output id="phone-code" class="phone-code"></output>
+              <div id="phone-link" class="phone-link" hidden>
+                <a id="phone-address" class="phone-address" rel="noreferrer"></a>
+                <button id="phone-copy" type="button" class="secondary">Copy phone link</button>
+                <p class="phone-warning">Only open this link on your own phone. It works once and expires in 10 minutes.</p>
+              </div>
+              <p id="phone-expires" class="phone-note"></p>
+            </li>
+            <li id="pair-step-approve" class="pair-step">
+              <h3>Type the code shown on your phone</h3>
+              <p class="phone-note">After scanning, your phone shows a 6-digit code. Type it here to approve that phone. Three wrong codes cancel the request.</p>
+              <ul id="phone-requests" class="phone-requests" aria-label="Phones waiting for approval"></ul>
+            </li>
+          </ol>
+          <p id="pair-result" class="pair-result" role="status" tabindex="-1"></p>
+          <p id="phone-error" class="phone-error" role="alert"></p>
+        </section>
+      </div>
       <section class="device-list-section" aria-labelledby="devices-list-title">
         <h2 id="devices-list-title" tabindex="-1">Paired devices</h2>
         <p class="phone-note">Phones are signed out after 30 days without use, and every 90 days pair again with a new QR code. Revoke a device to sign it out right away.</p>
@@ -455,7 +457,8 @@
 
         <div id="welcome-phone" class="wizard-step" hidden>
           <p>Your phone shows what your agents are doing and answers their questions, from anywhere.</p>
-          <p class="muted">Pairing takes a QR code and six digits, and happens on the Devices page. Nothing is sent anywhere until you choose it, and you can revoke a phone at any time.</p>
+          <p class="muted">A phone sees nothing until you pair it and approve the code it shows. You can revoke one at any time from Devices.</p>
+          <div id="welcome-phone-host"></div>
         </div>
 
         <div id="welcome-done" class="wizard-step" hidden>
@@ -465,7 +468,6 @@
         <div class="wizard-actions">
           <button id="welcome-back" type="button" class="secondary" hidden>Back</button>
           <button id="welcome-next" type="button" class="primary">Get started</button>
-          <button id="welcome-pair" type="button" class="primary" hidden>Connect my phone</button>
           <button id="welcome-start" type="button" class="primary" hidden>Start your first session</button>
           <button id="welcome-skip-step" type="button" class="link-button" hidden>Skip for now</button>
         </div>

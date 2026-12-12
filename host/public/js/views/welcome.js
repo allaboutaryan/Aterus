@@ -8,6 +8,7 @@ import {$, element, protect, setText} from '../dom.js';
 import {onRoute, reflect, render, showView, WELCOME_STEPS} from '../router.js';
 import {readinessText, store} from '../store.js';
 import {openCreate} from './create.js';
+import {movePhoneSetup, onPairing} from './devices.js';
 import {showSession} from './terminal.js';
 import {currentProject, projectPlace, projects} from './projects.js';
 import {refresh} from './workspace.js';
@@ -35,7 +36,7 @@ const ACTIONS = {
   intro: {next: 'Get started'},
   folder: {back: true, next: 'Continue'},
   agent: {back: true, next: 'Continue'},
-  phone: {back: true, pair: true, skip: 'Skip for now'},
+  phone: {back: true, skip: 'Skip for now'},
   done: {back: true, start: true},
 };
 const hashFor = step => (step === 'intro' ? '#/welcome' : '#/welcome/' + step);
@@ -48,6 +49,9 @@ const PRIMARY = ['claude', 'codex', 'kiro'];
 // What is ready to use comes before what would have to be installed first.
 const ready = list => [...list.filter(agent => agent.installed), ...list.filter(agent => !agent.installed)];
 let unfolded = false;
+// Set when a phone is paired during this setup, so the last step can tick it off truthfully.
+// Nothing else is claimed: a phone paired some other day is the Devices page's business.
+let pairedHere = false;
 
 // Before the first route renders: an owner who has not finished or skipped the welcome
 // lands on it. A deep link (a session, Devices) is respected. Errors never block startup.
@@ -191,7 +195,7 @@ function renderSummary() {
     [!!current, 'Project', current ? current.name : 'No folder chosen yet'],
     [installed.length > 0, 'Agents on this computer',
       installed.length ? installed.map(agent => agent.name).join(', ') : 'None installed yet'],
-    [false, 'Your phone', 'Pair one whenever you like, from Devices'],
+    [pairedHere, 'Your phone', pairedHere ? 'Paired. Open Aterus on it whenever you like.' : 'Pair one whenever you like, from Devices'],
   ];
   $('welcome-summary').replaceChildren(...rows.map(([done, label, value]) => {
     const row = element('li', 'wizard-summary-row' + (done ? ' done' : ''));
@@ -216,10 +220,13 @@ function showStep(step) {
   setText($('welcome-title'), TITLES[step]);
   setText($('welcome-lead'), LEADS[step]);
   for (const name of STEPS) $('welcome-' + name).hidden = name !== step;
+  // Pairing is not described on the phone step, it happens there: the one pairing panel moves
+  // into the step while it is open, and back to the Devices page the moment it is not.
+  if (step === 'phone') movePhoneSetup($('welcome-phone-host'), 'welcome-page');
+  else movePhoneSetup($('devices-phone-home'), 'devices-page');
   $('welcome-back').hidden = !actions.back;
   $('welcome-next').hidden = !actions.next;
   if (actions.next) setText($('welcome-next'), actions.next);
-  $('welcome-pair').hidden = !actions.pair;
   $('welcome-start').hidden = !actions.start;
   $('welcome-skip-step').hidden = !actions.skip;
   if (actions.skip) setText($('welcome-skip-step'), actions.skip);
@@ -288,7 +295,13 @@ export function bindWelcome() {
   $('welcome-choose').onclick = protect(chooseFolder, 'welcome-folder-error');
   $('welcome-folder-form').onsubmit = protect(addTypedFolder, 'welcome-folder-error');
   $('welcome-skip').onclick = protect(() => finish('#/sessions'), 'welcome-next-error');
-  $('welcome-pair').onclick = protect(() => finish('#/devices'), 'welcome-next-error');
+  // A paired phone is all this step was for, so it carries setup on rather than asking for a
+  // press that has nothing left to decide. Only this step moves; elsewhere the panel is its own.
+  onPairing(state => {
+    if (state !== 'paired') return;
+    pairedHere = true;
+    if (!$('welcome-page').hidden && stepNow() === 'phone') goStep('done');
+  });
   $('welcome-start').onclick = protect(async () => {
     await finish('#/sessions');
     // Open the sheet as New session would, so closing it returns focus to that button.

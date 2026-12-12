@@ -502,6 +502,17 @@ dialog h2 {
   font-size: var(--text-sm);
 }
 
+/* The guided setup borrows this panel for its phone step. That step is already a card with a
+   heading of its own, so inside it the panel drops its frame and stands as part of the step. */
+#welcome-phone-host .phone-setup {
+  max-width: none;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  margin: 0;
+  background: none;
+}
+
 /* The six-digit code field, wherever it is used: wide digits that are easy to check against
    the phone, and spacing so a mistyped digit is quick to spot. */
 .code-field {

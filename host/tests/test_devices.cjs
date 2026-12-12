@@ -165,6 +165,8 @@ const DAY = 86400;
     assert.match(row.text, /Aryan phone/);
     const [form] = row.children.filter(child => child.tag === 'form');
     const input = form.children[0].children[0];
+    assert.equal(globalThis.document.activeElement, input,
+      'the cursor waits in the code field: typing the six digits is the only thing left to do');
     assert.equal(input.attributes.inputmode, 'numeric');
     assert.equal(input.attributes.autocomplete, 'one-time-code');
     assert.equal(input.attributes.maxlength, '6');

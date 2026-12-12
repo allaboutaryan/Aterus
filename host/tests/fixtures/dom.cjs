@@ -22,13 +22,17 @@ class Element {
     this.tag = tag; this.id = id; this.children = []; this.value = ''; this.hidden = false;
     this.disabled = false; this.textContent = ''; this.attributes = {}; this.files = [];
     this.classList = new ClassList(); this.listeners = {}; this.open = false; this.dataset = {};
+    this.parentElement = null;
   }
   set className(value) { this.classList = new ClassList(); String(value).split(/\s+/).filter(Boolean).forEach(name => this.classList.add(name)); }
   get className() { return [...this.classList.set].join(' '); }
   set innerHTML(_) { throw new Error('views must not assign innerHTML'); }
-  append(...items) { this.children.push(...items); }
-  prepend(...items) { this.children.unshift(...items); }
-  replaceChildren(...items) { this.children = items; }
+  append(...items) { this.children.push(...adopt(this, items)); }
+  prepend(...items) { this.children.unshift(...adopt(this, items)); }
+  replaceChildren(...items) {
+    for (const child of this.children) if (child instanceof Element && !items.includes(child)) child.parentElement = null;
+    this.children = adopt(this, items);
+  }
   contains(node) { return node === this || this.children.some(child => child instanceof Element && child.contains(node)); }
   setAttribute(key, value) { this.attributes[key] = String(value); }
   getAttribute(key) { return this.attributes[key] ?? null; }
@@ -43,6 +47,18 @@ class Element {
   querySelector() { return null; }
   // All text under this element, the way a screen reader or user would read it.
   get text() { return [this.textContent, ...this.children.map(child => child.text ?? String(child))].filter(Boolean).join(' '); }
+}
+
+// A node has one parent, as a browser's does: putting it somewhere else moves it rather than
+// showing it twice. Views that move a panel between pages are only honest if the fixture says so.
+function adopt(parent, items) {
+  for (const item of items) {
+    if (!(item instanceof Element)) continue;
+    const old = item.parentElement;
+    if (old && old !== parent) old.children = old.children.filter(child => child !== item);
+    item.parentElement = parent;
+  }
+  return items;
 }
 
 function setGlobal(name, value) {
