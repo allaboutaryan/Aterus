@@ -195,11 +195,25 @@ const DAY = 86400;
       'the code goes the moment it is complete');
     assert.equal(input.value, '', 'and a wrong one is cleared, ready for the next try');
 
-    // Polling keeps the same row, so typing is never wiped.
+    // Polling keeps the same row, so typing is never wiped. The poll runs every second while a
+    // request is out, and typing six digits takes longer than that: a redraw that replaced the
+    // row would take the code with it and leave Approve phone pressing nothing.
+    const approveButton = form.children[1].children[0];
     input.value = '12';
+    input.focus();
     await phone.refreshOwner();
+    assert.equal(h.$('phone-requests').children[0], row, 'the same row, not a new one');
+    assert.equal(input.value, '12', 'and the half-typed code is still in it');
+    assert.equal(globalThis.document.activeElement, input, 'with the cursor where it was');
+    assert.equal(approveButton.disabled, false, 'Approve phone is still there to press');
+    // Several polls in a row, as a slow typist would meet, change nothing.
+    input.value = '1234';
+    for (let poll = 0; poll < 5; poll++) await phone.refreshOwner();
     assert.equal(h.$('phone-requests').children[0], row);
-    assert.equal(input.value, '12');
+    assert.equal(input.value, '1234', 'five polls later the code is still being typed');
+    assert.equal(globalThis.document.activeElement, input);
+    assert.equal(approveButton.disabled, false);
+    input.value = '12';
 
     h.route({'POST /api/pair-approve': () => ({state: 'approved'})});
     input.value = ' 123456 ';
