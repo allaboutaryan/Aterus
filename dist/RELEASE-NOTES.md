@@ -6,7 +6,7 @@ A development build: nothing is published under this version, and the released 0
 untouched. `dist/` carries 0.4.0 so the downloads on the site stop naming a version that was
 already published.
 
-The downloads were rebuilt from source revision 969f5198d5f909936899b2377730874abd663f2d with
+The downloads were rebuilt from source revision 4a4d04f2e819ac9d44857b8928131142cb6f0814 with
 `scripts/repack-mac-app.sh`, which signs last. `codesign --verify --deep --strict --verbose=2`
 reports *valid on disk* and *satisfies its Designated Requirement* both on the signed bundle and
 on the app extracted from the archive that ships, and `spctl --assess --type execute` reports
@@ -25,6 +25,13 @@ unchanged rather than reporting a guess. Gemini CLI and Pi report that their CLI
 check: Gemini CLI's authentication documentation names no status command, and `pi auth check`
 requires `--provider <name>` while publishing no list of valid providers. No agent sign-in is
 probed in any test; every case runs against fixtures.
+
+Every check of the host now carries a ten-second deadline. A socket that accepts a connection
+and then answers nothing -- a tunnel left standing in front of a computer that has gone -- used
+to leave that promise pending for ever, so the page kept saying "Online" with no banner and
+scheduled no further check. An end-to-end test stops the host and listens on its port with a
+socket that accepts and never replies: without the deadline the banner never appears at all, and
+with it the page says it is reconnecting and goes on trying.
 
 Still not verified: native Windows, and any real phone.
 

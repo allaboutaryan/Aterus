@@ -45,6 +45,8 @@ const DETECT_MS = 2000;
 // say something true. They stay on screen and the rest fold away, keeping the step one
 // decision; an agent that is installed is always shown, wherever it comes in this list.
 const PRIMARY = ['claude', 'codex', 'kiro'];
+// What is ready to use comes before what would have to be installed first.
+const ready = list => [...list.filter(agent => agent.installed), ...list.filter(agent => !agent.installed)];
 let unfolded = false;
 
 // Before the first route renders: an owner who has not finished or skipped the welcome
@@ -104,7 +106,7 @@ function drawAgents() {
     agents.map(agent => [agent.id, agent.name, agent.installed, agent.readiness])]);
   if (shown === drawn) return;
   drawn = shown;
-  const items = (unfolded ? agents : front).map(agentItem);
+  const items = ready(unfolded ? agents : front).map(agentItem);
   if (folded.length) items.push(foldToggle(folded.length));
   $('welcome-agents').replaceChildren(...items);
 }

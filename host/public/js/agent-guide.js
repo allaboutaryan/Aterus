@@ -55,9 +55,9 @@ export function commandNode(command) {
 
 // How to install each agent, from its official install documentation (checked on the date
 // given). Only npm and Homebrew commands are printed; an agent whose only official install is a
-// piped script (curl | bash) gets its official install page instead. Shown as text, never links:
-// the host links only to the Aterus website and issue tracker. The website and README show the
-// same commands (tests/site.cjs checks them against this table).
+// piped script (curl | bash) gets its official install page instead. The commands are plain
+// text; the official page is a link, and an href is only ever one of the addresses in this
+// table. The website and README show the same commands (tests/site.cjs checks them against it).
 export const INSTALL = {
   claude: {commands: ['brew install --cask claude-code', 'npm install -g @anthropic-ai/claude-code'],
     page: 'https://code.claude.com/docs/en/setup', source: 'https://code.claude.com/docs/en/setup', checked: '2026-12-09'},
@@ -77,6 +77,18 @@ export const INSTALL = {
     page: 'https://github.com/earendil-works/pi', source: 'https://github.com/earendil-works/pi/blob/main/packages/coding-agent/README.md', checked: '2026-12-09'},
 };
 
+// The agent's own install page, as a link worth following. The address is only ever one
+// recorded in INSTALL above, so nothing a customer or an agent could choose reaches an href.
+// It opens in a new tab, leaving Aterus where it was; rel stops the new page from reaching
+// back through window.opener or learning the address Aterus is served from.
+export function pageLink(page) {
+  const link = element('a', 'guide-link', page);
+  link.setAttribute('href', page);
+  link.setAttribute('target', '_blank');
+  link.setAttribute('rel', 'noopener noreferrer');
+  return link;
+}
+
 // What to show for an agent that is not installed: {text, commands, page, note, noteSource}.
 // A note is a caveat from an official source, shown with that source.
 export function installGuide(id, name = id) {
@@ -92,7 +104,7 @@ export function installNodes(guide) {
     nodes.push(index ? ' or ' : ' Install it with ', commandNode(command));
   });
   if (guide.commands.length) nodes.push('.');
-  if (guide.page) nodes.push(' Official install page: ' + guide.page);
+  if (guide.page) nodes.push(' Official install page: ', pageLink(guide.page));
   if (guide.note) nodes.push(' ' + guide.note + ' Source: ' + guide.noteSource);
   return nodes;
 }

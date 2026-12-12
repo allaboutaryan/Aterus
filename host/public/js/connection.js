@@ -10,6 +10,11 @@ const REFRESH_MS = 4000;
 const HIDDEN_MS = 30_000;
 const hidden = () => globalThis.document?.hidden === true;
 const refreshDelay = () => (hidden() ? HIDDEN_MS : REFRESH_MS);
+// A poll that has not finished by now counts as a host we cannot reach. Something in the
+// middle -- a tunnel, or a computer that went to sleep mid-answer -- can accept the connection
+// and then answer nothing at all. Without a deadline that promise never settles, so the page
+// would go on saying "Online" with no banner, and nothing would schedule another check.
+const POLL_MS = 10_000;
 const BACKOFF_S = [1, 2, 4, 8, 16, 30];
 const MAX_MS = 30_000;
 const RESTARTED = 'Aterus restarted on your computer. Sessions that were running have stopped.';
@@ -112,13 +117,25 @@ async function check() {
   const current = ++run;
   checking = true;
   if (state === 'reconnecting') render();
+  // The race, not the abort, is what keeps this loop moving: a fetch layer that ignores the
+  // signal must not be able to wedge the page. The abort is the tidy-up that frees the socket.
+  const deadline = new AbortController();
+  let expire = 0;
   try {
-    await refresher();
+    await Promise.race([
+      refresher(deadline.signal),
+      new Promise((_, reject) => {
+        expire = setTimeout(() => reject(Object.assign(new Error('poll deadline'), {code: 'POLL_TIMEOUT'})), POLL_MS);
+      }),
+    ]);
   } catch (error) {
     if (current !== run || !running) return;
     checking = false;
     if (error.status === 401) return stopConnection();
     return trouble();
+  } finally {
+    clearTimeout(expire);
+    deadline.abort();
   }
   if (current !== run || !running) return;
   checking = false;

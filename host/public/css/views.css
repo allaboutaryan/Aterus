@@ -202,6 +202,13 @@ main {
   overflow-wrap: anywhere;
 }
 
+/* A link inside guidance text. Base styling gives links the colour of the text around them,
+   so the underline is what marks this as a link; a long address wraps rather than overflowing. */
+.guide-link {
+  text-decoration: underline;
+  overflow-wrap: anywhere;
+}
+
 /* A command and the button that copies it stay on one line together, so the button is never
    orphaned from the text it copies. WCAG 2.2 asks 24px of a target inline in prose; this is
    larger, and the command itself is selectable as before for anyone who prefers that. */
@@ -1504,7 +1511,9 @@ h1 span {
     gap: 12px;
   }
 
-  .subtitle {
+  /* Narrow enough to leave room for the buttons beside a page heading. The guided setup's
+     subtitle has the column to itself, so it is not held to that width. */
+  .page-heading .subtitle {
     font-size: var(--text-xs);
     max-width: 180px;
     line-height: 1.5;
