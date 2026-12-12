@@ -1,6 +1,7 @@
 // Devices view (owner computer): a guided three-step phone pairing (connect, scan, type the
 // phone's code), and the list of paired devices with rename and revoke.
 import {api} from '../api.js';
+import {codeField} from '../code-field.js';
 import {$, element, protect, setText} from '../dom.js';
 import {onRoute} from '../router.js';
 import {store} from '../store.js';
@@ -252,12 +253,9 @@ export function createPhoneSetup() {
     const row = element('li', 'phone-request');
     const form = element('form', 'phone-approve');
     const label = element('label', '', 'Code shown on ' + item.name);
-    const input = element('input');
-    input.id = 'approve-code-' + item.id;
-    input.setAttribute('inputmode', 'numeric');
-    input.setAttribute('autocomplete', 'one-time-code');
-    input.setAttribute('maxlength', '6');
-    input.setAttribute('pattern', '[0-9]{6}');
+    // The sixth digit approves: there is nothing to press afterwards. Approve phone stays for
+    // anyone who would rather finish by hand, and for a code corrected after a wrong try.
+    const input = codeField('approve-code-' + item.id, () => form.onsubmit({preventDefault() {}}));
     label.append(input);
     const message = element('p', 'phone-error');
     message.setAttribute('role', 'alert');

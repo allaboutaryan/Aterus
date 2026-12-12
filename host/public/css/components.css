@@ -502,7 +502,9 @@ dialog h2 {
   font-size: var(--text-sm);
 }
 
-.phone-approve input {
+/* The six-digit code field, wherever it is used: wide digits that are easy to check against
+   the phone, and spacing so a mistyped digit is quick to spot. */
+.code-field {
   font: var(--text-lg) var(--font-mono);
   letter-spacing: 0.2em;
 }
