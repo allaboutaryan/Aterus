@@ -366,6 +366,13 @@ const state = (owner = true) => ({owner, device: owner ? 'This computer' : 'Phon
     assert.doesNotMatch(guide.signInGuide('claude', 'Claude Code').text, /cannot show it here/,
       'an agent whose CLI does report sign-in carries no such caveat');
 
+    // The subtitle and the credentials note sit one directly above the other, so they must
+    // not open with the same sentence.
+    const lead = h.$('welcome-lead').textContent;
+    assert.ok(lead.length > 0, 'the agent step has a subtitle');
+    assert.ok(!guide.CREDENTIALS_NOTE.startsWith(lead.trim()),
+      'the agent step does not print its subtitle again in the note below it');
+
     // An agent installed in a terminal while this step is open is noticed by itself: no
     // "click refresh" anywhere on the step.
     assert.doesNotMatch(h.$('welcome-agent').text, /refresh/i);

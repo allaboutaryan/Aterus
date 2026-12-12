@@ -26,7 +26,7 @@ const TITLES = {
 const LEADS = {
   intro: 'Three things to know, then four short steps. You can reopen this from Help.',
   folder: 'Agents can only open files inside the folders you pick.',
-  agent: 'Each agent keeps its own sign-in on this computer.',
+  agent: 'Pick one to start with. The others stay here for whenever you want them.',
   phone: 'Optional. You can do this whenever you like.',
   done: 'Your agents are ready when you are.',
 };
