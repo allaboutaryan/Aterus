@@ -321,6 +321,12 @@ class Hub:
             # When the sign-in cookie was last sent again; NULL means never since pairing.
             self.db.execute('ALTER TABLE devices ADD COLUMN renewed REAL')
             self.db.commit()
+        # The sealed channel, agreed at pairing. NULL on every device paired before it existed,
+        # and on the owner's own computer, which does not go through a relay to reach itself.
+        for column in ('room', 'secret', 'peer'):
+            if column not in columns:
+                self.db.execute('ALTER TABLE devices ADD COLUMN %s TEXT' % column)
+                self.db.commit()
 
     def setting(self, key):
         rows = self.rows('SELECT value FROM settings WHERE key=?', (key,))
@@ -406,11 +412,18 @@ class Hub:
             self.bootstrap = secrets.token_urlsafe(32)
             return self.bootstrap
 
-    def issue_device(self, name, owner=False):
+    def issue_device(self, name, owner=False, channel=None):
+        """A device row, and with it the sealed channel agreed while pairing, if there is one.
+
+        `channel` is (room, secret, peer): the room the two will meet in, this computer's private
+        key for that one phone, and the phone's public key. One pairing, one key pair, so pairing
+        a phone again rotates the keys without anyone having to ask for it.
+        """
         token = secrets.token_urlsafe(32)
         now = time.time()
-        self.execute('INSERT INTO devices(hash, name, owner, seen, created) VALUES(?,?,?,?,?)',
-                     (hashlib.sha256(token.encode()).hexdigest(), name[:80], int(owner), now, now))
+        room, secret, peer = channel or (None, None, None)
+        self.execute('INSERT INTO devices(hash, name, owner, seen, created, room, secret, peer) VALUES(?,?,?,?,?,?,?,?)',
+                     (hashlib.sha256(token.encode()).hexdigest(), name[:80], int(owner), now, now, room, secret, peer))
         return token
 
     def session(self, sid):

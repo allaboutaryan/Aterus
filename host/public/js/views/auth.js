@@ -1,12 +1,30 @@
 // Sign-in: owner bootstrap from the startup URL, and phone pairing that waits for
 // approval on the computer. Pairing secrets stay in memory, never in storage.
+//
+// Pairing is also where the sealed channel is agreed. This phone makes a key pair, sends the
+// public half with its request, and learns the computer's own only once the owner has approved
+// — the step they confirm by typing six digits. The private half is not extractable, so no
+// script can read it back out, and it lives only as long as this page does.
 import {api} from '../api.js';
+import {derive, generate} from '../seal.js';
 import {retryDelay, startConnection, stopConnection} from '../connection.js';
 import {$, protect} from '../dom.js';
 import {store} from '../store.js';
 import {forgetPush} from './push.js';
 import {closeTerminal} from './terminal.js';
 import {forgetDrawn, refresh} from './workspace.js';
+
+// The agreed channel, for the relay transport to use. Null until a pairing is approved, and
+// null again the moment this phone signs out.
+let channel = null;
+
+export function sealedChannel() {
+  return channel;
+}
+
+export function forgetChannel() {
+  channel = null;
+}
 
 export function showAuth() {
   hideUnreachable();
@@ -136,6 +154,20 @@ export function createPhonePairing({onApproved = boot} = {}) {
     $('pair-code').focus();
   };
 
+  // The two halves of the channel, once the owner has said yes. A computer that cannot seal
+  // frames sends no relay block, and this returns null: the phone then uses the tunnel, which is
+  // what it did before any of this existed.
+  async function agree(request, relay) {
+    if (!request.keys || !relay || !relay.room || !relay.public) return null;
+    try {
+      const keys = await derive(request.keys.privateKey, relay.public, 'phone', request.keys.public);
+      return {room: relay.room, send: keys.send, receive: keys.receive};
+    } catch (error) {
+      // A key this phone cannot agree on is not a reason to refuse a pairing the owner approved.
+      return null;
+    }
+  }
+
   async function poll(version) {
     if (!pending || version !== generation) return;
     if (Date.now() >= pending.deadline) {
@@ -146,6 +178,8 @@ export function createPhonePairing({onApproved = boot} = {}) {
       const result = await api('/api/pair-status', {id: pending.id, secret: pending.secret});
       if (version !== generation) return;
       if (result.state === 'approved') {
+        // The computer answers with its public key and the room only now, after approval.
+        channel = await agree(pending, result.relay);
         pending = null;
         generation++;
         restart.hidden = true;
@@ -184,13 +218,20 @@ export function createPhonePairing({onApproved = boot} = {}) {
     $('auth-error').textContent = '';
     submit.disabled = true;
     try {
-      const result = await api('/api/pair-request', {code: $('pair-code').value.trim(), name: $('device-name').value.trim()});
+      // A key pair per pairing, so pairing again rotates it. If this browser has no WebCrypto
+      // the request still goes without a key, and this phone reaches the computer the old way.
+      const keys = await generate().catch(() => null);
+      const result = await api('/api/pair-request', {
+        code: $('pair-code').value.trim(), name: $('device-name').value.trim(),
+        ...(keys ? {public: keys.public} : {}),
+      });
       if (!result.id || !result.secret || !result.verification) {
         throw new Error('The computer did not return a valid pairing request. Scan a fresh QR code and try again.');
       }
       pending = {
         id: result.id, secret: result.secret, verification: result.verification,
         deadline: Date.now() + (Number(result.expires_in) || 600) * 1000,
+        keys,
       };
       $('pair-code').value = '';
       fields.hidden = true;
@@ -211,6 +252,9 @@ export function bindAuth({onApproved = boot} = {}) {
   $('logout').onclick = protect(async () => {
     await api('/api/logout', {});
     forget();
+    // The sealed channel goes with the sign-in it belonged to. Signing in again pairs again,
+    // which agrees a new key pair rather than reusing the one this phone just gave up.
+    forgetChannel();
     // This browser stops receiving alerts too; never holds up signing out.
     forgetPush().catch(() => {});
   });

@@ -116,7 +116,11 @@ def bootstrap(h, request):
 @route('POST', '/api/pair-request', 'public')
 def pair_request(h, request):
     body = request.body
-    return h.reply(202, h.hub.pair_gate.request(str(body.get('code', '')), str(body.get('name', 'Phone'))))
+    # The phone's public key is optional: an older phone, or a computer without the cryptography
+    # package, pairs exactly as before and reaches this computer over the tunnel instead.
+    key = body.get('public')
+    return h.reply(202, h.hub.pair_gate.request(
+        str(body.get('code', '')), str(body.get('name', 'Phone')), str(key) if key else None))
 
 
 @route('POST', '/api/pair-status', 'public')
