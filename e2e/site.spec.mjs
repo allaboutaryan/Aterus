@@ -10,7 +10,7 @@ import {audit} from './harness.mjs';
 
 const {createServer} = createRequire(import.meta.url)('../backend/server.cjs');
 
-const PAGES = ['/', '/install.html', '/guide.html', '/security.html', '/faq.html',
+const PAGES = ['/', '/start.html', '/install.html', '/guide.html', '/security.html', '/faq.html',
   '/claude-code-iphone.html', '/codex-phone.html', '/approve-from-phone.html', '/continue-on-phone.html'];
 const DEMO_LINES = 32;
 const TILES = 10;
@@ -141,4 +141,58 @@ test('a tile opens the screen it shows, and Escape closes it', async ({page}) =>
   await expect(dialog).toBeHidden();
   // The platform hands focus back to the tile that opened it; no code of ours does that.
   await expect(first).toBeFocused();
+});
+
+// The Get started page guesses which computer you are on. The guess is a convenience: a wrong
+// one must cost a tap, never a dead end, so every platform stays on the page either way.
+test('Get started names the computer you are on without hiding the others', async ({browser}, testInfo) => {
+  const CASES = [
+    ['macOS', 'MacIntel', 'Mac', 'mac'],
+    ['Windows', 'Win32', 'Windows PC', 'windows'],
+    ['Linux', 'Linux x86_64', 'Linux computer', 'linux'],
+  ];
+  for (const [modern, legacy, word, id] of CASES) {
+    const context = await browser.newContext({...testInfo.project.use});
+    try {
+      const page = await context.newPage();
+      await page.addInitScript(([platform, fallback]) => {
+        Object.defineProperty(navigator, 'userAgentData', {get: () => ({platform, mobile: false})});
+        Object.defineProperty(navigator, 'platform', {get: () => fallback});
+      }, [modern, legacy]);
+      await page.goto(base + '/start.html');
+      await expect(page.locator('h1')).toHaveText('Get started on your ' + word);
+      await expect(page.locator('#' + id)).toHaveClass(/is-detected/);
+      // The other two are still here, in the document, one tap away.
+      for (const other of CASES.map(item => item[3]).filter(other => other !== id)) {
+        await expect(page.locator('#' + other)).toBeVisible();
+        await expect(page.locator('#' + other)).not.toHaveClass(/is-detected/);
+      }
+      await expect(page.locator('#start-switch a')).toHaveCount(3);
+    } finally {
+      await context.close();
+    }
+  }
+});
+
+// A phone cannot run the host, so the page says so rather than guessing a desktop platform.
+// The address form is the one thing on the page that is useful to a phone, and it is right
+// there under the disclosure the note names.
+test('Get started tells a phone the truth, and asks nobody for a URL up front', async ({browser}, testInfo) => {
+  const context = await browser.newContext({...testInfo.project.use});
+  try {
+    const page = await context.newPage();
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, 'userAgentData', {get: () => ({platform: 'Android', mobile: true})});
+    });
+    await page.goto(base + '/start.html');
+    await expect(page.locator('#start-detected')).toContainText('runs on your computer, not on this phone');
+    await expect(page.locator('h1')).toHaveText('Get started on your computer');
+    for (const id of ['mac', 'windows', 'linux']) await expect(page.locator('#' + id)).not.toHaveClass(/is-detected/);
+    // Closed to begin with: a first-time visitor is never shown a box asking for a URL.
+    await expect(page.locator('#host-url')).toBeHidden();
+    await page.locator('#connect-details summary').click();
+    await expect(page.locator('#host-url')).toBeVisible();
+  } finally {
+    await context.close();
+  }
 });

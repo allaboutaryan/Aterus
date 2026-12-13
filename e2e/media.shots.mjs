@@ -97,7 +97,18 @@ test('media: demo screenshots, the phone approval flow and the cards', async ({p
   const host = new DemoHost();
   try {
     const problems = watch(page);
-    await signIn(page, await host.start());
+    // The guided setup, step 2 of 5: the folders agents may use, named rather than spelled out
+    // as paths. Captured before the wizard is skipped, because this is the screen a new visitor
+    // actually meets, and the website's Get started page shows it as the third step.
+    const owner = await host.start();
+    await page.goto(owner);
+    await expect(page).toHaveURL(/#\/welcome$/);
+    await page.locator('#welcome-next').click();
+    await expect(page.locator('#welcome-count')).toHaveText('Step 2 of 5');
+    await expect(page.locator('#welcome-folder')).not.toContainText(host.dir);
+    await shot(page, `setup-wizard-${scheme}`);
+    await page.locator('#welcome-skip').click();
+    await expect(page).toHaveURL(/#\/sessions$/);
     // The host checks each agent's sign-in in the background, a few seconds after the first
     // request. The pictures wait for that answer instead of showing the "not checked yet" state.
     await expect.poll(async () => page.evaluate(() => fetch('/api/state').then(response => response.json())
@@ -147,8 +158,11 @@ test('media: demo screenshots, the phone approval flow and the cards', async ({p
       await expect(phone.locator('#pair-verification')).toHaveText(/^\s*\d{3}\s*\d{3}\s*$/);
       const code = (await phone.locator('#pair-verification').textContent()).replace(/\s/g, '');
       const request = page.locator('#phone-requests li', {hasText: 'iPhone'});
+      // The sixth digit approves by itself, so nothing is pressed here: the request row goes
+      // away on its own. Pressing Approve would race the row's own removal.
       await request.locator('input').fill(code);
-      await request.getByRole('button', {name: 'Approve phone'}).click();
+      await expect(request).toBeHidden();
+      await expect(page.locator('#phone-setup')).toHaveAttribute('data-state', 'paired');
       await expect(phone.locator('#shell')).toBeVisible();
 
       // What a freshly paired phone sees first: the short list of things left to set up. The

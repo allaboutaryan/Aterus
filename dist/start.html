@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#18231c">
+<meta name="description" content="Install Aterus on your computer in three steps, with the exact words macOS shows the first time. Mac, Windows and Linux, and a way back from your phone.">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Aterus">
+<title>Get Started: Install Aterus on Mac, Windows or Linux</title>
+<link rel="canonical" href="https://aterus.onrender.com/start.html">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="en_US">
+<meta property="og:site_name" content="Aterus">
+<meta property="og:title" content="Get Started: Install Aterus on Mac, Windows or Linux">
+<meta property="og:description" content="Install Aterus on your computer in three steps, with the exact words macOS shows the first time. Mac, Windows and Linux, and a way back from your phone.">
+<meta property="og:url" content="https://aterus.onrender.com/start.html">
+<meta property="og:image" content="https://aterus.onrender.com/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:alt" content="Aterus: your coding agents, within reach. A phone shows a Codex session asking to run npm test.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Get Started: Install Aterus on Mac, Windows or Linux">
+<meta name="twitter:description" content="Install Aterus on your computer in three steps, with the exact words macOS shows the first time. Mac, Windows and Linux, and a way back from your phone.">
+<meta name="twitter:image" content="https://aterus.onrender.com/og-image.png">
+<meta name="twitter:image:alt" content="Aterus: your coding agents, within reach. A phone shows a Codex session asking to run npm test.">
+<script src="theme.js"></script>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="icon" href="icon-192.png" sizes="192x192" type="image/png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<script src="start.js" defer></script>
+<script src="connect.js" defer></script>
+<script src="install.js" defer></script>
+<script src="copy.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header wrap">
+<a class="brand" href="./">aterus<span aria-hidden="true">↗</span></a>
+<nav aria-label="Main"><a href="./">Home</a><a href="start.html" aria-current="page">Get started</a><a href="install.html">Install</a><a href="guide.html">Guide</a><a href="security.html">Security</a><a href="faq.html">FAQ</a></nav>
+<a class="button" href="#connect">I already have Aterus</a>
+</header>
+<main id="main">
+<section class="wrap" aria-labelledby="start-title">
+<p class="eyebrow">Get started</p>
+<h1 id="start-title">Get started on your <span id="start-os">computer</span></h1>
+<p class="lede">Aterus runs on the computer where your projects and coding agents already live. Three steps, then your phone can reach it.</p>
+<ul class="toc" id="start-switch">
+<li><a class="text-link" href="#mac">Mac</a></li>
+<li><a class="text-link" href="#windows">Windows</a></li>
+<li><a class="text-link" href="#linux">Linux</a></li>
+</ul>
+<p class="small" id="start-detected">Choose your computer above. Nothing is hidden: all three are on this page.</p>
+</section>
+
+<section class="wrap platform" id="mac" aria-labelledby="mac-title">
+<h2 id="mac-title">Mac (Apple Silicon)</h2>
+<ol class="steps big">
+<li><b>Download it.</b>
+<div class="download-box">
+<a class="button download" id="mac-download" href="Aterus-mac-arm64.zip" download>Download for Mac (Apple Silicon)<span id="mac-size"></span></a>
+<p class="small">Aterus<span id="platform-release"></span>. Open the ZIP and move <strong>Aterus.app</strong> to Applications. SHA-256: <code id="mac-sha">listed in releases.json</code> (<a href="releases.json">releases.json</a>)</p>
+</div>
+</li>
+<li><b>Open it once. macOS will stop you, and that is expected.</b>
+<p>This build is not yet notarized by Apple, so the first time you open it macOS says it cannot check the app for malicious software. That screen is unavoidable for an app outside the App Store that has not been through Apple's notary service. You clear it once, in System Settings. <a class="text-link" href="#open-anyway">Exactly what you will see</a></p>
+</li>
+<li><b>Follow along.</b>
+<p>Aterus opens in your browser on this computer and walks you through five short steps: the folder agents may use, which agents are installed, and your phone. It takes about a minute.</p>
+<picture>
+<source media="(prefers-color-scheme: dark)" srcset="media/tile/setup-wizard-dark.webp">
+<img class="start-shot" src="media/tile/setup-wizard-light.webp" width="640" height="400" alt="Step 2 of 5 of the guided setup, asking which project agents should work in, with the folder named rather than spelled out as a path." loading="lazy" decoding="async">
+</picture>
+</li>
+</ol>
+<p class="small">The app brings its own Python runtime and the secure connector used for phone access. It does not bring coding agents: <a class="text-link" href="install.html#agents">install those with their own commands</a>.</p>
+</section>
+
+<section class="wrap" id="open-anyway" aria-labelledby="open-anyway-title">
+<h2 id="open-anyway-title">What macOS asks the first time</h2>
+<p>On macOS 15 and later there is no Finder shortcut for this: the way through is System Settings, and you do it once. Only do it if you trust the download; the <a href="releases.json">checksums</a> are published for every build.</p>
+<figure class="gate">
+<div class="gate-pane">
+<p class="gate-where">System Settings <span aria-hidden="true">›</span> Privacy &amp; Security</p>
+<p class="gate-message">“Aterus” was blocked to protect your Mac.</p>
+<p class="gate-action">Open Anyway</p>
+</div>
+<figcaption class="small">Drawn from the macOS 15 pane rather than photographed, so the words stay readable at any size. The quoted text is what macOS shows.</figcaption>
+</figure>
+<ol class="steps">
+<li>Open Aterus. macOS says it <strong>cannot check it for malicious software</strong>. Choose <strong>Done</strong>.</li>
+<li>Open <strong>System Settings → Privacy &amp; Security</strong> and scroll down to the message about Aterus.</li>
+<li>Choose <strong>Open Anyway</strong>, then confirm with <strong>Open</strong>. macOS may ask for your password. You do this once, not every time.</li>
+</ol>
+<p class="small">This is the ordinary unidentified-developer path, not a “damaged app” error. If macOS says the app is damaged, the download did not finish: download it again and check the SHA-256. <a href="https://support.apple.com/en-us/102445" target="_blank" rel="noopener noreferrer">Apple's guide<span class="visually-hidden"> (opens in a new tab)</span></a></p>
+</section>
+
+<section class="wrap platform" id="windows" aria-labelledby="windows-title">
+<h2 id="windows-title">Windows <span class="badge">From source</span></h2>
+<p>There is no Windows installer yet. The path that works today is <a href="https://learn.microsoft.com/windows/wsl/install" target="_blank" rel="noopener noreferrer">Windows Subsystem for Linux<span class="visually-hidden"> (opens in a new tab)</span></a> with Ubuntu: install your coding agents inside it, then follow the Linux steps in the Ubuntu terminal. Open the address Aterus prints in your Windows browser.</p>
+<p class="notice">Native Windows is experimental: project file browsing and uploads are turned off there. <a class="text-link" href="install.html#windows">The full Windows steps</a></p>
+</section>
+
+<section class="wrap platform" id="linux" aria-labelledby="linux-title">
+<h2 id="linux-title">Linux <span class="badge">From source</span></h2>
+<p>Run Aterus from source with Python 3.9 or later, then open the private address it prints, on the same computer.</p>
+<div class="copy-block"><pre><code>python3 aterus.py --workspace /path/to/your/project</code></pre><button class="button secondary copy" type="button" data-copy aria-label="Copy the command: python3 aterus.py --workspace">Copy</button></div>
+<p class="small">For phone access, install cloudflared yourself from <a href="https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/downloads/" target="_blank" rel="noopener noreferrer">Cloudflare's download page<span class="visually-hidden"> (opens in a new tab)</span></a>. Aterus starts it only when you choose <strong>Enable phone access</strong>. <a class="text-link" href="install.html#linux">The full Linux steps</a></p>
+</section>
+
+<section class="wrap" id="connect" aria-labelledby="connect-title">
+<h2 id="connect-title">Already have Aterus on your computer?</h2>
+<p class="muted-text">Then this page is not where you start. Your phone needs the address your computer shows, or an icon on your Home Screen.</p>
+<div class="cta">
+<article class="card">
+<details id="connect-details">
+<summary>I already have Aterus on my computer</summary>
+<p>Enter the HTTPS address shown on your computer's Devices page. Your computer checks who you are; this website only takes you there, and keeps nothing.</p>
+<form id="connect-form">
+<label for="host-url">Your computer's Aterus address</label>
+<input id="host-url" type="url" placeholder="https://your-host.trycloudflare.com" required autocomplete="url" inputmode="url" autocapitalize="off" spellcheck="false" aria-describedby="host-help connect-error">
+<p id="host-help">HTTPS address only. Never paste owner links or pairing codes here.</p>
+<button class="button" type="submit">Open my workspace</button>
+<p id="connect-error" role="alert"></p>
+</form>
+</details>
+<p class="small">Pairing a phone for the first time starts on your computer, in <strong>Devices</strong>. <a class="text-link" href="install.html#phone">How pairing works</a></p>
+</article>
+<article class="card">
+<h3>A place on your phone</h3>
+<p>Add this page to your Home Screen and it opens like an app, without an app store.</p>
+<button class="button secondary" id="install-app" type="button" aria-controls="install-guide" aria-expanded="false">Add Aterus to this device</button>
+<div id="install-guide" hidden><p id="install-instructions"></p><button class="text-button" id="close-install" type="button">Got it</button></div>
+<p class="small">iPhone, iPad, Android and desktop browsers.</p>
+</article>
+</div>
+<ul class="next-links">
+<li><a href="install.html">All install steps <span aria-hidden="true">→</span></a></li>
+<li><a href="guide.html">Read the guide</a></li>
+<li><a href="security.html">How pairing keeps strangers out</a></li>
+<li><a href="faq.html">Questions</a></li>
+</ul>
+</section>
+<div class="app-notice" id="connection-notice" role="status" hidden></div>
+</main>
+<footer class="site-footer wrap">
+<nav class="footer-guides" aria-label="Guides"><span class="footer-label">Guides</span><a href="claude-code-iphone.html">Claude Code on iPhone</a><a href="codex-phone.html">Codex from your phone</a><a href="approve-from-phone.html">Answer agent questions</a><a href="continue-on-phone.html">Continue on your phone</a></nav>
+<a class="brand" href="./">aterus<span aria-hidden="true">↗</span></a>
+<span>Your coding agents, within reach.</span>
+<a class="push" href="RELEASE-NOTES.md">Build notes</a>
+<a href="https://github.com/allaboutaryan/Aterus" target="_blank" rel="noopener noreferrer">Source on GitHub<span class="visually-hidden"> (opens in a new tab)</span></a>
+<a href="https://github.com/allaboutaryan/Aterus/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">License<span class="visually-hidden"> (opens in a new tab)</span></a>
+<span>© 2026 Aterus</span>
+<p class="footer-note">Claude Code, Codex, Gemini CLI, OpenCode, Kiro and Pi belong to their own makers. Aterus is an independent open-source project, not affiliated with them.</p>
+</footer>
+</body>
+</html>

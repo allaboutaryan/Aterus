@@ -11,7 +11,7 @@ const DIST = path.join(ROOT, 'dist');
 const read = file => fs.readFileSync(path.join(ROOT, file), 'utf8');
 // Main pages are in the header; guides are linked from every page's footer, so each page is one
 // click from any other (and two from a search result at most).
-const MAIN = ['index.html', 'install.html', 'guide.html', 'security.html', 'faq.html'];
+const MAIN = ['index.html', 'start.html', 'install.html', 'guide.html', 'security.html', 'faq.html'];
 const GUIDES = ['claude-code-iphone.html', 'codex-phone.html', 'approve-from-phone.html', 'continue-on-phone.html'];
 const PAGES = [...MAIN, ...GUIDES];
 const SITE = 'https://aterus.onrender.com/';
@@ -189,9 +189,38 @@ function pictureSize(bytes) {
   // ---- Home: what Aterus is, how pairing works, and the old anchors still work.
   const index = read('dist/index.html');
   for (const id of ['how', 'pairing', 'install', 'connect']) assert.match(index, new RegExp('\\sid="' + id + '"'), 'index.html keeps #' + id);
-  for (const id of ['connect-form', 'host-url', 'connect-error', 'install-app', 'install-guide', 'install-instructions', 'close-install', 'connection-notice', 'update-notice', 'apply-update'])
-    assert.match(index, new RegExp('\\sid="' + id + '"'), 'index.html keeps #' + id + ' for connect.js and install.js');
-  assert.match(index, /<script src="connect.js" defer><\/script>/);
+  for (const id of ['connection-notice', 'update-notice', 'apply-update'])
+    assert.match(index, new RegExp('\\sid="' + id + '"'), 'index.html keeps #' + id + ' for install.js');
+  for (const id of ['connect-form', 'host-url', 'connect-error'])
+    assert.doesNotMatch(index, new RegExp('\\sid="' + id + '"'), 'the address form is off the home page: #' + id);
+  assert.doesNotMatch(index, /<script src="connect.js"/, 'the home page no longer needs connect.js');
+  assert.match(index, /href="start\.html"/, 'the home page sends a new visitor to Get started');
+
+  // ---- Get started: three steps for the computer you are on, the other platforms always on
+  // the page, the macOS screen in the words macOS uses, and the address form behind a
+  // disclosure at the end rather than in front of every visitor.
+  const start = read('dist/start.html');
+  for (const id of ['mac', 'windows', 'linux', 'open-anyway', 'connect'])
+    assert.match(start, new RegExp('<section[^>]*\\sid="' + id + '"'), 'start.html #' + id);
+  for (const id of ['connect-form', 'host-url', 'connect-error', 'install-app', 'install-guide', 'install-instructions', 'close-install'])
+    assert.match(start, new RegExp('\\sid="' + id + '"'), 'start.html holds #' + id + ' for connect.js and install.js');
+  assert.match(start, /<script src="connect.js" defer><\/script>/, 'start.html loads connect.js');
+  assert.match(start, /<script src="start.js" defer><\/script>/, 'start.html loads start.js');
+  assert.match(start, /<details id="connect-details">[\s\S]*?<summary>I already have Aterus on my computer<\/summary>/, 'the address form sits behind a disclosure');
+  assert(start.indexOf('id="connect-form"') > start.indexOf('id="open-anyway"'), 'the address form comes after the install steps, not before them');
+  // Detection is a convenience: every platform stays in the document, so a wrong guess costs a
+  // tap. Nothing on this page may be hidden behind the guess.
+  for (const id of ['mac', 'windows', 'linux'])
+    assert.doesNotMatch(start.slice(start.indexOf('<section class="wrap platform" id="' + id + '"'), start.indexOf('</section>', start.indexOf('id="' + id + '"'))),
+      /\shidden\b/, 'start.html never hides the ' + id + ' steps');
+  const detect = read('dist/start.js');
+  for (const key of ['userAgentData', 'navigator.platform', 'start-os', 'start-detected'])
+    assert(detect.includes(key), 'start.js detects the platform: ' + key);
+  assert.match(detect, /mobile/, 'start.js says plainly that a phone cannot run the host');
+  // The version is never typed here either: install.js writes it from releases.json.
+  assert.doesNotMatch(start.replace(/aterus-mac-arm64|icon-\d+|\d{3}x\d{3}|width="\d+" height="\d+"|Python 3\.9|macOS 15|Step 2 of 5|102445|SHA-256|P-256/gi, ''),
+    /v\d+\.\d+\.\d+/, 'start.html types no version number');
+  assert.match(start, /<span id="platform-release"><\/span>/, 'the version lands in an empty span');
   // Every page registers the service worker (install.js), so any page can be the first one opened offline.
   for (const page of PAGES) assert.match(read('dist/' + page), /<script src="install.js" defer><\/script>/, page + ' registers the service worker');
   assert.match(index, /6-digit code/, 'pairing explains the typed code');
@@ -242,7 +271,7 @@ function pictureSize(bytes) {
     assert(installScriptHome.includes(key), 'install.js fills the home page from releases.json: ' + key);
 
   // ---- Copy buttons: always visible, always labelled, one command each.
-  for (const page of ['index.html', 'install.html', 'guide.html']) {
+  for (const page of ['index.html', 'start.html', 'install.html', 'guide.html']) {
     const html = read('dist/' + page);
     const blocks = [...html.matchAll(/<div class="copy-block">([\s\S]*?)<\/div>/g)];
     assert(blocks.length, 'dist/' + page + ' has a copy block');
@@ -309,7 +338,7 @@ function pictureSize(bytes) {
   assert.match(style, /\.toc a[^{]*\{[^}]*min-height:\s*var\(--touch\)/, 'section links are 44 px');
   // W1: since macOS 15, Control-click no longer opens an app that is not notarized:
   // System Settings → Privacy & Security → Open Anyway does (Apple Support 102445).
-  for (const file of ['README.md', 'dist/install.html', 'docs/USAGE.md']) {
+  for (const file of ['README.md', 'dist/start.html', 'dist/install.html', 'docs/USAGE.md']) {
     const text = read(file);
     assert.doesNotMatch(text, /Control-click/, file + ' no longer suggests Control-click');
     assert.match(text, /Privacy &(amp;)? Security/, file + ' names Privacy & Security');
@@ -359,7 +388,8 @@ function pictureSize(bytes) {
 
   // ---- Service worker: the new pages are part of the public shell; downloads never are.
   const sw = read('dist/sw.js');
-  assert.match(sw, /const CACHE = 'aterus-portal-v6';/);
+  assert.match(sw, /const CACHE = 'aterus-portal-v7';/);
+  assert(sw.includes("'/start.js'"), 'sw.js caches the Get started script');
   for (const file of [...PAGES.slice(1).map(page => '/' + page), '/tokens.css', '/theme.js']) assert(sw.includes("'" + file + "'"), 'sw.js caches ' + file);
   assert.doesNotMatch(sw, /\.zip|releases\.json|\.md'/, 'sw.js never caches downloads or documents');
 

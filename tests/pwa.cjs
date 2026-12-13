@@ -38,6 +38,10 @@ function fixture(agent='iPhone',standalone=false){
   }
   const manifest=JSON.parse(fs.readFileSync(root+'/manifest.webmanifest'));
   assert.equal(manifest.display,'standalone');for(const icon of manifest.icons)assert(fs.existsSync(root+icon.src));
-  const html=fs.readFileSync(root+'/index.html','utf8');assert.match(html,/viewport-fit=cover/);assert.match(html,/apple-touch-icon/);assert.match(html,/type="url"/);
+  const html=fs.readFileSync(root+'/index.html','utf8');assert.match(html,/viewport-fit=cover/);assert.match(html,/apple-touch-icon/);
+  // The address box moved to the Get started page, behind a disclosure: a first-time
+  // visitor is not asked for a URL, and the people who need it still get a real url input.
+  const start=fs.readFileSync(root+'/start.html','utf8');assert.match(start,/viewport-fit=cover/);assert.match(start,/apple-touch-icon/);assert.match(start,/type="url"/);
+  assert.doesNotMatch(html,/type="url"/,'the home page asks for no address');
   console.log('PASS: iPhone instructions, single-use Android install, standalone, offline/reconnect, public-only SW caching, manifest icons (fixtures)');
 })().catch(e=>{console.error(e);process.exitCode=1});

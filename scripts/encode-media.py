@@ -32,6 +32,7 @@ SHOTS = {
     'phone-done': 300,
     'phone-finish-setup': 300,
     'phone-answer-bar': 420,
+    'setup-wizard': 640,
 }
 
 
