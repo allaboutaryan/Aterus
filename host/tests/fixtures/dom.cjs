@@ -37,7 +37,17 @@ class Element {
   setAttribute(key, value) { this.attributes[key] = String(value); }
   getAttribute(key) { return this.attributes[key] ?? null; }
   removeAttribute(key) { delete this.attributes[key]; }
-  addEventListener(type, fn) { (this.listeners[type] ||= []).push(fn); }
+  // once: true really means once, as in a browser. A listener that outlived its one call
+  // would let a closed sheet, or any other finished thing, go on answering for a later one.
+  addEventListener(type, fn, options = {}) {
+    const list = (this.listeners[type] ||= []);
+    if (!options.once) return void list.push(fn);
+    const single = (...args) => {
+      this.listeners[type] = (this.listeners[type] || []).filter(other => other !== single);
+      return fn(...args);
+    };
+    list.push(single);
+  }
   dispatch(type, event = {}) { (this.listeners[type] || []).forEach(fn => fn(event)); }
   showModal() { this.open = true; }
   // Browsers fire 'close' as a separate task, not inside close().

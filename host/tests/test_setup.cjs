@@ -46,6 +46,8 @@ function reset({sessions = [], owner = false} = {}) {
 
   const {store} = await load('store.js');
   const {bindSetup, renderSetup} = await load('views/setup.js');
+  const {watchInstallOffer} = await load('pwa.js');
+  const onPhone = agent => setGlobal('navigator', {...globalThis.navigator, userAgent: agent});
   const names = host => host.$('setup-steps').children.map(item => item.children.find(child => child.classList.contains('setup-step-name')).textContent);
   const stepButtons = (host, name) => {
     const step = host.$('setup-steps').children.find(item => item.children.some(child => child.textContent === name));
@@ -63,6 +65,14 @@ function reset({sessions = [], owner = false} = {}) {
     // The Home Screen step explains itself in place, with the words Settings also uses.
     await stepButtons(host, 'Add Aterus to your Home Screen')[0].onclick();
     assert.match(host.$('setup-note').textContent, /Add to Home Screen/);
+    // The words come with a picture of the control they name, drawn rather than fetched, and
+    // put where this browser keeps it: Safari's Share button sits along the bottom.
+    assert.equal(host.$('setup-picture').hidden, false);
+    const drawn = host.$('setup-picture').children[0];
+    assert.match(drawn.text, /Safari keeps Share at the bottom/);
+    assert.ok(drawn.children[0].classList.contains('bottom'), 'the bar is drawn where Safari puts it');
+    assert.equal(drawn.children[0].attributes['aria-hidden'], 'true',
+      'the drawing is decoration; the caption and the steps carry every word of it');
     // Start a session opens the sheet it would open from the page heading.
     assert.equal(host.$('create-dialog').open, false);
   }
@@ -157,6 +167,61 @@ function reset({sessions = [], owner = false} = {}) {
     saved.delete('aterus-tip-finish-setup');
   }
 
+  // ---- An Android phone gets Android's words and Android's picture, not one paragraph
+  // hedging about both phones.
+  {
+    onPhone('Mozilla/5.0 (Linux; Android 14; Pixel 8) Chrome/120');
+    const {host, state} = reset();
+    bindSetup();
+    renderSetup(state);
+    await stepButtons(host, 'Add Aterus to your Home Screen')[0].onclick();
+    assert.match(host.$('setup-note').textContent, /open your browser menu \u2014 the three dots at the top right \u2014 and tap Install app/);
+    const drawn = host.$('setup-picture').children[0];
+    assert.match(drawn.text, /menu at the top right/);
+    assert.ok(drawn.children[0].classList.contains('top'), 'the bar is drawn where Android puts it');
+  }
+
+  // ---- Where the browser offers to install Aterus itself, the step takes that offer: one tap
+  // instead of four. Safari never offers, so an iPhone keeps the written steps.
+  {
+    const browser = {listeners: {}, addEventListener(type, fn) { (this.listeners[type] ||= []).push(fn); }};
+    watchInstallOffer(browser);
+    const {host, state} = reset();
+    bindSetup();
+    renderSetup(state);
+    const button = () => stepButtons(host, 'Add Aterus to your Home Screen')[0];
+    assert.equal(button().textContent, 'How', 'no offer yet, so the steps are the way in');
+    let prompted = 0;
+    let prevented = false;
+    const offer = outcome => ({
+      preventDefault() { prevented = true; },
+      prompt: async () => { prompted++; },
+      userChoice: Promise.resolve({outcome}),
+    });
+    browser.listeners.beforeinstallprompt[0](offer('accepted'));
+    assert.equal(prevented, true, 'the browser is asked not to show its own bar over the page');
+    assert.equal(button().textContent, 'Install',
+      'the card takes the new button at once, without waiting for anything else to redraw it');
+    await button().onclick();
+    assert.equal(prompted, 1);
+    assert.match(host.$('setup-note').textContent, /installing/);
+    assert.equal(host.$('setup-picture').hidden, true, 'no picture of a menu nobody has to open');
+    assert.equal(button().textContent, 'How', 'an offer is good once; the steps are what is left');
+
+    // Declined: the steps and the picture, not a dead end.
+    browser.listeners.beforeinstallprompt[0](offer('dismissed'));
+    assert.equal(button().textContent, 'Install');
+    await button().onclick();
+    assert.equal(prompted, 2);
+    assert.match(host.$('setup-note').textContent, /Install app/);
+    assert.equal(host.$('setup-picture').hidden, false, 'and the picture comes back with them');
+    // Installed elsewhere: the offer is spent, however it was used.
+    browser.listeners.beforeinstallprompt[0](offer('accepted'));
+    browser.listeners.appinstalled[0]();
+    assert.equal(button().textContent, 'How');
+    onPhone('iPhone');
+  }
+
   // ---- The card is part of the page, above the session list, and announces its own changes.
   const html = fs.readFileSync(path.join(__dirname, '../public/index.html'), 'utf8');
   assert.match(html, /<section id="setup-card" class="setup-card" aria-labelledby="setup-title" hidden>/);
@@ -168,5 +233,5 @@ function reset({sessions = [], owner = false} = {}) {
   // The store calls it on every refresh, so the card follows the sessions without its own poll.
   assert.ok(store.stateHooks.includes(renderSetup), 'the card redraws from the state the page already has');
 
-  console.log('PASS: Finish setting up card (steps left, alerts offered once when something runs, exact iOS steps when blocked, dismissal kept per device; fixtures only)');
+  console.log('PASS: Finish setting up card (steps left, alerts offered once when something runs, exact iOS steps when blocked, dismissal kept per device; iPhone and Android each get their own words and their own drawn picture of the control to tap; the browser\'s own install offer becomes an Install button and is good once; fixtures only)');
 })().catch(error => { console.error(error); process.exit(1); });

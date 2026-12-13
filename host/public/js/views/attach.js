@@ -1,6 +1,6 @@
 // Attach-existing dialog (owner only): live OpenCode servers or read-only Terminal views.
 import {api} from '../api.js';
-import {$, option, protect} from '../dom.js';
+import {$, openSheet, option, protect} from '../dom.js';
 import {showSession} from './terminal.js';
 import {refresh} from './workspace.js';
 
@@ -22,7 +22,7 @@ function openAttach() {
   resetSessions();
   $('attach-password').value = '';
   $('attach-status').textContent = 'Only sessions within the authorized workspace root are eligible.';
-  $('attach-dialog').showModal();
+  openSheet($('attach-dialog'));
 }
 
 async function scanServers() {

@@ -3,7 +3,7 @@
 // dates; nothing is sent to the agent until Send.
 import {MENTION_AGENTS, formatReference} from '../agent-guide.js';
 import {api} from '../api.js';
-import {$, element, setText} from '../dom.js';
+import {$, element, openSheet, setText} from '../dom.js';
 import {refMention} from '../preferences.js';
 import {insertAtCursor} from './session-tools.js';
 import {terminalState} from './terminal.js';
@@ -158,7 +158,7 @@ async function open() {
   draw([], '');
   showFolder('');
   $('refs-more').hidden = true;
-  if (!$('refs-dialog').open) $('refs-dialog').showModal();
+  openSheet($('refs-dialog'));
   await openFolder('');
 }
 

@@ -2139,6 +2139,99 @@ body:has(#session-page:not([hidden])) #install-banner {
   margin: 0;
 }
 
+/* The install picture: a phone, its browser bar, and the one control to tap. Drawn from boxes
+   and type because Aterus ships no images. The pointer nudges towards that control; base.css
+   stops every animation for anyone who asked for less motion, this one included. */
+.install-picture {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+  margin: 12px 0 0;
+}
+
+.install-phone {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  width: 124px;
+  height: 116px;
+  border: 1px solid var(--border-control);
+  border-radius: 16px;
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.install-phone.bottom {
+  grid-template-rows: 1fr auto;
+}
+
+.install-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 9px;
+  background: var(--surface-subtle);
+}
+
+/* A hairline where the bar meets the screen, so the bar reads as a bar. */
+.install-phone.top .install-bar {
+  border-bottom: 1px solid var(--border);
+}
+
+.install-phone.bottom .install-bar {
+  border-top: 1px solid var(--border);
+}
+
+.install-screen {
+  background: var(--surface-subtle);
+}
+
+.install-address {
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+.install-key {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  background: var(--strong);
+  color: var(--on-strong);
+  font-size: var(--text-sm);
+}
+
+.install-point {
+  position: absolute;
+  font-size: var(--text-xs);
+  line-height: 1;
+  color: var(--strong);
+  animation: install-nudge 1.8s ease-in-out infinite;
+}
+
+.install-phone.top .install-point {
+  top: 100%;
+  margin-top: 3px;
+}
+
+.install-phone.bottom .install-point {
+  bottom: 100%;
+  margin-bottom: 3px;
+}
+
+@keyframes install-nudge {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-3px); }
+}
+
+.install-caption {
+  margin: 0;
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
 #setup-dismiss {
   margin-top: 10px;
   min-height: var(--touch);

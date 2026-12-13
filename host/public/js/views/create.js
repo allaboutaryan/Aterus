@@ -2,7 +2,7 @@
 // sessions of the agent in that folder, and (under Advanced) a typed folder path and models.
 import {api} from '../api.js';
 import {CREDENTIALS_NOTE, guideNodes, installGuide, installNodes, signInGuide} from '../agent-guide.js';
-import {$, element, option, protect, setText, toast} from '../dom.js';
+import {$, element, openSheet, option, protect, setText, toast} from '../dom.js';
 import {lastPlace, rememberPlace} from '../preferences.js';
 import {agentById, readinessText, store} from '../store.js';
 import {currentProject, onProjectsChanged, projectById, projects, renderProjectCards} from './projects.js';
@@ -214,7 +214,7 @@ export function openCreate() {
   const last = lastPlace(place.project?.id);
   if (last.agent) selectAgent(last.agent);
   agentHealth();
-  $('create-dialog').showModal();
+  openSheet($('create-dialog'));
   return openAt(last.folder);
 }
 

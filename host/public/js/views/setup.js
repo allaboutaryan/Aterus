@@ -2,7 +2,9 @@
 // that are real on this device, ticks them as they are done, and leaves for good when they all
 // are or when the user hides it. Nothing here floats over the page or polls on its own.
 import {$, element, protect, setText} from '../dom.js';
-import {homeScreenApp, installSteps} from '../install.js';
+import {homeScreenApp, installPlatform, installSteps} from '../install.js';
+import {installPicture} from '../install-picture.js';
+import {installOffered, onInstallOffer, useInstallOffer} from '../pwa.js';
 import {markTipSeen, tipSeen} from '../preferences.js';
 import {store} from '../store.js';
 import {openCreate} from './create.js';
@@ -18,6 +20,18 @@ const redraw = () => renderSetup(shown);
 
 function note(text) {
   setText($('setup-note'), text);
+  $('setup-picture').replaceChildren();
+  $('setup-picture').hidden = true;
+}
+
+// The words, and beside them a picture of the control they name. Asking for the steps is the
+// one moment the picture helps, so it appears then and goes when anything else is said.
+function showHow() {
+  note(installSteps());
+  const picture = installPicture(installPlatform());
+  if (!picture) return;
+  $('setup-picture').append(picture);
+  $('setup-picture').hidden = false;
 }
 
 // The steps, in the order a phone does them. The alert step appears only once a session is
@@ -25,9 +39,19 @@ function note(text) {
 // that says no for good. Once offered and declined, it is not offered again on this device.
 function steps(state) {
   const sessions = state.sessions || [];
+  // Where the browser has offered to install Aterus itself -- Chrome and Edge on Android do,
+  // Safari never has -- the button takes that offer, because one tap beats four. The written
+  // steps are what is left when the offer was used, declined, or never made.
+  const offered = installOffered();
   const list = [{
     id: 'home-screen', name: 'Add Aterus to your Home Screen', done: homeScreenApp(),
-    label: 'How', run: () => note(installSteps()),
+    label: offered ? 'Install' : 'How',
+    run: offered ? async () => {
+      const installing = await useInstallOffer();
+      if (installing) note('Aterus is installing. Open its icon when it appears on your Home Screen.');
+      else showHow();
+      redraw();
+    } : showHow,
   }];
   if (pushOn() || (sessions.some(session => session.state === 'running') && !tipSeen(OFFER))) {
     list.push({
@@ -95,6 +119,10 @@ export function renderSetup(state) {
 }
 
 export function bindSetup() {
+  // The browser makes its install offer when it likes, often after the card is already on
+  // screen. The card takes the new button then, rather than waiting for the next thing to
+  // happen to redraw it.
+  onInstallOffer(redraw);
   $('setup-dismiss').onclick = () => {
     markTipSeen(CARD);
     note('');

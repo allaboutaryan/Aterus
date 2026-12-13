@@ -13,14 +13,33 @@ function browser(initial) {
   const location = {pathname: '/', search: '', _hash: initial};
   Object.defineProperty(location, 'hash', {
     get() { return this._hash; },
-    set(value) { this._hash = value.startsWith('#') ? value : '#' + value; entries.push(this._hash); (listeners.hashchange || []).forEach(fn => fn()); },
+    set(value) { this._hash = value.startsWith('#') ? value : '#' + value; entries.push({hash: this._hash, state: null}); history.state = null; (listeners.hashchange || []).forEach(fn => fn()); },
   });
   const history = {
     replaced: [],
-    replaceState(_, __, url) { const hash = url.includes('#') ? url.slice(url.indexOf('#')) : ''; location._hash = hash; this.replaced.push(url); },
-    pushState(_, __, url) { location._hash = url.slice(url.indexOf('#')); entries.push(location._hash); },
+    state: null,
+    replaceState(state, __, url) {
+      const hash = url.includes('#') ? url.slice(url.indexOf('#')) : '';
+      location._hash = hash;
+      this.state = state ?? null;
+      this.replaced.push(url);
+    },
+    pushState(state, __, url) {
+      location._hash = url.slice(url.indexOf('#'));
+      this.state = state ?? null;
+      entries.push({hash: location._hash, state: this.state});
+    },
     backs: 0,
-    back() { this.backs++; entries.pop(); location._hash = entries.at(-1) || '#/sessions'; (listeners.popstate || []).forEach(fn => fn()); },
+    back() { this.go(-1); },
+    // One popstate however many entries are stepped over, as a browser does.
+    go(by) {
+      this.backs++;
+      for (let step = 0; step < Math.abs(by); step++) entries.pop();
+      const top = entries.at(-1);
+      location._hash = top?.hash || '#/sessions';
+      this.state = top?.state ?? null;
+      (listeners.popstate || []).forEach(fn => fn());
+    },
   };
   setGlobal('location', location);
   setGlobal('history', history);
@@ -320,5 +339,67 @@ function browser(initial) {
   assert.equal(confirm.open, false);
   assert.deepEqual(h.requests('POST /api/stop').at(-1).body, {id: 's3'});
 
-  console.log('PASS: router parses only known routes, ignores secret fragments, replaces unknown routes, sets aria-current and moves focus on navigation; session links open, Back/Close never stop the agent');
+  // ---- Back closes the sheet, not the page under it. Android's Back button navigates, so a
+  // sheet that did nothing would send a phone out of the work it was in the middle of.
+  {
+    const page = browser('#/sessions');
+    const history = page.history;
+    const {openSheet} = await load('dom.js');
+    const h = createHost();
+    const sheet = h.$('create-dialog');
+    const before = history.backs;
+
+    openSheet(sheet);
+    assert.equal(sheet.open, true);
+    assert.equal(history.backs, before, 'opening a sheet navigates nowhere');
+    page.fire('popstate');
+    assert.equal(sheet.open, false, 'Back puts the sheet away');
+    await tick();
+    assert.equal(history.backs, before, 'and does not then go back a second time');
+
+    // Closed by Escape or its own button: the entry it added goes back with it, so the next
+    // Back is the page's own, not a press that lands on a sheet already gone.
+    openSheet(sheet);
+    sheet.close();
+    await tick();
+    assert.equal(history.backs, before + 1, 'the entry is handed back');
+    page.fire('popstate');
+    assert.equal(sheet.open, false);
+
+    // Cancel, then open the same sheet again straight away. A dialog fires its close event in
+    // a later task, so that first close is handled when the second entry is already pushed.
+    // Both entries must still come back, or a stray one is left for the page's own Back to
+    // spend -- which is how ending a session stopped returning to the list.
+    openSheet(sheet);
+    sheet.close();
+    openSheet(sheet);
+    await tick();
+    assert.equal(sheet.open, true, 'the sheet opened again is open');
+    const twice = history.backs;
+    sheet.close();
+    await tick();
+    assert.equal(history.backs, twice + 1, 'both entries are handed back in one step');
+    assert.equal(location.hash, '#/sessions', 'and the page underneath is where it was');
+
+    // A sheet that starts something keeps its hands off the page that follows. Launching a
+    // session opens that session's own address on top of the sheet's entry; closing the sheet
+    // afterwards must not spend an entry that now belongs to the session.
+    openSheet(sheet);
+    history.pushState(null, '', '/#/sessions/abc');
+    const spent = history.backs;
+    sheet.close();
+    await tick();
+    assert.equal(history.backs, spent, 'the sheet leaves alone an entry that is no longer its own');
+    assert.equal(location.hash, '#/sessions/abc', 'so the session it just started stays open');
+
+    // A sheet already open is not opened again, and adds no second entry to press Back through.
+    openSheet(sheet);
+    const entries = history.backs;
+    openSheet(sheet);
+    sheet.close();
+    await tick();
+    assert.equal(history.backs, entries + 1, 'one entry per sheet, however many times it is asked');
+  }
+
+  console.log('PASS: router parses only known routes, ignores secret fragments, replaces unknown routes, sets aria-current and moves focus on navigation; session links open, Back/Close never stop the agent; Back closes a sheet rather than the page under it');
 })().catch(error => { console.error(error); process.exit(1); });
