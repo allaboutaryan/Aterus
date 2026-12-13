@@ -228,8 +228,27 @@ class Hub:
         # The folder Aterus started with: the default workspace, always on the list.
         self.workspace = str(Path(workspace).resolve())
         self.lock = threading.RLock()
-        self.db = sqlite3.connect(self.data / 'aterus.db', check_same_thread=False)
+        # The database holds the hash of every device's sign-in cookie and, since pairing began
+        # agreeing a sealed channel, this computer's private key for each paired phone. The data
+        # folder is 0700, but a file carries its own answer to "who may read this" wherever it
+        # goes, and sqlite3 creates one under the process umask — commonly 0644. So the file is
+        # made here, own-account-only, before sqlite ever opens it. SQLite copies the main
+        # file's permissions onto the journal it writes beside it, which holds the same rows
+        # mid-transaction, so narrowing this one narrows that too.
+        database = self.data / 'aterus.db'
+        if not database.exists():
+            flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, 'O_NOFOLLOW', 0)
+            try:
+                os.close(os.open(database, flags, 0o600))
+            except FileExistsError:
+                pass
+        self.own_only(database)
+        self.db = sqlite3.connect(database, check_same_thread=False)
         self.db.row_factory = sqlite3.Row
+        # Deleting a row normally leaves its bytes in a free page until something happens to
+        # write over them. For rows holding a revoked phone's key that is a deletion in name
+        # only, so deleted content is zeroed instead.
+        self.db.execute('PRAGMA secure_delete=ON')
         self.db.executescript('''
         CREATE TABLE IF NOT EXISTS sessions(id TEXT PRIMARY KEY, agent TEXT, title TEXT,
           cwd TEXT, created REAL, state TEXT, exit_code INTEGER, model TEXT, native_id TEXT);
@@ -327,6 +346,17 @@ class Hub:
             if column not in columns:
                 self.db.execute('ALTER TABLE devices ADD COLUMN %s TEXT' % column)
                 self.db.commit()
+
+    @staticmethod
+    def own_only(path):
+        """Narrow a file to this account. A database from an older version was created under the
+        umask, so this is not only for new ones. Windows decides access by other means and its
+        chmod does not express this, so a failure there is not an error here."""
+        try:
+            os.chmod(path, 0o600)
+        except OSError:
+            if os.name != 'nt':
+                raise
 
     def setting(self, key):
         rows = self.rows('SELECT value FROM settings WHERE key=?', (key,))
@@ -1455,7 +1485,12 @@ class Hub:
         return True
 
     def forget_device(self, digest):
-        """Sign a device out for good: revoke and sign-out both end here."""
+        """Sign a device out for good: revoke and sign-out both end here.
+
+        The row is the whole record of that device, the sealed channel included — its room, this
+        computer's private key for it, and the phone's public key are columns on it, so deleting
+        the row is what takes them away. With secure_delete on, the bytes go too.
+        """
         with self.lock:
             self.db.execute('DELETE FROM devices WHERE hash=?', (digest,))
             self.db.execute('DELETE FROM push_subscriptions WHERE device=?', (digest,))
