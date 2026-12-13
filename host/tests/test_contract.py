@@ -56,6 +56,7 @@ OWNER_ONLY = (
     ('POST', '/api/external/view', {'reference': 'x'}),
     ('POST', '/api/sessions/delete', {'id': 'x'}),
     ('POST', '/api/agent-signals', {'agent': 'codex', 'enabled': True}),
+    ('POST', '/api/relay', {'relay': ''}),
     ('POST', '/api/context/delete', {'id': 'x'}),
     ('POST', '/api/workspaces/add', {'path': '/tmp'}),
     ('POST', '/api/workspaces/choose', {}),
@@ -2002,6 +2003,39 @@ class OwnerOnlyContract(ContractCase):
                 self.assertEqual(self.request(method, path, body).status, 401)
         self.tunnel.start.assert_not_called()
         self.tunnel.stop.assert_not_called()
+
+
+class RelaySetting(ContractCase):
+    """The address of your own relay Worker: owner only, stored, and it dials nothing."""
+
+    def test_an_address_is_stored_and_shown_back_to_the_owner_only(self):
+        response = self.request('POST', '/api/relay', {'relay': 'https://relay.example.workers.dev'}, cookie=self.owner)
+        self.assertEqual(response.status, 200)
+        self.assertEqual(response.json(), {'relay': 'https://relay.example.workers.dev'})
+        owner_state = self.request('GET', '/api/state', cookie=self.owner).json()
+        self.assertEqual(owner_state['relay'], 'https://relay.example.workers.dev')
+        # A phone is told nothing about where this computer would dial out to.
+        self.assertNotIn('relay', self.request('GET', '/api/state', cookie=self.phone).json())
+
+    def test_an_address_can_be_cleared(self):
+        self.request('POST', '/api/relay', {'relay': 'https://relay.example.workers.dev'}, cookie=self.owner)
+        self.assertEqual(self.request('POST', '/api/relay', {'relay': ''}, cookie=self.owner).json(), {'relay': ''})
+        self.assertEqual(self.request('GET', '/api/state', cookie=self.owner).json()['relay'], '')
+
+    def test_a_refused_address_is_not_stored(self):
+        self.request('POST', '/api/relay', {'relay': 'https://relay.example.workers.dev'}, cookie=self.owner)
+        for bad in ('http://relay.example.com', 'https://relay.example.com/r/abc', 'https://localhost'):
+            with self.subTest(bad):
+                response = self.request('POST', '/api/relay', {'relay': bad}, cookie=self.owner)
+                self.assertEqual(response.status, 400)
+                self.assertEqual(response.json()['code'], 'RELAY_ADDRESS_INVALID')
+        self.assertEqual(self.request('GET', '/api/state', cookie=self.owner).json()['relay'],
+                         'https://relay.example.workers.dev', 'the address that was already there is untouched')
+
+    def test_storing_an_address_starts_nothing(self):
+        """An address is an address. Phone access still waits for an explicit choice."""
+        self.request('POST', '/api/relay', {'relay': 'https://relay.example.workers.dev'}, cookie=self.owner)
+        self.tunnel.start.assert_not_called()
 
 
 class RouteTableContract(unittest.TestCase):

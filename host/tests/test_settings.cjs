@@ -156,6 +156,58 @@ const phone = matches => () => ({matches});
     assert.equal(host.$('signals-error').textContent, 'Only this computer can do that.');
   }
 
+  // ---- Your own relay: owner only, settled by the button rather than by typing, and it is
+  // the host's answer — never what was typed — that the field and the stored state keep.
+  {
+    const {showRelay} = await load('views/settings.js');
+    const shared = await load('store.js');
+    shared.store.state = {owner: false, agents: [], sessions: []};
+    showRelay();
+    assert.equal(host.$('relay-settings').hidden, true, 'a phone does not see this');
+    shared.store.state = {owner: true, agents: [], sessions: [], relay: 'https://relay.example.workers.dev'};
+    showRelay();
+    assert.equal(host.$('relay-settings').hidden, false);
+    const field = host.$('relay-address');
+    assert.equal(field.value, 'https://relay.example.workers.dev', 'the stored address is shown');
+
+    // A half-typed address is not wiped by a redraw landing underneath it.
+    field.value = 'https://half-typed';
+    field.focus();
+    showRelay();
+    assert.equal(field.value, 'https://half-typed', 'typing survives a redraw');
+    document.activeElement = null;
+    showRelay();
+    assert.equal(field.value, 'https://relay.example.workers.dev', 'once it is left, it shows the truth again');
+
+    // Saving sends the trimmed address and then displays whatever the host made of it.
+    host.route({'POST /api/relay': ({body}) => ({relay: body.relay.toLowerCase().replace(/\/$/, '')})});
+    field.value = '  https://Relay.Example.Workers.Dev/  ';
+    await host.$('relay-save').onclick();
+    assert.deepEqual(host.requests('POST /api/relay').at(-1).body,
+      {relay: 'https://Relay.Example.Workers.Dev/'}, 'the address is trimmed, not otherwise touched');
+    assert.equal(field.value, 'https://relay.example.workers.dev', 'the field shows what the host stored');
+    assert.equal(shared.store.state.relay, 'https://relay.example.workers.dev');
+    assert.match(host.$('relay-status').textContent, /once relaying is switched on/,
+      'saving an address switches nothing on by itself');
+    assert.equal(host.$('relay-error').textContent, '');
+
+    // Clearing it says plainly that nothing has been switched on.
+    host.route({'POST /api/relay': () => ({relay: ''})});
+    field.value = '';
+    await host.$('relay-save').onclick();
+    assert.equal(shared.store.state.relay, '');
+    assert.match(host.$('relay-status').textContent, /stays off until you turn it on/);
+
+    // A refused address shows the host's own words and stores nothing.
+    const refusal = 'That is not a https:// web address.';
+    host.route({'POST /api/relay': () => fail(400, refusal, 'RELAY_ADDRESS_INVALID')});
+    field.value = 'http://relay.example';
+    await host.$('relay-save').onclick();
+    assert.equal(host.$('relay-error').textContent, refusal);
+    assert.equal(shared.store.state.relay, '', 'a refused address is not stored');
+    assert.equal(host.$('relay-status').textContent, '', 'and is not reported as saved');
+  }
+
   // Every settings control sits inside its label, and the label is the whole row: at least
   // 44 px tall and as wide as the card, so a tap anywhere on the row works.
   const fs = require('node:fs');
@@ -172,5 +224,5 @@ const phone = matches => () => ({matches});
   assert.match(rule, /width: 100%/, 'the label spans the row');
   assert.match(rule, /cursor: pointer/);
 
-  console.log('PASS: terminal text size 12–16 with desktop/phone defaults, theme radios, live terminal update, whole-row 44 px labels (fixtures only)');
+  console.log('PASS: terminal text size 12–16 with desktop/phone defaults, theme radios, live terminal update, question signals, your own relay address saved by the button and never by typing, whole-row 44 px labels (fixtures only)');
 })().catch(error => { console.error(error); process.exit(1); });

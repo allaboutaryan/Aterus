@@ -232,6 +232,14 @@ def agent_signals(h, request):
     return h.reply(200, h.hub.set_agent_signal(str(request.body.get('agent', '')), enabled))
 
 
+@route('POST', '/api/relay', 'owner')
+def relay_address(h, request):
+    # Where this computer's own relay Worker lives, for anyone who would rather hold the
+    # allowance themselves. Owner only, and storing an address connects to nothing: it is the
+    # address a later version dials, and the quick tunnel stays off until you choose it.
+    return h.reply(200, h.hub.set_relay_address(request.body.get('relay', '')))
+
+
 @route('POST', '/api/revoke', 'owner')
 def revoke(h, request):
     if request.body.get('hash') == request.device['hash']:
@@ -476,6 +484,8 @@ def state(h, request):
         # Phones waiting for approval, for the badge on Devices. Counts only; no names or codes.
         result['pending_pairs'] = len(hub.pair_gate.requests())
         result['agent_signals'] = hub.agent_signals()
+        # Owner only: a phone has no business knowing where this computer would dial out to.
+        result['relay'] = hub.relay_address()
     return h.reply(200, result)
 
 

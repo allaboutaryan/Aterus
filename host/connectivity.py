@@ -12,12 +12,44 @@ import shutil
 import subprocess
 import threading
 import time
+from urllib.parse import urlsplit
+
+from errors import ApiError
 
 
 CONNECTOR_ROOT = Path(__file__).resolve().parent
 INSTALL_URL = 'https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/downloads/'
 QUICK_ORIGIN = re.compile(r'https://[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.trycloudflare\.com\Z')
 URL_TOKEN = re.compile(r'https://[^\s"<>|]+')
+
+
+RELAY_LIMIT = 200
+
+
+def relay_origin(value):
+    """The address of a relay Worker: an HTTPS origin, and nothing else after the host name.
+
+    Empty means no relay, which is the default and leaves the quick tunnel as the only way in.
+    Nothing here starts a connection; it only decides what may be stored.
+    """
+    text = str(value or '').strip()
+    if not text:
+        return ''
+    refuse = ApiError('Enter the https:// address of your Worker, with nothing after the host name.',
+                      'RELAY_ADDRESS_INVALID')
+    if len(text) > RELAY_LIMIT:
+        raise refuse
+    parts = urlsplit(text)
+    if (parts.scheme != 'https' or not parts.hostname or parts.username or parts.password
+            or parts.query or parts.fragment or parts.path not in ('', '/')):
+        raise refuse
+    host = parts.hostname.lower()
+    if host in ('localhost', '127.0.0.1', '::1') or host.endswith('.local'):
+        # A phone's idea of localhost is the phone. An address only this computer can reach is
+        # not a relay, and storing it would look like it worked.
+        raise ApiError('A phone cannot reach an address on this computer. Use the address Cloudflare gave your Worker.',
+                       'RELAY_ADDRESS_INVALID')
+    return 'https://' + parts.netloc.lower()
 
 
 def connector_executable():

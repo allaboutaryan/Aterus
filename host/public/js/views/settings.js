@@ -13,6 +13,31 @@ import {setTerminalFontSize as applyTerminalFontSize, setTerminalScreenReader as
 // sessions started afterwards, never editing the agent's own files.
 const SIGNALS = [['codex', 'Codex'], ['gemini', 'Gemini CLI'], ['claude', 'Claude Code']];
 
+// The relay this computer would use. Owner only: a phone has no business seeing it, and
+// nothing here connects to anything — it is an address, saved for later.
+export function showRelay() {
+  const owner = !!store.state?.owner;
+  $('relay-settings').hidden = !owner;
+  if (!owner) return;
+  const field = $('relay-address');
+  // Never overwrite an address being typed; the Save button is what settles it.
+  if (globalThis.document?.activeElement !== field) field.value = store.state.relay || '';
+}
+
+function bindRelay() {
+  const field = $('relay-address'), save = $('relay-save');
+  save.onclick = protect(async () => {
+    setText($('relay-error'), '');
+    setText($('relay-status'), '');
+    const result = await api('/api/relay', {relay: field.value.trim()});
+    if (store.state) store.state.relay = result.relay;
+    field.value = result.relay;
+    setText($('relay-status'), result.relay
+      ? 'Saved. Your phone will use this once relaying is switched on.'
+      : 'Cleared. Phone access goes through a tunnel, and stays off until you turn it on.');
+  }, 'relay-error');
+}
+
 export function showSignals() {
   const owner = !!store.state?.owner;
   $('signal-settings').hidden = !owner;
@@ -55,9 +80,11 @@ export function bindSettings() {
     applyTerminalFontSize(setTerminalFontSize(size.value));
   });
   // A− / A+ and pinch in a session change it too: show the current size each time.
+  bindRelay();
   onRoute('settings', () => {
     size.value = String(terminalFontSize());
     showSignals();
+    showRelay();
     showPush();
   });
   bindSignals();
