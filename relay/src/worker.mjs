@@ -20,7 +20,35 @@ export const CLOSE = {
   replaced: 4000,   // another connection took this role
   peerGone: 4001,   // the other party disconnected
   textFrame: 4003,  // a text frame was sent; only sealed bytes may cross
+  tooLarge: 4004,   // a frame over FRAME_LIMIT
+  tooBusy: 4005,    // this room asked the relay to carry more than its share
 };
+
+// What one room may push through someone else's Worker. These are not guesses: the computer
+// reads a terminal in 16 KiB blocks and an agent's output in blocks of at most 64 KiB, so a
+// frame carrying one chunk, JSON and all, has a long way to go before it reaches 256 KiB --
+// which is itself a quarter of the message size the runtime would accept. The budget is per
+// room, because a room is the only unit this Worker can tell apart.
+const FRAME_LIMIT = 256 * 1024;
+const BYTE_BURST = 4 * 1024 * 1024;   // bytes a room may send at once
+const BYTE_RATE = 1024 * 1024;        // bytes a second it earns back
+const FRAME_BURST = 600;              // frames a room may send at once
+const FRAME_RATE = 200;               // frames a second it earns back
+
+// A bucket that fills at `rate` a second and holds `burst`. Nothing here is written to storage:
+// the relay stores nothing it carried, and that includes how much of it there was. A room that
+// hibernates wakes with a full bucket, which is the right answer for a room that was idle long
+// enough to hibernate.
+function bucket(burst, rate) {
+  let left = burst, when = null;
+  return (now, cost) => {
+    if (when !== null) left = Math.min(burst, left + ((now - when) / 1000) * rate);
+    when = now;
+    if (left < cost) return false;
+    left -= cost;
+    return true;
+  };
+}
 
 export default {
   async fetch(request, env) {
@@ -36,8 +64,11 @@ export default {
 };
 
 export class Room {
-  constructor(state) {
+  constructor(state, env, now = () => Date.now()) {
     this.state = state;
+    this.now = now;
+    this.bytes = bucket(BYTE_BURST, BYTE_RATE);
+    this.frames = bucket(FRAME_BURST, FRAME_RATE);
   }
 
   // One room holds at most two sockets, one per role. A third connection does not join: it takes
@@ -59,6 +90,19 @@ export class Room {
     // A string arrived, so something upstream is sending readable text. Refuse it rather than
     // forward it: a path that carries plaintext once will carry it again.
     if (typeof message === 'string') return ws.close(CLOSE.textFrame, 'binary frames only');
+    // Measured and charged before it is forwarded, so an over-budget frame reaches nobody.
+    // Closing rather than dropping is deliberate: the receiver refuses any counter at or below
+    // the last one it accepted, so a frame quietly dropped here would wedge the channel for
+    // good. A close ends the connection the phone can rebuild, with keys and counters it
+    // already has, and tells it why.
+    const size = message.byteLength;
+    if (size > FRAME_LIMIT) return ws.close(CLOSE.tooLarge, 'frame too large');
+    const now = this.now();
+    // Both buckets are charged, never short-circuited: a half-updated limiter is a limiter
+    // whose next answer is wrong.
+    const framesLeft = this.frames(now, 1);
+    const bytesLeft = this.bytes(now, size);
+    if (!framesLeft || !bytesLeft) return ws.close(CLOSE.tooBusy, 'relay busy');
     for (const peer of this.state.getWebSockets(this.peerOf(ws))) peer.send(message);
   }
 

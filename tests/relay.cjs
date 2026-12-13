@@ -257,5 +257,87 @@ const request = (url, {upgrade = true} = {}) => ({
   const elsewhere = seal.channel({send: phoneKeys.send, receive: phoneKeys.receive, room: vectors.otherRoom});
   await assert.rejects(() => elsewhere.open(Buffer.from(phoneSocket.sent[0])), 'a frame of another room is refused');
 
-  console.log('PASS: relay routes by room id alone, serves one WebSocket door, holds two parties, serves no part of the app shell, forwards only sealed bytes, keeps the object hibernatable, carries sealed frames it cannot read, and cannot make a frame count twice by sending it twice (fixtures only)');
+  // ---- What one room may push through a Worker somebody else pays for. A cap and a rate are
+  // only worth having if they are measured before the frame is forwarded, and if a frame that
+  // exceeds them reaches nobody. The clock is injected, so none of this waits on real seconds.
+  let clock = 1_000_000;
+  const limited = () => {
+    const room = new Room(new FakeState(), {}, () => clock);
+    return room;
+  };
+  const sockets = async room => [
+    (await room.fetch(request('https://r.example/r/' + ROOM + '?role=host'))).webSocket.peer,
+    (await room.fetch(request('https://r.example/r/' + ROOM + '?role=phone'))).webSocket.peer,
+  ];
+  const frameOf = size => new ArrayBuffer(size);
+
+  // A frame over the cap is closed on, and the far end never sees it.
+  const capped = limited();
+  const [big, watching] = await sockets(capped);
+  capped.webSocketMessage(big, frameOf(256 * 1024 + 1));
+  assert.equal(big.closed?.code, CLOSE.tooLarge, 'a frame over the cap closes the socket that sent it');
+  assert.equal(watching.sent.length, 0, 'and the far end never saw it');
+
+  // A frame exactly at the cap is carried: the limit is a limit, not a margin.
+  const atTheLine = limited();
+  const [exact, peer] = await sockets(atTheLine);
+  atTheLine.webSocketMessage(exact, frameOf(256 * 1024));
+  assert.equal(exact.closed, null, 'a frame exactly at the cap is allowed');
+  assert.equal(peer.sent.length, 1, 'and it is forwarded');
+
+  // A room that sends more than its burst of frames is told the relay is busy, and the frame
+  // that crossed the line is not forwarded either.
+  const flooding = limited();
+  const [fast, quiet] = await sockets(flooding);
+  for (let i = 0; i < 600; i++) flooding.webSocketMessage(fast, frameOf(1));
+  assert.equal(fast.closed, null, 'the burst itself is allowed: 600 frames is the burst');
+  assert.equal(quiet.sent.length, 600, 'all 600 were forwarded');
+  flooding.webSocketMessage(fast, frameOf(1));
+  assert.equal(fast.closed?.code, CLOSE.tooBusy, 'the 601st in the same instant is refused');
+  assert.equal(quiet.sent.length, 600, 'and it was not forwarded');
+
+  // Waiting earns the budget back, so an ordinary session that pauses is never punished for
+  // what it sent a second ago.
+  const recovering = limited();
+  const [steady, listening] = await sockets(recovering);
+  for (let i = 0; i < 600; i++) recovering.webSocketMessage(steady, frameOf(1));
+  clock += 1000;                                  // one second: 200 frames back
+  for (let i = 0; i < 200; i++) recovering.webSocketMessage(steady, frameOf(1));
+  assert.equal(steady.closed, null, 'a second of waiting earns the frames back');
+  assert.equal(listening.sent.length, 800, 'and all of them crossed');
+
+  // Bytes are budgeted separately from frames, so a few very large frames are caught even though
+  // the frame count is nowhere near its burst.
+  const heavy = limited();
+  const [bulk, far] = await sockets(heavy);
+  for (let i = 0; i < 16; i++) heavy.webSocketMessage(bulk, frameOf(256 * 1024));   // 4 MiB: the burst
+  assert.equal(bulk.closed, null, '16 full frames is exactly the byte burst');
+  heavy.webSocketMessage(bulk, frameOf(256 * 1024));
+  assert.equal(bulk.closed?.code, CLOSE.tooBusy, 'the next full frame is over the byte budget');
+  assert.equal(far.sent.length, 16, 'and the far end got only what was within budget');
+
+  // Each room has its own budget. A room that is being hammered must not be able to close the
+  // socket of a room that is behaving.
+  const noisy = limited();
+  const calm = limited();
+  const [loud] = await sockets(noisy);
+  const [polite, politePeer] = await sockets(calm);
+  for (let i = 0; i < 601; i++) noisy.webSocketMessage(loud, frameOf(1));
+  assert.equal(loud.closed?.code, CLOSE.tooBusy, 'the noisy room is stopped');
+  calm.webSocketMessage(polite, frameOf(1));
+  assert.equal(polite.closed, null, 'the quiet room is untouched');
+  assert.equal(politePeer.sent.length, 1, 'and still carrying');
+
+  // Counting what crossed is not the same as keeping it. The limiter lives in memory on the
+  // object; nothing about a room's traffic is written down.
+  assert.deepEqual(noisy.state.storageCalls, [], 'the relay writes down no part of what it counted');
+
+  // Both new codes have text a person can read. A close with nothing to show for it is a phone
+  // that silently stops working.
+  const problems = fs.readFileSync(path.join(ROOT, 'host/public/js/problems.js'), 'utf8');
+  for (const code of ['RELAY_BUSY', 'RELAY_FRAME_TOO_LARGE']) {
+    assert.match(problems, new RegExp('^  ' + code + ": '[^']{40,}',$", 'm'), code + ' has fixed, friendly text');
+  }
+
+  console.log('PASS: relay routes by room id alone, serves one WebSocket door, holds two parties, serves no part of the app shell, forwards only sealed bytes, keeps the object hibernatable, carries sealed frames it cannot read, cannot make a frame count twice by sending it twice, and holds each room to a frame size, a frame rate and a byte rate it cannot write down (fixtures only)');
 })().catch(error => { console.error(error); process.exitCode = 1; });

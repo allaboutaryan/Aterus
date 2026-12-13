@@ -52,6 +52,21 @@ That is comfortable for a few dozen people using Aterus an hour a day. It is not
 relay. When it is exceeded, connections fail; nothing is billed, and the counters reset at
 00:00 UTC.
 
+And because that allowance is shared, one room is held to a budget: a frame may be at most
+**256 KiB**, a room may send **600 frames** or **4 MiB** at once, and it earns that back at
+**200 frames** and **1 MiB** a second. The computer reads a terminal in 16 KiB blocks and an
+agent's output in blocks of at most 64 KiB, so an ordinary session is nowhere near any of those;
+the numbers are there to stop one room spending everybody's day on its own.
+
+A room that goes over is closed with code 4004 (too large) or 4005 (relay busy), not throttled
+silently. That is deliberate. The far end refuses any frame numbered at or below the last one it
+accepted, so a frame dropped quietly here would wedge the channel for good; a close is something
+the phone can recover from, with keys and counters it already has.
+
+None of it is written down. The budget lives in memory on the Durable Object, so a room that
+goes quiet long enough to hibernate wakes with a full one — which is the right answer for a room
+that was idle. The relay still stores nothing it carried, including how much of it there was.
+
 Two answers, both free:
 
 1. **The shared relay**, with the quick tunnel as the fallback the moment it saturates. The
