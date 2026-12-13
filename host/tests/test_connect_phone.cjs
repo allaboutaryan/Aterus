@@ -4,6 +4,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 const {pathToFileURL} = require('node:url');
 
+const {createIndexedDB} = require('./fixtures/idb.cjs');
+
 const PUBLIC = path.join(__dirname, '../public');
 
 class Element {
@@ -193,13 +195,16 @@ const load = file => import(pathToFileURL(path.join(PUBLIC, 'js', file)).href);
   assert.doesNotMatch(html, /device-panel|create-code|pairing-output/, 'legacy pairing panel removed');
   for (const file of ['views/auth.js', 'views/devices.js']) {
     const source = fs.readFileSync(path.join(PUBLIC, 'js', file), 'utf8');
-    assert.doesNotMatch(source, /localStorage|sessionStorage|caches\./, 'pair request secret stays in memory');
+    assert.doesNotMatch(source, /localStorage|sessionStorage|caches\.|indexedDB/, 'the pairing secret stays in memory, and storage is only ever reached through keystore.js');
     assert.doesNotMatch(source, /\.prepend\(|createElement\('section'\)/, 'no runtime panel injection');
   }
   // ---- The sealed channel is agreed while pairing, and only once the owner has approved.
   {
     const sealing = setup(store);
-    forgetChannel();
+    // The device this phone is: whatever it writes down here is what a reload will find.
+    const device = new Map();
+    setGlobal('indexedDB', createIndexedDB({data: device}));
+    await forgetChannel();
     assert.equal(sealedChannel(), null, 'nothing is agreed before a pairing');
 
     // The computer's half, made here the way the computer makes it.
@@ -237,6 +242,11 @@ const load = file => import(pathToFileURL(path.join(PUBLIC, 'js', file)).href);
     assert.equal(agreed.room, room, 'and knows which room to meet in');
 
     assert.deepEqual([agreed.sent, agreed.received], [0, 0], 'and starts both counts at nothing');
+    // Written down at approval, before a single frame has moved. A phone that pairs and is then
+    // closed straight away must still have its channel next time, so this cannot wait for the
+    // first frame to save it.
+    assert.ok(device.has('relay'), 'the channel is on the device as soon as it is agreed');
+    assert.deepEqual([device.get('relay').sent, device.get('relay').received], [0, 0]);
 
     // The two halves really are one channel: what the computer seals, this phone opens.
     const computerKeys = await seal.derive(computer.privateKey, phonePublic, 'host', computer.public);
@@ -254,10 +264,49 @@ const load = file => import(pathToFileURL(path.join(PUBLIC, 'js', file)).href);
     const strangerKeys = await seal.derive(stranger.privateKey, phonePublic, 'host', stranger.public);
     await assert.rejects(() => seal.open(strangerKeys.receive, reply, room), 'an unpaired computer reads nothing');
 
-    forgetChannel();
+    // ---- Kept on the device, and kept narrowly: the channel and nothing else. The pairing
+    // secret and the code typed on the computer are not part of this record and never were.
+    assert.deepEqual(Object.keys(device.get('relay')).sort(), ['receive', 'received', 'room', 'send', 'sent'],
+      'the record is the channel, and nothing more of the pairing');
+    assert.equal(device.get('relay').room, room);
+    assert.equal(JSON.stringify(device.get('relay')).includes('s2'), false, 'the pairing secret is not written down');
+
+    // ---- The reload. A phone reopening its Home Screen icon starts with nothing in memory, so
+    // this is a fresh copy of the page reading the same device. No pairing happens here: there
+    // is no code to type, no request to approve, and no new key pair.
+    const offeredBefore = offered;
+    const reopened = await import(pathToFileURL(path.join(PUBLIC, 'js', 'views/auth.js')).href + '?reload');
+    assert.equal(reopened.sealedChannel(), null, 'the new page starts with nothing in memory');
+    sealing.setHandler(async url => {
+      if (url === '/api/state') return {owner: false, agents: [], sessions: []};
+      if (url === '/api/pair-request' || url === '/api/pair-status') throw new Error('a reload must not pair again');
+      return {};
+    });
+    await reopened.boot();
+    const resumed = reopened.sealedChannel();
+    assert.ok(resumed, 'the phone has its channel back');
+    assert.equal(resumed.room, room, 'in the same room as before');
+    assert.equal(offered, offeredBefore, 'and no new key pair was offered to anybody');
+    assert.deepEqual([resumed.sent, resumed.received], [agreed.sent, agreed.received],
+      'with the counters it had, so nothing it already accepted can arrive again');
+
+    // It is the same channel, not merely a similar one: the computer's next frame opens, and the
+    // frame it had already taken before the reload does not.
+    const next = await seal.seal(computerKeys.send, new TextEncoder().encode('still here'), room, resumed.received + 1);
+    assert.equal(Buffer.from(await resumed.open(next)).toString(), 'still here');
+    await assert.rejects(() => resumed.open(frame), 'a frame accepted before the reload is still refused after it');
+    assert.equal(device.get('relay').received, resumed.received, 'and the new mark is written down too');
+
+    // ---- Signing out takes it off the device, not just out of memory. Revocation arrives at
+    // the same place: the host answers 401, the page forgets, and the key goes with it.
+    await reopened.signedOut();
+    assert.equal(reopened.sealedChannel(), null, 'being signed out gives up the channel');
+    assert.equal(device.size, 0, 'and the keys are gone from the device');
+
+    await forgetChannel();
     assert.equal(sealedChannel(), null, 'signing out gives up the channel');
   }
 
   setGlobal('setTimeout', realSetTimeout);
-  console.log('PASS: immediate fragment stripping, memory-only pending pairing, grouped code to type on the computer, approved/rejected/expired/invalid states with one way back, disconnected QR invalidation, static Devices view, sealed channel agreed at approval (fixtures only)');
+  console.log('PASS: immediate fragment stripping, memory-only pending pairing, grouped code to type on the computer, approved/rejected/expired/invalid states with one way back, disconnected QR invalidation, static Devices view, sealed channel agreed at approval, kept across a reload with its counters and given up on sign-out or revocation (fixtures only)');
 })().catch(error => { console.error(error); process.exitCode = 1; });

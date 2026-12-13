@@ -116,21 +116,31 @@ export async function open(receiving, frame, room, last = 0) {
 // The two keys, the room and the counters together: the one place the replay rule lives, so no
 // caller has to remember it. Counters are plain numbers so they can be written down and read
 // back when the phone reopens.
-export function channel({send, receive, room, sent = 0, received = 0}) {
+//
+// `remember` is called with the whole record whenever a counter moves, and awaited before the
+// frame is handed over or the plaintext returned. Awaiting it is the point: a counter that is
+// only in memory is a counter that a crash resets, and a receiver that has forgotten what it
+// accepted will accept it again. A phone with no storage passes nothing and runs as before.
+export function channel({send, receive, room, sent = 0, received = 0, remember}) {
   const state = {send, receive, room, sent, received};
+  const record = () => ({room: state.room, send: state.send, receive: state.receive,
+    sent: state.sent, received: state.received});
+  const kept = async () => { if (remember) await remember(record()); };
   return {
     get sent() { return state.sent; },
     get received() { return state.received; },
     get room() { return state.room; },
-    keys: () => ({send: state.send, receive: state.receive}),
+    record,
     async seal(plaintext) {
       const frame = await seal(state.send, plaintext, state.room, state.sent + 1);
       state.sent += 1;
+      await kept();
       return frame;
     },
     async open(frame) {
       const {plaintext, counter} = await open(state.receive, frame, state.room, state.received);
       state.received = counter;
+      await kept();
       return plaintext;
     },
   };

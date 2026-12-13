@@ -4,8 +4,12 @@
 // Pairing is also where the sealed channel is agreed. This phone makes a key pair, sends the
 // public half with its request, and learns the computer's own only once the owner has approved
 // — the step they confirm by typing six digits. The private half is not extractable, so no
-// script can read it back out, and it lives only as long as this page does.
+// script can read it back out — not even this one, and not a shell update that should never
+// have shipped. What it can do is outlive the page, because the browser will keep a key it
+// cannot export: see keystore.js. Without that, closing the Home Screen icon lost the channel
+// and the phone had to be paired again to come back through the relay.
 import {api} from '../api.js';
+import {clearChannel, loadChannel, saveChannel} from '../keystore.js';
 import {channel as makeChannel, derive, generate} from '../seal.js';
 import {retryDelay, startConnection, stopConnection} from '../connection.js';
 import {$, protect} from '../dom.js';
@@ -14,16 +18,28 @@ import {forgetPush} from './push.js';
 import {closeTerminal} from './terminal.js';
 import {forgetDrawn, refresh} from './workspace.js';
 
-// The agreed channel, for the relay transport to use. Null until a pairing is approved, and
-// null again the moment this phone signs out.
+// The agreed channel, for the relay transport to use. Null until a pairing is approved or one
+// is read back from storage, and null again the moment this phone signs out.
 let channel = null;
 
 export function sealedChannel() {
   return channel;
 }
 
+// Both halves of giving it up: out of memory now, and off the device. Sign-out and revocation
+// are the same event from here — the keys stop being a way in, so they stop being kept.
 export function forgetChannel() {
   channel = null;
+  return clearChannel();
+}
+
+// Rebuild a saved channel from what the browser kept. The counters come back with it, so a phone
+// that reopens still refuses every frame it had already accepted.
+function restore(record) {
+  return makeChannel({
+    send: record.send, receive: record.receive, room: record.room,
+    sent: record.sent, received: record.received, remember: saveChannel,
+  });
 }
 
 export function showAuth() {
@@ -40,22 +56,30 @@ export function onSignedOut(reset) {
   resets.push(reset);
 }
 
-// Forget everything the workspace showed and return to the sign-in screen.
+// Forget everything the workspace showed and return to the sign-in screen. This is where both
+// signing out and being revoked arrive, so it is where the channel is given up.
 function forget() {
+  channel = null;
+  // Started here and handed back, so a caller that can wait for the key to be off the device
+  // does. Nothing on screen waits for storage, but a revoked device should not be told it is
+  // signed out before its key is gone.
+  const cleared = clearChannel().catch(() => false);
   store.state = null;
   store.lastStates = {};
   forgetDrawn();
   for (const id of ['sessions', 'agent-list', 'agent-cards', 'devices-list', 'phone-requests']) $(id).replaceChildren();
   for (const reset of resets) reset();
   showAuth();
+  return cleared;
 }
 
 // The host answered 401 after this device was signed in: revoked, idle too long or signed
 // out elsewhere. Forget everything it showed, say so once, and stop polling; no retries.
-export function signedOut() {
+export async function signedOut() {
   const wasSignedIn = !!store.state;
-  forget();
+  const cleared = forget();
   if (wasSignedIn) $('auth-error').textContent = 'This device was signed out. Pair again.';
+  await cleared;
 }
 
 // Read a one-time owner token from #owner=…, remove it from the address bar
@@ -63,6 +87,12 @@ export function signedOut() {
 // refreshes every 4 s and handles reconnecting, offline and restarts).
 export async function boot() {
   stopConnection();
+  // A phone reopening its Home Screen icon has a channel on the device but none in memory. Read
+  // it back before anything wants to use it; a phone with nothing saved simply has none.
+  if (!channel) {
+    const saved = await loadChannel();
+    if (saved) channel = restore(saved);
+  }
   const token = new URLSearchParams(location.hash.slice(1)).get('owner');
   if (token) {
     history.replaceState(null, '', location.pathname);
@@ -163,7 +193,14 @@ export function createPhonePairing({onApproved = boot} = {}) {
       const keys = await derive(request.keys.privateKey, relay.public, 'phone', request.keys.public);
       // A channel rather than two bare keys: the counters that keep a frame from being replayed
       // live inside it, so nothing that sends on this has to remember them.
-      return makeChannel({send: keys.send, receive: keys.receive, room: relay.room});
+      const agreed = makeChannel({
+        send: keys.send, receive: keys.receive, room: relay.room, remember: saveChannel,
+      });
+      // Written down now, so the next visit does not have to pair again. A browser that will not
+      // keep it is not a reason to refuse a pairing the owner just approved: the phone works,
+      // it simply forgets when it closes.
+      await saveChannel(agreed.record());
+      return agreed;
     } catch (error) {
       // A key this phone cannot agree on is not a reason to refuse a pairing the owner approved.
       return null;
@@ -254,9 +291,10 @@ export function bindAuth({onApproved = boot} = {}) {
   $('logout').onclick = protect(async () => {
     await api('/api/logout', {});
     forget();
-    // The sealed channel goes with the sign-in it belonged to. Signing in again pairs again,
-    // which agrees a new key pair rather than reusing the one this phone just gave up.
-    forgetChannel();
+    // The sealed channel goes with the sign-in it belonged to, and off the device with it.
+    // Signing in again pairs again, which agrees a new key pair rather than reusing the one
+    // this phone just gave up. Never holds up signing out.
+    forgetChannel().catch(() => {});
     // This browser stops receiving alerts too; never holds up signing out.
     forgetPush().catch(() => {});
   });
