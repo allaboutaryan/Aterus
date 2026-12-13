@@ -22,8 +22,15 @@ const PUBLIC = [
 // an update that is not signed by the same key does not install, and the shell already here
 // keeps running.
 //
-// The limit, plainly: the first install is trusted blindly. If that one was already tampered
-// with, this pins the wrong key and protects the wrong shell. SECURITY.md says so too.
+// Be exact about what that is worth. This file is not covered by the signature it checks, and
+// the browser fetches a new copy of this file from the origin on its own schedule — a worker
+// cannot refuse its own replacement. Whoever serves the origin can therefore ship a sw.js with
+// these checks removed. So what is enforced here is narrower than it sounds: tampering with the
+// shell files is detected while THIS worker is the one running. It is not protection against
+// the origin, and the origin must be one the owner controls.
+//
+// The other limit: the first install is trusted blindly. If that one was already tampered with,
+// this pins the wrong key and protects the wrong shell. SECURITY.md says both of these too.
 const SHELL_KEY = '';
 const TRUST = 'aterus-trust';
 const PINNED = '/__aterus_shell_key';
