@@ -6,7 +6,7 @@
 // — the step they confirm by typing six digits. The private half is not extractable, so no
 // script can read it back out, and it lives only as long as this page does.
 import {api} from '../api.js';
-import {derive, generate} from '../seal.js';
+import {channel as makeChannel, derive, generate} from '../seal.js';
 import {retryDelay, startConnection, stopConnection} from '../connection.js';
 import {$, protect} from '../dom.js';
 import {store} from '../store.js';
@@ -161,7 +161,9 @@ export function createPhonePairing({onApproved = boot} = {}) {
     if (!request.keys || !relay || !relay.room || !relay.public) return null;
     try {
       const keys = await derive(request.keys.privateKey, relay.public, 'phone', request.keys.public);
-      return {room: relay.room, send: keys.send, receive: keys.receive};
+      // A channel rather than two bare keys: the counters that keep a frame from being replayed
+      // live inside it, so nothing that sends on this has to remember them.
+      return makeChannel({send: keys.send, receive: keys.receive, room: relay.room});
     } catch (error) {
       // A key this phone cannot agree on is not a reason to refuse a pairing the owner approved.
       return null;

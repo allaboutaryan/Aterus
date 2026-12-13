@@ -4,35 +4,66 @@
   "kdf": "HKDF-SHA256",
   "cipher": "AES-256-GCM",
   "version": 1,
-  "salt": "60LVcibBK0rcCM6tMcs3n_6Jq1EJwUWaP7p9duPvM6U",
+  "counterBytes": 8,
+  "salt": "hWTwv3W2D1c8klmdF77050tVmbvMLcIxXGcB3w6RcuA",
+  "room": "eF3zbhZGH0kfxt-ENj6TMd03vo5s-LlXwjC8yDyZ0XU",
+  "otherRoom": "UMsPXWtwLjeVCANSyTK735AUjadr4ecr0TQFwbQ3pwk",
   "host": {
-    "d": "5stpDif-dKXPPLdy22OYX41OauDk2HW0u2TRsxleibY",
-    "x": "2RaBcU-ChBX_aeqEeAGz3tIbH-cK_ObtJhn3D8wyUeY",
-    "y": "BVWyXesfqCZX7ypKyDZxiQTVf7B4xeYm0xC3ZkyjJYI",
-    "public": "BNkWgXFPgoQV_2nqhHgBs97SGx_nCvzm7SYZ9w_MMlHmBVWyXesfqCZX7ypKyDZxiQTVf7B4xeYm0xC3ZkyjJYI"
+    "d": "bVoZhFl0cXwyBwsmKDfn9u7AXn0CHO5twSDfgjj9roE",
+    "x": "532hf6dViQWYEfM2JNI--RnzAYvmuKRhkIaZeFNBowc",
+    "y": "ubDzdO5e5lhKZ61TcOLjWcF7iWNObrkOBTWgaIU-2RA",
+    "public": "BOd9oX-nVYkFmBHzNiTSPvkZ8wGL5rikYZCGmXhTQaMHubDzdO5e5lhKZ61TcOLjWcF7iWNObrkOBTWgaIU-2RA"
   },
   "phone": {
-    "d": "z9WVW13uu5VVjs_xfFrshKl1f2ip8ExHURhOVYIC4w8",
-    "x": "EKHMxxURtMcSvtVoaA_jbc1gQlv-iUH_eRKKiJono2w",
-    "y": "AZBH-8uxPESclEofx1OZvwmfiPkV0SDi28SSLWBYxSg",
-    "public": "BBChzMcVEbTHEr7VaGgP423NYEJb_olB_3kSioiaJ6NsAZBH-8uxPESclEofx1OZvwmfiPkV0SDi28SSLWBYxSg"
+    "d": "SsI4jNTlM1JFie4IRzyFeWeR0Q6WWfqmfHstT4fjciY",
+    "x": "eyNrAZXjioTO9ZpZ6QYrKrsXZAc5CG_507ntiAYskxA",
+    "y": "KIRldXz6OIctgl9_WLl8iyhvRAl4zGimEg2y6ukCQa0",
+    "public": "BHsjawGV44qEzvWaWekGKyq7F2QHOQhv-dO57YgGLJMQKIRldXz6OIctgl9_WLl8iyhvRAl4zGimEg2y6ukCQa0"
   },
   "keys": {
-    "host": "ViL3YB1lW21_X8v9oBWlewcFs_Lk8Ym8XBt1SloaA5o",
-    "phone": "R2fnFSHyiu8MuSRVJjNJixQM4TTh1JsnyGVbrwg_730"
+    "host": "v-QqBHQpGHAXUI9iC1LroXxkShm5waHw6tElMIf8av0",
+    "phone": "yGLD7TtfJTTzgNtdZ3RRKu3koCkzonqiXke3aq_Ic-M"
   },
   "frames": [
     {
       "from": "host",
-      "nonce": "cnx_eeVMJAQLKv84",
+      "counter": 1,
+      "room": "eF3zbhZGH0kfxt-ENj6TMd03vo5s-LlXwjC8yDyZ0XU",
+      "nonce": "M7HEvcgGUgOlob_X",
       "plaintext": "bnBtIHRlc3QK",
-      "frame": "AXJ8f3nlTCQECyr_OKnKDVwpYn0L-HeIruxYQJFDBI04QaikJaY"
+      "frame": "AQAAAAAAAAABM7HEvcgGUgOlob_Xe9ud5ReoKmAAFUIlwgfp2VxyVtZFGREy9A"
+    },
+    {
+      "from": "host",
+      "counter": 2,
+      "room": "eF3zbhZGH0kfxt-ENj6TMd03vo5s-LlXwjC8yDyZ0XU",
+      "nonce": "P2PJeyxZRf0z8D84",
+      "plaintext": "bnBtIHRlc3QK",
+      "frame": "AQAAAAAAAAACP2PJeyxZRf0z8D84KSOxl0kev84ns6KMGrqOmWAPRiBQXrDjMA"
     },
     {
       "from": "phone",
-      "nonce": "6WqVpvuQAwcaYm02",
+      "counter": 1,
+      "room": "eF3zbhZGH0kfxt-ENj6TMd03vo5s-LlXwjC8yDyZ0XU",
+      "nonce": "VkYQW4-Id8wmwIcv",
       "plaintext": "eQo",
-      "frame": "Aelqlab7kAMHGmJtNl3VwTR4fio3I1pvsyXoQAktiQ"
+      "frame": "AQAAAAAAAAABVkYQW4-Id8wmwIcv1a681JxFFGgNzXhrLTl54y4c"
+    },
+    {
+      "from": "phone",
+      "counter": 2,
+      "room": "eF3zbhZGH0kfxt-ENj6TMd03vo5s-LlXwjC8yDyZ0XU",
+      "nonce": "GXzek_aNiqEyihLG",
+      "plaintext": "eQo",
+      "frame": "AQAAAAAAAAACGXzek_aNiqEyihLGli5hq5hl7bVyT2H7y960pviN"
+    },
+    {
+      "from": "host",
+      "counter": 1,
+      "room": "UMsPXWtwLjeVCANSyTK735AUjadr4ecr0TQFwbQ3pwk",
+      "nonce": "Olk9SdWvYz6oVd1-",
+      "plaintext": "bnBtIHRlc3QK",
+      "frame": "AQAAAAAAAAABOlk9SdWvYz6oVd1-mzum3deqMhRrhWj3qcX-0H6n8fp8Q_QNtQ"
     }
   ]
 }

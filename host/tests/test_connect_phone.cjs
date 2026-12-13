@@ -236,18 +236,23 @@ const load = file => import(pathToFileURL(path.join(PUBLIC, 'js', file)).href);
     assert.ok(agreed, 'the phone agreed a channel');
     assert.equal(agreed.room, room, 'and knows which room to meet in');
 
+    assert.deepEqual([agreed.sent, agreed.received], [0, 0], 'and starts both counts at nothing');
+
     // The two halves really are one channel: what the computer seals, this phone opens.
     const computerKeys = await seal.derive(computer.privateKey, phonePublic, 'host', computer.public);
     const message = new TextEncoder().encode('Which project should agents work in?');
-    const frame = await seal.seal(computerKeys.send, message);
-    assert.equal(Buffer.from(await seal.open(agreed.receive, frame)).toString(), 'Which project should agents work in?');
-    const reply = await seal.seal(agreed.send, new TextEncoder().encode('y'));
-    assert.equal(Buffer.from(await seal.open(computerKeys.receive, reply)).toString(), 'y');
+    const frame = await seal.seal(computerKeys.send, message, room, 1);
+    assert.equal(Buffer.from(await agreed.open(frame)).toString(), 'Which project should agents work in?');
+    assert.equal(agreed.received, 1, 'the phone remembers which frame it has taken');
+    await assert.rejects(() => agreed.open(frame), 'and will not take the same one twice');
+    const reply = await agreed.seal(new TextEncoder().encode('y'));
+    assert.equal(Buffer.from((await seal.open(computerKeys.receive, reply, room)).plaintext).toString(), 'y');
+    assert.equal(agreed.sent, 1, 'its own frames are counted too');
 
     // A key the owner never approved opens nothing.
     const stranger = await seal.generate();
     const strangerKeys = await seal.derive(stranger.privateKey, phonePublic, 'host', stranger.public);
-    await assert.rejects(() => seal.open(strangerKeys.receive, reply), 'an unpaired computer reads nothing');
+    await assert.rejects(() => seal.open(strangerKeys.receive, reply, room), 'an unpaired computer reads nothing');
 
     forgetChannel();
     assert.equal(sealedChannel(), null, 'signing out gives up the channel');

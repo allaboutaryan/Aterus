@@ -196,5 +196,41 @@ const request = (url, {upgrade = true} = {}) => ({
   assert.ok(!fs.readFileSync(path.join(ROOT, 'relay/src/worker.mjs'), 'utf8').includes('crypto'),
     'the relay has no use for a cipher: it never looks inside a frame');
 
-  console.log('PASS: relay routes by room id alone, serves one WebSocket door, holds two parties, forwards only sealed bytes, keeps the object hibernatable, and carries sealed frames it cannot read (fixtures only)');
+  // ---- A relay that keeps a copy of a frame and sends it again is the attack the counter
+  // exists for, and "typed input" or "yes" replayed is a real instruction the second time. So
+  // let the relay do exactly that, and watch the far end take the first copy and refuse the
+  // second. Nothing in this depends on the relay behaving.
+  globalThis.btoa = data => Buffer.from(data, 'binary').toString('base64');
+  globalThis.atob = data => Buffer.from(data, 'base64').toString('binary');
+  const seal = await import(pathToFileURL(path.join(ROOT, 'host/public/js/seal.js')).href);
+  const {subtle} = require('node:crypto').webcrypto;
+  const privateKey = who => subtle.importKey('jwk',
+    {kty: 'EC', crv: 'P-256', d: vectors[who].d, x: vectors[who].x, y: vectors[who].y},
+    {name: 'ECDH', namedCurve: 'P-256'}, true, ['deriveBits']);
+  const hostKeys = await seal.derive(await privateKey('host'), vectors.phone.public, 'host', vectors.host.public);
+  const phoneKeys = await seal.derive(await privateKey('phone'), vectors.host.public, 'phone', vectors.phone.public);
+  const computer = seal.channel({send: hostKeys.send, receive: hostKeys.receive, room: vectors.room});
+  const device = seal.channel({send: phoneKeys.send, receive: phoneKeys.receive, room: vectors.room});
+
+  const replayRoom = new Room(new FakeState());
+  const computerSocket = (await replayRoom.fetch(request('https://r.example/r/' + vectors.room + '?role=host'))).webSocket.peer;
+  const phoneSocket = (await replayRoom.fetch(request('https://r.example/r/' + vectors.room + '?role=phone'))).webSocket.peer;
+  const buffer = bytes => bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
+  const instruction = 'deploy to production\n';
+  const typed = await computer.seal(new TextEncoder().encode(instruction));
+  replayRoom.webSocketMessage(computerSocket, buffer(typed));
+  replayRoom.webSocketMessage(computerSocket, buffer(typed));
+  assert.equal(phoneSocket.sent.length, 2, 'the relay did forward the same frame twice');
+  assert.equal(Buffer.from(await device.open(Buffer.from(phoneSocket.sent[0]))).toString(), instruction,
+    'the first copy is the instruction');
+  await assert.rejects(() => device.open(Buffer.from(phoneSocket.sent[1])),
+    'and the second is refused rather than obeyed again');
+  assert.equal(device.received, 1, 'the refused copy did not move the mark');
+
+  // The same frame offered as a frame of another room is refused too, so a relay holding several
+  // rooms cannot move one room's traffic into another.
+  const elsewhere = seal.channel({send: phoneKeys.send, receive: phoneKeys.receive, room: vectors.otherRoom});
+  await assert.rejects(() => elsewhere.open(Buffer.from(phoneSocket.sent[0])), 'a frame of another room is refused');
+
+  console.log('PASS: relay routes by room id alone, serves one WebSocket door, holds two parties, serves no part of the app shell, forwards only sealed bytes, keeps the object hibernatable, carries sealed frames it cannot read, and cannot make a frame count twice by sending it twice (fixtures only)');
 })().catch(error => { console.error(error); process.exitCode = 1; });

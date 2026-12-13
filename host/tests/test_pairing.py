@@ -152,8 +152,16 @@ class SealedChannelAtPairing(unittest.TestCase):
         host_keys = sealed.derive(host_secret, peer, 'host', state['relay']['public'])
         phone_keys = sealed.derive(self.secret, state['relay']['public'], 'phone', self.public)
         self.assertEqual(host_keys[0], phone_keys[1])
-        frame = sealed.seal(host_keys[0], b'npm test\n')
-        self.assertEqual(sealed.open_frame(phone_keys[1], frame), b'npm test\n')
+        frame = sealed.seal(host_keys[0], b'npm test\n', room, 1)
+        self.assertEqual(sealed.open_frame(phone_keys[1], frame, room), (b'npm test\n', 1))
+        # The room this pairing agreed is bound into the frame, not merely carried beside it:
+        # read as a frame of any other room, it does not open.
+        from cryptography.exceptions import InvalidTag
+        with self.assertRaises(InvalidTag):
+            sealed.open_frame(phone_keys[1], frame, sealed.b64(b'\x00' * 32))
+        # And the relay cannot make it count twice by sending it twice.
+        with self.assertRaises(ValueError):
+            sealed.open_frame(phone_keys[1], frame, room, 1)
 
     def test_pairing_again_rotates_both_the_keys_and_the_room(self):
         rooms, keys = set(), set()
