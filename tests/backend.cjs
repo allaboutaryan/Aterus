@@ -11,8 +11,13 @@ test('public API has health/release data, no private agent endpoints', async () 
     assert.equal(health.status, 200);
     assert.equal((await health.json()).relay, false);
     assert.equal(health.headers.get('cache-control'), 'no-store');
+    // The public API describes the published release, never whatever is being built next.
+    const published = require('../dist/published.json');
     const releases = await (await fetch(origin + '/v1/releases')).json();
-    assert.equal(releases.stage, 'development');
+    assert.equal(releases.version, published.version);
+    assert.equal(releases.tag, 'v' + published.version);
+    assert.notEqual(releases.version, require('fs').readFileSync(require('path').join(__dirname, '..', 'host', 'VERSION'), 'utf8').trim(),
+      'this check is only meaningful while a newer version is being built; update it on release day');
     assert.equal((await fetch(origin + '/api/sessions')).status, 404);
     assert.equal((await fetch(origin + '/healthz', {method:'POST',body:'private'})).status,405);
     assert.equal((await fetch(origin + '/healthz?token=secret')).status,404);
@@ -72,21 +77,22 @@ test('Render serves the website, install assets and downloads without exposing p
     // Documents and downloads are not indexed; images may be cached for a day, pages never.
     assert.equal((await fetch(origin + '/RELEASE-NOTES.md')).headers.get('x-robots-tag'), 'noindex');
     assert.equal((await fetch(origin + '/releases.json')).headers.get('x-robots-tag'), 'noindex');
-    assert.equal((await fetch(origin + '/Aterus-host.zip', {method: 'HEAD'})).headers.get('x-robots-tag'), 'noindex');
+    assert.equal((await fetch(origin + '/published.json')).headers.get('x-robots-tag'), 'noindex');
     assert.equal((await fetch(origin + '/faq.html')).headers.get('x-robots-tag'), null);
     assert.equal((await fetch(origin + '/og-image.png')).headers.get('cache-control'), 'public, max-age=86400');
     assert.equal((await fetch(origin + '/faq.html')).headers.get('cache-control'), 'no-cache');
+    // The site serves no binary. The old download addresses are in the README, the docs and
+    // wherever anybody has pasted them, so they still answer — with a redirect to the published
+    // release, which is the only build they can reach.
+    const publishedBase = require('../dist/published.json').downloads;
     for (const file of ['Aterus-host.zip', 'Aterus-mac-arm64.zip']) {
-      const head = await fetch(origin + '/' + file, {method: 'HEAD'});
-      assert.equal(head.status, 200);
-      assert.equal(head.headers.get('content-type'), 'application/zip');
-      assert.ok(Number(head.headers.get('content-length')) > 0);
-      assert.match(head.headers.get('content-disposition'), /attachment/);
-      assert.equal(await head.text(), '');
-      const download = await fetch(origin + '/' + file);
-      const data = Buffer.from(await download.arrayBuffer());
-      assert.equal(data.length, Number(head.headers.get('content-length')));
-      assert.equal(data.subarray(0, 2).toString(), 'PK');
+      const sent = await fetch(origin + '/' + file, {redirect: 'manual'});
+      assert.equal(sent.status, 302, file + ' redirects rather than being served');
+      assert.equal(sent.headers.get('location'), publishedBase + file);
+      assert.equal(sent.headers.get('x-robots-tag'), 'noindex');
+      assert.ok(!sent.headers.get('content-type')?.includes('zip'), 'no zip leaves this server');
+      const head = await fetch(origin + '/' + file, {method: 'HEAD', redirect: 'manual'});
+      assert.equal(head.status, 302, 'HEAD redirects too');
     }
     for (const target of ['/.git/config', '/host/aterus.py', '/backend/server.cjs', '/%2e%2e%2fpackage.json', '/missing.js', '/install', '/security', '/install.html/', '/style.css?token=private',
       '/node_modules/@playwright/test/package.json', '/e2e/aterus.spec.mjs', '/playwright.config.mjs', '/.npmrc']) {

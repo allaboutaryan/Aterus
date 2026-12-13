@@ -4,8 +4,16 @@
 const http = require('node:http');
 const fs = require('node:fs/promises');
 const path = require('node:path');
-const releases = require('../dist/releases.json');
+// What the public is told about is the PUBLISHED release and nothing else. dist/releases.json
+// describes whatever is being built next; it is not served, and nothing here reads it.
+const published = require('../dist/published.json');
 const publicRoot = path.join(__dirname, '../dist');
+// The site serves no binary. These names are the ones the released zips have had since 0.2.0,
+// and links to them are in the README, the docs and wherever anybody has pasted them, so they
+// keep working — as a redirect to the published release, which is the only build they can
+// possibly reach.
+const downloads = new Map(published.artifacts.map(artifact =>
+  [artifact.file, published.downloads + artifact.file]));
 // Only these published files are served; never expose repository or host files.
 const assets = new Map([
   ...['index.html', 'start.html', 'install.html', 'guide.html', 'security.html', 'faq.html', 'claude-code-iphone.html',
@@ -40,9 +48,8 @@ const assets = new Map([
   ['manifest.webmanifest', 'application/manifest+json'],
   ['icon.svg', 'image/svg+xml'],
   ...['icon-180.png', 'icon-192.png', 'icon-512.png'].map(file => [file, 'image/png']),
-  ['releases.json', 'application/json; charset=utf-8'],
-  ...['CONNECT.md', 'RELEASE-NOTES.md'].map(file => [file, 'text/plain; charset=utf-8']),
-  ...['Aterus-mac-arm64.zip', 'Aterus-host.zip'].map(file => [file, 'application/zip'])
+  ...['releases.json', 'published.json'].map(file => [file, 'application/json; charset=utf-8']),
+  ...['CONNECT.md', 'RELEASE-NOTES.md'].map(file => [file, 'text/plain; charset=utf-8'])
 ]);
 function createServer() {
   return http.createServer(async (req, res) => {
@@ -60,7 +67,7 @@ function createServer() {
     } else if (req.url === '/healthz') {
       body = {status: 'ok', service: 'aterus-public-api', relay: false};
     } else if (req.url === '/v1/releases') {
-      body = releases;
+      body = published;
     } else {
       // The raw path is matched before anything is decoded: no '..', no percent-escapes, no
       // scheme-relative '//'. Only the exact names in the allowlist are served.
@@ -68,6 +75,14 @@ function createServer() {
       const rawPath = mark < 0 ? req.url : req.url.slice(0, mark);
       const unsafe = !rawPath.startsWith('/') || rawPath.startsWith('//') || /%|\.\./.test(rawPath);
       const file = rawPath === '/' ? 'index.html' : rawPath.slice(1);
+      if (!unsafe && downloads.has(file)) {
+        // 302, not 301: the destination changes with every release, and a browser that cached
+        // this permanently would be stuck on one.
+        res.setHeader('Location', downloads.get(file));
+        res.setHeader('X-Robots-Tag', 'noindex');
+        res.writeHead(302); res.end();
+        return;
+      }
       if (!unsafe && mark >= 0 && assets.has(file) && file.endsWith('.html')) {
         // A page address with a query (a share or campaign link) goes to the clean address; the
         // query is never echoed and never reaches a file.
@@ -83,9 +98,8 @@ function createServer() {
           res.setHeader('Content-Length', stat.size);
           res.setHeader('Cache-Control', 'no-cache');
           res.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests");
-          if (file.endsWith('.zip')) res.setHeader('Content-Disposition', `attachment; filename="${file}"`);
-          // Downloads and documents are not pages: search engines should not index them.
-          if (/\.(zip|md|json)$/.test(file)) res.setHeader('X-Robots-Tag', 'noindex');
+          // Documents are not pages: search engines should not index them.
+          if (/\.(md|json)$/.test(file)) res.setHeader('X-Robots-Tag', 'noindex');
           // Images change only with a new build; pages, styles and scripts are always revalidated.
           if (/\.(png|webp|svg)$/.test(file)) res.setHeader('Cache-Control', 'public, max-age=86400');
           if (req.method === 'HEAD') {
