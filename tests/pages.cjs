@@ -19,8 +19,9 @@ const DIST = path.join(__dirname, '..', 'dist');
 const read = name => fs.readFileSync(path.join(DIST, ...name.split('/')), 'utf8');
 
 // A small reader for the Pages _headers format: a path on its own line, then indented
-// "Name: value" lines under it. Rules are applied in order and a later match wins, which is how
-// Pages resolves one header name being set by more than one rule.
+// "Name: value" lines under it. Pages applies every rule that matches and appends the values it
+// finds, so one header name can arrive more than once: measured on the live site, /healthz comes
+// back carrying both the /* policy and its own. This reader keeps every value, in rule order.
 function parseHeaders(text) {
   const rules = [];
   let current = null;
@@ -45,7 +46,10 @@ const matches = (pattern, url) =>
 
 function applied(rules, url) {
   const out = {};
-  for (const rule of rules) if (matches(rule.match, url)) Object.assign(out, rule.headers);
+  for (const rule of rules) {
+    if (!matches(rule.match, url)) continue;
+    for (const [name, value] of Object.entries(rule.headers)) (out[name] ??= []).push(value);
+  }
   return out;
 }
 
@@ -92,16 +96,31 @@ test('_headers sends what backend/server.cjs sends, address kind by address kind
       for (const name of CHECKED) {
         const sent = response.headers.get(name);
         if (sent === null) continue; // the server sets nothing here, so Pages adding nothing is right
-        assert.equal(want[name], sent, `${url}: ${name} differs between Render and Pages`);
+        const values = want[name] ?? [];
+        assert(values.includes(sent),
+          `${url}: ${name} differs between Render and Pages — Render sends ${JSON.stringify(sent)}, ` +
+          `Pages sends ${JSON.stringify(values)}`);
       }
     }
-    assert.equal(applied(rules, '/')['content-security-policy'],
-      (await fetch(origin + '/')).headers.get('content-security-policy'), '/: CSP differs');
+    assert(applied(rules, '/')['content-security-policy'].includes(
+      (await fetch(origin + '/')).headers.get('content-security-policy')), '/: CSP differs');
+    // The one place Pages cannot match the server exactly: /* has no way to exclude an address,
+    // so these two arrive with the asset policy as well as their own. Two policies are stricter
+    // than either, because a browser enforces both; a third, or a different one, is a change
+    // nobody reviewed, so the pair is pinned here.
+    for (const url of ['/healthz', '/v1/releases']) {
+      assert.deepEqual(applied(rules, url)['content-security-policy'],
+        [pages.ASSET_CSP, pages.API_CSP], `${url}: the pair of policies Pages sends has changed`);
+    }
   } finally { await new Promise(resolve => server.close(resolve)); }
 });
 
 test('_redirects points the released zip names at the published release', async () => {
-  const lines = read('_redirects').split('\n').filter(line => line.trim() && !line.startsWith('#'));
+  // The 200 rules that keep the .html addresses stay on this site; the redirects are the ones
+  // that leave it, and there must be exactly one per published artifact.
+  const lines = read('_redirects').split('\n')
+    .filter(line => line.trim() && !line.startsWith('#'))
+    .filter(line => !line.trim().split(/\s+/)[1].startsWith('/'));
   const published = JSON.parse(read('published.json'));
   assert.equal(lines.length, published.artifacts.length, 'one redirect per published artifact');
   const server = createServer();
@@ -129,10 +148,17 @@ test('the Pages files never introduce a remote asset or loosen the policy', () =
     if (!/content-security-policy/i.test(line)) continue;
     assert.doesNotMatch(line, /https?:\/\//, 'the CSP names no outside origin');
   }
-  // _redirects may point outward, but only at the release host.
+  // _redirects may point outward, but only at the release host. Everything else must stay on
+  // this site, which is what the 200 rules that keep the .html addresses do.
   for (const line of read('_redirects').split('\n')) {
     if (!line.trim() || line.startsWith('#')) continue;
-    assert.match(line.trim().split(/\s+/)[1], /^https:\/\/github\.com\/allaboutaryan\/Aterus\//,
+    const [from, to, code] = line.trim().split(/\s+/);
+    assert.match(from, /^\//, `${from}: a rule must start at an address on this site`);
+    if (to.startsWith('/')) {
+      assert.equal(code, '200', `${from}: a rule that stays here serves the file, it does not redirect`);
+      continue;
+    }
+    assert.match(to, /^https:\/\/github\.com\/allaboutaryan\/Aterus\//,
       'a redirect leaves this site for somewhere other than the release host');
   }
 });

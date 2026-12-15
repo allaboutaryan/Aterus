@@ -31,18 +31,12 @@
 
 # The two JSON answers: public constants, no cookies, never cached.
 /healthz
-  X-Content-Type-Options: nosniff
-  Referrer-Policy: no-referrer
-  Permissions-Policy: camera=(), microphone=(), geolocation=()
   Content-Type: application/json; charset=utf-8
   Cache-Control: no-store
   Access-Control-Allow-Origin: *
   Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
 
 /v1/releases
-  X-Content-Type-Options: nosniff
-  Referrer-Policy: no-referrer
-  Permissions-Policy: camera=(), microphone=(), geolocation=()
   Content-Type: application/json; charset=utf-8
   Cache-Control: no-store
   Access-Control-Allow-Origin: *

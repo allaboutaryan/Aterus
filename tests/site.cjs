@@ -616,5 +616,26 @@ function pictureSize(bytes) {
     }
   }
 
+  // The 404 page. Cloudflare Pages answers any address that matches no file with this one, and
+  // with no file it answers the home page at status 200 instead -- measured on the live site,
+  // where /api/sessions came back 200 with the home page's own title. It is not in PAGES because
+  // it is deliberately not an address: no canonical, no social card, and noindex.
+  {
+    const page = read('dist/404.html');
+    assert.match(page, /<meta name="robots" content="noindex">/, '404.html must not be indexed');
+    assert.doesNotMatch(page, /rel="canonical"|og:url/, '404.html claims no address of its own');
+    assert.match(page, /<h1>[^<]+<\/h1>/, '404.html says what happened');
+    assert.equal((page.match(/<h1[\s>]/g) || []).length, 1, '404.html has exactly one h1');
+    // The same shell as every other page: the app bar, the footer, the tokens and the typeface.
+    for (const needed of ['class="site-header"', 'class="appbar-inner"', 'class="site-footer"',
+      'href="tokens.css"', 'href="style.css"', 'fonts/roboto-flex-latin.woff2',
+      'href="start.html"', 'theme.js']) {
+      assert.ok(page.includes(needed), '404.html is missing ' + needed);
+    }
+    assert.doesNotMatch(page, /https?:\/\/(?!github\.com|aterus\.pages\.dev)/,
+      '404.html must load nothing from another origin');
+    assert.match(page, /theme-color[^>]*prefers-color-scheme: light/, '404.html themes both schemes');
+  }
+
   console.log('PASS: public site built on the Material 3 tokens with no literal colour, size, radius or spacing, one self-hosted typeface, CSP-safe pages, landmarks and headings, links resolve, install guidance matches the host source, plain security page, old addresses kept, Render commands unchanged');
 })().catch(error => { console.error(error); process.exitCode = 1; });

@@ -36,7 +36,7 @@ No database, credentials, account tokens or desktop files belong in either publi
 
 ## Removed: optional Vercel frontend
 
-Aterus was once also set up for an optional Vercel frontend. `vercel.json`, `.openai/hosting.json` and `scripts/connect-backend.cjs` have been removed. The website, the release metadata and the health endpoint are static files, so Cloudflare Pages serves all of them and no other host is needed.
+Aterus was formerly also set up for an optional Vercel frontend. `vercel.json`, `.openai/hosting.json` and `scripts/connect-backend.cjs` have been removed. The website, the release metadata and the health endpoint are static files, so Cloudflare Pages serves all of them and no other host is needed.
 
 ## UptimeRobot: 5-minute HTTP check
 
