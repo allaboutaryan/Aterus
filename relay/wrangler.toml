@@ -12,9 +12,20 @@ compatibility_date = "2026-12-01"
 name = "ROOM"
 class_name = "Room"
 
+# And one object for the whole account, holding the day's spend. A room draws a block of
+# allowance from it per thousand frames rather than per frame, so it costs about a thousandth
+# of what it protects.
+[[durable_objects.bindings]]
+name = "LEDGER"
+class_name = "Ledger"
+
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["Room"]
+
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["Ledger"]
 
 # No routes, no KV, no R2, no secrets, no analytics binding. The relay needs none of them, and
 # every binding it does not have is a place data cannot go.

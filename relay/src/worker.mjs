@@ -22,6 +22,8 @@ export const CLOSE = {
   textFrame: 4003,  // a text frame was sent; only sealed bytes may cross
   tooLarge: 4004,   // a frame over FRAME_LIMIT
   tooBusy: 4005,    // this room asked the relay to carry more than its share
+  roomDayDone: 4006,  // this room has spent its day
+  relayDayDone: 4007, // the relay has spent the account's day
 };
 
 // What one room may push through someone else's Worker. These are not guesses: the computer
@@ -34,6 +36,46 @@ const BYTE_BURST = 4 * 1024 * 1024;   // bytes a room may send at once
 const BYTE_RATE = 1024 * 1024;        // bytes a second it earns back
 const FRAME_BURST = 600;              // frames a room may send at once
 const FRAME_RATE = 200;               // frames a second it earns back
+
+// The rate above stops a room drowning the relay in any one second. It does nothing about a
+// room that stays politely under it all day and still spends the whole account, which is the
+// failure that takes the relay down for everybody else.
+//
+// The Workers Free plan allows 100,000 request units a day, resets them at 00:00 UTC, and
+// answers 1027 once they are gone. Incoming WebSocket messages bill at 20:1, while outgoing
+// messages and protocol pings are free -- so 100,000 units is about 2,000,000 incoming frames
+// a day, shared by every room and by the connections themselves.
+//   https://developers.cloudflare.com/workers/platform/limits/            (daily limit, 1027)
+//   https://developers.cloudflare.com/durable-objects/platform/pricing/   (the 20:1 ratio)
+// We stop at 1,500,000, leaving a quarter of the allowance for the upgrade requests and for
+// whatever Cloudflare counts that we have not thought of.
+const ACCOUNT_DAY_FRAMES = 1_500_000;
+// And one room may have a fiftieth of that, so a single phone cannot finish the day alone. An
+// hour of busy terminal output is a few thousand frames, so this is generous for a person and
+// firm against a loop.
+const ROOM_DAY_FRAMES = 30_000;
+const ROOM_DAY_BYTES = 512 * 1024 * 1024;
+
+// A room does not ask permission per frame: it draws a block of allowance, writes that down
+// once, and spends the block from memory. One write per thousand frames rather than per frame
+// matters, because the free plan's daily allowance for *writes* is far smaller than its
+// allowance for frames.
+//
+// Drawing before spending is also what makes a daily cap survive hibernation. A Durable Object
+// hibernates after about ten seconds idle and wakes with empty memory, so a counter held only
+// in memory would reset all day long and cap nothing. A block that is already debited cannot be
+// won back by hibernating: the most a room gains by vanishing is the loss of what it had left.
+const BLOCK_FRAMES = 1_000;
+const BLOCK_BYTES = 8 * 1024 * 1024;
+const DAY_MS = 86_400_000;
+const utcDay = now => Math.floor(now / DAY_MS);
+
+// Exported so the tests assert against the same numbers the Worker enforces, rather than
+// against copies of them that could drift apart without anything noticing.
+export const LIMITS = Object.freeze({
+  FRAME_LIMIT, FRAME_BURST, FRAME_RATE, BYTE_BURST, BYTE_RATE,
+  ROOM_DAY_FRAMES, ROOM_DAY_BYTES, ACCOUNT_DAY_FRAMES, BLOCK_FRAMES, BLOCK_BYTES, DAY_MS,
+});
 
 // A bucket that fills at `rate` a second and holds `burst`. Nothing here is written to storage:
 // the relay stores nothing it carried, and that includes how much of it there was. A room that
@@ -48,6 +90,32 @@ function bucket(burst, rate) {
     left -= cost;
     return true;
   };
+}
+
+// One object, named once, holding the account's day. It is asked for a block per thousand
+// frames rather than per frame, so it costs about a thousandth of what it protects. It holds a
+// day number and a count: no room id, nothing about which room spent what, and no part of what
+// any frame contained.
+export class Ledger {
+  constructor(state, env, now = () => Date.now()) {
+    this.state = state;
+    this.now = now;
+  }
+
+  async fetch(request) {
+    const want = Number(new URL(request.url).searchParams.get('frames'));
+    if (!Number.isInteger(want) || want <= 0) {
+      return new Response('{"granted":0}', {status: 400});
+    }
+    const day = utcDay(this.now());
+    const kept = (await this.state.storage.get('day')) || {day: -1, frames: 0};
+    const spent = kept.day === day ? kept.frames : 0;
+    const granted = Math.max(0, Math.min(want, ACCOUNT_DAY_FRAMES - spent));
+    if (granted > 0 || kept.day !== day) {
+      await this.state.storage.put('day', {day, frames: spent + granted});
+    }
+    return new Response(JSON.stringify({granted}), {status: 200});
+  }
 }
 
 export default {
@@ -66,9 +134,41 @@ export default {
 export class Room {
   constructor(state, env, now = () => Date.now()) {
     this.state = state;
+    this.env = env;
     this.now = now;
     this.bytes = bucket(BYTE_BURST, BYTE_RATE);
     this.frames = bucket(FRAME_BURST, FRAME_RATE);
+    // The block this room has drawn and not yet spent. Memory only, and deliberately so: what
+    // is written down is the debited total, never the remainder.
+    this.block = {frames: 0, bytes: 0};
+    this.stopped = null;
+  }
+
+  // Draw another block against this room's day and against the account's. Returns a close code
+  // if either is spent, or null if a block was granted.
+  async draw() {
+    const day = utcDay(this.now());
+    const kept = (await this.state.storage.get('day')) || {day: -1, frames: 0, bytes: 0};
+    const spent = kept.day === day ? kept : {day, frames: 0, bytes: 0};
+    if (spent.frames >= ROOM_DAY_FRAMES || spent.bytes >= ROOM_DAY_BYTES) {
+      return CLOSE.roomDayDone;
+    }
+    const frames = Math.min(BLOCK_FRAMES, ROOM_DAY_FRAMES - spent.frames);
+    const bytes = Math.min(BLOCK_BYTES, ROOM_DAY_BYTES - spent.bytes);
+    // The account's day is asked second, so a room already over its own never spends a request
+    // asking about the account's.
+    const ledger = this.env?.LEDGER;
+    let granted = frames;
+    if (ledger) {
+      const answer = await ledger.get(ledger.idFromName('account'))
+        .fetch('https://relay.invalid/draw?frames=' + frames);
+      granted = (await answer.json()).granted;
+      if (granted <= 0) return CLOSE.relayDayDone;
+    }
+    await this.state.storage.put('day',
+      {day, frames: spent.frames + granted, bytes: spent.bytes + bytes});
+    this.block = {frames: granted, bytes};
+    return null;
   }
 
   // One room holds at most two sockets, one per role. A third connection does not join: it takes
@@ -86,15 +186,21 @@ export class Room {
     return new Response(null, {status: 101, webSocket: client});
   }
 
-  webSocketMessage(ws, message) {
+  // Awaiting storage here does not let frames overtake one another: while a storage operation
+  // is in flight the runtime's input gate delivers no further events to this object, so the
+  // order frames arrived in is the order they are forwarded in.
+  async webSocketMessage(ws, message) {
     // A string arrived, so something upstream is sending readable text. Refuse it rather than
     // forward it: a path that carries plaintext once will carry it again.
     if (typeof message === 'string') return ws.close(CLOSE.textFrame, 'binary frames only');
     // Measured and charged before it is forwarded, so an over-budget frame reaches nobody.
-    // Closing rather than dropping is deliberate: the receiver refuses any counter at or below
-    // the last one it accepted, so a frame quietly dropped here would wedge the channel for
-    // good. A close ends the connection the phone can rebuild, with keys and counters it
-    // already has, and tells it why.
+    //
+    // It closes rather than drops, and the reason is not the counter. The far end refuses a
+    // counter at or below the last one it accepted, so a gap is accepted and a dropped frame
+    // would wedge nothing. The reason is that dropping is silent: a typed command or a
+    // screenful of output would simply never arrive, with both ends still believing the
+    // channel was fine. A close is the opposite of silent -- it names the limit that was
+    // reached, and the phone rebuilds from keys and counters it already has.
     const size = message.byteLength;
     if (size > FRAME_LIMIT) return ws.close(CLOSE.tooLarge, 'frame too large');
     const now = this.now();
@@ -103,6 +209,25 @@ export class Room {
     const framesLeft = this.frames(now, 1);
     const bytesLeft = this.bytes(now, size);
     if (!framesLeft || !bytesLeft) return ws.close(CLOSE.tooBusy, 'relay busy');
+
+    // The day's allowance, drawn a block at a time.
+    if (this.stopped) return ws.close(this.stopped, 'day spent');
+    if (this.block.frames < 1 || this.block.bytes < size) {
+      const spent = await this.draw();
+      if (spent) {
+        this.stopped = spent;
+        return ws.close(spent, 'day spent');
+      }
+      // A block too small for this frame on its own would spin: BLOCK_BYTES is larger than
+      // FRAME_LIMIT, so this only happens on the last short block of a day.
+      if (this.block.bytes < size) {
+        this.stopped = CLOSE.roomDayDone;
+        return ws.close(CLOSE.roomDayDone, 'day spent');
+      }
+    }
+    this.block.frames -= 1;
+    this.block.bytes -= size;
+
     for (const peer of this.state.getWebSockets(this.peerOf(ws))) peer.send(message);
   }
 

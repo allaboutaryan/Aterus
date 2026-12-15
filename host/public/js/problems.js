@@ -18,6 +18,8 @@ export const PROBLEMS = {
   NATIVE_SESSION_BUSY: 'Another program on the computer is still writing to that earlier session. Close it there, then try again.',
   RELAY_BUSY: 'The relay is carrying as much as it will for this phone right now. It will reconnect on its own in a moment.',
   RELAY_FRAME_TOO_LARGE: 'Aterus tried to send the relay more at once than it accepts. The connection will rebuild itself; if this keeps happening, please report it.',
+  RELAY_DAY_SPENT: 'This phone has used its share of the relay for today. It starts again at midnight UTC. Phone access over your own network still works in the meantime.',
+  RELAY_SHARED_DAY_SPENT: 'The shared relay has used its allowance for today, across everyone using it. It starts again at midnight UTC. You can run a relay of your own from Settings to stop sharing the limit.',
 };
 
 const OPENCODE_CODER = 'OpenCode could not find its coder agent. Check OpenCode\'s provider and coder-model configuration on the computer. Claude Code sign-in does not configure OpenCode.';

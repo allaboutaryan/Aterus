@@ -58,14 +58,30 @@ And because that allowance is shared, one room is held to a budget: a frame may 
 agent's output in blocks of at most 64 KiB, so an ordinary session is nowhere near any of those;
 the numbers are there to stop one room spending everybody's day on its own.
 
-A room that goes over is closed with code 4004 (too large) or 4005 (relay busy), not throttled
-silently. That is deliberate. The far end refuses any frame numbered at or below the last one it
-accepted, so a frame dropped quietly here would wedge the channel for good; a close is something
-the phone can recover from, with keys and counters it already has.
+Those are per-second limits. They stop a room drowning the relay in any one second and do
+nothing about a room that stays politely under them all day and still spends the whole account,
+so there is a daily limit too: **30,000 frames** and **512 MiB** per room, and **1,500,000
+frames** across every room on the account. Cloudflare's Free plan allows
+[100,000 request units a day](https://developers.cloudflare.com/workers/platform/limits/),
+resets them at 00:00 UTC and answers `1027` once they are gone; incoming WebSocket messages
+[bill at 20:1](https://developers.cloudflare.com/durable-objects/platform/pricing/) while
+outgoing messages and protocol pings are free. So the account's real ceiling is about 2,000,000
+incoming frames a day, and stopping at 1,500,000 leaves a quarter of it for the connections
+themselves.
 
-None of it is written down. The budget lives in memory on the Durable Object, so a room that
-goes quiet long enough to hibernate wakes with a full one — which is the right answer for a room
-that was idle. The relay still stores nothing it carried, including how much of it there was.
+A room that goes over is closed — 4004 too large, 4005 relay busy, 4006 this room's day, 4007
+the account's day — rather than throttled silently. The reason is not the frame counter: the far
+end refuses a counter at or below the last one it accepted, so a gap is accepted and a dropped
+frame would wedge nothing. The reason is that dropping is silent. A typed command or a screenful
+of output would simply never arrive, with both ends still believing the channel was fine.
+
+The daily figure is written down, and that is a real cost worth stating. A Durable Object
+hibernates after about ten seconds idle and wakes with empty memory, so a daily count held only
+in memory would reset all day and cap nothing. Each room therefore keeps one key — a day number
+and two totals — and the account keeps one of the same shape. No room id, no peer, no timestamp,
+and no part of anything a frame contained. Allowance is drawn a block at a time and debited
+before it is spent, which is also why hibernating cannot win it back: the most a room gains by
+vanishing is the loss of whatever it had left.
 
 Two answers, both free:
 
