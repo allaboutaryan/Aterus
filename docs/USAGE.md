@@ -105,7 +105,7 @@ You need a Cloudflare account. It is free, and so is everything below.
    ```
 
    It prints the address it published, in the form
-   `https://aterus-relay.<your-subdomain>.workers.dev`.
+   `https://relay.<your-subdomain>.workers.dev`.
 
 3. In Aterus, open **Settings → Your own relay**, paste that address and press **Save**.
 

@@ -383,7 +383,7 @@
           <legend>Your own relay</legend>
           <p class="muted">A relay gives your phone one address that keeps working after this computer restarts, instead of the new one a tunnel invents each time. You can run your own on a free Cloudflare account, so the allowance is yours and nobody else shares it. Leave this empty and nothing changes: phone access stays off until you turn it on, and still goes through a tunnel.</p>
           <label for="relay-address">Your Worker&rsquo;s address
-          <input id="relay-address" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://aterus-relay.your-name.workers.dev" aria-describedby="relay-help"></label>
+          <input id="relay-address" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://relay.your-name.workers.dev" aria-describedby="relay-help"></label>
           <p id="relay-help" class="muted setting-detail">The https:// address Cloudflare gave your Worker, with nothing after the host name. Deploy one with <code>wrangler deploy</code> from the <code>relay</code> folder; the relay carries only sealed frames and cannot read them.</p>
           <div class="phone-actions"><button id="relay-save" type="button">Save address</button></div>
           <p id="relay-status" class="muted" role="status"></p>
