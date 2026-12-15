@@ -466,7 +466,7 @@ function pictureSize(bytes) {
 
   // ---- Service worker: the new pages are part of the public shell; downloads never are.
   const sw = read('dist/sw.js');
-  assert.match(sw, /const CACHE = 'aterus-portal-v9';/);
+  assert.match(sw, /const CACHE = 'aterus-portal-v10';/);
   assert(sw.includes("'/start.js'"), 'sw.js caches the Get started script');
   assert(sw.includes("'/faq.js'"), 'sw.js caches the FAQ script');
   assert(sw.includes("'/fonts/roboto-flex-latin.woff2'"), 'sw.js caches the typeface, so an offline page is not reset to the system stack');
@@ -614,6 +614,29 @@ function pictureSize(bytes) {
           doc + ' mentions a SHA-256 without saying where the published one is');
       }
     }
+  }
+
+  // The theme toggle. One per page, in the app bar, shipped hidden so a reader with no
+  // JavaScript never meets a control that cannot work, and named for a screen reader. The
+  // walkthroughs and the 404 page carry it too: the app bar is the same on every page.
+  for (const page of [...PAGES, '404.html']) {
+    const html = read('dist/' + page);
+    const buttons = html.match(/<button[^>]*data-theme-toggle[^>]*>/g) || [];
+    assert.equal(buttons.length, 1, page + ' carries exactly one theme toggle');
+    assert.match(buttons[0], /\shidden\b/, page + ': the toggle must ship hidden');
+    assert.match(buttons[0], /aria-pressed="false"/, page + ': the toggle starts unpressed');
+    assert.match(buttons[0], /type="button"/, page + ': the toggle must not submit anything');
+    const after = html.slice(html.indexOf(buttons[0]));
+    assert.match(after.slice(0, 400), /<span class="visually-hidden">Dark theme<\/span>/,
+      page + ': the toggle needs a name a screen reader can read');
+  }
+  {
+    // Nothing reveals or drives the button but theme.js, so the two have to agree.
+    const script = read('dist/theme.js');
+    assert.match(script, /\[data-theme-toggle\]/, 'theme.js finds the toggle');
+    assert.match(script, /aria-pressed/, 'theme.js keeps the pressed state honest');
+    assert.match(script, /hidden = false/, 'theme.js reveals the toggle');
+    assert.match(script, /AterusTheme\.set/, 'theme.js changes the theme through its one entry point');
   }
 
   // The 404 page. Cloudflare Pages answers any address that matches no file with this one, and

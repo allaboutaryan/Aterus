@@ -1,5 +1,5 @@
 'use strict';
-const CACHE = 'aterus-portal-v9';
+const CACHE = 'aterus-portal-v10';
 // Explicit public assets only. Never cache downloads, host addresses, queries,
 // credentials, backend responses or traffic to a paired computer.
 const SHELL = ['/', '/index.html', '/start.html', '/install.html', '/guide.html', '/security.html', '/faq.html', '/claude-code-iphone.html', '/codex-phone.html',

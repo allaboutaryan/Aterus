@@ -292,6 +292,27 @@ main > section, main > .wrap { padding-block: var(--md-sys-spacing-12); }
   box-shadow: var(--md-sys-elevation-level2);
 }
 .nav-menu[open] > .nav-panel a { justify-content: flex-start; border-radius: var(--md-sys-shape-corner-small); }
+
+/* The theme toggle. Same 48 px target as the menu button beside it, so the app bar cannot grow
+   past a narrow window. It ships hidden and theme.js reveals it: with no JavaScript there is
+   nothing to toggle with, and a dead control is worse than none. The icon shows the theme the
+   press would move to, while the name stays "Dark theme" and aria-pressed carries the state. */
+.icon-button {
+  display: inline-flex; align-items: center; justify-content: center;
+  flex: none;
+  width: var(--md-sys-touch-target); height: var(--md-sys-touch-target);
+  padding: var(--md-sys-spacing-0);
+  border: 0;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: transparent;
+  color: var(--md-sys-color-on-surface-variant);
+  cursor: pointer;
+}
+.icon-button:hover { background: color-mix(in srgb, var(--md-sys-color-on-surface) var(--md-sys-state-hover-opacity), transparent); }
+.icon-button svg { width: var(--md-sys-spacing-6); height: var(--md-sys-spacing-6); fill: currentColor; }
+[data-theme-toggle] .icon-sun { display: none; }
+[data-theme-toggle][aria-pressed="true"] .icon-moon { display: none; }
+[data-theme-toggle][aria-pressed="true"] .icon-sun { display: inline-block; }
 @media (min-width: 840px) {
   .nav-menu > summary { display: none; }
   .nav-menu::details-content { content-visibility: visible; block-size: auto; overflow: visible; }

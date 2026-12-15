@@ -156,6 +156,45 @@ test('the home page says everything with no JavaScript', async ({browser}, testI
   }
 });
 
+// The theme toggle is the one control in the app bar, and it is offered only when it can work.
+test('the theme toggle flips the page and remembers the choice', async ({page}) => {
+  await page.goto(base + '/');
+  const toggle = page.getByRole('button', {name: 'Dark theme'});
+  await expect(toggle).toBeVisible();
+  const started = await page.evaluate(() => document.documentElement.dataset.theme);
+  await expect(toggle).toHaveAttribute('aria-pressed', started === 'dark' ? 'true' : 'false');
+
+  await toggle.click();
+  const flipped = started === 'dark' ? 'light' : 'dark';
+  await expect(page.locator('html')).toHaveAttribute('data-theme', flipped);
+  await expect(toggle).toHaveAttribute('aria-pressed', flipped === 'dark' ? 'true' : 'false');
+  // The name does not change with the state: aria-pressed carries that, and a name that moved
+  // would be announced twice and disagree with itself.
+  await expect(toggle).toHaveAccessibleName('Dark theme');
+
+  // The choice outlives the page, and the next page in the same visit starts on it.
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', flipped);
+  await page.goto(base + '/faq.html');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', flipped);
+  await expect(page.getByRole('button', {name: 'Dark theme'}))
+    .toHaveAttribute('aria-pressed', flipped === 'dark' ? 'true' : 'false');
+});
+
+// With no script there is nothing to toggle with, so the button is not offered at all.
+test('the theme toggle is not offered without JavaScript', async ({browser}, testInfo) => {
+  const context = await browser.newContext({...testInfo.project.use, javaScriptEnabled: false});
+  try {
+    const page = await context.newPage();
+    for (const route of PAGES) {
+      await page.goto(base + route);
+      await expect(page.locator('[data-theme-toggle]'), `${route}: a dead control`).toBeHidden();
+    }
+  } finally {
+    await context.close();
+  }
+});
+
 // Each answer is a <details>, so all of them open without a script. Expand all is the one thing
 // HTML cannot do by itself, and it is hidden until the script that works it has run.
 test('every FAQ answer opens without JavaScript, and Expand all is not offered', async ({browser}, testInfo) => {

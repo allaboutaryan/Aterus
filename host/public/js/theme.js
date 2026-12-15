@@ -50,7 +50,32 @@
       metas[i].removeAttribute('media');
     }
     retheme(theme);
+    mark(theme);
     return theme;
+  }
+
+  // The toggle in the app bar. Its accessible name stays "Dark theme" and aria-pressed carries
+  // the state, which is how a two-state button is read out; swapping the name as well would
+  // announce the change twice and disagree with itself halfway through.
+  function mark(theme) {
+    var buttons = document.querySelectorAll('[data-theme-toggle]');
+    for (var i = 0; i < buttons.length; i++) {
+      buttons[i].setAttribute('aria-pressed', theme === 'dark' ? 'true' : 'false');
+    }
+  }
+
+  // The button ships hidden, so a reader with no JavaScript never meets a control that cannot
+  // work, and it is revealed here. It flips between light and dark only: "system" is where a
+  // first visit starts, not a third stop on a two-state button.
+  function wire() {
+    var buttons = document.querySelectorAll('[data-theme-toggle]');
+    for (var i = 0; i < buttons.length; i++) {
+      buttons[i].hidden = false;
+      buttons[i].addEventListener('click', function () {
+        window.AterusTheme.set(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
+      });
+    }
+    mark(document.documentElement.dataset.theme);
   }
 
   media.addEventListener('change', function () {
@@ -72,10 +97,12 @@
     },
   };
   apply();
-  // This runs in <head>, so on the first pass there are no <picture> sources to aim yet.
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', function () {
-      retheme(document.documentElement.dataset.theme);
-    });
+  // This runs in <head>, so on the first pass there is no toggle to wire and no <picture>
+  // source to aim yet.
+  function ready() {
+    retheme(document.documentElement.dataset.theme);
+    wire();
   }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ready);
+  else ready();
 })();
