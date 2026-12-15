@@ -15,3 +15,8 @@ __pycache__/
 # The connector the desktop build downloads (verified by hash, never committed)
 host/vendor/bin/cloudflared
 host/vendor/bin/cloudflared.exe
+
+# Build output, not source. The site serves no binary: downloads go to the GitHub release, and
+# backend/server.cjs redirects the old /Aterus-*.zip addresses there. A zip committed here would
+# be served by Render, which is how a development build once became the public download.
+dist/Aterus-*.zip

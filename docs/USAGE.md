@@ -11,7 +11,7 @@ Aterus connects a desktop host to approved browser devices. Your computer runs t
 You need an Apple Silicon Mac, a project folder, and an installed agent CLI with its own working login or provider configuration.
 
 1. Open the [website](https://aterus.onrender.com/#install) on your Mac.
-2. Download [Aterus-mac-arm64.zip](https://aterus.onrender.com/Aterus-mac-arm64.zip).
+2. Download [Aterus-mac-arm64.zip](https://github.com/allaboutaryan/Aterus/releases/download/v0.3.1/Aterus-mac-arm64.zip). Its SHA-256 is shown beside the download on the [install page](https://aterus.onrender.com/install.html#mac).
 3. Extract the ZIP to obtain `Aterus.app`, then move it to Applications.
 4. Open Aterus and use **Choose workspace…** to select your project folder.
 5. The browser dashboard should open. If it does not, select **Open Aterus** in the app's control window.
@@ -105,7 +105,7 @@ This requires a Python installation with Tk support. `Setup-Mac.command` install
 
 ### Windows source setup — experimental
 
-1. Download and extract [Aterus-host.zip](https://aterus.onrender.com/Aterus-host.zip), or clone the repository and open `host/`.
+1. Download and extract [Aterus-host.zip](https://github.com/allaboutaryan/Aterus/releases/download/v0.3.1/Aterus-host.zip), or clone the repository and open `host/`.
 2. Install Python 3.10+ with the `py` launcher. Use native agent executables; `.cmd`, `.bat` and `.ps1` agent shims are not supported.
 3. In PowerShell, inside the extracted `Aterus` folder or repository `host` folder, run:
 

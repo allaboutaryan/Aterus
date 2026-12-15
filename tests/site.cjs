@@ -17,6 +17,10 @@ const PAGES = [...MAIN, ...GUIDES];
 const SITE = 'https://aterus.onrender.com/';
 const canonical = page => SITE + (page === 'index.html' ? '' : page);
 const VERSION = read('host/VERSION').trim();
+// What the public is allowed to see. host/VERSION is what is being built next; PUBLISHED is the
+// newest release anybody can actually download, and the two are only equal on release day.
+const PUBLISHED = JSON.parse(read('dist/published.json'));
+const DOWNLOAD = PUBLISHED.downloads + 'Aterus-mac-arm64.zip';
 const REPO = 'https://github.com/allaboutaryan/Aterus';
 const REPORT = REPO + '/security/advisories/new';
 
@@ -55,7 +59,12 @@ function pictureSize(bytes) {
 
   const APPLE_OPEN = 'https://support.apple.com/en-us/102445';
   const WSL_INSTALL = 'https://learn.microsoft.com/windows/wsl/install';
+  // The published release's own files. They are the only external addresses the site offers as
+  // downloads, and they are built from published.json rather than typed, so a page cannot link
+  // to a build that is not released.
+  const published = new Set(PUBLISHED.artifacts.map(artifact => PUBLISHED.downloads + artifact.file));
   const allowedExternal = new Set([REPO, REPO + '/issues', REPORT, 'https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/downloads/', APPLE_OPEN, WSL_INSTALL,
+    ...published,
     ...Object.values(INSTALL).flatMap(entry => [entry.page, entry.noteSource].filter(Boolean))]);
 
   const seen = {titles: [], descriptions: []};
@@ -141,7 +150,14 @@ function pictureSize(bytes) {
       assert(href !== undefined, where + ': link without href');
       if (/^https?:/.test(href)) {
         assert(allowedExternal.has(href) || href.startsWith(REPO + '/blob/main/'), where + ': external link not allowlisted: ' + href);
-        assert.match(match[1], /target="_blank" rel="noopener noreferrer"/, where + ': external link opens safely: ' + href);
+        // A download navigates to a file and leaves the page where it is, so it stays in this
+        // tab. Reverse tabnabbing needs a new browsing context to nab, so there is none to
+        // guard against here; every link that does open one still carries the guard.
+        if (!published.has(href)) {
+          assert.match(match[1], /target="_blank" rel="noopener noreferrer"/, where + ': external link opens safely: ' + href);
+        } else {
+          assert.doesNotMatch(match[1], /target=/, where + ': a download stays in this tab: ' + href);
+        }
         continue;
       }
       const [file, fragment] = href.split('#');
@@ -161,9 +177,9 @@ function pictureSize(bytes) {
   const byType = type => graph.find(item => item['@type'] === type);
   const app = byType('SoftwareApplication');
   assert(app && byType('Organization') && byType('WebSite'), 'index.html describes the app, the organization and the site');
-  assert.equal(app.softwareVersion, VERSION, 'structured data names the host version');
+  assert.equal(app.softwareVersion, PUBLISHED.version, 'structured data names the published version');
   assert.equal(app.offers.price, '0', 'the app is free');
-  assert.equal(app.downloadUrl, SITE + 'Aterus-mac-arm64.zip');
+  assert.equal(app.downloadUrl, DOWNLOAD, 'and points at the published release, not at this site');
   assert(!('aggregateRating' in app) && !('review' in app), 'no ratings or reviews that do not exist');
   for (const doc of PAGES.flatMap(ld)) assert.equal(doc['@context'], 'https://schema.org');
   const faq = ld('faq.html').find(doc => doc['@type'] === 'FAQPage');
@@ -217,8 +233,11 @@ function pictureSize(bytes) {
   for (const key of ['userAgentData', 'navigator.platform', 'start-os', 'start-detected'])
     assert(detect.includes(key), 'start.js detects the platform: ' + key);
   assert.match(detect, /mobile/, 'start.js says plainly that a phone cannot run the host');
-  // The version is never typed here either: install.js writes it from releases.json.
-  assert.doesNotMatch(start.replace(/aterus-mac-arm64|icon-\d+|\d{3}x\d{3}|width="\d+" height="\d+"|Python 3\.9|macOS 15|Step 2 of 5|102445|SHA-256|P-256/gi, ''),
+  // The version is never typed here either: install.js writes it from published.json. The one
+  // place a version may appear is inside a published download address, which is built from that
+  // same file; the block near the end of this test holds every such address to it.
+  const withoutDownloads = page => [...published].reduce((text, url) => text.split(url).join(''), page);
+  assert.doesNotMatch(withoutDownloads(start).replace(/aterus-mac-arm64|icon-\d+|\d{3}x\d{3}|width="\d+" height="\d+"|Python 3\.9|macOS 15|Step 2 of 5|102445|SHA-256|P-256/gi, ''),
     /v\d+\.\d+\.\d+/, 'start.html types no version number');
   assert.match(start, /<span id="platform-release"><\/span>/, 'the version lands in an empty span');
   // Every page registers the service worker (install.js), so any page can be the first one opened offline.
@@ -268,7 +287,7 @@ function pictureSize(bytes) {
   assert.match(index, /<span id="test-counts"><\/span>/, 'the test counts start empty');
   const installScriptHome = read('dist/install.js');
   for (const key of ['platform-release', 'test-counts', 'host_test_result', 'security_regressions_passed', "stage === 'development'"])
-    assert(installScriptHome.includes(key), 'install.js fills the home page from releases.json: ' + key);
+    assert(installScriptHome.includes(key), 'install.js fills the home page from published.json: ' + key);
 
   // ---- Copy buttons: always visible, always labelled, one command each.
   for (const page of ['index.html', 'start.html', 'install.html', 'guide.html']) {
@@ -315,8 +334,12 @@ function pictureSize(bytes) {
   // ---- Install: Mac download, Windows experimental from source, Linux from source with your own cloudflared.
   const install = read('dist/install.html');
   for (const id of ['mac', 'windows', 'linux', 'agents', 'phone']) assert.match(install, new RegExp('<section[^>]*\\sid="' + id + '"'), 'install.html #' + id);
-  for (const file of ['Aterus-mac-arm64.zip', 'Aterus-host.zip', 'releases.json']) assert.match(install, new RegExp('href="' + file.replace('.', '\\.') + '"'), 'install.html links ' + file);
-  assert.match(install, new RegExp('v' + VERSION.replace(/\./g, '\\.')), 'install.html shows the host version');
+  for (const file of ['Aterus-mac-arm64.zip', 'Aterus-host.zip'])
+    assert.match(install, new RegExp('href="' + (PUBLISHED.downloads + file).replace(/[.?]/g, '\\$&') + '"'),
+      'install.html links the published ' + file);
+  assert.match(install, /href="published\.json"/, 'install.html links the published record');
+  assert.doesNotMatch(withoutDownloads(install), /v\d+\.\d+\.\d+/,
+    'install.html types no version of its own: install.js writes the published one');
   const section = id => install.slice(install.indexOf('id="' + id + '"'), install.indexOf('</section>', install.indexOf('id="' + id + '"')));
   assert.match(section('windows'), /Experimental/, 'Windows is experimental');
   assert.match(section('windows'), /from source/i);
@@ -326,13 +349,17 @@ function pictureSize(bytes) {
   const button = install.match(/<a [^>]*id="mac-download"[^>]*>([\s\S]*?)<\/a>/);
   assert(button, 'install.html has the Mac download button');
   assert.match(button[0], /class="button download"/);
-  assert.match(button[0], /href="Aterus-mac-arm64\.zip"/);
-  assert.match(button[0], /\sdownload[\s>]/);
-  assert.match(button[1], new RegExp('Download for Mac \\(Apple Silicon\\)[\\s\\S]*v' + VERSION.replace(/\./g, '\\.')));
+  assert.match(button[0], new RegExp('href="' + DOWNLOAD.replace(/[.?]/g, '\\$&') + '"'));
+  // The rendered words, not the markup: the label carries spans so that the narrow layout can
+  // drop the chip the heading above already says.
+  const buttonText = button[1].replace(/<[^>]+>/g, '');
+  assert.match(buttonText, /Download for Mac \(Apple Silicon\)/);
+  assert.match(button[0], /id="mac-version"/, 'the version in the button is written, never typed');
   assert.match(install, /id="mac-size"/);
   assert.match(install, /id="mac-sha"/);
   const installScript = read('dist/install.js');
-  assert.match(installScript, /releases\.json/, 'install.js reads the size and SHA-256 from releases.json');
+  assert.match(installScript, /published\.json/, 'install.js reads the size and SHA-256 from published.json');
+  assert.doesNotMatch(installScript, /fetch\('releases\.json'/, 'and never reads the development record');
   assert.match(installScript, /mac-sha/);
   assert.doesNotMatch(install, /<span class="badge ok">Download<\/span>/, 'no download label that is not a link');
   assert.match(style, /\.toc a[^{]*\{[^}]*min-height:\s*var\(--touch\)/, 'section links are 44 px');
@@ -434,7 +461,7 @@ function pictureSize(bytes) {
   assert(mediaFiles.some(file => file.startsWith('media/tile/')), 'the small copies ship too');
   const server = read('backend/server.cjs');
   for (const file of ['index.html', 'install.html', 'security.html', 'tokens.css', 'theme.js', 'style.css', 'connect.js', 'install.js', 'sw.js',
-    'manifest.webmanifest', 'icon.svg', 'releases.json', 'CONNECT.md', 'RELEASE-NOTES.md', 'Aterus-mac-arm64.zip', 'Aterus-host.zip',
+    'manifest.webmanifest', 'icon.svg', 'releases.json', 'published.json', 'CONNECT.md', 'RELEASE-NOTES.md',
     ...PAGES, 'robots.txt', 'sitemap.xml', 'og-image.png', ...mediaFiles]) {
     assert(fs.existsSync(path.join(DIST, file)), 'dist/' + file + ' exists');
     assert(server.includes("'" + file + "'"), 'server.cjs serves ' + file);
@@ -450,6 +477,89 @@ function pictureSize(bytes) {
   const pkg = JSON.parse(read('package.json'));
   assert.equal(pkg.scripts.build, 'node check.cjs');
   assert.equal(pkg.scripts.start, 'node backend/server.cjs');
+
+  // ---- Only what is published. The site once carried a development build: dist/releases.json
+  // described 0.4.0, the pages read it, and the zips committed beside it were that build, so
+  // Render would have shown and served a version nobody could get from a release. The rule is
+  // now that every public page describes published.json and nothing else, and that the site
+  // serves no binary at all — the strongest form of "never serves an unpublished build" is
+  // having none to serve.
+  {
+    const {execFileSync} = require('node:child_process');
+    const semver = /^\d+\.\d+\.\d+$/;
+    assert.match(PUBLISHED.version, semver, 'published.json names a version');
+    assert.equal(PUBLISHED.tag, 'v' + PUBLISHED.version, 'the tag and the version agree');
+    assert.ok(PUBLISHED.downloads.startsWith(REPO + '/releases/download/' + PUBLISHED.tag + '/'),
+      'downloads come from that release');
+    assert.ok(PUBLISHED.downloads.endsWith('/'));
+    assert.deepEqual(PUBLISHED.artifacts.map(a => a.file).sort(), ['Aterus-host.zip', 'Aterus-mac-arm64.zip']);
+    for (const artifact of PUBLISHED.artifacts) {
+      assert.match(artifact.sha256, /^[0-9a-f]{64}$/, artifact.file + ' has a checksum');
+      assert.ok(Number.isInteger(artifact.size_bytes) && artifact.size_bytes > 0, artifact.file + ' has a size');
+    }
+
+    // Nothing the public can load may name any version but that one. This is the check that
+    // would have caught it: host/VERSION is 0.4.0 while 0.3.1 is the newest release, and the
+    // moment a page, the structured data or the script says 0.4.0, this fails.
+    const servedText = [...PAGES, 'install.js', 'start.js', 'connect.js', 'published.json', 'manifest.webmanifest']
+      .filter(file => fs.existsSync(path.join(DIST, file)))
+      .map(file => [file, withoutDownloads(read('dist/' + file))]);
+    for (const [file, text] of servedText) {
+      // Three numbers with nothing numeric on either side, so 127.0.0.1 and the like are not
+      // mistaken for versions.
+      for (const [, found] of text.matchAll(/(?<![\d.])v?(\d+\.\d+\.\d+)(?![\d.])/g)) {
+        assert.equal(found, PUBLISHED.version,
+          'dist/' + file + ' names ' + found + ', which is not the published version ' + PUBLISHED.version);
+      }
+    }
+    if (VERSION !== PUBLISHED.version) {
+      for (const [file, text] of servedText) {
+        assert.ok(!text.includes(VERSION),
+          'dist/' + file + ' shows ' + VERSION + ', which is being built and has not been released');
+      }
+    }
+
+    // No binary is committed under dist/, so Render has nothing to serve even by accident.
+    const tracked = execFileSync('git', ['ls-files', 'dist'], {cwd: ROOT, encoding: 'utf8'}).split('\n').filter(Boolean);
+    const binaries = tracked.filter(file => /\.(zip|dmg|exe|pkg|tar\.gz)$/.test(file));
+    assert.deepEqual(binaries, [], 'dist/ carries no build artifact: ' + binaries.join(', '));
+    assert.doesNotMatch(server, /application\/zip/, 'the server offers no zip of its own');
+    assert.ok(read('.gitignore').includes('dist/Aterus-*.zip'), 'and a build dropped there stays out of git');
+
+    // The old download addresses still work, and can only reach the published release.
+    for (const artifact of PUBLISHED.artifacts) {
+      assert.ok(server.includes('downloads.get(file)') && server.includes('published.downloads + artifact.file'),
+        'the server redirects a download to the published release');
+      assert.ok(!server.includes("'" + artifact.file + "'"), 'and never serves ' + artifact.file + ' itself');
+    }
+    assert.ok(server.includes("require('../dist/published.json')"), 'the server reads the published record');
+    assert.doesNotMatch(server, /require\('\.\.\/dist\/releases\.json'\)/, 'and not the development one');
+
+    // The redirect above keeps the old addresses answering, which is why none of this 404s --
+    // and is exactly why it needs its own check. A link that still resolves can still be wrong:
+    // the README sent people to releases.json for a checksum to verify their download against,
+    // and releases.json now describes the build in progress. Anyone who followed it would
+    // compare 0.3.1's file to 0.4.0's hash and conclude their download was corrupt. So every
+    // place the docs hand someone a build must name the release it actually comes from.
+    const artifacts = PUBLISHED.artifacts.map(artifact => artifact.file);
+    for (const doc of ['README.md', 'docs/USAGE.md']) {
+      const text = read(doc);
+      for (const [, label, target] of text.matchAll(/\[([^\]]*)\]\((https?:\/\/[^)\s]+)\)/g)) {
+        const named = artifacts.find(file => target.endsWith('/' + file));
+        if (named) {
+          assert.ok(target.startsWith(PUBLISHED.downloads),
+            doc + ' links "' + label + '" to ' + target + ', which is not the published release');
+        }
+        assert.ok(!/\/releases\.json$/.test(target),
+          doc + ' sends a reader to releases.json ("' + label + '"), which describes the build in progress, not the release they can download');
+      }
+      // And the checksum has to be findable from wherever the download is offered.
+      if (text.includes('SHA-256')) {
+        assert.match(text, /published\.json|install\.html#mac/,
+          doc + ' mentions a SHA-256 without saying where the published one is');
+      }
+    }
+  }
 
   console.log('PASS: public site shares the host design tokens, CSP-safe pages, landmarks and headings, links resolve, install guidance matches the host source, plain security page, old addresses kept, Render commands unchanged');
 })().catch(error => { console.error(error); process.exitCode = 1; });

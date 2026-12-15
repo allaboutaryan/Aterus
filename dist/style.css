@@ -100,7 +100,12 @@ main section:last-child { border-bottom: 0; }
 .toc a { display: inline-flex; align-items: center; min-height: var(--touch); min-width: var(--touch); padding: 0 6px; }
 .brand span { color: var(--ok); }
 .download-box { margin: 16px 0 8px; }
-.button.download { font-size: var(--text-md); padding: 14px 22px; }
+/* The long label and the file size are two flex items. Without wrapping they are squeezed onto
+   one line at 390px and 360px and the label breaks mid-phrase; with it, the size drops to a
+   line of its own and the label stays whole. */
+.button.download { font-size: var(--text-md); padding: 14px 22px; flex-wrap: wrap; row-gap: 2px; text-align: center; width: 100%; max-width: 420px; }
+.button.download .download-label { text-wrap: balance; }
+#mac-size { white-space: nowrap; }
 #mac-sha { overflow-wrap: anywhere; }
 .platform h2 { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .steps { counter-reset: step; list-style: none; padding: 0; margin: 0 0 20px; }
@@ -349,6 +354,10 @@ h2 .muted, h3 .muted { color: var(--text-display-muted); }
   .triptych h3 { padding-top: 0; border-top: 0; }
 }
 @media (max-width: 560px) {
+  /* The heading directly above this button already reads "Mac (Apple Silicon)" in display type,
+     so repeating the chip inside the button only costs the label a second line. Without it the
+     button is one line at 390px and at 360px: "Download for Mac · 35 MB". */
+  .button.download .on-wide { display: none; }
   .tiles { columns: 2; column-gap: 12px; }
   .tiles li { margin-bottom: 12px; }
   .wall { grid-template-columns: repeat(2, minmax(0, 1fr)); }

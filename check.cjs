@@ -11,17 +11,25 @@ console.log('PASS: host navigation rejects credentials/tokens/non-HTTPS; portal 
 const version=fs.readFileSync(__dirname+'/host/VERSION','utf8').trim();
 assert.match(version,/^\d+\.\d+\.\d+$/,'host/VERSION must be MAJOR.MINOR.PATCH');
 assert.equal(JSON.parse(fs.readFileSync(__dirname+'/dist/releases.json','utf8')).host_version,version,'dist/releases.json host_version');
-// The home page no longer types its version: install.js writes it from releases.json, so what
-// it carries is the structured-data version, and that must match too.
+// Two versions, and they are not interchangeable. host/VERSION is what is being built;
+// dist/published.json is the newest release anybody can download. This rule used to require the
+// public pages to show host/VERSION, which is how a development build came to be the version
+// the website advertised. Anything a reader can act on names the published one.
+const published=JSON.parse(fs.readFileSync(__dirname+'/dist/published.json','utf8'));
+assert.match(published.version,/^\d+\.\d+\.\d+$/,'dist/published.json must name a released version');
+const order=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);return x[0]-y[0]||x[1]-y[1]||x[2]-y[2];};
+assert(order(published.version,version)<=0,'the published release cannot be ahead of host/VERSION');
 for(const file of ['dist/index.html','dist/install.html','README.md']){
-  const shown=[...fs.readFileSync(__dirname+'/'+file,'utf8').matchAll(/\bv(\d+\.\d+\.\d+)\b|"softwareVersion":"(\d+\.\d+\.\d+)"/g)].map(m=>m[1]||m[2]);
-  assert(shown.length,file+' should show the host version');
-  for(const value of shown)assert.equal(value,version,file+' shows v'+value);
+  const text=fs.readFileSync(__dirname+'/'+file,'utf8').split(published.downloads).join('');
+  const shown=[...text.matchAll(/\bv(\d+\.\d+\.\d+)\b|"softwareVersion":"(\d+\.\d+\.\d+)"/g)].map(m=>m[1]||m[2]);
+  for(const value of shown)assert.equal(value,published.version,file+' shows v'+value+', which is not the published release');
 }
+// The install page writes its version rather than typing one, so it has none of its own to find.
+assert(fs.readFileSync(__dirname+'/dist/install.html','utf8').includes('id="mac-version"'),'install.html writes the published version');
 const spec=fs.readFileSync(__dirname+'/host/desktop.spec','utf8');
 assert.match(spec,/'CFBundleShortVersionString':\s*version\b/,'desktop.spec must take its version from host/VERSION');
 assert.doesNotMatch(spec,/'CFBundleShortVersionString':\s*'/,'desktop.spec must not hardcode a version');
-console.log('PASS: host/VERSION '+version+' matches releases.json, website, README and desktop.spec');
+console.log('PASS: host/VERSION '+version+' matches releases.json and desktop.spec; the website and README show the published '+published.version);
 
 // Public links: the repository is github.com/allaboutaryan/Aterus and the site is aterus.onrender.com.
 // Historical build records may name the former address, next to the current one.
