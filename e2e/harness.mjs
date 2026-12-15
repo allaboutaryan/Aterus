@@ -141,7 +141,89 @@ export function watch(page) {
   page.on('console', message => {
     if (message.type() === 'error' || /Content Security Policy/i.test(message.text())) problems.push(message.type() + ': ' + message.text());
   });
+  // Diagnostics, kept beside the problems rather than in them: a navigation or a reload is not
+  // a problem, but when a page fails to reach the state a test is waiting for, how many times
+  // it navigated and what it said on the way is the first thing worth knowing.
+  const log = {navigations: 0, loads: 0, console: [], urls: [], lookups: []};
+  // Every answer the page got for a session lookup, with its status: the one thing that says
+  // whether the terminal closed because the session was gone or because the question failed.
+  page.on('response', response => {
+    const url = new URL(response.url());
+    if (url.pathname.startsWith('/api/session')) log.lookups.push({path: url.pathname + url.search, status: response.status()});
+  });
+  // Any request that never arrived, named. A module or a stylesheet the host refused is how a
+  // page comes up empty, and the console only ever says "Failed to load resource".
+  page.on('requestfailed', request => {
+    const url = new URL(request.url());
+    log.lookups.push({path: url.pathname + url.search, failed: request.failure()?.errorText || 'failed'});
+  });
+  page.on('framenavigated', frame => {
+    if (frame === page.mainFrame()) { log.navigations += 1; log.urls.push(frame.url()); }
+  });
+  page.on('load', () => { log.loads += 1; });
+  page.on('console', message => { log.console.push(message.type() + ': ' + message.text()); });
+  // Hung off the array, never in it: the tests assert `expect(problems).toEqual([])`, and deep
+  // equality compares an array's own enumerable properties, so an enumerable one here would fail
+  // every one of those assertions.
+  Object.defineProperty(problems, 'log', {value: log, enumerable: false});
   return problems;
+}
+
+// Runs an action and, if it fails -- and only then -- records what the page actually shows,
+// because "element is not visible" says nothing about which view won instead. This wraps the
+// action the test already performed: it adds no wait of its own, raises no timeout and retries
+// nothing. On success it costs one try/catch.
+export async function explain(page, label, log, selector, action) {
+  try {
+    await action();
+  } catch (failure) {
+    const state = await page.evaluate(sel => {
+      const seen = name => {
+        const node = document.getElementById(name);
+        if (!node) return null;
+        const style = getComputedStyle(node);
+        return {hidden: node.hidden, display: style.display, visibility: style.visibility,
+          rect: node.getBoundingClientRect().toJSON()};
+      };
+      const target = document.querySelector(sel);
+      const chain = [];
+      for (let node = target; node && node !== document.body; node = node.parentElement) {
+        const style = getComputedStyle(node);
+        chain.push({tag: node.tagName.toLowerCase(), id: node.id || null, hidden: node.hidden,
+          display: style.display, visibility: style.visibility, opacity: style.opacity});
+      }
+      return {
+        url: location.href,
+        hash: location.hash,
+        title: document.title,
+        targetExists: !!target,
+        ancestors: chain,
+        auth: seen('auth'),
+        pairForm: seen('pair-form'),
+        pairFields: seen('pair-fields'),
+        pairCodeFilled: !!(document.getElementById('pair-code') || {}).value,
+        // Which top-level view is actually on screen.
+        visibleViews: [...document.querySelectorAll('[id^="view-"], main, #auth, #app')]
+          .filter(node => node.getBoundingClientRect().height > 0)
+          .map(node => node.id || node.tagName.toLowerCase()),
+        heading: (document.querySelector('h1, h2') || {}).textContent || null,
+        // For a terminal that produced nothing: what it holds, and whether the session is live.
+        outputText: (document.getElementById('output') || {}).textContent?.slice(-400) ?? null,
+        outputLength: (document.getElementById('output') || {}).textContent?.length ?? null,
+        status: (document.getElementById('session-status') || {}).textContent || null,
+        terminalInput: (document.getElementById('terminal-input') || {}).value ?? null,
+        serviceWorker: {
+          controlled: !!navigator.serviceWorker?.controller,
+        },
+      };
+    }, selector);
+    const dump = {label, selector, state, pageLog: log || null, error: String(failure).split('\n')[0]};
+    fs.mkdirSync(path.join(ARTIFACTS, 'diagnosis'), {recursive: true});
+    fs.writeFileSync(path.join(ARTIFACTS, 'diagnosis', label + '.json'), JSON.stringify(dump, null, 2));
+    await page.screenshot({path: path.join(ARTIFACTS, 'diagnosis', label + '.png'), fullPage: true})
+      .catch(() => {});
+    throw failure;
+  }
 }
 
 // axe-core (WCAG 2.2 AA and best practices) plus a full-page screenshot, named by project and step.
