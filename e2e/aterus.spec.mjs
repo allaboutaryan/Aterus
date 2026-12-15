@@ -4,7 +4,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import net from 'node:net';
 import path from 'node:path';
-import {audit, expect, signIn, test, watch} from './harness.mjs';
+import {audit, expect, explain, signIn, test, watch} from './harness.mjs';
 
 // End session lives in the header on a desktop and in the ⋯ session menu on a phone.
 async function endSession(page) {
@@ -219,7 +219,8 @@ test('phone pairing: QR code, 6-digit code, approve, paired, revoke, signed out'
   const phone = await phoneContext.newPage();
   const phoneProblems = watch(phone);
   await phone.goto(host.base + '/' + new URL(pairUrl).hash);
-  await expect(phone.locator('#pair-form')).toBeVisible();
+  await explain(phone, 'pair-form-' + testInfo.project.name, phoneProblems.log, '#pair-form',
+    () => expect(phone.locator('#pair-form')).toBeVisible());
   expect(phone.url(), 'the pairing code leaves the address bar').not.toContain('pair=');
   await phone.locator('#device-name').fill('E2E phone');
   await phone.locator('#pair-submit').click();
@@ -906,7 +907,8 @@ test('portable context: build, secrets removed, the agent adds its reasons, hand
   await expect(page.locator('#handoff-dialog')).toBeHidden();
   await expect(page.locator('#terminal-input')).toHaveValue(/aterus-context\/[0-9a-f]{16}\.json/);
   await page.locator('#terminal-input').press('Enter');
-  await expect(page.locator('#output')).toContainText('DONE');
+  await explain(page, 'output-done-' + testInfo.project.name, problems.log, '#output',
+    () => expect(page.locator('#output')).toContainText('DONE'));
   await openHandoff();
   await page.locator('#context-merge').click();
   await expect(page.locator('#context-summary')).toContainText('reasons from the agent');
@@ -1002,7 +1004,8 @@ test('workspaces: the owner adds and pins a folder, switches project, runs a ses
     const phone = await phoneContext.newPage();
     const phoneProblems = watch(phone);
     await phone.goto(host.base + '/' + new URL(pairUrl).hash);
-    await phone.locator('#device-name').fill('E2E phone');
+    await explain(phone, 'device-name-' + testInfo.project.name, phoneProblems.log, '#device-name',
+      () => phone.locator('#device-name').fill('E2E phone'));
     await phone.locator('#pair-submit').click();
     await expect(phone.locator('#pair-verification')).toHaveText(/^\s*\d{3}\s*\d{3}\s*$/);
     const code = (await phone.locator('#pair-verification').textContent()).replace(/\s/g, '');

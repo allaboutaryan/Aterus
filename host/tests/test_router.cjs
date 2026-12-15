@@ -179,7 +179,7 @@ function browser(initial) {
     'POST /api/stop': () => ({}),
     // Older and archived sessions are not in the state; a deep link asks for one.
     'GET /api/session': ({query}) => (query.get('id') === 'old'
-      ? {id: 'old', title: 'Last month', agent: 'claude', state: 'exited'} : fail(400, 'Session not found', 'BAD_REQUEST')),
+      ? {id: 'old', title: 'Last month', agent: 'claude', state: 'exited'} : fail(400, 'Session not found', 'SESSION_NOT_FOUND')),
   });
   bindTerminal({refresh: async () => {}, loadFiles: async () => {}});
   const page = h.$('session-page');
@@ -338,6 +338,70 @@ function browser(initial) {
   await h.$('stop-session').onclick(); await settle();
   assert.equal(confirm.open, false);
   assert.deepEqual(h.requests('POST /api/stop').at(-1).body, {id: 's3'});
+
+  // ---- Asking the host for a session by id: only a definite "no such session" closes the
+  // page. A question that got no answer says nothing about whether the session is there, and
+  // closing the page on it told the reader their session was gone when nobody knew that.
+  const waiting = h.$('session-waiting');
+  const lookups = () => h.requests('GET /api/session').length;
+  const stops = h.requests('POST /api/stop').length;
+
+  // 1. Gone: the host answers, and its answer is that it has no such session.
+  b.location.hash = '#/sessions'; await settle();
+  h.$('toast').textContent = '';
+  h.route({'GET /api/session': () => fail(400, 'Session not found', 'SESSION_NOT_FOUND')});
+  b.location.hash = '#/sessions/vanished'; await settle();
+  assert.equal(b.location.hash, '#/sessions', 'a definite not-found closes the page');
+  assert.equal(open(), false);
+  assert.equal(waiting.hidden, true, 'and says it is gone rather than that it is waiting');
+  assert.equal(h.$('toast').textContent, 'That session is no longer available.');
+
+  // 2. Could not ask: the request never reached the host at all.
+  h.$('toast').textContent = '';
+  h.route({'GET /api/session': () => { throw new Error('Load failed'); }});
+  b.location.hash = '#/sessions/asleep'; await settle();
+  assert.equal(b.location.hash, '#/sessions/asleep', 'an unanswered question keeps the session page');
+  assert.equal(open(), true);
+  assert.equal(waiting.hidden, false, 'the page says it is waiting');
+  assert.match(h.$('session-waiting-text').textContent, /^Couldn't reach Aterus on your computer\./);
+  assert.match(h.$('session-waiting-text').textContent, /untouched/, 'and that the session itself is untouched');
+  assert.equal(h.$('session-announce').textContent, h.$('session-waiting-text').textContent, 'a screen reader hears it too');
+  assert.equal(h.$('toast').textContent, '', 'nothing claims the session is gone');
+  assert.equal(h.$('input-form').hidden, true, 'nothing is typed into a session we have not reached');
+  assert.equal(h.requests('POST /api/stop').length, stops, 'and the agent is never touched');
+
+  // 3. The host answered, but with a failure of its own: still no proof the session is gone.
+  h.route({'GET /api/session': () => fail(500, 'Something went wrong', 'INTERNAL')});
+  b.location.hash = '#/sessions'; await settle();
+  assert.equal(waiting.hidden, true, 'leaving the page puts the notice away');
+  b.location.hash = '#/sessions/erring'; await settle();
+  assert.equal(b.location.hash, '#/sessions/erring', 'a 5xx keeps the session page too');
+  assert.equal(waiting.hidden, false);
+  assert.equal(open(), true);
+
+  // Try again asks once more, and the session opens when the answer finally comes.
+  const asked = lookups();
+  h.route({'GET /api/session': () => ({id: 'erring', title: 'Came back', agent: 'claude', state: 'running'})});
+  await h.$('session-waiting-retry').onclick(); await settle();
+  assert.equal(lookups(), asked + 1, 'Try again asks again');
+  assert.equal(waiting.hidden, true, 'and the waiting notice goes');
+  assert.equal(terminalState.selected?.id, 'erring', 'the session opens where it was waiting');
+  assert.equal(h.$('session-heading').textContent, 'Came back');
+  assert.equal(b.location.hash, '#/sessions/erring');
+  b.location.hash = '#/sessions'; await settle();
+
+  // Back to sessions on the waiting page leaves, without pretending anything about the session.
+  h.route({'GET /api/session': () => { throw new Error('Load failed'); }});
+  b.location.hash = '#/sessions/asleep'; await settle();
+  assert.equal(waiting.hidden, false);
+  h.$('session-waiting-back').onclick(); await settle();
+  assert.equal(b.location.hash, '#/sessions');
+  assert.equal(open(), false);
+  assert.equal(waiting.hidden, true);
+  h.route({
+    'GET /api/session': ({query}) => (query.get('id') === 'old'
+      ? {id: 'old', title: 'Last month', agent: 'claude', state: 'exited'} : fail(400, 'Session not found', 'SESSION_NOT_FOUND')),
+  });
 
   // ---- Back closes the sheet, not the page under it. Android's Back button navigates, so a
   // sheet that did nothing would send a phone out of the work it was in the middle of.
