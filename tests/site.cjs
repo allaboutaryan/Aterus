@@ -273,7 +273,57 @@ function pictureSize(bytes) {
   const og = fs.readFileSync(path.join(DIST, 'og-image.png'));
   assert.deepEqual([og.readUInt32BE(16), og.readUInt32BE(20)], [1200, 630], 'og-image.png is 1200 x 630');
 
+  // releases.json describes the build in progress. install.js is already forbidden from fetching
+  // it; this is the other half, because the text a reader sees before any script runs is written
+  // into the markup. One page said "listed in releases.json" there and nothing caught it.
+  for (const page of [...PAGES, '404.html']) {
+    const html = read('dist/' + page);
+    assert.doesNotMatch(html, /releases\.json/,
+      page + ' names releases.json, which describes the build in progress, not the release');
+  }
+
+  // Structured data: one entity per address. Two FAQPage blocks on one page is two answers to
+  // the same question, and a search engine picks one of them.
+  {
+    const blocks = [...read('dist/faq.html').matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/gs)]
+      .map(match => JSON.parse(match[1]));
+    const kinds = blocks.flatMap(block => (block['@graph'] || [block]).map(node => node['@type']));
+    assert.equal(kinds.filter(kind => kind === 'FAQPage').length, 1,
+      'faq.html declares exactly one FAQPage');
+  }
+
+  // A page may mark itself as current, and no page may mark somewhere it is not.
+  for (const page of [...PAGES, '404.html']) {
+    const html = read('dist/' + page);
+    for (const [, tag] of html.matchAll(/(<a [^>]*aria-current="page"[^>]*>)/g)) {
+      const href = (tag.match(/href="([^"]*)"/) || [])[1] || '';
+      const self = page === 'index.html'
+        ? ['./', 'index.html', '']
+        : [page, './' + page];
+      assert.ok(self.includes(href.split('#')[0]),
+        page + ' marks ' + href + ' as the current page, and it is not');
+    }
+  }
+
   // ---- Home: what Aterus is, how pairing works, and the old anchors still work.
+  // #connect is kept here only so links that were handed out before the address form moved to
+  // Get started still land on a page with a way forward. Nothing current may point at it: the
+  // form itself is start.html#connect, and a reader who asks for "Open my workspace" must get
+  // the form, not the closing download card.
+  {
+    const manifest = JSON.parse(read('dist/manifest.webmanifest'));
+    assert.equal(manifest.start_url, '/start.html#connect', 'the installed app opens the address form');
+    const workspace = manifest.shortcuts.find(shortcut => /workspace/i.test(shortcut.name));
+    assert.equal(workspace.url, '/start.html#connect', 'and so does its shortcut');
+    assert.equal(manifest.theme_color, manifest.background_color, 'one colour, stated once');
+    const light = read('dist/index.html')
+      .match(/<meta name="theme-color" content="([^"]+)" media="\(prefers-color-scheme: light\)">/);
+    assert.equal(manifest.theme_color, light[1], 'the manifest agrees with the pages about light');
+    for (const page of PAGES) {
+      assert.doesNotMatch(read('dist/' + page), /href="(?:\.\/|index\.html)?#connect"/,
+        page + ' links the retired #connect anchor instead of start.html#connect');
+    }
+  }
   const index = read('dist/index.html');
   for (const id of ['how', 'pairing', 'install', 'connect']) assert.match(index, new RegExp('\\sid="' + id + '"'), 'index.html keeps #' + id);
   for (const id of ['connection-notice', 'update-notice', 'apply-update'])

@@ -4,8 +4,12 @@
 const http = require('node:http');
 const fs = require('node:fs/promises');
 const path = require('node:path');
-// What the public is told about is the PUBLISHED release and nothing else. dist/releases.json
-// describes whatever is being built next; it is not served, and nothing here reads it.
+// What the public is TOLD about is the PUBLISHED release and nothing else: nothing here reads
+// dist/releases.json, and no page may name it. The file itself is still reachable, as it always
+// has been, under X-Robots-Tag: noindex (tests/backend.cjs pins that), because the addresses in
+// dist/ were promised to keep answering. It describes whatever is being built next, so a reader
+// who finds it would check a published download against an unbuilt build's hash; that is why no
+// page and no document may point at it.
 const published = require('../dist/published.json');
 const publicRoot = path.join(__dirname, '../dist');
 // The site serves no binary. These names are the ones the released zips have had since 0.2.0,

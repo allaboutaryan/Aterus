@@ -103,9 +103,9 @@ If Aterus shows an agent as **Not installed**, install it on the same computer w
 | --- | --- | --- | --- |
 | Claude Code | `brew install --cask claude-code`<br>`npm install -g @anthropic-ai/claude-code` | [code.claude.com/docs/en/setup](https://code.claude.com/docs/en/setup) |  |
 | Codex | `npm install -g @openai/codex`<br>`brew install --cask codex` | [github.com/openai/codex](https://github.com/openai/codex) |  |
-| Gemini | `npm install -g @google/gemini-cli`<br>`brew install gemini-cli` | [geminicli.com/docs/get-started/installation](https://geminicli.com/docs/get-started/installation/) | Google says Gemini CLI was replaced by Antigravity CLI on 18 June 2026 for unpaid tier and Google One users. [Source](https://geminicli.com/docs/get-started/installation/) |
+| Gemini | `npm install -g @google/gemini-cli`<br>`brew install gemini-cli` | [geminicli.com/docs/get-started/installation](https://geminicli.com/docs/get-started/installation/) | Google stopped serving Gemini CLI to Google AI Pro and Ultra users, and to people using Gemini Code Assist for individuals free of charge, on 18 June 2026, and points them at Antigravity CLI. A Gemini Code Assist Standard or Enterprise licence is unaffected. [Source](https://developers.googleblog.com/an-important-update-transitioning-gemini-cli-to-antigravity-cli) |
 | OpenCode | `npm install -g @opencode/cli`<br>`brew install anomalyco/tap/opencode-v2` | [opencode.ai/docs](https://opencode.ai/docs/) | OpenCode 2 is not yet verified with Aterus. Its documentation does not list the options Aterus uses to resume sessions and choose a model, so those, and sending from the message box, may be unavailable. You can still type in its terminal, and opencode auth login is documented. [Source](https://opencode.ai/docs/cli/) |
-| Kiro | See the official install page | [kiro.dev/docs/cli/installation](https://kiro.dev/docs/cli/installation/) |  |
+| Kiro | See the official install page | [kiro.dev/docs/getting-started/installation](https://kiro.dev/docs/getting-started/installation/) |  |
 | Pi | `npm install -g --ignore-scripts @earendil-works/pi-coding-agent` | [github.com/earendil-works/pi](https://github.com/earendil-works/pi) |  |
 
 Each agent has its own account and terms. Aterus never reads, stores or sends your agent credentials.

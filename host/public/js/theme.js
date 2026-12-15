@@ -16,6 +16,10 @@
     var meta = document.querySelector('meta[name="theme-color"][media*="' + theme + '"]');
     return meta ? meta.getAttribute('content') : fallback;
   }
+  // The fallbacks are the APP's two background colours (host/public/css/tokens.css --bg), not the
+  // website's: the app shell declares one plain theme-color meta, so it is the page that reaches
+  // them, and host/tests/test_tokens.cjs compares what is set here against its own tokens. The
+  // website's pages declare both scoped metas and never fall back at all.
   var THEME_COLOR = {
     light: declared('light', '#18231c'),
     dark: declared('dark', '#0f1612'),

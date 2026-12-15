@@ -228,7 +228,6 @@
   :root:not([data-theme="light"]) {
     color-scheme: dark;
 
-    color-scheme: dark;
 
     --md-sys-color-primary: #b6d259;                    /* primary 80 */
     --md-sys-color-on-primary: #293500;                 /* primary 20 */
