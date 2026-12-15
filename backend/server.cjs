@@ -83,6 +83,18 @@ function createServer(options = {}) {
     if (movedTo && ['GET', 'HEAD'].includes(req.method)) {
       const mark = req.url.indexOf('?');
       const rawPath = mark < 0 ? req.url : req.url.slice(0, mark);
+      // This origin has to keep answering for itself on two addresses. /healthz is what Render's
+      // own health check and the uptime monitor ask for, and a redirect there reads as a service
+      // that is down. /sw.js is below.
+      if (req.url === '/healthz') {
+        const health = JSON.stringify({status: 'ok', service: 'aterus-public-api', relay: false});
+        res.setHeader('Content-Type', 'application/json; charset=utf-8');
+        res.setHeader('Content-Length', Buffer.byteLength(health));
+        res.setHeader('Cache-Control', 'no-store');
+        res.writeHead(200);
+        res.end(req.method === 'HEAD' ? undefined : health);
+        return;
+      }
       if (rawPath === '/sw.js') {
         // Never cached: a browser that kept this would keep the worker it is meant to retire.
         try {

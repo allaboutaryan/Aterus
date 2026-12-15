@@ -116,7 +116,6 @@ test('the retired origin redirects every path and still hands out the kill-switc
     for (const [path, expected] of [
       ['/', '/'],
       ['/faq.html', '/faq.html'],
-      ['/healthz', '/healthz'],
       ['/v1/releases', '/v1/releases'],
       ['/style.css', '/style.css'],
       ['/media/site-sessions-light.webp', '/media/site-sessions-light.webp'],
@@ -128,6 +127,14 @@ test('the retired origin redirects every path and still hands out the kill-switc
       assert.equal(sent.status, 301, path + ' is moved permanently');
       assert.equal(sent.headers.get('location'), moved + expected, path + ' keeps its path');
     }
+    // Two addresses this origin still answers for itself. A redirect on /healthz reads as a
+    // service that is down, to Render's own check and to the uptime monitor alike.
+    const health = await fetch(origin + '/healthz', {redirect: 'manual'});
+    assert.equal(health.status, 200, '/healthz still answers on the retired origin');
+    assert.equal(health.headers.get('cache-control'), 'no-store');
+    assert.deepEqual(await health.json(), {status: 'ok', service: 'aterus-public-api', relay: false});
+    assert.equal((await fetch(origin + '/healthz?utm=x', {redirect: 'manual'})).status, 301,
+      'and only at that exact address');
     // Nothing can be smuggled into Location: an address that is not plainly absolute on this
     // origin goes to the home page of the new one rather than anywhere a request asked for.
     for (const path of ['//evil.example/', '//evil.example/faq.html']) {
