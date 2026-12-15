@@ -534,6 +534,31 @@ function pictureSize(bytes) {
     }
     assert.ok(server.includes("require('../dist/published.json')"), 'the server reads the published record');
     assert.doesNotMatch(server, /require\('\.\.\/dist\/releases\.json'\)/, 'and not the development one');
+
+    // The redirect above keeps the old addresses answering, which is why none of this 404s --
+    // and is exactly why it needs its own check. A link that still resolves can still be wrong:
+    // the README sent people to releases.json for a checksum to verify their download against,
+    // and releases.json now describes the build in progress. Anyone who followed it would
+    // compare 0.3.1's file to 0.4.0's hash and conclude their download was corrupt. So every
+    // place the docs hand someone a build must name the release it actually comes from.
+    const artifacts = PUBLISHED.artifacts.map(artifact => artifact.file);
+    for (const doc of ['README.md', 'docs/USAGE.md']) {
+      const text = read(doc);
+      for (const [, label, target] of text.matchAll(/\[([^\]]*)\]\((https?:\/\/[^)\s]+)\)/g)) {
+        const named = artifacts.find(file => target.endsWith('/' + file));
+        if (named) {
+          assert.ok(target.startsWith(PUBLISHED.downloads),
+            doc + ' links "' + label + '" to ' + target + ', which is not the published release');
+        }
+        assert.ok(!/\/releases\.json$/.test(target),
+          doc + ' sends a reader to releases.json ("' + label + '"), which describes the build in progress, not the release they can download');
+      }
+      // And the checksum has to be findable from wherever the download is offered.
+      if (text.includes('SHA-256')) {
+        assert.match(text, /published\.json|install\.html#mac/,
+          doc + ' mentions a SHA-256 without saying where the published one is');
+      }
+    }
   }
 
   console.log('PASS: public site shares the host design tokens, CSP-safe pages, landmarks and headings, links resolve, install guidance matches the host source, plain security page, old addresses kept, Render commands unchanged');

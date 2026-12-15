@@ -48,7 +48,7 @@ Aterus is a small app on the computer where your projects live. It runs the agen
 
 ## Quick start
 
-1. **Install Aterus.** On a Mac with Apple Silicon, [download the app](https://aterus.onrender.com/Aterus-mac-arm64.zip), move it to Applications and open it (see [Mac](#mac-apple-silicon) for the first-launch step). On Linux or WSL:
+1. **Install Aterus.** On a Mac with Apple Silicon, [download the app](https://github.com/allaboutaryan/Aterus/releases/download/v0.3.1/Aterus-mac-arm64.zip), move it to Applications and open it (see [Mac](#mac-apple-silicon) for the first-launch step). On Linux or WSL:
 
    ```bash
    git clone https://github.com/allaboutaryan/Aterus.git
@@ -127,7 +127,7 @@ Each agent has its own account and terms. Aterus never reads, stores or sends yo
 
 ### Mac (Apple Silicon)
 
-1. Download [Aterus-mac-arm64.zip](https://aterus.onrender.com/Aterus-mac-arm64.zip). Its SHA-256 is in [releases.json](https://aterus.onrender.com/releases.json).
+1. Download [Aterus-mac-arm64.zip](https://github.com/allaboutaryan/Aterus/releases/download/v0.3.1/Aterus-mac-arm64.zip) from the v0.3.1 release. Its SHA-256 is shown beside the download on the [install page](https://aterus.onrender.com/install.html#mac), and in [published.json](https://aterus.onrender.com/published.json).
 2. Open the ZIP and move **Aterus.app** to Applications.
 3. The build is not yet notarized, so macOS stops the first launch. Only if you trust the download: open **System Settings → Privacy & Security**, scroll down to the message about Aterus, choose **Open Anyway**, then **Open**. (On macOS 15 and later, opening it from the context menu no longer skips this check.)
 4. Choose your workspace folder. Aterus opens in your browser on this computer.
@@ -141,7 +141,7 @@ The app includes its own runtime and the connector used for phone access. It doe
 **Native Windows (experimental).** Run from source. Native Windows has not been fully tested, and project file browsing and uploads are turned off.
 
 1. Install Python 3.10 or later, with the `py` launcher.
-2. Download [Aterus-host.zip](https://aterus.onrender.com/Aterus-host.zip) and extract it.
+2. Download [Aterus-host.zip](https://github.com/allaboutaryan/Aterus/releases/download/v0.3.1/Aterus-host.zip) and extract it.
 3. In PowerShell, in the extracted `Aterus` folder:
 
 ```powershell
