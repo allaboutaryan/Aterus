@@ -66,7 +66,7 @@ async function install({key = '', files, manifest, signature, pinned}) {
     },
   };
   // SHELL_KEY is a constant in the shipped worker; this is the one knob the test turns.
-  vm.runInNewContext(SOURCE.replace("const SHELL_KEY = '';", 'const SHELL_KEY = ' + JSON.stringify(key) + ';'), context);
+  vm.runInNewContext(SOURCE.replace(/const SHELL_KEY = '[^']*';/, 'const SHELL_KEY = ' + JSON.stringify(key) + ';'), context);
 
   let error = null;
   await new Promise(resolve => self.handlers.install({waitUntil: promise => promise.then(() => resolve(), e => { error = e; resolve(); })}));
@@ -183,10 +183,25 @@ function manifestFor(files) {
     'activation deletes only shell caches, so the pinned key is not swept away with them');
   assert.ok(!SOURCE.includes("delete('aterus-trust')"), 'nothing in the worker throws the pin away');
 
-  // ---- The shipped worker carries no key yet. A real release key is the owner's to make and
-  // to keep; this repository must never hold the private half, and does not hold the public
-  // half until a release is actually signed with it.
-  assert.match(SOURCE, /const SHELL_KEY = '';/, 'no key is pinned in the repository yet');
+  // ---- The shipped worker carries the release key. Only the public half: the private half is
+  // the owner's, is never in this repository, and the signer reads it from a path given on the
+  // command line. A key that is not a real P-256 point would fail only on a device trying to
+  // verify a real update, which is the worst possible place to find out, so it is checked here.
+  const pinned = /const SHELL_KEY = '([^']*)';/.exec(SOURCE);
+  assert.ok(pinned, 'the worker declares a SHELL_KEY');
+  assert.notEqual(pinned[1], '', 'the release key is pinned in the shipped worker');
+  const point = Buffer.from(pinned[1], 'base64url');
+  assert.equal(point.length, 65, 'the pinned key is an uncompressed P-256 point, 65 bytes');
+  assert.equal(point[0], 4, 'and carries the uncompressed point marker');
+  // On the curve: y^2 == x^3 - 3x + b, modulo p. A point off the curve is not a key.
+  const p256 = 2n ** 256n - 2n ** 224n + 2n ** 192n + 2n ** 96n - 1n;
+  const b = 0x5ac635d8aa3a93e7b3ebbd55769886bc651d06b0cc53b0f63bce3c3e27d2604bn;
+  const x = BigInt('0x' + point.subarray(1, 33).toString('hex'));
+  const y = BigInt('0x' + point.subarray(33, 65).toString('hex'));
+  assert.ok(x < p256 && y < p256, 'both coordinates are inside the field');
+  assert.equal((y * y - (x * x * x - 3n * x + b)) % p256, 0n, 'the pinned key is a point on P-256');
+  // The private half must never appear here, in any form.
+  assert.doesNotMatch(SOURCE, /PRIVATE KEY|"d"\s*:|'d'\s*:/, 'no private key material in the worker');
   const signer = fs.readFileSync(path.join(__dirname, '../../scripts/sign-shell.cjs'), 'utf8');
   assert.match(signer, /process\.argv\[2\]/, 'the signer reads the private key from a path, never from the repository');
   for (const name of ['shell.json', 'shell-signature.txt']) {

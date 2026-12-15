@@ -31,7 +31,7 @@ const PUBLIC = [
 //
 // The other limit: the first install is trusted blindly. If that one was already tampered with,
 // this pins the wrong key and protects the wrong shell. SECURITY.md says both of these too.
-const SHELL_KEY = '';
+const SHELL_KEY = 'BLmLVOMZur22WMXtMTvoe9OVNgNqpKkGRo53Jwg98xob4ATaSa3rL7V96cs2-wDUeMUpTTXEAUIDqx17zBY6H2s';
 const TRUST = 'aterus-trust';
 const PINNED = '/__aterus_shell_key';
 
