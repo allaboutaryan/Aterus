@@ -175,6 +175,47 @@ class SecurityTests(unittest.TestCase):
                 self.assertEqual(server.deadlines,{})
         finally:server.server_close()
 
+    def test_a_page_load_burst_is_never_reset(self):
+        """One page load opens a connection per file (HTTP/1.0) and the service worker asks for
+        the shell beside it. Past the listen backlog the kernel refuses the connection itself,
+        which reaches the browser as net::ERR_CONNECTION_RESET on whatever file lost -- usually
+        a module, so the page comes up empty with nothing to say about why. Every connection in
+        a burst must get an answer, even if the answer is 503."""
+        server = aterus.Server(('127.0.0.1',0), aterus.Handler)
+        server.hosts = {'127.0.0.1:' + str(server.server_address[1])}
+        server.origins = {'http://' + next(iter(server.hosts))}
+        server.handle_error = lambda *args:None
+        burst = 64
+        self.assertGreaterEqual(server.request_queue_size, burst,
+                                'the backlog must hold a page load, not refuse part of it')
+        answers = [None]*burst
+        def ask(index):
+            try:
+                with socket.create_connection(server.server_address, timeout=10) as connection:
+                    connection.sendall(b'GET /icon.svg HTTP/1.0\r\nHost: ' + next(iter(server.hosts)).encode() + b'\r\n\r\n')
+                    answer = b''
+                    while b'\r\n' not in answer:
+                        block = connection.recv(4096)
+                        if not block:break
+                        answer += block
+                    answers[index] = answer.split(b'\r\n')[0].decode('latin-1')
+            except OSError as error:
+                answers[index] = type(error).__name__
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            askers = [threading.Thread(target=ask, args=(index,)) for index in range(burst)]
+            for asker in askers:asker.start()
+            for asker in askers:asker.join(20)
+        finally:
+            server.shutdown();thread.join(5);server.server_close()
+        for index, answer in enumerate(answers):
+            self.assertIsNotNone(answer, 'connection %d never finished' % index)
+            self.assertTrue(answer.startswith('HTTP/1.'),
+                            'connection %d got %r instead of an answer' % (index, answer))
+            self.assertIn(answer.split(' ')[1], ('200','403','503'),
+                          'connection %d got %r' % (index, answer))
+
     def test_deadline_stops_trickled_headers_and_releases_admission(self):
         server = aterus.Server(('127.0.0.1',0), aterus.Handler)
         server.max_workers = 3
@@ -192,7 +233,17 @@ class SecurityTests(unittest.TestCase):
             while server.workers<2 and time.monotonic()<deadline:time.sleep(.01)
             self.assertEqual(server.workers,2)
             rejected = socket.create_connection(server.server_address, timeout=1)
-            self.assertEqual(rejected.recv(1),b'')
+            # Refused, and told so: a connection closed without a word reaches a browser as
+            # net::ERR_CONNECTION_RESET on whatever file it was loading, which is how a page
+            # came up with a module missing and nothing to say about why.
+            answer = b''
+            while True:
+                block = rejected.recv(4096)
+                if not block:break
+                answer += block
+            self.assertIn(b'503 Service Unavailable', answer)
+            self.assertIn(b'Retry-After: 1', answer)
+            self.assertIn(b'"BUSY"', answer)
             rejected.close()
             for _ in range(10):
                 for connection in sockets:

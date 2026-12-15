@@ -7,8 +7,13 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 const ORIGIN = 'https://aterus.example';
+// `burst`: the most shell files this worker may ask for at once. The app's worker is served by
+// the host on the owner's computer, which speaks HTTP/1.0 -- a connection per file, and only so
+// many from one client at a time (http_server.Server.max_client_workers) -- so a worker
+// installing beside a page that is still loading its own modules can cost that page a file. The
+// website's worker is served by an ordinary web host that reuses connections, so it has no cap.
 const WORKERS = [
-  {file: path.join(__dirname, '../public/sw.js'), prefix: 'aterus-shell-'},
+  {file: path.join(__dirname, '../public/sw.js'), prefix: 'aterus-shell-', burst: 8},
   {file: path.join(__dirname, '../../dist/sw.js'), prefix: 'aterus-portal-'},
 ];
 
@@ -16,6 +21,7 @@ function load(file, existingKeys = []) {
   const handlers = {};
   const opened = [];
   const cached = [];
+  const batches = [];
   const deleted = [];
   const self = {
     location: {origin: ORIGIN},
@@ -24,13 +30,13 @@ function load(file, existingKeys = []) {
     skipWaiting() {},
   };
   const caches = {
-    open: async name => { opened.push(name); return {addAll: async paths => cached.push(...paths), put: async () => {}, match: async () => undefined}; },
+    open: async name => { opened.push(name); return {addAll: async paths => { batches.push(paths.length); cached.push(...paths); }, put: async () => {}, match: async () => undefined}; },
     keys: async () => [...existingKeys, ...opened],
     delete: async key => { deleted.push(key); return true; },
     match: async () => undefined,
   };
   vm.runInNewContext(fs.readFileSync(file, 'utf8'), {self, caches, URL, Response: {error: () => 'error'}, fetch: async () => ({ok: true, clone() { return this; }})});
-  return {handlers, opened, cached, deleted};
+  return {handlers, opened, cached, deleted, batches};
 }
 
 const settle = promise => new Promise((resolve, reject) => promise.then(resolve, reject));
@@ -66,13 +72,18 @@ function remoteProblems(html, css) {
 }
 
 (async () => {
-  for (const {file, prefix} of WORKERS) {
+  for (const {file, prefix, burst} of WORKERS) {
     const label = path.relative(path.join(__dirname, '../..'), file);
     const worker = load(file);
     await settle(new Promise((resolve, reject) => worker.handlers.install({waitUntil: p => p.then(resolve, reject)})));
     const current = worker.opened[0];
     assert(current.startsWith(prefix), label + ' cache name uses its prefix');
     assert(worker.cached.length > 0, label + ' precaches its shell');
+    if (burst && worker.cached.length > burst) {
+      assert(Math.max(...worker.batches) <= burst,
+        label + ' asks for ' + Math.max(...worker.batches) + ' shell files at once; at most ' + burst);
+      assert(worker.batches.length > 1, label + ' precaches in one go rather than in batches');
+    }
     for (const entry of worker.cached) {
       assert(entry.startsWith('/'), label + ' caches same-origin paths only: ' + entry);
       assert(!/^\/api(\/|$)/.test(entry), label + ' must not precache API paths: ' + entry);
