@@ -2,7 +2,7 @@
 // Output streams over Server-Sent Events; polling is the fallback.
 import {api} from '../api.js';
 import {pageTitle} from '../attention.js';
-import {connectionTrouble, onReconnect, retryDelay} from '../connection.js';
+import {checkNow, connectionTrouble, onReconnect, retryDelay} from '../connection.js';
 import {$, clearToast, element, openSheet, option, protect, setText, toast} from '../dom.js';
 import {sessionProblem} from '../problems.js';
 import {draftFor, saveDraft, terminalFontSize, terminalScreenReader, tipSeen} from '../preferences.js';
@@ -145,6 +145,69 @@ function restoreFocus() {
   const target = [id && document.getElementById(id), $('new-session'), $('sessions-title')].find(shown);
   target?.focus();
   return !!target;
+}
+
+// The host's one answer for "I have no such session", given alike for an id it does not know
+// and for one that belongs to another workspace (routes.py: SESSION_NOT_FOUND). It is the only
+// answer that proves a session is gone. Anything else -- no answer at all, a timeout, a 5xx --
+// says only that we could not ask.
+const sessionGone = error => error.status === 400 && error.code === 'SESSION_NOT_FOUND';
+
+// The session whose lookup got no answer, while its page waits: asked for again by Try again
+// and as soon as the connection comes back.
+let waitingFor = null;
+
+function clearWaiting() {
+  waitingFor = null;
+  $('session-waiting').hidden = true;
+}
+
+// We asked for the session and got no answer, so we do not know whether it is there. Hold this
+// page rather than send the reader back to the list, and say which of the two it is. Nothing
+// here reaches the agent: it goes on running on the computer either way.
+function waitForSession(id, error) {
+  waitingFor = id;
+  placeNotices(true);
+  $('session-heading').textContent = 'Session';
+  pageTitle('Session · Aterus');
+  showView('session');
+  $('terminal-status').replaceChildren();
+  $('terminal-error').textContent = '';
+  for (const hide of ['session-note', 'session-ended', 'session-problem', 'session-context',
+    'input-form', 'terminal-keys', 'terminal-help', 'stop-session']) $(hide).hidden = true;
+  const text = error.message + ' The session is untouched; Aterus keeps trying.';
+  setText($('session-waiting-text'), text);
+  setText($('session-announce'), text);
+  $('session-waiting').hidden = false;
+  connectionTrouble();
+}
+
+// Open the session an address names. The live ones are in the state; anything older or
+// archived is asked for by id.
+async function openById(id) {
+  let session = store.state?.sessions.find(item => item.id === id);
+  if (!session) {
+    let trouble = null;
+    session = await api('/api/session?id=' + encodeURIComponent(id)).catch(error => {
+      trouble = error;
+      return null;
+    });
+    if (view.selected?.id === id || currentHash() !== '#/sessions/' + id) return;
+    if (trouble && !sessionGone(trouble)) return waitForSession(id, trouble);
+  }
+  clearWaiting();
+  if (!session) {
+    closeTerminal();
+    reflect('#/sessions', {replace: true});
+    placeNotices(false);
+    showView('sessions');
+    // After the lookup above, the router has already focused the hidden session heading.
+    $('sessions-title').focus();
+    throw new Error('That session is no longer available.');
+  }
+  $('session-heading').textContent = session.title;
+  pageTitle(session.title + ' · Aterus');
+  await openTerminal(session);
 }
 
 // Back: close the page only. The agent keeps running; nothing is sent to the host.
@@ -524,6 +587,10 @@ onReconnect(() => {
     view.streamWaiting = false;
     reopen(view.generation);
   }
+  // A lookup that never got an answer is asked again the moment the host answers anything.
+  if (!view.selected && waitingFor && currentHash() === '#/sessions/' + waitingFor) {
+    openById(waitingFor).catch(error => toast(error.message));
+  }
 });
 
 export function showTab(tab) {
@@ -630,35 +697,24 @@ export function bindTerminal({refresh, loadFiles}) {
   onRoute('session', protect(async ({id}) => {
     if (view.selected?.id === id) return;
     ownsEntry = false;
-    let session = store.state?.sessions.find(item => item.id === id);
-    let failure = null;
-    if (!session) {
-      // Older and archived sessions are not in the state; ask for this one.
-      session = await api('/api/session?id=' + encodeURIComponent(id)).catch(error => {
-        if (error.code === 'UNREACHABLE' || error.status === 401) failure = error;
-        return null;
-      });
-      if (view.selected?.id === id || currentHash() !== '#/sessions/' + id) return;
-    }
-    if (session) {
-      $('session-heading').textContent = session.title;
-      pageTitle(session.title + ' · Aterus');
-    }
-    if (!session) {
-      closeTerminal();
-      reflect('#/sessions', {replace: true});
-      placeNotices(false);
-      showView('sessions');
-      // After the lookup above, the router has already focused the hidden session heading.
-      $('sessions-title').focus();
-      throw failure || new Error('That session is no longer available.');
-    }
-    await openTerminal(session);
+    await openById(id);
   }));
+  // The waiting page: ask again now, or give up on it and go back to the list.
+  $('session-waiting-retry').onclick = protect(async () => {
+    const id = waitingFor;
+    if (!id) return;
+    checkNow();  // the connection banner asks at the same moment, so one answer settles both
+    await openById(id);
+  }, 'terminal-error');
+  $('session-waiting-back').onclick = () => {
+    clearWaiting();
+    leaveSession();
+  };
   // Leaving the session page closes it. Back to Sessions returns focus to the opener.
   onEveryRoute(route => {
     placeNotices(route.name === 'session');
     if (route.name === 'session') return false;
+    clearWaiting();
     if (view.selected) closeTerminal();
     if (route.name === 'sessions') return restoreFocus();
     returnFocusId = null;
