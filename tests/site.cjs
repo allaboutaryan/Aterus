@@ -273,6 +273,24 @@ function pictureSize(bytes) {
   const og = fs.readFileSync(path.join(DIST, 'og-image.png'));
   assert.deepEqual([og.readUInt32BE(16), og.readUInt32BE(20)], [1200, 630], 'og-image.png is 1200 x 630');
 
+  // <label> holds phrasing content only. The three steps on the home page held an <h3> and a <p>
+  // inside one, which the W3C validator rejects, and the obvious repair -- a <div> -- is flow
+  // content too and is rejected for the same reason. This is the guard, so the repair cannot
+  // come back: no element that is flow-only may appear between <label> and </label>.
+  {
+    const FLOW_ONLY = ['div', 'p', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'ul', 'ol', 'li', 'dl',
+      'table', 'section', 'article', 'aside', 'nav', 'header', 'footer', 'figure', 'form',
+      'fieldset', 'blockquote', 'pre', 'hr', 'main', 'address', 'details'];
+    for (const page of [...PAGES, '404.html']) {
+      for (const [, inside] of read('dist/' + page).matchAll(/<label\b[^>]*>(.*?)<\/label>/gs)) {
+        for (const tag of FLOW_ONLY) {
+          assert.doesNotMatch(inside, new RegExp('<' + tag + '\\b', 'i'),
+            page + ': <' + tag + '> inside a <label>, which may hold phrasing content only');
+        }
+      }
+    }
+  }
+
   // releases.json describes the build in progress. install.js is already forbidden from fetching
   // it; this is the other half, because the text a reader sees before any script runs is written
   // into the markup. One page said "listed in releases.json" there and nothing caught it.
