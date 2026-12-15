@@ -32,7 +32,7 @@ test('Render serves the website, install assets and downloads without exposing p
     assert.equal(home.status, 200);
     assert.match(home.headers.get('content-type'), /text\/html/);
     assert.match(home.headers.get('content-security-policy'), /script-src 'self'/);
-    assert.match(await home.text(), /Your agents keep working/);
+    assert.match(await home.text(), /Your agents run on your Mac/);
     const CSP = "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests";
     assert.equal(home.headers.get('content-security-policy'), CSP, 'the site CSP is unchanged');
     for (const [file, type] of [['install.html', /text\/html/], ['guide.html', /text\/html/], ['security.html', /text\/html/], ['tokens.css', /text\/css/], ['theme.js', /text\/javascript/]]) {
@@ -42,7 +42,7 @@ test('Render serves the website, install assets and downloads without exposing p
       assert.equal(response.headers.get('content-security-policy'), CSP, file + ' has the same CSP');
       assert.ok((await response.arrayBuffer()).byteLength, file);
     }
-    for (const file of ['index.html', 'style.css', 'connect.js', 'install.js', 'showcase.js', 'demo.js', 'copy.js', 'sw.js', 'manifest.webmanifest', 'icon.svg', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'CONNECT.md', 'RELEASE-NOTES.md', 'releases.json']) {
+    for (const file of ['index.html', 'style.css', 'connect.js', 'install.js', 'copy.js', 'faq.js', 'sw.js', 'manifest.webmanifest', 'icon.svg', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'CONNECT.md', 'RELEASE-NOTES.md', 'releases.json']) {
       const response = await fetch(origin + '/' + file);
       assert.equal(response.status, 200, file);
       assert.ok((await response.arrayBuffer()).byteLength, file);
@@ -98,6 +98,52 @@ test('Render serves the website, install assets and downloads without exposing p
       '/node_modules/@playwright/test/package.json', '/e2e/aterus.spec.mjs', '/playwright.config.mjs', '/.npmrc']) {
       assert.equal((await fetch(origin + target)).status, 404, target);
     }
+    assert.equal((await fetch(origin + '/', {method: 'POST', body: 'private'})).status, 405);
+  } finally { await new Promise(resolve => server.close(resolve)); }
+});
+
+// After the move the Render origin stops being the website and becomes the thing that keeps
+// every old link working. Two rules make that true for a real visitor rather than only for
+// curl: every path answers 301 to the same path on the new origin, and /sw.js is served, never
+// redirected, because a browser that already installed the old service worker is reading from
+// its cache and a redirect is exactly what it would not see.
+test('the retired origin redirects every path and still hands out the kill-switch worker', async () => {
+  const moved = 'https://aterus.pages.dev';
+  const server = createServer({movedTo: moved + '/'});
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  const origin = 'http://127.0.0.1:' + server.address().port;
+  try {
+    for (const [path, expected] of [
+      ['/', '/'],
+      ['/faq.html', '/faq.html'],
+      ['/healthz', '/healthz'],
+      ['/v1/releases', '/v1/releases'],
+      ['/style.css', '/style.css'],
+      ['/media/site-sessions-light.webp', '/media/site-sessions-light.webp'],
+      ['/Aterus-mac-arm64.zip', '/Aterus-mac-arm64.zip'],
+      ['/index.html?utm_source=paste', '/index.html?utm_source=paste'],
+      ['/whatever-never-existed', '/whatever-never-existed'],
+    ]) {
+      const sent = await fetch(origin + path, {redirect: 'manual'});
+      assert.equal(sent.status, 301, path + ' is moved permanently');
+      assert.equal(sent.headers.get('location'), moved + expected, path + ' keeps its path');
+    }
+    // Nothing can be smuggled into Location: an address that is not plainly absolute on this
+    // origin goes to the home page of the new one rather than anywhere a request asked for.
+    for (const path of ['//evil.example/', '//evil.example/faq.html']) {
+      const sent = await fetch(origin + path, {redirect: 'manual'});
+      assert.equal(sent.headers.get('location'), moved + '/', path + ' cannot choose the destination');
+    }
+    // The one address that is answered rather than redirected, and never cached.
+    const worker = await fetch(origin + '/sw.js', {redirect: 'manual'});
+    assert.equal(worker.status, 200, '/sw.js is served, not redirected');
+    assert.match(worker.headers.get('content-type'), /javascript/);
+    assert.equal(worker.headers.get('cache-control'), 'no-store');
+    const source = await worker.text();
+    for (const must of ['skipWaiting', 'caches.delete', 'registration.unregister', 'client.navigate'])
+      assert.ok(source.includes(must), 'the kill switch ' + must + 's');
+    assert.ok(!/addEventListener\('fetch'/.test(source), 'and answers no request from a cache of its own');
+    // Not a page, so nothing indexes it, and a POST is still refused.
     assert.equal((await fetch(origin + '/', {method: 'POST', body: 'private'})).status, 405);
   } finally { await new Promise(resolve => server.close(resolve)); }
 });

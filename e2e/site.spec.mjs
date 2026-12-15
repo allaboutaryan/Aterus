@@ -1,9 +1,11 @@
-// The public website in a real browser: every page audited with axe in both themes, the one
-// piece of continuous motion stoppable from the keyboard, and the whole page still readable
-// with less motion asked for or with no JavaScript at all.
+// The public website in a real browser: every page audited with axe, every picture checked
+// against the file behind it, no page wider than the window it is read in, and the two things
+// the pages do without JavaScript — the three steps on the home page and every FAQ answer —
+// still working with scripting switched off.
 //
 // The site is served by backend/server.cjs itself, on 127.0.0.1 and an ephemeral port, so what
-// is tested is the published allowlist and headers rather than the files on disk.
+// is tested is the published allowlist and headers rather than the files on disk. The project
+// matrix in playwright.config.mjs runs all of this at 1440, 390 and 360, light and dark.
 import {expect, test} from '@playwright/test';
 import {createRequire} from 'node:module';
 import {audit} from './harness.mjs';
@@ -12,8 +14,9 @@ const {createServer} = createRequire(import.meta.url)('../backend/server.cjs');
 
 const PAGES = ['/', '/start.html', '/install.html', '/guide.html', '/security.html', '/faq.html',
   '/claude-code-iphone.html', '/codex-phone.html', '/approve-from-phone.html', '/continue-on-phone.html'];
-const DEMO_LINES = 32;
-const TILES = 10;
+// Every width the stylesheet changes its mind at, plus the two phones the projects already use.
+const WIDTHS = [360, 390, 768, 1024, 1440];
+const FAQ_ANSWERS = 14;
 
 let server, base;
 
@@ -55,50 +58,83 @@ test('no picture is drawn wider than the file behind it', async ({page}) => {
   expect(stretched, 'every picture is drawn at its own size or smaller').toEqual([]);
 });
 
-// WCAG 2.2.2: the wall drifts for longer than five seconds, so there has to be a way to stop
-// it that a keyboard can reach. Asking for less motion is not that way: most visitors never do.
-test('the moving wall can be reached and stopped with the keyboard', async ({page}) => {
-  await page.goto(base + '/');
-  const wall = page.locator('#wall'), pause = page.locator('#wall-pause');
-  await expect(pause).toBeVisible();
-  await expect(wall).toHaveClass(/is-playing/);
-  const playState = () => page.locator('.wall-column').first()
-    .evaluate(node => getComputedStyle(node).animationPlayState);
-  expect(await playState()).toBe('running');
-
-  // Reached by tabbing from the top of the page, not by calling focus() on it.
-  await page.locator('body').click({position: {x: 2, y: 2}});
-  let reached = false;
-  for (let press = 0; press < 24 && !reached; press += 1) {
-    await page.keyboard.press('Tab');
-    reached = await pause.evaluate(node => node === document.activeElement);
+// The old site shipped boxes that were empty because the file behind them had never been
+// written. One flat colour from corner to corner is what that looks like, so that is what this
+// looks for: the pictures are served from this origin, so a canvas can read them back.
+test('no picture on the site is blank', async ({page}) => {
+  const blank = [];
+  for (const route of PAGES) {
+    await page.goto(base + route, {waitUntil: 'networkidle'});
+    await page.evaluate(() => {
+      document.querySelectorAll('img[loading="lazy"]').forEach(image => { image.loading = 'eager'; });
+    });
+    await page.waitForTimeout(600);
+    blank.push(...await page.evaluate(route => {
+      const flat = [];
+      for (const image of document.images) {
+        if (!image.getBoundingClientRect().width) continue;
+        const name = image.currentSrc.split('/').pop();
+        if (!image.naturalWidth || !image.naturalHeight) { flat.push({route, src: name, why: 'never loaded'}); continue; }
+        // A small sample is enough: a picture with anything in it has more than one colour.
+        const size = 24;
+        const canvas = document.createElement('canvas');
+        canvas.width = size; canvas.height = size;
+        const context = canvas.getContext('2d', {willReadFrequently: true});
+        context.drawImage(image, 0, 0, size, size);
+        const {data} = context.getImageData(0, 0, size, size);
+        const shades = new Set();
+        for (let at = 0; at < data.length; at += 4) {
+          shades.add((data[at] >> 3) + ',' + (data[at + 1] >> 3) + ',' + (data[at + 2] >> 3));
+        }
+        if (shades.size < 3) flat.push({route, src: name, why: shades.size + ' colours in the whole picture'});
+      }
+      return flat;
+    }, route));
   }
-  expect(reached, 'the Pause control is reachable by tabbing').toBe(true);
-
-  await page.keyboard.press('Enter');
-  await expect(pause).toHaveAttribute('aria-pressed', 'true');
-  expect(await playState()).toBe('paused');
-  await page.keyboard.press('Enter');
-  await expect(pause).toHaveAttribute('aria-pressed', 'false');
-  expect(await playState()).toBe('running');
+  expect(blank, 'every picture on the site has something in it').toEqual([]);
 });
 
-test('nothing moves for a visitor who asked for less motion', async ({browser}, testInfo) => {
-  const context = await browser.newContext({...testInfo.project.use, reducedMotion: 'reduce'});
-  try {
-    const page = await context.newPage();
-    await page.goto(base + '/', {waitUntil: 'networkidle'});
-    await expect(page.locator('#wall')).not.toHaveClass(/is-playing/);
-    await expect(page.locator('#wall-pause')).toBeHidden();
-    // The reveal never starts, so there is nothing to replay and nothing is left hidden.
-    await expect(page.locator('#demo-replay')).toBeHidden();
-    await expect(page.locator('#demo-lines')).not.toHaveClass(/is-stepped/);
-    const faded = await page.locator('#demo-lines .demo-line').evaluateAll(nodes =>
-      nodes.filter(node => getComputedStyle(node).opacity !== '1').length);
-    expect(faded, 'the whole transcript is readable at once').toBe(0);
-  } finally {
-    await context.close();
+// Nothing on this site should ask a reader to scroll sideways. The app bar was the one that got
+// this wrong, so the check names whatever sticks out rather than only saying that something did.
+test('no page scrolls sideways at any width', async ({page}) => {
+  const wide = [];
+  const before = page.viewportSize();
+  for (const width of WIDTHS) {
+    await page.setViewportSize({width, height: 900});
+    for (const route of PAGES) {
+      await page.goto(base + route, {waitUntil: 'networkidle'});
+      const over = await page.evaluate(([route, width]) => {
+        const room = document.documentElement.clientWidth;
+        if (document.documentElement.scrollWidth <= room + 1) return null;
+        const guilty = [...document.querySelectorAll('body *')]
+          .filter(node => node.getBoundingClientRect().right > room + 1)
+          .slice(0, 5)
+          .map(node => node.tagName.toLowerCase() + (node.className ? '.' + String(node.className).split(' ')[0] : ''));
+        return {route, width, scrollWidth: document.documentElement.scrollWidth, room, guilty};
+      }, [route, width]);
+      if (over) wide.push(over);
+    }
   }
+  await page.setViewportSize(before);
+  expect(wide, 'every page fits the window it is read in').toEqual([]);
+});
+
+// The three steps are radio buttons and labels, so they work with the keyboard the way the
+// platform makes them work, and the first one is already chosen in the markup.
+test('the three steps can be walked with the keyboard', async ({page}) => {
+  await page.goto(base + '/');
+  await expect(page.locator('#panel-1')).toBeVisible();
+  await expect(page.locator('#panel-2')).toBeHidden();
+
+  await page.locator('.step-list label[for="step-1"]').click();
+  await expect(page.locator('#step-1')).toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  await expect(page.locator('#step-2')).toBeChecked();
+  await expect(page.locator('#panel-2')).toBeVisible();
+  await expect(page.locator('#panel-1')).toBeHidden();
+  await page.keyboard.press('ArrowDown');
+  await expect(page.locator('#step-3')).toBeChecked();
+  await expect(page.locator('#panel-3')).toBeVisible();
 });
 
 test('the home page says everything with no JavaScript', async ({browser}, testInfo) => {
@@ -106,41 +142,58 @@ test('the home page says everything with no JavaScript', async ({browser}, testI
   try {
     const page = await context.newPage();
     await page.goto(base + '/');
-    await expect(page.locator('h1')).toContainText('Your agents keep working');
-    // The wall only drifts once a script marks it playing, so this page stands still as well.
-    await expect(page.locator('#wall')).not.toHaveClass(/is-playing/);
-    await expect(page.locator('#wall-pause')).toBeHidden();
-    await expect(page.locator('#lightbox')).toBeHidden();
-    await expect(page.locator('.tile')).toHaveCount(TILES);
-    await expect(page.locator('#demo-lines .demo-line')).toHaveCount(DEMO_LINES);
-    const faded = await page.locator('#demo-lines .demo-line').evaluateAll(nodes =>
-      nodes.filter(node => getComputedStyle(node).opacity !== '1').length);
-    expect(faded, 'the whole transcript is in the page from the first paint').toBe(0);
-    // What releases.json fills in is missing, and the sentence around it still reads.
+    await expect(page.locator('h1')).toContainText('Your agents run on your Mac');
+    // One step is chosen in the markup, so the picture beside it is there from the first paint.
+    await expect(page.locator('#step-1')).toBeChecked();
+    await expect(page.locator('#panel-1')).toBeVisible();
+    await expect(page.locator('#panel-2')).toBeHidden();
+    await expect(page.locator('#panel-3')).toBeHidden();
+    // What published.json fills in is missing, and the sentence around it still reads.
     await expect(page.locator('#platform-release')).toBeEmpty();
-    await expect(page.locator('#platform-line')).toContainText('macOS (Apple Silicon)');
+    await expect(page.locator('#platform-line')).toContainText('macOS on Apple Silicon');
   } finally {
     await context.close();
   }
 });
 
-test('a tile opens the screen it shows, and Escape closes it', async ({page}) => {
-  await page.goto(base + '/');
-  const first = page.locator('.tile').first();
-  const caption = (await first.locator('.tile-caption').textContent()).trim();
-  await first.click();
-  const dialog = page.locator('#lightbox');
-  await expect(dialog).toBeVisible();
-  await expect(page.locator('#lightbox-close')).toBeFocused();
-  await expect(page.locator('#lightbox-caption')).toHaveText(caption);
-  await expect(page.locator('#lightbox-count')).toHaveText('1 of ' + TILES);
-  await expect(page.locator('#lightbox-image')).toHaveAttribute('alt', caption);
-  await page.keyboard.press('ArrowRight');
-  await expect(page.locator('#lightbox-count')).toHaveText('2 of ' + TILES);
-  await page.keyboard.press('Escape');
-  await expect(dialog).toBeHidden();
-  // The platform hands focus back to the tile that opened it; no code of ours does that.
-  await expect(first).toBeFocused();
+// Each answer is a <details>, so all of them open without a script. Expand all is the one thing
+// HTML cannot do by itself, and it is hidden until the script that works it has run.
+test('every FAQ answer opens without JavaScript, and Expand all is not offered', async ({browser}, testInfo) => {
+  const context = await browser.newContext({...testInfo.project.use, javaScriptEnabled: false});
+  try {
+    const page = await context.newPage();
+    await page.goto(base + '/faq.html');
+    await expect(page.locator('details.faq-item')).toHaveCount(FAQ_ANSWERS);
+    await expect(page.locator('#faq-expand')).toBeHidden();
+    const first = page.locator('details.faq-item').first();
+    await expect(first.locator('p')).toBeHidden();
+    await first.locator('summary').click();
+    await expect(first.locator('p')).toBeVisible();
+  } finally {
+    await context.close();
+  }
+});
+
+test('Expand all opens every FAQ answer and closes them again', async ({page}) => {
+  await page.goto(base + '/faq.html');
+  const button = page.locator('#faq-expand');
+  const answers = page.locator('details.faq-item');
+  await expect(button).toBeVisible();
+  await expect(button).toHaveText('Expand all');
+  await expect(answers).toHaveCount(FAQ_ANSWERS);
+
+  await button.click();
+  await expect(button).toHaveText('Collapse all');
+  expect(await answers.evaluateAll(nodes => nodes.filter(node => node.open).length)).toBe(FAQ_ANSWERS);
+
+  // Closing one by hand makes "Collapse all" a lie, so the label goes back on its own.
+  await answers.first().locator('summary').click();
+  await expect(button).toHaveText('Expand all');
+
+  await button.click();
+  expect(await answers.evaluateAll(nodes => nodes.filter(node => node.open).length)).toBe(FAQ_ANSWERS);
+  await button.click();
+  expect(await answers.evaluateAll(nodes => nodes.filter(node => node.open).length)).toBe(0);
 });
 
 // The Get started page guesses which computer you are on. The guess is a convenience: a wrong

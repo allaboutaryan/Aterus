@@ -61,13 +61,12 @@
     registration.waiting.postMessage({type:'ATERUS_PORTAL_UPDATE'});
   });
   // Everything the pages say about a release comes from published.json, which describes the
-  // latest PUBLISHED release and nothing else: the size and SHA-256 beside the download, the
-  // version, whether it is still a development build, and the recorded test counts. It is
-  // deliberately not releases.json — that file describes whatever is being built next, and a
-  // version nobody can download yet has no business on a public page. Nothing here is typed
-  // into the HTML, so none of it can drift from the release it names.
-  const release = byId('platform-release'), counts = byId('test-counts'), shown = byId('mac-version');
-  if ((byId('mac-sha') || release || counts || shown) && typeof fetch === 'function') {
+  // latest PUBLISHED release and nothing else: the version, and the size and SHA-256 beside
+  // the download. It is deliberately not releases.json — that file describes whatever is being
+  // built next, and a version nobody can download yet has no business on a public page.
+  // Nothing here is typed into the HTML, so none of it can drift from the release it names.
+  const release = byId('platform-release'), shown = byId('mac-version');
+  if ((byId('mac-sha') || release || shown) && typeof fetch === 'function') {
     fetch('published.json', {cache: 'no-cache'}).then(response => (response.ok ? response.json() : null)).then(data => {
       const mac = data?.artifacts?.find(item => item.file === 'Aterus-mac-arm64.zip');
       const version = /^\d+\.\d+\.\d+$/.test(data?.version || '') ? data.version : null;
@@ -77,12 +76,7 @@
       }
       if (shown && version) shown.textContent = ' · v' + version;
       if (release && version) {
-        release.textContent = ' v' + version + (data.stage === 'development' ? ' · development build' : '');
-      }
-      const result = data?.host_test_result, checks = data?.security_regressions_passed;
-      if (counts && result && [result.total, result.passed, result.skipped, checks].every(Number.isInteger)) {
-        counts.textContent = 'Checked in an isolated container: ' + result.passed + ' of ' + result.total +
-          ' host tests passed, ' + result.skipped + ' skipped, and ' + checks + ' security regression checks passed. ';
+        release.textContent = ' (v' + version + ')';
       }
     }).catch(() => {});
   }

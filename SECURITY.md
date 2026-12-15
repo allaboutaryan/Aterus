@@ -48,4 +48,4 @@ Test only against an Aterus host you run yourself. Do not test against other peo
 
 ## How Aterus protects your work
 
-See the [security page](https://aterus.onrender.com/security.html) for a plain-language summary of the protections.
+See the [security page](https://aterus.pages.dev/security.html) for a plain-language summary of the protections.

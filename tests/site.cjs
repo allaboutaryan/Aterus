@@ -12,9 +12,12 @@ const read = file => fs.readFileSync(path.join(ROOT, file), 'utf8');
 // Main pages are in the header; guides are linked from every page's footer, so each page is one
 // click from any other (and two from a search result at most).
 const MAIN = ['index.html', 'start.html', 'install.html', 'guide.html', 'security.html', 'faq.html'];
+// The app bar names four pages. Get started is reached from the hero and the footer, so it
+// is not in the bar: a visitor who already has Aterus should not be sent to install it.
+const NAV = ['install.html', 'guide.html', 'security.html', 'faq.html'];
 const GUIDES = ['claude-code-iphone.html', 'codex-phone.html', 'approve-from-phone.html', 'continue-on-phone.html'];
 const PAGES = [...MAIN, ...GUIDES];
-const SITE = 'https://aterus.onrender.com/';
+const SITE = 'https://aterus.pages.dev/';
 const canonical = page => SITE + (page === 'index.html' ? '' : page);
 const VERSION = read('host/VERSION').trim();
 // What the public is allowed to see. host/VERSION is what is being built next; PUBLISHED is the
@@ -48,11 +51,60 @@ function pictureSize(bytes) {
   const NAMES = {claude: 'Claude Code', codex: 'Codex', gemini: 'Gemini', opencode: 'OpenCode', kiro: 'Kiro', pi: 'Pi'};
 
   // ---- One design source: tokens and the theme bootstrap are the host's own files, unchanged.
-  assert.equal(read('dist/tokens.css'), read('host/public/css/tokens.css'), 'dist/tokens.css must equal the host tokens');
+  // The website and the app share one theme bootstrap, byte for byte: whatever sets the theme
+  // on one has to set it the same way on the other, or a reader moving between them sees a
+  // flash of the wrong one. The token files are deliberately NOT the same file any more: the
+  // website is built on the Material 3 role set generated from the brand seed, while the app
+  // keeps its own smaller palette. What follows holds the website's own tokens to that scheme.
   assert.equal(read('dist/theme.js'), read('host/public/js/theme.js'), 'dist/theme.js must equal the host theme bootstrap');
   const style = read('dist/style.css');
+  const tokens = read('dist/tokens.css');
+  const defined = new Set([...tokens.matchAll(/(--md-sys-[\w-]+)\s*:/g)].map(match => match[1]));
+  assert(defined.size >= 120, 'tokens.css defines the Material 3 roles, not a handful: ' + defined.size);
+  for (const role of ['--md-sys-color-primary', '--md-sys-color-on-primary', '--md-sys-color-surface',
+    '--md-sys-color-surface-container-high', '--md-sys-color-outline-variant',
+    '--md-sys-typescale-display-small-size', '--md-sys-typescale-label-large-size',
+    '--md-sys-shape-corner-full', '--md-sys-elevation-level2', '--md-sys-spacing-4',
+    '--md-sys-state-hover-opacity', '--md-sys-motion-easing-standard', '--md-sys-touch-target'])
+    assert(defined.has(role), 'tokens.css defines ' + role);
+  for (const [, used] of style.matchAll(/var\((--md-sys-[\w-]+)/g))
+    assert(defined.has(used), 'style.css uses ' + used + ', which tokens.css does not define');
+  // Every colour, font size, radius and spacing in the stylesheet is one of those tokens. A
+  // literal is a value nobody can retheme, nobody can find again, and no audit can check.
+  const TOKENED = new Set(['color', 'background', 'background-color', 'fill', 'border-color',
+    'font-size', 'border-radius', 'gap', 'row-gap', 'column-gap',
+    'padding', 'padding-block', 'padding-inline', 'padding-block-start', 'padding-block-end',
+    'padding-inline-start', 'padding-inline-end',
+    'margin', 'margin-block', 'margin-inline', 'margin-block-start', 'margin-block-end',
+    'margin-inline-start', 'margin-inline-end']);
+  // Keywords a token cannot express, and that carry no design decision of their own.
+  const PLAIN = /^(0|auto|none|inherit|initial|unset|currentcolor|transparent|normal|1)$/i;
+  for (const rule of style.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/\{([^{}]*)\}/g)) {
+    for (const declaration of rule[1].split(';')) {
+      const colon = declaration.indexOf(':');
+      if (colon < 0) continue;
+      const property = declaration.slice(0, colon).trim().toLowerCase();
+      const value = declaration.slice(colon + 1).trim();
+      if (!TOKENED.has(property) || !value || PLAIN.test(value)) continue;
+      const left = value.replace(/var\(--md-sys-[\w-]+\)/g, 'T');
+      assert.doesNotMatch(left, /#[0-9a-f]{3,8}\b|\brgba?\(|\bhsla?\(|\boklch\(/i,
+        'style.css: ' + property + ': ' + value + ' is a literal colour, not a Material 3 token');
+      assert.doesNotMatch(left, /(?<![\w-])\d*\.?\d+(px|rem|em|pt|%|vw|vh|ch)/i,
+        'style.css: ' + property + ': ' + value + ' is a literal length, not a Material 3 token');
+    }
+  }
   assert.doesNotMatch(style, /#[0-9a-f]{3,8}\b|\brgba?\(|\bhsla?\(/i, 'style.css takes every colour from tokens.css');
-  assert.doesNotMatch(style, /@import|url\(\s*['"]?https?:/i, 'no remote styles or images');
+  assert.doesNotMatch(style, /@import|url\(\s*['"]?https?:/i, 'no remote styles, images or fonts');
+  // The typeface is ours, served from here. One from someone else's server would tell them who
+  // is reading this page, and the Content Security Policy would refuse it anyway.
+  const faces = [...style.matchAll(/@font-face\s*\{([^}]*)\}/g)];
+  assert.equal(faces.length, 1, 'style.css declares exactly one typeface');
+  assert.deepEqual([...faces[0][1].matchAll(/url\(\s*["']([^"']+)["']/g)].map(match => match[1]),
+    ['fonts/roboto-flex-latin.woff2'], 'the typeface is served from this origin');
+  assert.match(faces[0][1], /font-display:\s*swap/, 'text is readable while the typeface loads');
+  const fontBytes = fs.statSync(path.join(DIST, 'fonts', 'roboto-flex-latin.woff2')).size;
+  assert(fontBytes <= 102400, 'the typeface is ' + fontBytes + ' bytes, over the 100 KiB budget');
+  assert(fs.existsSync(path.join(DIST, 'fonts', 'OFL.txt')), 'the typeface ships its licence');
   assert.match(style, /prefers-reduced-motion/, 'reduced motion is respected');
   assert.match(style, /:focus-visible/, 'visible focus');
   assert.match(style, /(^|\n)pre\s*\{[^}]*white-space:\s*pre-wrap/, 'command blocks wrap instead of scrolling, so keyboard users can read them');
@@ -88,7 +140,10 @@ function pictureSize(bytes) {
     assert.doesNotMatch(html, /<style\b|\sstyle="|\son[a-z]+="/i, where + ': no inline styles or event handlers');
     assert.doesNotMatch(html, /(?:src|srcset)="https?:/i, where + ': no remote assets');
     // The canonical address is the one absolute link allowed, and only to this site.
-    assert.doesNotMatch(html.replace(/<link rel="canonical" href="https:\/\/aterus\.onrender\.com\/[a-z0-9-]*(?:\.html)?">/g, ''), /<link\b[^>]*href="https?:/i, where + ': no remote stylesheets or icons');
+    assert.doesNotMatch(html.replace(/<link rel="canonical" href="https:\/\/aterus\.pages\.dev\/[a-z0-9-]*(?:\.html)?">/g, ''), /<link\b[^>]*href="https?:/i, where + ': no remote stylesheets or icons');
+    // No typeface from anybody else's server, on any page, and ours is asked for early.
+    assert.doesNotMatch(html, /fonts\.googleapis\.com|fonts\.gstatic\.com|use\.typekit|typekit\.net|fonts\.bunny\.net/i, where + ': no font from another origin');
+    assert.match(html, /<link rel="preload" href="fonts\/roboto-flex-latin\.woff2" as="font" type="font\/woff2" crossorigin>/, where + ': the typeface is preloaded');
     assert.doesNotMatch(html, /[\w.+-]+@[\w-]+\.[\w.]+/, where + ': no email addresses');
     assert.doesNotMatch(html, /curl[^<]*\|\s*(?:ba)?sh|\birm\b[^<]*\|\s*iex/i, where + ': no piped install commands');
     // Landmarks and structure.
@@ -100,14 +155,19 @@ function pictureSize(bytes) {
       assert(Number(match[1]) <= level + 1, where + ': heading levels never skip (h' + level + ' to h' + match[1] + ')');
       level = Number(match[1]);
     }
-    const nav = html.match(/<nav aria-label="Main">([\s\S]*?)<\/nav>/);
+    const nav = html.match(/<nav [^>]*aria-label="Main">([\s\S]*?)<\/nav>/);
     assert(nav, where + ': main navigation');
-    for (const target of MAIN.filter(file => file !== 'index.html')) assert.match(nav[1], new RegExp('href="' + target + '"'), where + ': nav links ' + target);
+    for (const target of NAV) assert.match(nav[1], new RegExp('href="' + target + '"'), where + ': nav links ' + target);
     const guides = html.match(/<nav [^>]*aria-label="Guides">([\s\S]*?)<\/nav>/);
     assert(guides, where + ': guides navigation in the footer');
     for (const target of GUIDES) assert.match(guides[1], new RegExp('href="' + target + '"'), where + ': guides nav links ' + target);
-    const current = MAIN.includes(page) ? nav[1] : guides[1];
-    assert.match(current, new RegExp('href="' + (page === 'index.html' ? './' : page) + '"[^>]*aria-current="page"'), where + ': current page marked');
+    // You are told where you are wherever the page you are on is linked: in the app bar for
+    // the four pages it names, in the footer's guides for a walkthrough, on its own wordmark
+    // for the home page. Get started is in neither bar, so it has nothing to mark.
+    if (NAV.includes(page)) assert.match(nav[1], new RegExp('href="' + page + '"[^>]*aria-current="page"'), where + ': current page marked in the app bar');
+    else if (GUIDES.includes(page)) assert.match(guides[1], new RegExp('href="' + page + '"[^>]*aria-current="page"'), where + ': current page marked in the guides');
+    else if (page === 'index.html') assert.match(html, /<a class="brand" href="\.\/" aria-current="page">/, where + ': the wordmark marks the home page');
+    assert.match(html, /href="start\.html"/, where + ': every page offers Get started');
     // Search and sharing: a unique title of 50-60 characters, a description of 140-160, the
     // canonical address, Open Graph and Twitter cards with the share image.
     const meta = name => { const m = head.match(new RegExp('<meta (?:name|property)="' + name + '" content="([^"]*)">')); return m && m[1]; };
@@ -185,9 +245,20 @@ function pictureSize(bytes) {
   const faq = ld('faq.html').find(doc => doc['@type'] === 'FAQPage');
   assert(faq, 'faq.html has FAQPage data');
   const faqHtml = read('dist/faq.html');
-  const shown = [...faqHtml.matchAll(/<h3 id="[^"]+">([^<]+)<\/h3>/g)].map(m => m[1].replace(/&amp;/g, '&').replace(/&#39;|&rsquo;/g, "'"));
+  // Each answer is a <details>, so the page works with no script; the question keeps its
+  // heading so the page still outlines, and the pair is what the FAQPage data has to repeat.
+  const items = [...faqHtml.matchAll(/<details class="faq-item" id="[^"]+"><summary><h3>([^<]+)<\/h3><\/summary><p>([^<]+)<\/p><\/details>/g)];
+  assert(items.length >= 10, 'faq.html answers more than a handful of questions: ' + items.length);
+  const shown = items.map(m => m[1].replace(/&amp;/g, '&').replace(/&#39;|&rsquo;/g, "'"));
   assert.deepEqual(faq.mainEntity.map(q => q.name), shown, 'FAQPage questions match the questions on the page, in order');
-  const answers = [...faqHtml.matchAll(/<div class="faq-item"><h3 id="[^"]+">[^<]+<\/h3><p>([^<]+)<\/p><\/div>/g)].map(m => m[1].replace(/&amp;/g, '&'));
+  // Expand all is the one thing HTML cannot do by itself, so it is written hidden and the
+  // script reveals it: a reader with no JavaScript is never shown a control that does nothing.
+  assert.match(faqHtml, /<button class="button text" id="faq-expand" type="button" hidden>Expand all<\/button>/, 'Expand all starts hidden');
+  assert.match(faqHtml, /<script src="faq\.js" defer><\/script>/, 'faq.html loads the script that reveals it');
+  const faqScript = read('dist/faq.js');
+  assert.match(faqScript, /button\.hidden = false/, 'faq.js reveals the control it works');
+  assert.match(faqScript, /Collapse all/, 'and the label says what the next press will do');
+  const answers = items.map(m => m[2].replace(/&amp;/g, '&'));
   assert.deepEqual(faq.mainEntity.map(q => q.acceptedAnswer.text), answers, 'FAQPage answers match the answers on the page, in order');
   for (const q of faq.mainEntity) assert(q.acceptedAnswer.text.length > 40, 'every FAQ answer has text');
 
@@ -246,34 +317,14 @@ function pictureSize(bytes) {
   assert.match(index, /href="install.html"/);
   assert.match(index, /href="security.html"/);
 
-  // ---- Home v2: the showcase wall and its lightbox.
-  assert.match(index, /<div class="wall" id="wall" aria-hidden="true">/, 'the drifting wall is decoration, not content');
-  const tiles = [...index.matchAll(/<button class="tile"[^>]*>/g)];
-  assert(tiles.length >= 8, 'the showcase has a wall of screens, not a token one');
-  for (const tile of tiles) assert.match(tile[0], /data-shot="[a-z-]+" data-width="\d+" data-height="\d+"/, 'every tile names its full-size file and its size');
-  assert.equal((index.match(/<span class="tile-caption">/g) || []).length, tiles.length, 'every tile says in words what it shows');
-  assert.equal((index.match(/<dialog class="lightbox"/g) || []).length, 1, 'exactly one lightbox');
-  assert.match(index, /<dialog class="lightbox" id="lightbox" aria-label="[^"]+">/, 'the lightbox is named');
-  const closeButton = index.match(/<button class="button secondary" id="lightbox-close"[^>]*>([^<]*)</);
-  assert(closeButton && /Esc/.test(closeButton[1]), 'the lightbox says which key closes it, not only that one does');
+  // Nothing on the site moves on its own any more: the drifting wall of screenshots that used
+  // to sit behind the hero is gone, and with it the Pause control WCAG 2.2.2 required of it.
+  assert.deepEqual([...style.matchAll(/@keyframes\s+([\w-]+)/g)].map(match => match[1]), [], 'nothing animates by itself');
+  for (const gone of ['id="wall"', 'class="tile"', 'id="lightbox"', 'wall-pause'])
+    assert.doesNotMatch(index, new RegExp(gone.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')), 'the home page no longer carries ' + gone);
+  for (const gone of ['showcase.js', 'demo.js'])
+    assert(!fs.existsSync(path.join(DIST, gone)), 'dist/' + gone + ' is removed');
 
-  // WCAG 2.2.2: the wall moves for more than five seconds, so there is a visible, keyboard
-  // reachable control that stops it. prefers-reduced-motion alone is not that control.
-  const pauseButton = index.match(/<button class="wall-pause" id="wall-pause"[^>]*>([^<]*)</);
-  assert(pauseButton, 'the drifting wall has a Pause control');
-  assert.match(pauseButton[0], /type="button"/, 'the Pause control is a button');
-  assert.match(pauseButton[0], /aria-pressed="false"/, 'the Pause control is a toggle button');
-  assert.match(pauseButton[1], /Pause/, 'the Pause control says what it does');
-  const showcase = read('dist/showcase.js');
-  assert.match(showcase, /aria-pressed/, 'showcase.js keeps the toggle state in ARIA');
-  assert.match(showcase, /prefers-reduced-motion/, 'showcase.js never starts the drift for a visitor who asked for less motion');
-  assert.match(style, /\.wall\.is-playing \.wall-column \{ animation:/, 'the wall only drifts once a script marks it playing, so no-JS pages stand still');
-  assert.match(style, /\.wall\.is-paused \.wall-column \{ animation-play-state: paused; \}/, 'pressing Pause stops the drift');
-  assert.match(style, /\.wall-pause \{[\s\S]*?min-height: var\(--touch\)/, 'the Pause control is a 44 px target');
-
-  // Every animation on the site is one of the two the wall uses; a new one has to be added here
-  // on purpose, where its reduced-motion behaviour can be argued about.
-  assert.deepEqual([...style.matchAll(/@keyframes\s+([\w-]+)/g)].map(match => match[1]).sort(), ['drift-down', 'drift-up'], 'the only animations are the wall drift');
   // Nothing appears only under a pointer: a hover-only control cannot be reached by touch or key.
   for (const rule of style.matchAll(/([^{}]*):hover[^{}]*\{([^}]*)\}/g))
     assert.doesNotMatch(rule[2], /opacity:\s*0\b|visibility:\s*hidden/, 'no control appears only on hover:' + rule[1]);
@@ -284,13 +335,20 @@ function pictureSize(bytes) {
   assert(platform, 'the hero names the platforms');
   assert.doesNotMatch(platform[1].replace(/<[^>]*>/g, ''), /\d/, 'the platform line types no version number');
   assert.match(index, /<span id="platform-release"><\/span>/, 'the version lands in an empty span');
-  assert.match(index, /<span id="test-counts"><\/span>/, 'the test counts start empty');
+  // The recorded test counts are no longer printed anywhere. published.json only moves on
+  // release day, so a count baked into a page is stale the moment the next test is written;
+  // the claim a reader can act on, and the page that backs it, stay.
+  assert.doesNotMatch(index, /id="test-counts"/, 'the home page no longer prints a test count');
+  assert.doesNotMatch(index, /\d[\d,]*\s+(?:of\s+\d[\d,]*\s+)?(?:tests?|checks?|regressions?)\b/i, 'and types no test counts of its own');
+  assert.match(index, /checked in an isolated container/i, 'the home page still says where every release is checked');
   const installScriptHome = read('dist/install.js');
-  for (const key of ['platform-release', 'test-counts', 'host_test_result', 'security_regressions_passed', "stage === 'development'"])
+  for (const key of ['platform-release', 'published.json'])
     assert(installScriptHome.includes(key), 'install.js fills the home page from published.json: ' + key);
+  for (const gone of ['test-counts', 'host_test_result', 'security_regressions_passed', 'development'])
+    assert(!installScriptHome.includes(gone), 'install.js no longer writes ' + gone);
 
   // ---- Copy buttons: always visible, always labelled, one command each.
-  for (const page of ['index.html', 'start.html', 'install.html', 'guide.html']) {
+  for (const page of ['start.html', 'install.html', 'guide.html']) {
     const html = read('dist/' + page);
     const blocks = [...html.matchAll(/<div class="copy-block">([\s\S]*?)<\/div>/g)];
     assert(blocks.length, 'dist/' + page + ' has a copy block');
@@ -301,31 +359,24 @@ function pictureSize(bytes) {
     assert.match(html, /<script src="copy\.js" defer><\/script>/, 'dist/' + page + ' loads copy.js');
   }
 
-  // ---- Truth: the demo transcript and the Guide's prompts are the harness's own text.
-  const demoStart = index.indexOf('<ol class="demo-lines"');
-  assert(demoStart > 0, 'the home page has the demo transcript');
+  // ---- Truth: the session transcript and the Guide's prompts are the harness's own text. The
+  // transcript sits on the Guide, beside the prompt it answers, rather than on the home page.
+  const guide = read('dist/guide.html');
+  const demoStart = guide.indexOf('<ol class="demo-lines"');
+  assert(demoStart > 0, 'the guide shows the session transcript');
   // Decoration (the caret) is dropped first; what is left has to be the agent's own text.
   const flat = text => text.replace(/<span [^>]*aria-hidden="true"[^>]*>[\s\S]*?<\/span>/g, '')
     .replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
-  const demo = index.slice(demoStart, index.indexOf('</ol>', demoStart));
+  const demo = guide.slice(demoStart, guide.indexOf('</ol>', demoStart));
   const transcript = [...demo.matchAll(/<li class="demo-line [^"]*">([\s\S]*?)<\/li>/g)].map(match => flat(match[1]));
   assert.deepEqual(transcript, [PROMPTS[0].prompt, ...PROMPTS[0].reply, ANSWER, ...YES].filter(line => line.trim()).map(flat),
     'the demo transcript is the stand-in agent\u2019s own lines, in order');
-  assert.match(index, /reconstruction/, 'the demo says what it is');
-  const guide = read('dist/guide.html');
+  assert.match(guide, /reconstruction/, 'the transcript says what it is');
   assert.equal([...guide.matchAll(/<li class="prompt">/g)].length, PROMPTS.length, 'guide.html shows every prompt the harness runs');
   for (const item of PROMPTS) {
     assert(guide.includes('<pre><code>' + item.prompt + '</code></pre>'), 'guide.html prints the prompt: ' + item.prompt);
     assert(guide.includes('>' + item.title + '</h3>'), 'guide.html titles the prompt: ' + item.title);
   }
-  // Feature 04's commands are the host's own install commands; feature 07's are the README's
-  // from-source steps. Neither is typed twice in two places that can drift.
-  const article = id => index.slice(index.indexOf('id="' + id + '"'), index.indexOf('</article>', index.indexOf('id="' + id + '"')));
-  for (const command of article('feature-04').match(/<code>([\s\S]*?)<\/code>/)[1].split('\n'))
-    assert(Object.values(INSTALL).some(entry => entry.commands.includes(command)), 'feature 04 shows a real install command: ' + command);
-  assert(read('README.md').includes(article('feature-07').match(/<code>([\s\S]*?)<\/code>/)[1]),
-    'the from-source commands on the home page are the ones the README gives');
-
   // ---- The byte budget for the website's own scripts, enforced rather than hoped for.
   const scripts = fs.readdirSync(DIST).filter(file => file.endsWith('.js'));
   const scriptBytes = scripts.reduce((total, file) => total + fs.statSync(path.join(DIST, file)).size, 0);
@@ -362,7 +413,7 @@ function pictureSize(bytes) {
   assert.doesNotMatch(installScript, /fetch\('releases\.json'/, 'and never reads the development record');
   assert.match(installScript, /mac-sha/);
   assert.doesNotMatch(install, /<span class="badge ok">Download<\/span>/, 'no download label that is not a link');
-  assert.match(style, /\.toc a[^{]*\{[^}]*min-height:\s*var\(--touch\)/, 'section links are 44 px');
+  assert.match(style, /\.toc a[^{]*\{[^}]*min-height:\s*var\(--md-sys-touch-target\)/, 'section links are a 48 px target');
   // W1: since macOS 15, Control-click no longer opens an app that is not notarized:
   // System Settings → Privacy & Security → Open Anyway does (Apple Support 102445).
   for (const file of ['README.md', 'dist/start.html', 'dist/install.html', 'docs/USAGE.md']) {
@@ -415,8 +466,11 @@ function pictureSize(bytes) {
 
   // ---- Service worker: the new pages are part of the public shell; downloads never are.
   const sw = read('dist/sw.js');
-  assert.match(sw, /const CACHE = 'aterus-portal-v7';/);
+  assert.match(sw, /const CACHE = 'aterus-portal-v9';/);
   assert(sw.includes("'/start.js'"), 'sw.js caches the Get started script');
+  assert(sw.includes("'/faq.js'"), 'sw.js caches the FAQ script');
+  assert(sw.includes("'/fonts/roboto-flex-latin.woff2'"), 'sw.js caches the typeface, so an offline page is not reset to the system stack');
+  for (const gone of ['showcase.js', 'demo.js']) assert(!sw.includes(gone), 'sw.js no longer caches ' + gone);
   for (const file of [...PAGES.slice(1).map(page => '/' + page), '/tokens.css', '/theme.js']) assert(sw.includes("'" + file + "'"), 'sw.js caches ' + file);
   assert.doesNotMatch(sw, /\.zip|releases\.json|\.md'/, 'sw.js never caches downloads or documents');
 
@@ -462,6 +516,7 @@ function pictureSize(bytes) {
   const server = read('backend/server.cjs');
   for (const file of ['index.html', 'install.html', 'security.html', 'tokens.css', 'theme.js', 'style.css', 'connect.js', 'install.js', 'sw.js',
     'manifest.webmanifest', 'icon.svg', 'releases.json', 'published.json', 'CONNECT.md', 'RELEASE-NOTES.md',
+    'faq.js', 'copy.js', 'fonts/roboto-flex-latin.woff2', 'fonts/OFL.txt',
     ...PAGES, 'robots.txt', 'sitemap.xml', 'og-image.png', ...mediaFiles]) {
     assert(fs.existsSync(path.join(DIST, file)), 'dist/' + file + ' exists');
     assert(server.includes("'" + file + "'"), 'server.cjs serves ' + file);
@@ -561,5 +616,5 @@ function pictureSize(bytes) {
     }
   }
 
-  console.log('PASS: public site shares the host design tokens, CSP-safe pages, landmarks and headings, links resolve, install guidance matches the host source, plain security page, old addresses kept, Render commands unchanged');
+  console.log('PASS: public site built on the Material 3 tokens with no literal colour, size, radius or spacing, one self-hosted typeface, CSP-safe pages, landmarks and headings, links resolve, install guidance matches the host source, plain security page, old addresses kept, Render commands unchanged');
 })().catch(error => { console.error(error); process.exitCode = 1; });

@@ -3,21 +3,22 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#18231c">
+<meta name="theme-color" content="#fbf9f1" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#13140f" media="(prefers-color-scheme: dark)">
 <meta name="description" content="Set Aterus up step by step: install the Mac app, add an agent, choose a workspace folder, pair your phone with a 6-digit code, then four prompts to try.">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Aterus">
 <title>Aterus Guide: Install, Pair Your Phone, First Prompts</title>
-<link rel="canonical" href="https://aterus.onrender.com/guide.html">
+<link rel="canonical" href="https://aterus.pages.dev/guide.html">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="en_US">
 <meta property="og:site_name" content="Aterus">
 <meta property="og:title" content="Aterus Guide: Install, Pair Your Phone, First Prompts">
 <meta property="og:description" content="Set Aterus up step by step: install the Mac app, add an agent, choose a workspace folder, pair your phone with a 6-digit code, then four prompts to try.">
-<meta property="og:url" content="https://aterus.onrender.com/guide.html">
-<meta property="og:image" content="https://aterus.onrender.com/og-image.png">
+<meta property="og:url" content="https://aterus.pages.dev/guide.html">
+<meta property="og:image" content="https://aterus.pages.dev/og-image.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:type" content="image/png">
@@ -25,9 +26,10 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Aterus Guide: Install, Pair Your Phone, First Prompts">
 <meta name="twitter:description" content="Set Aterus up step by step: install the Mac app, add an agent, choose a workspace folder, pair your phone with a 6-digit code, then four prompts to try.">
-<meta name="twitter:image" content="https://aterus.onrender.com/og-image.png">
+<meta name="twitter:image" content="https://aterus.pages.dev/og-image.png">
 <meta name="twitter:image:alt" content="Aterus: your coding agents, within reach. A phone shows a Codex session asking to run npm test.">
 <script src="theme.js"></script>
+<link rel="preload" href="fonts/roboto-flex-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="tokens.css">
 <link rel="stylesheet" href="style.css">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -39,10 +41,15 @@
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
-<header class="site-header wrap">
+<header class="site-header">
+<div class="appbar-inner">
 <a class="brand" href="./">aterus<span aria-hidden="true">↗</span></a>
-<nav aria-label="Main"><a href="./">Home</a><a href="start.html">Get started</a><a href="install.html">Install</a><a href="guide.html" aria-current="page">Guide</a><a href="security.html">Security</a><a href="faq.html">FAQ</a></nav>
-<a class="button" href="start.html">Get started</a>
+<details class="nav-menu">
+<summary aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg></summary>
+<nav class="nav-panel appbar-nav" aria-label="Main"><a href="install.html">Install</a><a href="guide.html" aria-current="page">Guide</a><a href="security.html">Security</a><a href="faq.html">FAQ</a></nav>
+</details>
+<a class="button" href="https://github.com/allaboutaryan/Aterus/releases/download/v0.3.1/Aterus-mac-arm64.zip">Download</a>
+</div>
 </header>
 <main id="main">
 <section class="wrap" aria-labelledby="guide-title">
@@ -67,6 +74,63 @@
 <li><b>Turn on alerts, if you want them.</b> A paired phone can ask for a notification when a session needs you. It is offered once, on the phone, and you can say no and carry on.</li>
 </ol>
 <p><a class="text-link" href="install.html">Every install step, platform by platform <span aria-hidden="true">→</span></a></p>
+</section>
+
+<section class="wrap" id="session" aria-labelledby="session-title">
+<div class="section-heading split">
+<h2 id="session-title">What a session looks like</h2>
+<p class="muted-text">The first prompt above, the work the agent did, and the question it stopped on. The terminal is on your computer. The question is what reaches your phone.</p>
+</div>
+<div class="demo">
+<figure class="demo-terminal">
+<figcaption class="demo-bar"><span>storefront — Codex</span><span class="demo-chip">Needs you</span></figcaption>
+<ol class="demo-lines" id="demo-lines">
+<li class="demo-line in"><span class="demo-caret" aria-hidden="true">› </span>Fix the cart rounding bug.</li>
+<li class="demo-line out">* Reading src/cart.js</li>
+<li class="demo-line out">* Reading src/checkout.js</li>
+<li class="demo-line out">* Reading test/cart.test.js</li>
+<li class="demo-line out">  3 files, 412 lines</li>
+<li class="demo-line out">* Found it: subtotal() rounds every item</li>
+<li class="demo-line out">  before adding them up, so three items at</li>
+<li class="demo-line out">  $0.335 come to $1.02 while the receipt</li>
+<li class="demo-line out">  says $1.01.</li>
+<li class="demo-line out">* Looked for every caller:</li>
+<li class="demo-line out">    src/checkout.js:88    subtotal(cart)</li>
+<li class="demo-line out">    src/api/orders.js:140 subtotal(items)</li>
+<li class="demo-line out">  Both want the same total, so one fix does.</li>
+<li class="demo-line out">* Edited src/cart.js (+4 -3)</li>
+<li class="demo-line out">    - items.map(round).reduce(add)</li>
+<li class="demo-line out">    + round(items.reduce(add))</li>
+<li class="demo-line out">* Edited src/checkout.js (+1 -1)</li>
+<li class="demo-line out">* Added test/cart.rounding.test.js (+18)</li>
+<li class="demo-line out">    3 x $0.335 is $1.01</li>
+<li class="demo-line out">    an empty cart is $0.00</li>
+<li class="demo-line out">    rounding happens once</li>
+<li class="demo-line out">Would you like to run the following command?</li>
+<li class="demo-line out">  $ npm test</li>
+<li class="demo-line in"><span class="demo-caret" aria-hidden="true">› </span>yes, run the tests</li>
+<li class="demo-line after">  $ npm test</li>
+<li class="demo-line after">  cart</li>
+<li class="demo-line after">    ok  3 x $0.335 is $1.01</li>
+<li class="demo-line after">    ok  an empty cart is $0.00</li>
+<li class="demo-line after">    ok  rounding happens once</li>
+<li class="demo-line after">  ok  39 other tests</li>
+<li class="demo-line after">  42 passing (1.2s)</li>
+<li class="demo-line after">* Done. 3 x $0.335 now totals $1.01.</li>
+</ol>
+</figure>
+<div class="demo-phone">
+<p class="demo-phone-head">On your phone</p>
+<p class="demo-phone-question">Would you like to run the following command? <code>npm test</code></p>
+<div class="demo-answers">
+<span class="demo-answer quiet">Yes</span>
+<span class="demo-answer quiet">Yes, don’t ask again</span>
+<span class="demo-answer quiet">No</span>
+</div>
+<p class="small">Aterus turns the agent’s own choices into buttons. Anything else goes in the message box, with a key bar for Esc, Tab, arrows and Ctrl+C.</p>
+</div>
+</div>
+<p class="small">A reconstruction, written out rather than captured so every word stays readable at any size. The lines are the stand-in agent’s own, the ones the test harness runs for this prompt.</p>
 </section>
 
 <section class="wrap" id="prompts" aria-labelledby="prompts-title">
@@ -102,15 +166,21 @@
 <p class="small">Four guides go further, one agent at a time: <a href="claude-code-iphone.html">Claude Code on iPhone</a>, <a href="codex-phone.html">Codex from your phone</a>, <a href="approve-from-phone.html">answering agent questions</a> and <a href="continue-on-phone.html">continuing on your phone</a>.</p>
 </section>
 </main>
-<footer class="site-footer wrap">
-<nav class="footer-guides" aria-label="Guides"><span class="footer-label">Guides</span><a href="claude-code-iphone.html">Claude Code on iPhone</a><a href="codex-phone.html">Codex from your phone</a><a href="approve-from-phone.html">Answer agent questions</a><a href="continue-on-phone.html">Continue on your phone</a></nav>
+<footer class="site-footer">
+<div class="wrap">
+<div class="footer-grid">
+<div class="footer-col"><p class="footer-label">Product</p><a href="https://github.com/allaboutaryan/Aterus/releases/download/v0.3.1/Aterus-mac-arm64.zip">Download for Mac</a><a href="start.html">Get started</a><a href="install.html">Install</a><a href="index.html#how">How it works</a></div>
+<div class="footer-col"><p class="footer-label">Resources</p><a href="guide.html">Guide</a><a href="faq.html">FAQ</a><a href="published.json">Checksums</a><a href="RELEASE-NOTES.md">Build notes</a></div>
+<nav class="footer-col footer-guides" aria-label="Guides"><p class="footer-label">Walkthroughs</p><a href="claude-code-iphone.html">Claude Code on iPhone</a><a href="codex-phone.html">Codex from your phone</a><a href="approve-from-phone.html">Answer agent questions</a><a href="continue-on-phone.html">Continue on your phone</a></nav>
+<div class="footer-col"><p class="footer-label">Project</p><a href="security.html">Security</a><a href="https://github.com/allaboutaryan/Aterus" target="_blank" rel="noopener noreferrer">Source on GitHub<span class="visually-hidden"> (opens in a new tab)</span></a><a href="https://github.com/allaboutaryan/Aterus/issues" target="_blank" rel="noopener noreferrer">Report an issue<span class="visually-hidden"> (opens in a new tab)</span></a><a href="https://github.com/allaboutaryan/Aterus/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">License<span class="visually-hidden"> (opens in a new tab)</span></a></div>
+</div>
+<div class="footer-base">
 <a class="brand" href="./">aterus<span aria-hidden="true">↗</span></a>
-<span>Your coding agents, within reach.</span>
-<a class="push" href="RELEASE-NOTES.md">Build notes</a>
-<a href="https://github.com/allaboutaryan/Aterus" target="_blank" rel="noopener noreferrer">Source on GitHub<span class="visually-hidden"> (opens in a new tab)</span></a>
-<a href="https://github.com/allaboutaryan/Aterus/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">License<span class="visually-hidden"> (opens in a new tab)</span></a>
-<span>© 2026 Aterus</span>
+<span class="small">No trackers, no accounts.</span>
+<span class="small">© 2026 Aterus</span>
+</div>
 <p class="footer-note">Claude Code, Codex, Gemini CLI, OpenCode, Kiro and Pi belong to their own makers. Aterus is an independent open-source project, not affiliated with them.</p>
+</div>
 </footer>
 </body>
 </html>

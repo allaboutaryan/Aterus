@@ -4,6 +4,27 @@ Notable changes to Aterus. The host version lives in `host/VERSION`. Earlier ent
 
 ## 0.4.0 (2026-12-12)
 
+### The website, rebuilt on Material Design 3
+
+A customer rated the old site 1 out of 5, and the measurements agreed with them: the home page was 9,907 px of scrolling on a desktop, 13,918 px on a phone, 1,406 words and 73 pictures, four of which were empty boxes. It has been rebuilt.
+
+#### Changed
+- One home page, about three screens long and under 350 words: what Aterus is, three things you get, three steps, where your work goes, and one way to download it.
+- Every colour, type size, radius and spacing on the site is now a Material 3 token generated from one brand seed, in `dist/tokens.css`. `tests/site.cjs` fails on a literal.
+- The type is Roboto Flex, the Latin subset, served from this origin (82.6 KiB) with the system stack behind it. No font, script, image or style is loaded from anybody else's server, and a test says so for every page.
+- The screenshots are new: captured from the real app at 2x and cropped to what matters, so the words in them are readable where the page draws them. Four of them, not seventy-three.
+- The FAQ is an accordion, with every answer open to a reader with no JavaScript, and one Expand all for everyone else.
+- The nine inner pages are built from the same header, footer, tokens and components as the home page.
+
+#### Removed
+- The drifting wall of screenshots behind the hero, its lightbox and its Pause control, and the animated terminal. Nothing on the site moves by itself now. The session transcript moved to the Guide, where it reads at once.
+- The recorded test counts the pages used to print: `published.json` only moves on release day, so the number was stale between releases. The claim and the security page stay.
+
+#### Hosting
+- The site is published to Cloudflare Pages at https://aterus.pages.dev. `scripts/pages-files.cjs` writes `_headers`, `_redirects`, `/healthz` and `/v1/releases` from the same source `backend/server.cjs` uses, and `tests/pages.cjs` compares the two address by address.
+- The Render origin stays up and answers 301 to the same path on the new address, so every old link keeps working. It also serves a final service worker that clears its caches and unregisters itself, so visitors who installed the old one are not held on old pages.
+
+
 In development. The guided setup's agent step now does the fetching and the typing for you: every command it asks for carries a Copy button, an agent installed in a terminal is noticed within two seconds with no refresh button anywhere, and the three agents Aterus supports best are on screen with the rest behind a single row. Sign-in is read for OpenCode as well, and Gemini CLI and Pi say plainly that their own CLIs publish no way to check it instead of leaving a blank. The last setup step shows a full progress bar and no longer offers to skip a setup that is already over.
 
 Every check of the host now has a deadline. Something in the middle -- a tunnel left standing in front of a computer that has gone -- can accept a connection and then answer nothing at all, which used to leave the page saying "Online" for ever with no banner and no further check. It now says it is reconnecting and keeps trying. On the agent step, the agents you already have are listed before the ones you would have to install, each official install page is a link rather than an address to copy out by hand, and the subtitle is no longer squeezed into a narrow strip on a phone.
@@ -374,7 +395,7 @@ The revamp: a new design and app layout, guided pairing and devices, welcome and
 - **Open Aterus** issues a fresh one-use owner credential each time and retires the previous unused one. A browser already signed in as owner keeps its device instead of creating another.
 - The desktop host prefers port 4380 and falls back to a free port only when 4380 is busy.
 - `host/VERSION` is the single version source for the macOS bundle, `dist/releases.json`, the website and the README.
-- The Help and updates button opens https://aterus.onrender.com/. Repository links point to https://github.com/allaboutaryan/Aterus.
+- The Help and updates button opens https://aterus.pages.dev/. Repository links point to https://github.com/allaboutaryan/Aterus.
 - The host README describes the current state; milestone history moved here.
 
 ## Earlier milestones (up to 0.1.1, development build)

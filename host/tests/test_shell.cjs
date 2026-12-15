@@ -70,7 +70,7 @@ for (const page of ['sessions', 'devices', 'help', 'settings', 'welcome', 'works
 const help = html.slice(html.indexOf('<section id="help-page"'), html.indexOf('</section>', html.indexOf('<section id="help-page"')));
 // Outbound help links open in a new tab without giving the new page a handle back.
 assert.match(help, /<a href="https:\/\/github\.com\/allaboutaryan\/Aterus\/issues" target="_blank" rel="noopener noreferrer">/);
-assert.match(help, /<a href="https:\/\/aterus\.onrender\.com\/" target="_blank" rel="noopener noreferrer">/);
+assert.match(help, /<a href="https:\/\/aterus\.pages\.dev\/" target="_blank" rel="noopener noreferrer">/);
 assert.match(help, /run on this computer/i);
 // The owner can reopen the welcome; the link starts hidden and the owner check reveals it.
 assert.match(help, /<p id="help-welcome" hidden><a href="#\/welcome">Open the welcome guide<\/a>/);
