@@ -43,7 +43,7 @@ const settle = promise => new Promise((resolve, reject) => promise.then(resolve,
 
 // Outbound links the shell may show. Everything else remote is rejected:
 // no remote src, no remote <link href>, no remote url() or @import in CSS.
-const OUTBOUND = ['https://aterus.onrender.com/', 'https://github.com/allaboutaryan/Aterus/issues'];
+const OUTBOUND = ['https://aterus.pages.dev/', 'https://github.com/allaboutaryan/Aterus/issues'];
 const REMOTE = /^(https?:)?\/\//i;
 
 function cssFiles() {
@@ -196,8 +196,8 @@ function remoteProblems(html, css) {
     '<img src="//cdn.example/x.png">',
     '<link rel="stylesheet" href="https://cdn.example/x.css">',
     '<a href="https://evil.example/" target="_blank" rel="noopener noreferrer">x</a>',
-    '<a href="https://aterus.onrender.com/">no target</a>',
-    '<a href="https://aterus.onrender.com/" target="_blank" rel="noreferrer">weak rel</a>',
+    '<a href="https://aterus.pages.dev/">no target</a>',
+    '<a href="https://aterus.pages.dev/" target="_blank" rel="noreferrer">weak rel</a>',
     '<a href="https://github.com/allaboutaryan/Aterus/issues?x=1" target="_blank" rel="noopener noreferrer">near miss</a>',
   ];
   for (const sample of bad) assert.notDeepEqual(remoteProblems(sample, []), [], 'checker must reject ' + sample);

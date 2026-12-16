@@ -100,7 +100,7 @@ def select_agent_binaries(home=None):
 
 
 PREFERRED_PORT = 4380
-HELP_URL = 'https://aterus.onrender.com/'
+HELP_URL = 'https://aterus.pages.dev/'
 
 
 class DesktopHost:

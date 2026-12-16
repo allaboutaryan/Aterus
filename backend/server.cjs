@@ -4,8 +4,12 @@
 const http = require('node:http');
 const fs = require('node:fs/promises');
 const path = require('node:path');
-// What the public is told about is the PUBLISHED release and nothing else. dist/releases.json
-// describes whatever is being built next; it is not served, and nothing here reads it.
+// What the public is TOLD about is the PUBLISHED release and nothing else: nothing here reads
+// dist/releases.json, and no page may name it. The file itself is still reachable, as it always
+// has been, under X-Robots-Tag: noindex (tests/backend.cjs pins that), because the addresses in
+// dist/ were promised to keep answering. It describes whatever is being built next, so a reader
+// who finds it would check a published download against an unbuilt build's hash; that is why no
+// page and no document may point at it.
 const published = require('../dist/published.json');
 const publicRoot = path.join(__dirname, '../dist');
 // The site serves no binary. These names are the ones the released zips have had since 0.2.0,
@@ -32,6 +36,11 @@ const assets = new Map([
     'media/phone-question-light.webp', 'media/phone-question-dark.webp',
     'media/phone-sessions-light.webp', 'media/phone-sessions-dark.webp',
     'media/setup-wizard-light.webp', 'media/setup-wizard-dark.webp',
+    // The home page's own crops of the app, taken at 2x so they stay sharp where it draws them.
+    'media/site-sessions-light.webp', 'media/site-sessions-dark.webp',
+    'media/site-setup-light.webp', 'media/site-setup-dark.webp',
+    'media/tile/site-sessions-light.webp', 'media/tile/site-sessions-dark.webp',
+    'media/tile/site-setup-light.webp', 'media/tile/site-setup-dark.webp',
     'media/tile/mac-devices-light.webp', 'media/tile/mac-devices-dark.webp',
     'media/tile/mac-new-session-light.webp', 'media/tile/mac-new-session-dark.webp',
     'media/tile/mac-session-light.webp', 'media/tile/mac-session-dark.webp',
@@ -44,14 +53,27 @@ const assets = new Map([
     'media/tile/phone-sessions-light.webp', 'media/tile/phone-sessions-dark.webp',
     'media/tile/setup-wizard-light.webp', 'media/tile/setup-wizard-dark.webp'].map(file => [file, 'image/webp']),
   ...['tokens.css', 'style.css'].map(file => [file, 'text/css; charset=utf-8']),
-  ...['theme.js', 'connect.js', 'install.js', 'start.js', 'showcase.js', 'demo.js', 'copy.js', 'sw.js'].map(file => [file, 'text/javascript; charset=utf-8']),
+  // The one font, served from this origin. The CSP allows default-src 'self' and nothing
+  // else, so no page can reach a font on anybody's CDN. OFL.txt travels with it.
+  ['fonts/roboto-flex-latin.woff2', 'font/woff2'],
+  ['fonts/OFL.txt', 'text/plain; charset=utf-8'],
+  ...['theme.js', 'connect.js', 'install.js', 'start.js', 'copy.js', 'faq.js', 'sw.js'].map(file => [file, 'text/javascript; charset=utf-8']),
   ['manifest.webmanifest', 'application/manifest+json'],
   ['icon.svg', 'image/svg+xml'],
   ...['icon-180.png', 'icon-192.png', 'icon-512.png'].map(file => [file, 'image/png']),
   ...['releases.json', 'published.json'].map(file => [file, 'application/json; charset=utf-8']),
   ...['CONNECT.md', 'RELEASE-NOTES.md'].map(file => [file, 'text/plain; charset=utf-8'])
 ]);
-function createServer() {
+// Where this origin now sends people. Unset, the server is the website, which is what it is
+// in every test and on a developer's machine. Set (ATERUS_REDIRECT_TO on the Render service),
+// the origin keeps answering for every link anybody ever pasted, and answers 301 to the same
+// path on the new one. The two exceptions below are what makes that redirect reachable at all.
+// A service worker can only be replaced by another service worker, so /sw.js has to be served
+// rather than redirected; see backend/retired-sw.js for what it does.
+const retiredWorker = path.join(__dirname, 'retired-sw.js');
+
+function createServer(options = {}) {
+  const movedTo = String(options.movedTo ?? process.env.ATERUS_REDIRECT_TO ?? '').replace(/\/+$/, '');
   return http.createServer(async (req, res) => {
     res.setHeader('Content-Type', 'application/json; charset=utf-8');
     res.setHeader('Cache-Control', 'no-store');
@@ -62,6 +84,46 @@ function createServer() {
     res.setHeader('Access-Control-Allow-Origin', '*');
     res.setHeader('Content-Security-Policy', "default-src 'none'; frame-ancestors 'none'");
     let code = 200, body;
+    if (movedTo && ['GET', 'HEAD'].includes(req.method)) {
+      const mark = req.url.indexOf('?');
+      const rawPath = mark < 0 ? req.url : req.url.slice(0, mark);
+      // This origin has to keep answering for itself on two addresses. /healthz is what Render's
+      // own health check and the uptime monitor ask for, and a redirect there reads as a service
+      // that is down. /sw.js is below.
+      if (req.url === '/healthz') {
+        const health = JSON.stringify({status: 'ok', service: 'aterus-public-api', relay: false});
+        res.setHeader('Content-Type', 'application/json; charset=utf-8');
+        res.setHeader('Content-Length', Buffer.byteLength(health));
+        res.setHeader('Cache-Control', 'no-store');
+        res.writeHead(200);
+        res.end(req.method === 'HEAD' ? undefined : health);
+        return;
+      }
+      if (rawPath === '/sw.js') {
+        // Never cached: a browser that kept this would keep the worker it is meant to retire.
+        try {
+          const worker = await fs.readFile(retiredWorker);
+          res.setHeader('Content-Type', 'text/javascript; charset=utf-8');
+          res.setHeader('Content-Length', worker.length);
+          res.setHeader('Cache-Control', 'no-store');
+          res.setHeader('Service-Worker-Allowed', '/');
+          res.writeHead(200);
+          res.end(req.method === 'HEAD' ? undefined : worker);
+          return;
+        } catch (error) {
+          res.writeHead(500); res.end(JSON.stringify({error: 'File unavailable'}));
+          return;
+        }
+      }
+      // Everything else goes to the same path on the new origin, query and all. The path is
+      // taken from the request as it arrived and never decoded, so nothing can be smuggled
+      // into the Location header; a path that is not plainly absolute goes to the home page.
+      const safe = rawPath.startsWith('/') && !rawPath.startsWith('//') && !/[\r\n<>"\\]/.test(req.url);
+      res.setHeader('Location', movedTo + (safe ? req.url : '/'));
+      res.setHeader('Cache-Control', 'no-cache');
+      res.writeHead(301); res.end();
+      return;
+    }
     if (!['GET', 'HEAD'].includes(req.method)) {
       code = 405; res.setHeader('Allow', 'GET, HEAD'); body = {error: 'Method not allowed'};
     } else if (req.url === '/healthz') {
@@ -102,6 +164,7 @@ function createServer() {
           if (/\.(md|json)$/.test(file)) res.setHeader('X-Robots-Tag', 'noindex');
           // Images change only with a new build; pages, styles and scripts are always revalidated.
           if (/\.(png|webp|svg)$/.test(file)) res.setHeader('Cache-Control', 'public, max-age=86400');
+          if (/\.woff2$/.test(file)) res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
           if (req.method === 'HEAD') {
             await handle.close();
             res.writeHead(200); res.end();

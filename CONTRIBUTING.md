@@ -47,6 +47,10 @@ Run the host from source with `python3 host/aterus.py --workspace /path/to/a/pro
 - **No new runtime dependencies.** The host uses the Python standard library; push alerts are the one exception (`cryptography`, pinned by hash). The website server uses only Node.js.
 - **No tracking, no remote assets** on the website or in the app.
 - **After changing the app shell** (`host/public/`), run `node scripts/shell-digest.cjs` and commit the result.
+- **After changing `backend/server.cjs` or `dist/published.json`**, run `node scripts/pages-files.cjs` and commit
+  the result. Cloudflare Pages has no server: `dist/_headers`, `dist/_redirects`, `dist/healthz` and
+  `dist/v1/releases` are how the static site answers the way the server does, and `tests/pages.cjs` fails if
+  the two ever disagree.
 - **Docs say only what is true today.** If something is planned, say so.
 
 ## Pull requests

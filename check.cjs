@@ -31,23 +31,26 @@ assert.match(spec,/'CFBundleShortVersionString':\s*version\b/,'desktop.spec must
 assert.doesNotMatch(spec,/'CFBundleShortVersionString':\s*'/,'desktop.spec must not hardcode a version');
 console.log('PASS: host/VERSION '+version+' matches releases.json and desktop.spec; the website and README show the published '+published.version);
 
-// Public links: the repository is github.com/allaboutaryan/Aterus and the site is aterus.onrender.com.
+// Public links: the repository is github.com/allaboutaryan/Aterus and the site is aterus.pages.dev.
 // Historical build records may name the former address, next to the current one.
 const {execFileSync}=require('node:child_process');
 const historical=new Set(['dist/RELEASE-NOTES.md','host/VALIDATION.md','check.cjs']);
 const tracked=execFileSync('git',['ls-files','-z'],{cwd:__dirname,encoding:'utf8'}).split('\0').filter(Boolean);
 for(const file of tracked){
+  // git ls-files lists the index; a file deleted in the worktree is still in it.
   if(historical.has(file)||!/\.(md|html|js|cjs|py|json|txt|spec|command|cmd|ps1|yaml|yml)$/.test(file))continue;
+  if(!fs.existsSync(__dirname+'/'+file))continue;
   const text=fs.readFileSync(__dirname+'/'+file,'utf8');
   assert(!/allaboutaryan2|chatgpt\.site/.test(text),file+' links to a retired address');
 }
 for(const file of historical){
   if(file==='check.cjs')continue;
   for(const line of fs.readFileSync(__dirname+'/'+file,'utf8').split('\n'))
-    if(/chatgpt\.site/.test(line))assert.match(line,/https:\/\/aterus\.onrender\.com\/ \(formerly /,file+' must name the current address first');
+    if(/chatgpt\.site/.test(line))assert.match(line,/https:\/\/aterus\.pages\.dev\/ \(formerly /,file+' must name the current address first');
 }
 for(const file of tracked){
   if(file==='check.cjs'||!/\.(md|html|js|cjs|py|json|txt|spec)$/.test(file))continue;
+  if(!fs.existsSync(__dirname+'/'+file))continue;
   assert(!/\/Users\/apple\b|Documents\/Codex\//.test(fs.readFileSync(__dirname+'/'+file,'utf8')),file+' contains a private local path');
 }
-console.log('PASS: public links point at allaboutaryan/Aterus and aterus.onrender.com; no private local paths');
+console.log('PASS: public links point at allaboutaryan/Aterus and aterus.pages.dev; no private local paths');

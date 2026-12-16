@@ -34,6 +34,13 @@ SHOTS = {
     'phone-answer-bar': 420,
     'setup-wizard': 640,
 }
+# The website's own crops, kept at the resolution they were captured at. Everything above is a
+# docs/README picture and is scaled back to 1x, so those files stay the size they already were;
+# these are drawn on a page at about half their width, so the extra pixels are the whole point.
+SITE_SHOTS = {
+    'site-sessions': 640,
+    'site-setup': 640,
+}
 
 
 # The README hero: the computer and the phone in one picture, each one a capture from this same
@@ -79,13 +86,20 @@ def hero(scheme):
     return target
 
 
-def webp(name, width=None):
+def webp(name, width=None, keep_scale=False):
+    """One WebP. `width` makes the small copy; `keep_scale` marks a website crop."""
     target = (TILES if width else OUT) / (name + '.webp')
     with Image.open(RAW / (name + '.png')) as image:
         image = image.convert('RGB')
         if width and image.width > width:
             image = image.resize((width, round(image.height * width / image.width)), Image.LANCZOS)
-        image.save(target, 'WEBP', lossless=not width, quality=82, method=6)
+        if keep_scale and not width:
+            # A website crop, kept at the 2x it was captured at. Lossless would be a few hundred
+            # kilobytes for a picture the home page loads on sight; quality 92 on flat UI colour
+            # is indistinguishable at a fraction of the size.
+            image.save(target, 'WEBP', quality=92, method=6)
+        else:
+            image.save(target, 'WEBP', lossless=not width, quality=82, method=6)
 
 
 def gif(scheme, width=360):
@@ -115,6 +129,10 @@ def main():
     for shot, width in SHOTS.items():
         for scheme in ('light', 'dark'):
             webp(f'{shot}-{scheme}')
+            webp(f'{shot}-{scheme}', width)
+    for shot, width in SITE_SHOTS.items():
+        for scheme in ('light', 'dark'):
+            webp(f'{shot}-{scheme}', keep_scale=True)
             webp(f'{shot}-{scheme}', width)
     for scheme in ('light', 'dark'):
         hero(scheme)

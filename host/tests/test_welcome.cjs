@@ -117,10 +117,11 @@ const state = (owner = true) => ({owner, device: owner ? 'This computer' : 'Phon
   assert.equal(commands[1].children[1].textContent, 'Copy', 'the button never claims a copy that did not happen');
   assert.match(commands[1].children[2].textContent, /Select the command and copy it/);
   // Caveats with their official source: OpenCode v2's flags are not yet verified against the
-  // Aterus adapter, and Google moved unpaid and Google One users to Antigravity CLI.
+  // Aterus adapter, and Google stopped serving Gemini CLI to its consumer plans.
   for (const [id, pattern, source] of [
     ['opencode', /not yet verified/, 'https://opencode.ai/docs/cli/'],
-    ['gemini', /Antigravity CLI/, 'https://geminicli.com/docs/get-started/installation/'],
+    // The note is Google's announcement, so it cites the announcement and not the install page.
+    ['gemini', /Antigravity CLI/, 'https://developers.googleblog.com/an-important-update-transitioning-gemini-cli-to-antigravity-cli'],
   ]) {
     assert.match(guide.INSTALL[id].note, pattern, id + ' note');
     assert.equal(guide.INSTALL[id].noteSource, source, id + ' note source');
