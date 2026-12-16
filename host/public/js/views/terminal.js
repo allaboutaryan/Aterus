@@ -57,13 +57,22 @@ const HELP = {
   'opencode-live': 'Live shared OpenCode session. Detach closes this frontend; the original session remains running.',
 };
 // No event at all (not even a ping) this long after opening: something buffers the stream.
-const FIRST_EVENT_MS = 20_000;
+// The host sends "retry:" and then a state event straight away, so on any connection that
+// passes a stream through, the first event lands in milliseconds. This used to be 20 s, which
+// is what a phone behind a buffering proxy sat through, looking at an empty terminal, before
+// anything was drawn.
+const FIRST_EVENT_MS = 3_000;
 const STREAM_DROPS = 3;
 // A stream counts as healthy once it delivered output or stayed open this long.
 const HEALTHY_MS = 30_000;
 const STREAM_NOTICE = 'Live output paused · reconnecting…';
 
 const DEFAULT_HELP = 'Interactive terminal · tap for keyboard input, or use the prompt field. F6 leaves the terminal. Normal agent approvals remain enabled.';
+
+// /api/state says which kind of live output this connection can carry. Over a Cloudflare Quick
+// Tunnel a Server-Sent Events response is held until it closes, so the page polls instead of
+// opening a stream and waiting FIRST_EVENT_MS to find that out again on every open.
+const buffered = () => store.state?.live_output === 'poll';
 
 export function promptInput(text) {
   const selected = view.selected;
@@ -657,8 +666,10 @@ export async function openTerminal(session) {
   view.observer = new ResizeObserver(fitTerminal);
   view.observer.observe($('output'));
   fitTerminal();
-  // Terminal snapshots refresh by polling; everything else streams, with polling as the fallback.
-  if (session.attachment_kind === 'terminal-view' || typeof globalThis.EventSource !== 'function') {
+  // Terminal snapshots refresh by polling; everything else streams, with polling as the
+  // fallback — except on a connection the host says cannot carry a stream, where polling is not
+  // a fallback but the way live output works, from the first moment and after every reload.
+  if (session.attachment_kind === 'terminal-view' || typeof globalThis.EventSource !== 'function' || buffered()) {
     await pollOutput();
     view.outputTimer = setInterval(pollOutput, 500);
     return;

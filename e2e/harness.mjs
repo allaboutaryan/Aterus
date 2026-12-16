@@ -66,10 +66,14 @@ for line in sys.stdin:
 // Hosts still running if the test runner exits early: stopped on the way out.
 const running = new Set();
 process.on('exit', () => { for (const child of running) child.kill('SIGKILL'); });
-const redact = text => text.replace(/#owner=[A-Za-z0-9_-]+/g, '#owner=<redacted>');
+export const redact = text => text.replace(/#owner=[A-Za-z0-9_-]+/g, '#owner=<redacted>');
 
 export class Host {
-  constructor() {
+  // publicUrl: the address the host is told to call itself by. Null leaves it unset, which is
+  // what the real-tunnel test needs: there the connection manager supplies the only origin.
+  constructor({publicUrl = PUBLIC_URL, env = {}} = {}) {
+    this.publicUrl = publicUrl;
+    this.extraEnv = env;
     // The real path: on macOS the temp folder is a link (/var -> /private/var) and the host resolves it.
     this.dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'aterus-e2e-')));
     for (const name of ['data', 'home', 'bin', 'workspace/app/src', 'workspace/docs']) fs.mkdirSync(path.join(this.dir, name), {recursive: true});
@@ -93,10 +97,11 @@ export class Host {
   async start() {
     // e2e/push-host.py is the shipped host with push alerts recorded, never sent.
     const args = ['e2e/push-host.py', '--port', String(this.port), '--workspace', this.workspace,
-      '--data-dir', path.join(this.dir, 'data'), '--public-url', PUBLIC_URL];
+      '--data-dir', path.join(this.dir, 'data'),
+      ...(this.publicUrl ? ['--public-url', this.publicUrl] : [])];
     // Only the fake agent and the system tools are on PATH, so no real agent is ever found or run.
     const env = {HOME: path.join(this.dir, 'home'), PATH: path.join(this.dir, 'bin') + ':/usr/bin:/bin', LANG: 'en_US.UTF-8',
-      ATERUS_E2E_PUSH_LOG: path.join(this.dir, 'push.log')};
+      ATERUS_E2E_PUSH_LOG: path.join(this.dir, 'push.log'), ...this.extraEnv};
     const child = spawn(process.env.ATERUS_E2E_PYTHON || 'python3', args, {cwd: ROOT, env, stdio: ['ignore', 'pipe', 'pipe']});
     this.process = child;
     running.add(child);
