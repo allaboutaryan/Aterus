@@ -8,9 +8,18 @@ const path = require('node:path');
 // whatever is being built next lives in release/releases.json, outside the folder this server
 // serves, so there is no address it can be asked for: a reader who found it would check a
 // published download against an unbuilt build's hash and conclude the download was corrupt.
-// /releases.json and /RELEASE-NOTES.md used to answer here, under X-Robots-Tag: noindex. They
-// answer 404 now, which is the truth: the files are not part of the site. tests/backend.cjs
-// pins that, and tests/site.cjs keeps both names out of every page.
+// /releases.json and /RELEASE-NOTES.md used to answer here, under X-Robots-Tag: noindex, with
+// the build in progress inside them. They stopped being served, and for a while they 404ed.
+// A 404 was true but not useful: the links are in released builds, in the docs and wherever
+// anybody pasted them, and a reader who followed one learned nothing. Each now redirects to
+// the published thing it was wanted for -- the release data this server already answers with,
+// and the release notes on GitHub -- so no address describes an unbuilt build and none of them
+// is a dead end. tests/backend.cjs pins it here, tests/pages.cjs pins the same two rules on
+// Cloudflare Pages, and tests/site.cjs keeps both names out of every page.
+const retired = new Map([
+  ['releases.json', '/v1/releases'],
+  ['RELEASE-NOTES.md', 'https://github.com/allaboutaryan/Aterus/releases'],
+]);
 const published = require('../dist/published.json');
 const publicRoot = path.join(__dirname, '../dist');
 // The site serves no binary. These names are the ones the released zips have had since 0.2.0,
@@ -138,6 +147,14 @@ function createServer(options = {}) {
       const rawPath = mark < 0 ? req.url : req.url.slice(0, mark);
       const unsafe = !rawPath.startsWith('/') || rawPath.startsWith('//') || /%|\.\./.test(rawPath);
       const file = rawPath === '/' ? 'index.html' : rawPath.slice(1);
+      if (!unsafe && retired.has(file)) {
+        // 302 for the same reason the downloads are: what these answer with moves on every
+        // release, and a browser that cached the hop permanently would be stuck on one.
+        res.setHeader('Location', retired.get(file));
+        res.setHeader('X-Robots-Tag', 'noindex');
+        res.writeHead(302); res.end();
+        return;
+      }
       if (!unsafe && downloads.has(file)) {
         // 302, not 301: the destination changes with every release, and a browser that cached
         // this permanently would be stuck on one.
