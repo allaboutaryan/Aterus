@@ -42,7 +42,7 @@ test('Render serves the website, install assets and downloads without exposing p
       assert.equal(response.headers.get('content-security-policy'), CSP, file + ' has the same CSP');
       assert.ok((await response.arrayBuffer()).byteLength, file);
     }
-    for (const file of ['index.html', 'style.css', 'connect.js', 'install.js', 'copy.js', 'faq.js', 'sw.js', 'manifest.webmanifest', 'icon.svg', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'CONNECT.md', 'RELEASE-NOTES.md', 'releases.json']) {
+    for (const file of ['index.html', 'style.css', 'connect.js', 'install.js', 'copy.js', 'faq.js', 'sw.js', 'manifest.webmanifest', 'icon.svg', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'CONNECT.md']) {
       const response = await fetch(origin + '/' + file);
       assert.equal(response.status, 200, file);
       assert.ok((await response.arrayBuffer()).byteLength, file);
@@ -75,8 +75,14 @@ test('Render serves the website, install assets and downloads without exposing p
       assert.doesNotMatch(JSON.stringify(moved.headers) + moved.body, /utm_source|private|fbclid/, target + ' echoes nothing');
     }
     // Documents and downloads are not indexed; images may be cached for a day, pages never.
-    assert.equal((await fetch(origin + '/RELEASE-NOTES.md')).headers.get('x-robots-tag'), 'noindex');
-    assert.equal((await fetch(origin + '/releases.json')).headers.get('x-robots-tag'), 'noindex');
+    // These two used to answer here under X-Robots-Tag: noindex. They describe the build in
+    // progress, so what they told a reader about a download they could actually get was wrong.
+    // They live in release/ now, outside what this server serves, and the addresses say so.
+    for (const gone of ['/RELEASE-NOTES.md', '/releases.json']) {
+      const response = await fetch(origin + gone);
+      assert.equal(response.status, 404, gone + ' is not part of the site any more');
+      assert.equal(response.headers.get('content-type'), 'application/json; charset=utf-8');
+    }
     assert.equal((await fetch(origin + '/published.json')).headers.get('x-robots-tag'), 'noindex');
     assert.equal((await fetch(origin + '/faq.html')).headers.get('x-robots-tag'), null);
     assert.equal((await fetch(origin + '/og-image.png')).headers.get('cache-control'), 'public, max-age=86400');

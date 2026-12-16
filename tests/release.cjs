@@ -1,5 +1,5 @@
 'use strict';
-// Release 0.4.0: the downloads built into dist/ are the ones releases.json describes, they were
+// Release 0.4.0: the downloads built into dist/ are the ones release/releases.json describes, they were
 // built from this tree, they carry the license files, and the third-party notices name exactly
 // what the desktop build bundles (Python version, cloudflared hashes, pywinpty's license).
 //
@@ -56,8 +56,10 @@ const changelog = read('CHANGELOG.md');
 assert.match(changelog.match(/^## .*$/m)[0], /^## 0\.4\.0 \(\d{4}-\d{2}-\d{2}\)$/, 'the newest CHANGELOG entry is 0.4.0 with its date');
 assert.doesNotMatch(changelog, /^## Unreleased/m, 'nothing is left under Unreleased');
 
-// ---- releases.json describes the files in dist/ exactly.
-const releases = JSON.parse(read('dist/releases.json'));
+// ---- release/releases.json describes the files in dist/ exactly. It lives outside dist/
+// because dist/ is what the public site serves, and this record describes a build nobody
+// can download yet.
+const releases = JSON.parse(read('release/releases.json'));
 assert.equal(releases.host_version, version);
 assert.deepEqual(releases.artifacts.map(artifact => artifact.file).sort(), ['Aterus-host.zip', 'Aterus-mac-arm64.zip']);
 const missing = releases.artifacts.map(artifact => path.join(root, 'dist', artifact.file)).filter(file => !fs.existsSync(file));
