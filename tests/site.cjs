@@ -502,7 +502,7 @@ function pictureSize(bytes) {
     for (const brand of brands) assert.equal(brand, 'aterus<span aria-hidden="true">↗</span>', page + ' uses the aterus↗ wordmark');
   }
   // The agent table is exactly the host's INSTALL table: same agents, same commands, same pages.
-  const codes = text => [...text.matchAll(/<code>([^<]*)<\/code>/g)].map(m => m[1]);
+  const codes = text => [...text.matchAll(/<code[^>]*>([^<]*)<\/code>/g)].map(m => m[1]);
   const rows = [...install.slice(install.indexOf('<tbody>'), install.indexOf('</tbody>')).matchAll(/<tr><th scope="row">([^<]+)<\/th>(.*?)<\/tr>/g)];
   assert.deepEqual(rows.map(row => row[1]), Object.keys(INSTALL).map(id => NAMES[id]), 'install.html lists every agent, in order');
   for (const [index, [id, entry]] of Object.entries(INSTALL).entries()) {
@@ -511,7 +511,27 @@ function pictureSize(bytes) {
     assert.deepEqual([...row.matchAll(/href="([^"]+)"/g)].map(m => m[1]), [entry.page, entry.noteSource].filter(Boolean), 'install.html official page (and note source) for ' + id);
     if (entry.note) assert.ok(row.includes(entry.note), 'install.html shows the note for ' + id);
     if (!entry.commands.length) assert.match(row, /Follow the official install page/, id + ' points to its official page');
+    // Each command is a block of its own, with the button that copies it, so none of it has to
+    // be retyped. The app's own cards do the same thing (host/public/js/agent-guide.js).
+    for (const command of entry.commands) {
+      assert.ok(install.includes('<div class="command"><code tabindex="0">' + command + '</code>'),
+        'install.html gives ' + command + ' a block of its own, reachable by keyboard');
+      assert.ok(install.includes('aria-label="Copy the command: ' + command + '">Copy</button>'),
+        'install.html offers to copy ' + command);
+    }
   }
+  // At 390 px the three columns left the Install column 63 px wide and a command came out as
+  // five lines of three characters. Below the expanded window the rows are cards, and a command
+  // keeps its line and scrolls. e2e/site.spec.mjs measures the result in a browser.
+  const command = style.slice(style.indexOf('.command code {'));
+  assert.match(command.slice(0, command.indexOf('}')), /white-space: pre;/,
+    'style.css keeps a command on one line');
+  assert.match(command.slice(0, command.indexOf('}')), /overflow-x: auto;/,
+    'style.css lets a command scroll rather than break between letters');
+  assert.match(style, /\.agent-table tr \{\s*\n\s*margin-block-end[\s\S]*?border-radius/,
+    'style.css draws each agent as a card');
+  assert.match(style, /@media \(min-width: 840px\) \{[\s\S]*?\.agent-table \{ display: table; \}/,
+    'style.css brings the table back where three columns fit');
 
   // ---- Security: the protections in plain words, and how to report a problem privately.
   const security = read('dist/security.html');

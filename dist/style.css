@@ -122,7 +122,7 @@ a:hover { text-decoration-thickness: 2px; }
 }
 /* A code block is dark in both themes, so the ring has to be drawn against that surface and
    not against the page: the light theme's primary is 2.54:1 there, and the code accent 9.64:1. */
-.copy-block :focus-visible { outline-color: var(--md-sys-color-code-accent); }
+.copy-block :focus-visible, .command :focus-visible { outline-color: var(--md-sys-color-code-accent); }
 .text-link { font-weight: var(--md-sys-typescale-weight-medium); }
 .skip {
   position: absolute; inset-inline-start: var(--md-sys-spacing-4); inset-block-start: var(--md-sys-spacing-0);
@@ -660,13 +660,13 @@ main > section, main > .wrap { padding-block: var(--md-sys-spacing-12); }
   border-radius: var(--md-sys-shape-corner-medium);
 }
 .copy-block pre { flex: 1 1 18rem; color: var(--md-sys-color-on-code-surface); }
-.copy-block .copy {
+.copy-block .copy, .command .copy {
   background: transparent;
   color: var(--md-sys-color-code-accent);
   border: 1px solid var(--md-sys-color-code-accent);
   min-height: var(--md-sys-touch-target);
 }
-.copy-block .copy:hover { box-shadow: none; }
+.copy-block .copy:hover, .command .copy:hover { box-shadow: none; }
 .badge {
   display: inline-flex; align-items: center;
   padding-inline: var(--md-sys-spacing-3); padding-block: var(--md-sys-spacing-1);
@@ -733,12 +733,122 @@ main summary::after {
 }
 main details[open] > summary::after { transform: rotate(-135deg); }
 main details > p { margin-block-start: var(--md-sys-spacing-3); color: var(--md-sys-color-on-surface-variant); }
+/* Three columns have no room for a shell command on a phone: measured at 390 px the Install
+   column was 63 px wide and `brew install --cask claude-code` came out as five lines three
+   characters each. Below the expanded window every row is a card instead — the agent's name,
+   its commands, then where the commands come from — and a command keeps its own line and
+   scrolls sideways rather than breaking between letters. The table returns at 840 px, where
+   the column is wide enough to read. */
 .agent-table { width: 100%; border-collapse: collapse; }
+.agent-table, .agent-table thead, .agent-table tbody,
+.agent-table tr, .agent-table th, .agent-table td { display: block; }
+.agent-table thead {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip-path: inset(50%); white-space: nowrap;
+}
+/* A step higher than the other cards on the site on purpose: the command blocks inside are the
+   same near-black in both themes, and on the dark theme's surface-container-low they all but
+   disappear. */
+.agent-table tr {
+  margin-block-end: var(--md-sys-spacing-4);
+  padding: var(--md-sys-spacing-4);
+  background: var(--md-sys-color-surface-container-high);
+  border-radius: var(--md-sys-shape-corner-large);
+}
 .agent-table th, .agent-table td {
   text-align: start; vertical-align: top;
-  padding: var(--md-sys-spacing-3);
-  border-block-end: 1px solid var(--md-sys-color-outline-variant);
+  padding: var(--md-sys-spacing-0);
+  border: 0;
   font-size: var(--md-sys-typescale-body-medium-size);
+}
+.agent-table th[scope="row"] {
+  font-size: var(--md-sys-typescale-title-medium-size);
+  line-height: var(--md-sys-typescale-title-medium-line);
+  font-weight: var(--md-sys-typescale-weight-medium);
+}
+.agent-table td + td { margin-block-start: var(--md-sys-spacing-4); }
+/* One command, its own block, with the button that copies it so nothing is retyped by hand. */
+.command {
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--md-sys-spacing-3);
+  margin-block-start: var(--md-sys-spacing-3);
+  padding: var(--md-sys-spacing-3);
+  background: var(--md-sys-color-code-surface);
+  color: var(--md-sys-color-on-code-surface);
+  border-radius: var(--md-sys-shape-corner-medium);
+}
+/* overflow-wrap is undone on purpose: this is the one place a long command scrolls instead of
+   wrapping, so the words of a command stay in the order they are typed in. tabindex on the
+   code is what lets a keyboard reach that scroll. */
+.command code {
+  /* The same basis the copy blocks use: narrower than that and the command takes the whole
+     row to itself and the button drops below it, which is where the long ones need to be. */
+  flex: 1 1 18rem; min-width: 0;
+  overflow-x: auto; overflow-y: hidden;
+  white-space: pre; overflow-wrap: normal;
+  padding-block: var(--md-sys-spacing-1);
+  color: inherit;
+}
+.command .copy { flex: none; margin-inline-start: auto; }
+.cmd-or {
+  display: block;
+  margin-block-start: var(--md-sys-spacing-3);
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: var(--md-sys-typescale-body-small-size);
+}
+@media (min-width: 840px) {
+  .agent-table { display: table; }
+  .agent-table thead {
+    display: table-header-group;
+    position: static; width: auto; height: auto; overflow: visible; clip-path: none;
+  }
+  .agent-table tbody { display: table-row-group; }
+  .agent-table tr {
+    display: table-row;
+    margin-block-end: var(--md-sys-spacing-0);
+    padding: var(--md-sys-spacing-0);
+    background: none;
+    border-radius: 0;
+  }
+  .agent-table th, .agent-table td {
+    display: table-cell;
+    padding: var(--md-sys-spacing-3);
+    border-block-end: 1px solid var(--md-sys-color-outline-variant);
+  }
+  .agent-table th[scope="row"] {
+    font-size: var(--md-sys-typescale-body-medium-size);
+    line-height: inherit;
+  }
+  /* Left to itself the table gives the Source column most of the width, because the notes
+     there are the longest text in it, and the commands get a column too narrow to hold one.
+     These shares read the other way round. */
+  .agent-table th:first-child { width: 12%; }
+  .agent-table th:first-child + th { width: 38%; }
+  .agent-table th:last-child { width: 50%; }
+  .agent-table td + td { margin-block-start: var(--md-sys-spacing-0); }
+  .command {
+    display: inline;
+    margin-block-start: var(--md-sys-spacing-0);
+    padding: var(--md-sys-spacing-0);
+    background: none;
+    color: inherit;
+  }
+  .command code {
+    display: inline;
+    overflow: visible; white-space: normal;
+    /* break-word, not anywhere: a command breaks between its words, and only a word with no
+       line of its own to sit on is broken through the middle. */
+    overflow-wrap: break-word;
+    padding-block: var(--md-sys-spacing-0);
+  }
+  .command .copy { display: none; }
+  /* Off the dark surface the accent ring loses its contrast, so the page ring comes back. */
+  .command :focus-visible { outline-color: var(--md-sys-color-primary); }
+  .cmd-or {
+    display: inline;
+    margin-block-start: var(--md-sys-spacing-0);
+    color: inherit;
+    font-size: inherit;
+  }
 }
 .next-links { display: flex; flex-wrap: wrap; gap: var(--md-sys-spacing-2) var(--md-sys-spacing-6); padding: var(--md-sys-spacing-0); list-style: none; margin-block-start: var(--md-sys-spacing-6); }
 .next-links a { display: inline-flex; align-items: center; min-height: var(--md-sys-touch-target); }

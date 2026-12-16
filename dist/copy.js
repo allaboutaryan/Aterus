@@ -13,8 +13,9 @@
   document.body.appendChild(live);
 
   for (const button of buttons) {
-    const block = button.closest('.copy-block');
-    const source = block && block.querySelector('pre');
+    // A copy block holds a <pre>; one command on the install page is a <code> on its own.
+    const block = button.closest('.copy-block, .command');
+    const source = block && block.querySelector('pre, code');
     if (!source) continue;
     const label = button.textContent;
     button.addEventListener('click', async () => {
