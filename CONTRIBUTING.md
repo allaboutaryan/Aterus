@@ -27,6 +27,17 @@ npm run test:e2e:install  # once: Chromium into node_modules/.cache only
 npm run test:e2e          # browser tests against a local host (127.0.0.1, fake agent, no tunnel)
 ```
 
+Everything above runs offline and never turns phone access on. One suite does, on purpose, and
+it is opt-in for that reason: `npm run test:tunnel` starts a real Cloudflare Quick Tunnel and
+walks an emulated iPhone and an emulated Android phone through pairing and a live session over
+it, reporting how long the phone waited for its first output. It needs the internet, so it is
+not part of `npm test` or `npm run test:e2e`, and it is not run in CI.
+
+```bash
+npm run test:tunnel:install  # once: WebKit and Chromium into .artifacts/tunnel-browsers
+npm run test:tunnel          # real Quick Tunnel; phone access is turned on and off again
+```
+
 Run the host from source with `python3 host/aterus.py --workspace /path/to/a/project`.
 
 ## Rules for changes
@@ -57,7 +68,8 @@ Run the host from source with `python3 host/aterus.py --workspace /path/to/a/pro
 
 1. Branch from `main`.
 2. Keep each pull request to one topic, with tests.
-3. Run `npm test` and `npm run test:security`. Run `npm run test:e2e` if you touched the app.
+3. Run `npm test` and `npm run test:security`. Run `npm run test:e2e` if you touched the app, and
+   `npm run test:tunnel` if you touched phone access or live output.
 4. Fill in the pull request template. Add screenshots for visible changes, using made-up data.
 5. Add a line to [CHANGELOG.md](CHANGELOG.md) for anything users will notice.
 

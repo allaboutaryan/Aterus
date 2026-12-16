@@ -189,6 +189,13 @@ function remoteProblems(html, css) {
   }
   const html = fs.readFileSync(path.join(__dirname, '../public/index.html'), 'utf8');
   assert.doesNotMatch(html, /<script(?![^>]*\bsrc=)[^>]*>/, 'no inline scripts');
+  // An icon the page declares for itself. Without one, a Chrome-based browser asks for
+  // /favicon.ico, which the host's allowlist does not serve, so every load took a 404 -- on a
+  // phone, over the tunnel. The icon it names has to be a file the host actually serves.
+  const icons = [...html.matchAll(/<link rel="(?:shortcut )?icon"[^>]*href="([^"]+)"/g)].map(match => match[1]);
+  assert(icons.length, 'index.html declares no icon, so browsers will ask for /favicon.ico');
+  for (const href of icons) assert(shell.includes(href), 'the declared icon ' + href + ' is not served');
+  assert(!shell.includes('/favicon.ico'), 'nothing serves /favicon.ico, which is why the icon is declared');
   assert.deepEqual(remoteProblems(html, cssFiles()), [], 'no remote assets; only allowlisted outbound links');
   // The checker itself must reject each kind of remote reference.
   const bad = [

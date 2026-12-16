@@ -858,6 +858,81 @@ class TunnelRouteContract(ContractCase):
         self.assertEqual([call.args for call in decide.call_args_list], [('x', False, None), ('y', True, None)])
 
 
+class OriginCheckContract(ContractCase):
+    """The host's own check of its new public address: public, and it gives nothing away."""
+
+    def test_nothing_to_answer_is_a_plain_404(self):
+        self.tunnel.answer_check.return_value = ''
+        for body in ({}, {'nonce': ''}, {'nonce': 'a' * 32}, {'nonce': '../../etc/passwd'}, {'nonce': 17}):
+            with self.subTest(body):
+                response = self.request('POST', '/api/origin-check', body)
+                self.assertEqual(response.status, 404)
+                self.assertEqual(response.json()['code'], 'NOT_FOUND')
+
+    def test_only_a_well_formed_proof_is_ever_sent(self):
+        proof = 'b' * 64
+        self.tunnel.answer_check.return_value = proof
+        response = self.request('POST', '/api/origin-check', {'nonce': 'a' * 32})
+        self.assertEqual(response.status, 200)
+        self.assertEqual(response.json(), {'proof': proof})
+        self.assertEqual(self.tunnel.answer_check.call_args.args, ('a' * 32,))
+        # Anything that is not a 64-character hex proof is not sent at all.
+        for bad in ('yes', True, 1, None, 'B' * 64, 'b' * 63, ['b' * 64], {'proof': 'b' * 64}):
+            with self.subTest(bad):
+                self.tunnel.answer_check.return_value = bad
+                self.assertEqual(self.request('POST', '/api/origin-check', {'nonce': 'x'}).status, 404)
+
+    def test_it_needs_no_device_but_keeps_every_other_guard(self):
+        self.tunnel.answer_check.return_value = 'c' * 64
+        # No cookie at all: this is asked from the internet before any device exists.
+        self.assertEqual(self.request('POST', '/api/origin-check', {'nonce': 'x'}).status, 200)
+        # Being public buys it nothing else. It is a public POST, so it travels the path the
+        # server already guards, and every one of those guards still answers for it.
+        self.assertEqual(self.request('POST', '/api/origin-check', {'nonce': 'x'},
+                                      origin='https://elsewhere.example').status, 403)
+        self.assertEqual(self.request('POST', '/api/origin-check', {'nonce': 'x'},
+                                      host='somewhere.example').status, 403)
+        self.assertEqual(self.request('POST', '/api/origin-check', {'nonce': 'x'},
+                                      headers=(('Sec-Fetch-Site', 'cross-site'),)).status, 403)
+        self.assertEqual(self.request('POST', '/api/origin-check', {'nonce': 'x'},
+                                      content_type='text/plain').status, 400)
+        # And there is no readable address to point a browser at.
+        self.assertEqual(self.request('GET', '/api/origin-check?nonce=x').status, 401)
+
+
+class LiveOutputContract(ContractCase):
+    """/api/state says which kind of live output the connection the request came in on can
+    carry. A Cloudflare Quick Tunnel holds a Server-Sent Events response until it closes."""
+
+    QUICK = 'quick-fixture-address.trycloudflare.com'
+
+    def live_output(self, **kwargs):
+        response = self.request('GET', '/api/state', cookie=self.owner, **kwargs)
+        self.assertEqual(response.status, 200)
+        return response.json()['live_output']
+
+    def test_this_computer_and_a_configured_origin_both_stream(self):
+        self.assertEqual(self.live_output(), 'stream')
+        self.assertEqual(self.live_output(host=PUBLIC_HOST), 'stream',
+                         'a manually configured HTTPS origin is somebody else\'s proxy')
+
+    def test_the_quick_tunnel_polls_and_only_the_quick_tunnel(self):
+        self.change_origin('https://' + self.QUICK)
+        self.addCleanup(self.change_origin, '')
+        self.assertEqual(self.live_output(host=self.QUICK), 'poll')
+        # The same host asked over loopback, and the configured origin, are unaffected.
+        self.assertEqual(self.live_output(), 'stream')
+        self.assertEqual(self.live_output(host=PUBLIC_HOST), 'stream')
+
+    def test_a_withdrawn_tunnel_leaves_nothing_polling(self):
+        self.change_origin('https://' + self.QUICK)
+        self.assertEqual(self.live_output(host=self.QUICK), 'poll')
+        self.change_origin('')
+        # The address is not answered on at all once it is withdrawn.
+        self.assertEqual(self.request('GET', '/api/state', cookie=self.owner, host=self.QUICK).status, 403)
+        self.assertEqual(self.live_output(), 'stream')
+
+
 class BindContract(unittest.TestCase):
     """A predictable port must not be shareable with another listener on Windows."""
 
@@ -1991,6 +2066,23 @@ class TunnelMessageContract(ContractCase):
         connection = self.request('GET', '/api/connect', cookie=self.owner).json()['connection']
         self.assertEqual((connection['message'], connection['error']), ('Connected securely.', 'Connected securely.'))
 
+    def test_a_configured_address_does_not_take_over_while_a_tunnel_is_being_checked(self):
+        """A quick tunnel being checked is the live attempt. If the configured address stood in
+        for it here, the computer would call itself ready and offer a QR code for the wrong one."""
+        self.server.manual_origin = 'https://configured.example'
+        for state in ('starting', 'verifying', 'ready'):
+            with self.subTest(state):
+                self.tunnel.status.return_value = {'state': state, 'installed': True, 'message': 'Working on it.'}
+                connection = self.request('GET', '/api/connect', cookie=self.owner).json()['connection']
+                self.assertEqual(connection['state'], state)
+        # Once the attempt is over, the configured address is the one on offer again.
+        for state in ('stopped', 'failed'):
+            with self.subTest(state):
+                self.tunnel.status.return_value = {'state': state, 'installed': True, 'message': 'Stopped.'}
+                body = self.request('GET', '/api/connect', cookie=self.owner).json()
+                self.assertEqual(body['connection']['state'], 'configured')
+                self.assertEqual(body['connection']['origin'], 'https://configured.example')
+
 
 class OwnerOnlyContract(ContractCase):
     """Invariant 6: owner actions refuse paired phones (403) and strangers (401)."""
@@ -2013,11 +2105,19 @@ class RouteTableContract(unittest.TestCase):
         expected = {(method, path.split('?')[0]) for method, path, _ in OWNER_ONLY}
         self.assertEqual(declared, expected)
 
-    def test_public_routes_are_only_bootstrap_and_pairing(self):
+    def test_public_routes_are_only_bootstrap_pairing_and_the_address_check(self):
         import routes
         public = {(item.method, item.path) for item in routes.ROUTES.values() if item.access == 'public'}
+        # Every one of these is a POST, so the only unpaired way into this server stays the one
+        # the central check already guards; no GET under /api/ is ever reachable without a device.
+        # /api/origin-check is the host asking its own new public address whether it reaches this
+        # computer: without the exact pending nonce it is a 404, and the proof it sends back is an
+        # HMAC under a secret that never leaves the process.
         self.assertEqual(public, {('POST', '/api/bootstrap'), ('POST', '/api/pair'),
-                                  ('POST', '/api/pair-request'), ('POST', '/api/pair-status')})
+                                  ('POST', '/api/pair-request'), ('POST', '/api/pair-status'),
+                                  ('POST', '/api/origin-check')})
+        self.assertEqual({item.method for item in routes.ROUTES.values() if item.access == 'public'},
+                         {'POST'})
 
     def test_route_requires_declared_access(self):
         import routes

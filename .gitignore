@@ -12,6 +12,10 @@ __pycache__/
 # Local screenshots, axe output and other verification artifacts
 .artifacts/
 
+# Playwright writes this beside whatever config it was given, and a run from outside the repo
+# lands it here. Nothing in the project reads it.
+test-results/
+
 # The connector the desktop build downloads (verified by hash, never committed)
 host/vendor/bin/cloudflared
 host/vendor/bin/cloudflared.exe
