@@ -19,23 +19,32 @@ const DIST = path.join(__dirname, '..', 'dist');
 const read = name => fs.readFileSync(path.join(DIST, ...name.split('/')), 'utf8');
 
 // A small reader for the Pages _headers format: a path on its own line, then indented
-// "Name: value" lines under it. Pages applies every rule that matches and appends the values it
-// finds, so one header name can arrive more than once: measured on the live site, /healthz comes
-// back carrying both the /* policy and its own. This reader keeps every value, in rule order.
+// "Name: value" lines under it, and "! Name" to drop what an earlier rule set. Pages applies
+// every rule that matches and appends the values it finds, so without a detach one header name
+// arrives twice: measured on the live site, /healthz came back carrying both the /* policy and
+// its own, and the font carried "no-cache" in front of its year of cache. The lines of a rule
+// are kept in the order they are written, because a detach only drops what came before it.
 function parseHeaders(text) {
   const rules = [];
   let current = null;
   for (const raw of text.split('\n')) {
     if (!raw.trim() || raw.trim().startsWith('#')) continue;
-    if (/^\s/.test(raw)) {
-      const at = raw.indexOf(':');
-      assert.notEqual(at, -1, `_headers: "${raw.trim()}" is not Name: value`);
-      assert(current, `_headers: "${raw.trim()}" comes before any path`);
-      current.headers[raw.slice(0, at).trim().toLowerCase()] = raw.slice(at + 1).trim();
-    } else {
-      current = {match: raw.trim(), headers: {}};
+    if (!/^\s/.test(raw)) {
+      current = {match: raw.trim(), lines: []};
       rules.push(current);
+      continue;
     }
+    const line = raw.trim();
+    assert(current, `_headers: "${line}" comes before any path`);
+    if (line.startsWith('!')) {
+      const name = line.slice(1).trim().toLowerCase();
+      assert.match(name, /^[a-z-]+$/, `_headers: "${line}" is not ! Name`);
+      current.lines.push({name, detach: true});
+      continue;
+    }
+    const at = line.indexOf(':');
+    assert.notEqual(at, -1, `_headers: "${line}" is not Name: value`);
+    current.lines.push({name: line.slice(0, at).trim().toLowerCase(), value: line.slice(at + 1).trim()});
   }
   return rules;
 }
@@ -48,7 +57,10 @@ function applied(rules, url) {
   const out = {};
   for (const rule of rules) {
     if (!matches(rule.match, url)) continue;
-    for (const [name, value] of Object.entries(rule.headers)) (out[name] ??= []).push(value);
+    for (const line of rule.lines) {
+      if (line.detach) delete out[line.name];
+      else (out[line.name] ??= []).push(line.value);
+    }
   }
   return out;
 }
@@ -104,15 +116,62 @@ test('_headers sends what backend/server.cjs sends, address kind by address kind
     }
     assert(applied(rules, '/')['content-security-policy'].includes(
       (await fetch(origin + '/')).headers.get('content-security-policy')), '/: CSP differs');
-    // The one place Pages cannot match the server exactly: /* has no way to exclude an address,
-    // so these two arrive with the asset policy as well as their own. Two policies are stricter
-    // than either, because a browser enforces both; a third, or a different one, is a change
-    // nobody reviewed, so the pair is pinned here.
-    for (const url of ['/healthz', '/v1/releases']) {
-      assert.deepEqual(applied(rules, url)['content-security-policy'],
-        [pages.ASSET_CSP, pages.API_CSP], `${url}: the pair of policies Pages sends has changed`);
-    }
   } finally { await new Promise(resolve => server.close(resolve)); }
+});
+
+// Two policies are not twice the safety: a browser enforces both, so the pair that /* and a
+// JSON rule used to produce was stricter than either, but it is also a header nobody wrote on
+// purpose, and the same appending turned the font's year of cache into "no-cache, ...,
+// immutable", which is no cache at all. One address, one answer per header.
+test('every address gets one policy and one cache rule, not two', () => {
+  const rules = parseHeaders(read('_headers'));
+  const SAMPLES = ['/', '/index.html', '/install.html', '/style.css', '/theme.js', '/sw.js',
+    '/media/site-sessions-light.webp', '/media/tile/site-setup-dark.webp', '/og-image.png',
+    '/icon.svg', '/fonts/roboto-flex-latin.woff2', '/published.json', '/CONNECT.md',
+    '/robots.txt', '/sitemap.xml', '/manifest.webmanifest', '/healthz', '/v1/releases'];
+  for (const url of SAMPLES) {
+    const sent = applied(rules, url);
+    for (const name of ['content-security-policy', 'cache-control']) {
+      assert.equal((sent[name] ?? []).length, 1,
+        `${url}: ${name} is sent ${JSON.stringify(sent[name])} — one rule has to detach the other`);
+    }
+  }
+  // And the one each of them keeps is the one written for it.
+  for (const url of ['/healthz', '/v1/releases']) {
+    assert.deepEqual(applied(rules, url)['content-security-policy'], [pages.API_CSP]);
+    assert.deepEqual(applied(rules, url)['cache-control'], ['no-store']);
+  }
+  assert.deepEqual(applied(rules, '/fonts/roboto-flex-latin.woff2')['cache-control'],
+    ['public, max-age=31536000, immutable']);
+  assert.deepEqual(applied(rules, '/index.html')['content-security-policy'], [pages.ASSET_CSP]);
+});
+
+// What the rules above say should happen, measured where it actually happens. Off by default
+// because it needs the network and a deployment; run it against a preview before the site is
+// published, and against the site afterwards:
+//     ATERUS_LIVE_ORIGIN=https://aterus.pages.dev node --test tests/pages.cjs
+const LIVE = process.env.ATERUS_LIVE_ORIGIN;
+test('the live site sends one of each header, not two', {
+  skip: LIVE ? false : 'set ATERUS_LIVE_ORIGIN to a deployed origin to check it',
+}, async () => {
+  // fetch joins repeated headers with ", ", so a second policy shows up inside the value.
+  const once = (response, name) => {
+    const value = response.headers.get(name);
+    assert(value !== null, `${name} is missing`);
+    return value;
+  };
+  for (const [url, csp, cache] of [
+    ['/healthz', pages.API_CSP, 'no-store'],
+    ['/v1/releases', pages.API_CSP, 'no-store'],
+    ['/index.html', pages.ASSET_CSP, 'no-cache'],
+    ['/fonts/roboto-flex-latin.woff2', pages.ASSET_CSP, 'public, max-age=31536000, immutable'],
+    ['/media/site-sessions-light.webp', pages.ASSET_CSP, 'public, max-age=86400'],
+  ]) {
+    const response = await fetch(LIVE + url, {redirect: 'manual'});
+    assert.equal(response.status, 200, `${url} answers`);
+    assert.equal(once(response, 'content-security-policy'), csp, `${url}: one policy, the right one`);
+    assert.equal(once(response, 'cache-control'), cache, `${url}: one cache rule, the right one`);
+  }
 });
 
 test('_redirects points the released zip names at the published release', async () => {

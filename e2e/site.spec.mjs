@@ -288,3 +288,39 @@ test('Get started tells a phone the truth, and asks nobody for a URL up front', 
     await context.close();
   }
 });
+
+// An install command is a thing to be typed exactly, so it has to be readable as one line. In
+// three table columns on a phone it was not: at 390 px the Install column was 63 px wide and
+// `brew install --cask claude-code` came down the page as five lines of three characters. Below
+// the expanded window each agent is a card now, and each command keeps its own line.
+test('an install command is never broken into a column of letters', async ({page}) => {
+  await page.goto(base + '/install.html', {waitUntil: 'networkidle'});
+  const width = page.viewportSize().width;
+  const commands = await page.evaluate(() => [...document.querySelectorAll('#agents .command code')].map(code => {
+    const lineHeight = parseFloat(getComputedStyle(code).lineHeight) || 20;
+    return {
+      text: code.textContent,
+      lines: Math.round(code.getBoundingClientRect().height / lineHeight),
+      shown: Math.round(code.clientWidth),
+      needed: Math.round(code.scrollWidth),
+      // A keyboard has to be able to reach anything that scrolls.
+      reachable: code.tabIndex >= 0,
+    };
+  }));
+  expect(commands.length).toBe(9);
+  for (const command of commands) {
+    expect(command.reachable, command.text + ' can be reached by keyboard').toBe(true);
+    if (width < 840) {
+      expect(command.lines, command.text + ' stays on one line').toBe(1);
+      // What is cut off is reachable by scrolling, never by a line break through a word.
+      expect(command.shown, command.text + ' is wide enough to read').toBeGreaterThan(200);
+    } else {
+      // In the table a command may wrap, but between its words, not through the middle of one.
+      expect(command.lines, command.text + ' wraps at most once').toBeLessThanOrEqual(2);
+    }
+  }
+  // The copy button is the way past a command too long for the window, so it is always there.
+  const buttons = page.locator('#agents .command button[data-copy]');
+  await expect(buttons).toHaveCount(9);
+  if (width < 840) for (let i = 0; i < 9; i++) await expect(buttons.nth(i)).toBeVisible();
+});
