@@ -121,6 +121,41 @@ function reset({sessions = [], owner = false} = {}) {
     saved.delete('aterus-tip-alerts-offer');
   }
 
+  // ---- Once the phone has a session the card folds: its own New session button was a second
+  // one a few lines from the page's, and what is left to do is optional.
+  {
+    saved.delete('aterus-tip-alerts-offer');
+    permission = 'default';
+    const {host, state} = reset();
+    bindSetup();
+    renderSetup(state);
+    assert.equal(host.$('setup-steps').hidden, false, 'open while the first run is still on');
+    assert.equal(host.$('setup-toggle').hidden, true, 'and nothing to fold it with');
+
+    const started = reset({sessions: [FIX]});
+    bindSetup();
+    renderSetup(started.state);
+    assert.equal(started.host.$('setup-card').hidden, false, 'the card is still there');
+    assert.equal(started.host.$('setup-steps').hidden, true, 'but the steps are folded away');
+    assert.equal(started.host.$('setup-card').dataset.folded, 'true');
+    const toggle = started.host.$('setup-toggle');
+    assert.equal(toggle.hidden, false);
+    assert.equal(toggle.getAttribute('aria-expanded'), 'false');
+    assert.deepEqual(names(started.host), ['Add Aterus to your Home Screen', 'Turn on alerts when a session needs you', 'Start a session'],
+                     'the steps are still there to be opened, not thrown away');
+
+    // Asked for, it opens -- and a refresh does not shut it again under the reader's hands.
+    toggle.onclick();
+    assert.equal(started.host.$('setup-steps').hidden, false);
+    assert.equal(toggle.getAttribute('aria-expanded'), 'true');
+    assert.equal(toggle.textContent, 'Hide');
+    renderSetup(started.state);
+    assert.equal(started.host.$('setup-steps').hidden, false, 'a redraw leaves an opened card open');
+    toggle.onclick();
+    assert.equal(started.host.$('setup-steps').hidden, true, 'and it folds again when asked');
+    assert.match(started.host.$('setup-toggle').textContent, /^Show the /);
+  }
+
   // ---- Blocked in iOS settings: the exact steps, not "check your settings".
   {
     permission = 'denied';
@@ -225,6 +260,8 @@ function reset({sessions = [], owner = false} = {}) {
   // ---- The card is part of the page, above the session list, and announces its own changes.
   const html = fs.readFileSync(path.join(__dirname, '../public/index.html'), 'utf8');
   assert.match(html, /<section id="setup-card" class="setup-card" aria-labelledby="setup-title" hidden>/);
+  // The fold is a real button that says what it controls, not a tap on the heading.
+  assert.match(html, /<button id="setup-toggle" type="button" class="link-button" aria-expanded="true" aria-controls="setup-steps" hidden><\/button>/);
   assert.match(html, /<p id="setup-note" class="setup-note" role="status"><\/p>/);
   assert.ok(html.indexOf('id="setup-card"') < html.indexOf('id="sessions"'), 'it comes before the session list');
   const sw = fs.readFileSync(path.join(__dirname, '../public/sw.js'), 'utf8');

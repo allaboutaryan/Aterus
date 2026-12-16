@@ -125,6 +125,9 @@
       </div>
       <section id="setup-card" class="setup-card" aria-labelledby="setup-title" hidden>
         <h2 id="setup-title">Finish setting up</h2>
+        <!-- Once the phone has a session, the steps fold away behind this: what is left is
+             optional, and its buttons were competing with New session on the page itself. -->
+        <button id="setup-toggle" type="button" class="link-button" aria-expanded="true" aria-controls="setup-steps" hidden></button>
         <ol id="setup-steps" class="setup-steps"></ol>
         <p id="setup-note" class="setup-note" role="status"></p>
         <div id="setup-picture" hidden></div>

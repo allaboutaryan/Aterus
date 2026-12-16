@@ -456,6 +456,56 @@ function browser(initial) {
     assert.equal(history.backs, spent, 'the sheet leaves alone an entry that is no longer its own');
     assert.equal(location.hash, '#/sessions/abc', 'so the session it just started stays open');
 
+    // The entry a sheet leaves behind must never be spent by the NEXT sheet. Launching a
+    // session from the New session sheet pushes the session's own entry on top of the sheet's,
+    // so the sheet's entry is gone for good. Counting it as still owed made the following
+    // sheet -- End session, the phone's session menu, any of them -- step back through the
+    // session's entry as well. Measured in a browser before this was fixed: six runs in ten
+    // ended on the sessions list instead of the session the reader was in.
+    page.location.hash = '#/sessions';
+    openSheet(sheet);
+    history.pushState(null, '', '/#/sessions/xyz');  // the session the sheet started
+    sheet.close();
+    await tick();
+    openSheet(sheet);
+    await tick();
+    const owed = history.backs;
+    sheet.close();
+    await tick();
+    assert.equal(location.hash, '#/sessions/xyz', 'the next sheet closes without leaving the session');
+    assert.ok(history.backs <= owed + 1, 'and goes back at most the one entry it pushed');
+
+    // A sheet that opens a page gives its entry up before it closes. Handing one back is a
+    // traversal the browser performs later, and a page pushed in between is what that traversal
+    // lands on: in Chromium, push, push, go(-1), push ends on the FIRST address with the new
+    // entry eaten -- the reader thrown out of the session they just started. Measured in the
+    // full suite as a session running on the list with its page gone.
+    {
+      const {leaveSheetEntries} = await load('dom.js');
+      // A browser does not traverse on the call: it queues the step and takes it later, which
+      // is the whole bug, so the step is queued here too and taken after the page has pushed.
+      const immediately = history.go.bind(history);
+      let queued = null;
+      history.go = by => { queued = by; };
+      page.location.hash = '#/sessions';
+      openSheet(sheet);
+      leaveSheetEntries();                                 // what New session, Attach and
+      sheet.close();                                       // Handoff do before they close...
+      await tick();
+      history.pushState(null, '', '/#/sessions/started');  // ...as the session it started opens
+      if (queued !== null) immediately(queued);            // and the queued step lands now
+      history.go = immediately;
+      assert.equal(location.hash, '#/sessions/started', 'the session it started stays open');
+
+      // The next sheet still accounts for itself: its own entry, handed back, page untouched.
+      openSheet(sheet);
+      const owed = history.backs;
+      sheet.close();
+      await tick();
+      assert.equal(history.backs, owed + 1, 'the sheet after it hands back its own entry');
+      assert.equal(location.hash, '#/sessions/started', 'and leaves the session alone');
+    }
+
     // A sheet already open is not opened again, and adds no second entry to press Back through.
     openSheet(sheet);
     const entries = history.backs;
