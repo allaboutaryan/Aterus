@@ -304,12 +304,22 @@ function pictureSize(bytes) {
     assert.doesNotMatch(html, /RELEASE-NOTES\.md/,
       page + ' names RELEASE-NOTES.md, which is not part of the site any more');
   }
-  // Neither file is in the folder the site serves, so neither has an address to be asked for.
+  // Neither file is in the folder the site serves. Both addresses still answer, as a redirect
+  // to the published thing each was wanted for, so a link in a released build is not a dead
+  // end -- but the contents stay out of the site, which is the part that mattered: what they
+  // hold is the build in progress. The server may name them only to redirect them, never in
+  // the allowlist it serves files from. tests/pages.cjs checks the redirects themselves.
+  const served = read('backend/server.cjs');
+  const opens = served.indexOf('const assets = new Map(');
+  const allowlist = served.slice(opens, served.indexOf('\n]);', opens));
+  assert.ok(allowlist.length > 200, 'the allowlist is where this test thinks it is');
   for (const gone of ['releases.json', 'RELEASE-NOTES.md']) {
     assert.ok(!fs.existsSync(path.join(DIST, gone)),
       'dist/' + gone + ' describes the build in progress and is not served; it lives in release/');
     assert.ok(fs.existsSync(path.join(ROOT, 'release', gone)), 'release/' + gone + ' exists');
-    assert.ok(!read('backend/server.cjs').includes("'" + gone + "'"), 'the server does not serve ' + gone);
+    assert.ok(!allowlist.includes(gone), 'the server does not serve ' + gone);
+    assert.match(served, new RegExp("\\['" + gone.replace('.', '\\.') + "', '[^']+'\\]"),
+      'the server redirects ' + gone + ' rather than leaving it a dead end');
   }
 
   // Structured data: one entity per address. Two FAQPage blocks on one page is two answers to
