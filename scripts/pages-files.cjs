@@ -86,6 +86,13 @@ function redirects() {
     ...published.artifacts.map(artifact =>
       `/${artifact.file}  ${published.downloads}${artifact.file}  302`),
     '',
+    '# Two documents that used to be served from here and described the build in progress.',
+    '# They each answer with the published thing they were wanted for, rather than 404,',
+    '# because the links are in released builds, in the docs and wherever anybody pasted them.',
+    '# backend/server.cjs answers these two the same way; tests/pages.cjs compares them.',
+    '/releases.json  /v1/releases  302',
+    '/RELEASE-NOTES.md  https://github.com/allaboutaryan/Aterus/releases  302',
+    '',
     '# Serve each page at the address it calls its own, instead of redirecting to a shorter one.',
     // index.html maps to / rather than /index: every footer links index.html#how, and the point
     // of this block is that no internal link costs a redirect.
