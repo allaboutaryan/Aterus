@@ -4,8 +4,30 @@
 const http = require('node:http');
 const fs = require('node:fs/promises');
 const path = require('node:path');
-const releases = require('../dist/releases.json');
+// What the public is TOLD about is the PUBLISHED release and nothing else. The record of
+// whatever is being built next lives in release/releases.json, outside the folder this server
+// serves, so there is no address it can be asked for: a reader who found it would check a
+// published download against an unbuilt build's hash and conclude the download was corrupt.
+// /releases.json and /RELEASE-NOTES.md used to answer here, under X-Robots-Tag: noindex, with
+// the build in progress inside them. They stopped being served, and for a while they 404ed.
+// A 404 was true but not useful: the links are in released builds, in the docs and wherever
+// anybody pasted them, and a reader who followed one learned nothing. Each now redirects to
+// the published thing it was wanted for -- the release data this server already answers with,
+// and the release notes on GitHub -- so no address describes an unbuilt build and none of them
+// is a dead end. tests/backend.cjs pins it here, tests/pages.cjs pins the same two rules on
+// Cloudflare Pages, and tests/site.cjs keeps both names out of every page.
+const retired = new Map([
+  ['releases.json', '/v1/releases'],
+  ['RELEASE-NOTES.md', 'https://github.com/allaboutaryan/Aterus/releases'],
+]);
+const published = require('../dist/published.json');
 const publicRoot = path.join(__dirname, '../dist');
+// The site serves no binary. These names are the ones the released zips have had since 0.2.0,
+// and links to them are in the README, the docs and wherever anybody has pasted them, so they
+// keep working — as a redirect to the published release, which is the only build they can
+// possibly reach.
+const downloads = new Map(published.artifacts.map(artifact =>
+  [artifact.file, published.downloads + artifact.file]));
 // Only these published files are served; never expose repository or host files.
 const assets = new Map([
   ...['index.html', 'start.html', 'install.html', 'guide.html', 'security.html', 'faq.html', 'claude-code-iphone.html',
@@ -24,6 +46,11 @@ const assets = new Map([
     'media/phone-question-light.webp', 'media/phone-question-dark.webp',
     'media/phone-sessions-light.webp', 'media/phone-sessions-dark.webp',
     'media/setup-wizard-light.webp', 'media/setup-wizard-dark.webp',
+    // The home page's own crops of the app, taken at 2x so they stay sharp where it draws them.
+    'media/site-sessions-light.webp', 'media/site-sessions-dark.webp',
+    'media/site-setup-light.webp', 'media/site-setup-dark.webp',
+    'media/tile/site-sessions-light.webp', 'media/tile/site-sessions-dark.webp',
+    'media/tile/site-setup-light.webp', 'media/tile/site-setup-dark.webp',
     'media/tile/mac-devices-light.webp', 'media/tile/mac-devices-dark.webp',
     'media/tile/mac-new-session-light.webp', 'media/tile/mac-new-session-dark.webp',
     'media/tile/mac-session-light.webp', 'media/tile/mac-session-dark.webp',
@@ -36,15 +63,27 @@ const assets = new Map([
     'media/tile/phone-sessions-light.webp', 'media/tile/phone-sessions-dark.webp',
     'media/tile/setup-wizard-light.webp', 'media/tile/setup-wizard-dark.webp'].map(file => [file, 'image/webp']),
   ...['tokens.css', 'style.css'].map(file => [file, 'text/css; charset=utf-8']),
-  ...['theme.js', 'connect.js', 'install.js', 'start.js', 'showcase.js', 'demo.js', 'copy.js', 'sw.js'].map(file => [file, 'text/javascript; charset=utf-8']),
+  // The one font, served from this origin. The CSP allows default-src 'self' and nothing
+  // else, so no page can reach a font on anybody's CDN. OFL.txt travels with it.
+  ['fonts/roboto-flex-latin.woff2', 'font/woff2'],
+  ['fonts/OFL.txt', 'text/plain; charset=utf-8'],
+  ...['theme.js', 'connect.js', 'install.js', 'start.js', 'copy.js', 'faq.js', 'sw.js'].map(file => [file, 'text/javascript; charset=utf-8']),
   ['manifest.webmanifest', 'application/manifest+json'],
   ['icon.svg', 'image/svg+xml'],
   ...['icon-180.png', 'icon-192.png', 'icon-512.png'].map(file => [file, 'image/png']),
-  ['releases.json', 'application/json; charset=utf-8'],
-  ...['CONNECT.md', 'RELEASE-NOTES.md'].map(file => [file, 'text/plain; charset=utf-8']),
-  ...['Aterus-mac-arm64.zip', 'Aterus-host.zip'].map(file => [file, 'application/zip'])
+  ['published.json', 'application/json; charset=utf-8'],
+  ['CONNECT.md', 'text/plain; charset=utf-8']
 ]);
-function createServer() {
+// Where this origin now sends people. Unset, the server is the website, which is what it is
+// in every test and on a developer's machine. Set (ATERUS_REDIRECT_TO on the Render service),
+// the origin keeps answering for every link anybody ever pasted, and answers 301 to the same
+// path on the new one. The two exceptions below are what makes that redirect reachable at all.
+// A service worker can only be replaced by another service worker, so /sw.js has to be served
+// rather than redirected; see backend/retired-sw.js for what it does.
+const retiredWorker = path.join(__dirname, 'retired-sw.js');
+
+function createServer(options = {}) {
+  const movedTo = String(options.movedTo ?? process.env.ATERUS_REDIRECT_TO ?? '').replace(/\/+$/, '');
   return http.createServer(async (req, res) => {
     res.setHeader('Content-Type', 'application/json; charset=utf-8');
     res.setHeader('Cache-Control', 'no-store');
@@ -55,12 +94,52 @@ function createServer() {
     res.setHeader('Access-Control-Allow-Origin', '*');
     res.setHeader('Content-Security-Policy', "default-src 'none'; frame-ancestors 'none'");
     let code = 200, body;
+    if (movedTo && ['GET', 'HEAD'].includes(req.method)) {
+      const mark = req.url.indexOf('?');
+      const rawPath = mark < 0 ? req.url : req.url.slice(0, mark);
+      // This origin has to keep answering for itself on two addresses. /healthz is what Render's
+      // own health check and the uptime monitor ask for, and a redirect there reads as a service
+      // that is down. /sw.js is below.
+      if (req.url === '/healthz') {
+        const health = JSON.stringify({status: 'ok', service: 'aterus-public-api', relay: false});
+        res.setHeader('Content-Type', 'application/json; charset=utf-8');
+        res.setHeader('Content-Length', Buffer.byteLength(health));
+        res.setHeader('Cache-Control', 'no-store');
+        res.writeHead(200);
+        res.end(req.method === 'HEAD' ? undefined : health);
+        return;
+      }
+      if (rawPath === '/sw.js') {
+        // Never cached: a browser that kept this would keep the worker it is meant to retire.
+        try {
+          const worker = await fs.readFile(retiredWorker);
+          res.setHeader('Content-Type', 'text/javascript; charset=utf-8');
+          res.setHeader('Content-Length', worker.length);
+          res.setHeader('Cache-Control', 'no-store');
+          res.setHeader('Service-Worker-Allowed', '/');
+          res.writeHead(200);
+          res.end(req.method === 'HEAD' ? undefined : worker);
+          return;
+        } catch (error) {
+          res.writeHead(500); res.end(JSON.stringify({error: 'File unavailable'}));
+          return;
+        }
+      }
+      // Everything else goes to the same path on the new origin, query and all. The path is
+      // taken from the request as it arrived and never decoded, so nothing can be smuggled
+      // into the Location header; a path that is not plainly absolute goes to the home page.
+      const safe = rawPath.startsWith('/') && !rawPath.startsWith('//') && !/[\r\n<>"\\]/.test(req.url);
+      res.setHeader('Location', movedTo + (safe ? req.url : '/'));
+      res.setHeader('Cache-Control', 'no-cache');
+      res.writeHead(301); res.end();
+      return;
+    }
     if (!['GET', 'HEAD'].includes(req.method)) {
       code = 405; res.setHeader('Allow', 'GET, HEAD'); body = {error: 'Method not allowed'};
     } else if (req.url === '/healthz') {
       body = {status: 'ok', service: 'aterus-public-api', relay: false};
     } else if (req.url === '/v1/releases') {
-      body = releases;
+      body = published;
     } else {
       // The raw path is matched before anything is decoded: no '..', no percent-escapes, no
       // scheme-relative '//'. Only the exact names in the allowlist are served.
@@ -68,6 +147,22 @@ function createServer() {
       const rawPath = mark < 0 ? req.url : req.url.slice(0, mark);
       const unsafe = !rawPath.startsWith('/') || rawPath.startsWith('//') || /%|\.\./.test(rawPath);
       const file = rawPath === '/' ? 'index.html' : rawPath.slice(1);
+      if (!unsafe && retired.has(file)) {
+        // 302 for the same reason the downloads are: what these answer with moves on every
+        // release, and a browser that cached the hop permanently would be stuck on one.
+        res.setHeader('Location', retired.get(file));
+        res.setHeader('X-Robots-Tag', 'noindex');
+        res.writeHead(302); res.end();
+        return;
+      }
+      if (!unsafe && downloads.has(file)) {
+        // 302, not 301: the destination changes with every release, and a browser that cached
+        // this permanently would be stuck on one.
+        res.setHeader('Location', downloads.get(file));
+        res.setHeader('X-Robots-Tag', 'noindex');
+        res.writeHead(302); res.end();
+        return;
+      }
       if (!unsafe && mark >= 0 && assets.has(file) && file.endsWith('.html')) {
         // A page address with a query (a share or campaign link) goes to the clean address; the
         // query is never echoed and never reaches a file.
@@ -83,11 +178,11 @@ function createServer() {
           res.setHeader('Content-Length', stat.size);
           res.setHeader('Cache-Control', 'no-cache');
           res.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests");
-          if (file.endsWith('.zip')) res.setHeader('Content-Disposition', `attachment; filename="${file}"`);
-          // Downloads and documents are not pages: search engines should not index them.
-          if (/\.(zip|md|json)$/.test(file)) res.setHeader('X-Robots-Tag', 'noindex');
+          // Documents are not pages: search engines should not index them.
+          if (/\.(md|json)$/.test(file)) res.setHeader('X-Robots-Tag', 'noindex');
           // Images change only with a new build; pages, styles and scripts are always revalidated.
           if (/\.(png|webp|svg)$/.test(file)) res.setHeader('Cache-Control', 'public, max-age=86400');
+          if (/\.woff2$/.test(file)) res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
           if (req.method === 'HEAD') {
             await handle.close();
             res.writeHead(200); res.end();

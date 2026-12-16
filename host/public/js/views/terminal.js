@@ -2,8 +2,8 @@
 // Output streams over Server-Sent Events; polling is the fallback.
 import {api} from '../api.js';
 import {pageTitle} from '../attention.js';
-import {connectionTrouble, onReconnect, retryDelay} from '../connection.js';
-import {$, clearToast, element, openSheet, option, protect, setText, toast} from '../dom.js';
+import {checkNow, connectionTrouble, onReconnect, retryDelay} from '../connection.js';
+import {$, clearToast, element, leaveSheetEntries, openSheet, option, protect, setText, toast} from '../dom.js';
 import {sessionProblem} from '../problems.js';
 import {draftFor, saveDraft, terminalFontSize, terminalScreenReader, tipSeen} from '../preferences.js';
 import {currentHash, onEveryRoute, onRoute, reflect, showView} from '../router.js';
@@ -57,13 +57,22 @@ const HELP = {
   'opencode-live': 'Live shared OpenCode session. Detach closes this frontend; the original session remains running.',
 };
 // No event at all (not even a ping) this long after opening: something buffers the stream.
-const FIRST_EVENT_MS = 20_000;
+// The host sends "retry:" and then a state event straight away, so on any connection that
+// passes a stream through, the first event lands in milliseconds. This used to be 20 s, which
+// is what a phone behind a buffering proxy sat through, looking at an empty terminal, before
+// anything was drawn.
+const FIRST_EVENT_MS = 3_000;
 const STREAM_DROPS = 3;
 // A stream counts as healthy once it delivered output or stayed open this long.
 const HEALTHY_MS = 30_000;
 const STREAM_NOTICE = 'Live output paused · reconnecting…';
 
 const DEFAULT_HELP = 'Interactive terminal · tap for keyboard input, or use the prompt field. F6 leaves the terminal. Normal agent approvals remain enabled.';
+
+// /api/state says which kind of live output this connection can carry. Over a Cloudflare Quick
+// Tunnel a Server-Sent Events response is held until it closes, so the page polls instead of
+// opening a stream and waiting FIRST_EVENT_MS to find that out again on every open.
+const buffered = () => store.state?.live_output === 'poll';
 
 export function promptInput(text) {
   const selected = view.selected;
@@ -145,6 +154,69 @@ function restoreFocus() {
   const target = [id && document.getElementById(id), $('new-session'), $('sessions-title')].find(shown);
   target?.focus();
   return !!target;
+}
+
+// The host's one answer for "I have no such session", given alike for an id it does not know
+// and for one that belongs to another workspace (routes.py: SESSION_NOT_FOUND). It is the only
+// answer that proves a session is gone. Anything else -- no answer at all, a timeout, a 5xx --
+// says only that we could not ask.
+const sessionGone = error => error.status === 400 && error.code === 'SESSION_NOT_FOUND';
+
+// The session whose lookup got no answer, while its page waits: asked for again by Try again
+// and as soon as the connection comes back.
+let waitingFor = null;
+
+function clearWaiting() {
+  waitingFor = null;
+  $('session-waiting').hidden = true;
+}
+
+// We asked for the session and got no answer, so we do not know whether it is there. Hold this
+// page rather than send the reader back to the list, and say which of the two it is. Nothing
+// here reaches the agent: it goes on running on the computer either way.
+function waitForSession(id, error) {
+  waitingFor = id;
+  placeNotices(true);
+  $('session-heading').textContent = 'Session';
+  pageTitle('Session · Aterus');
+  showView('session');
+  $('terminal-status').replaceChildren();
+  $('terminal-error').textContent = '';
+  for (const hide of ['session-note', 'session-ended', 'session-problem', 'session-context',
+    'input-form', 'terminal-keys', 'terminal-help', 'stop-session']) $(hide).hidden = true;
+  const text = error.message + ' The session is untouched; Aterus keeps trying.';
+  setText($('session-waiting-text'), text);
+  setText($('session-announce'), text);
+  $('session-waiting').hidden = false;
+  connectionTrouble();
+}
+
+// Open the session an address names. The live ones are in the state; anything older or
+// archived is asked for by id.
+async function openById(id) {
+  let session = store.state?.sessions.find(item => item.id === id);
+  if (!session) {
+    let trouble = null;
+    session = await api('/api/session?id=' + encodeURIComponent(id)).catch(error => {
+      trouble = error;
+      return null;
+    });
+    if (view.selected?.id === id || currentHash() !== '#/sessions/' + id) return;
+    if (trouble && !sessionGone(trouble)) return waitForSession(id, trouble);
+  }
+  clearWaiting();
+  if (!session) {
+    closeTerminal();
+    reflect('#/sessions', {replace: true});
+    placeNotices(false);
+    showView('sessions');
+    // After the lookup above, the router has already focused the hidden session heading.
+    $('sessions-title').focus();
+    throw new Error('That session is no longer available.');
+  }
+  $('session-heading').textContent = session.title;
+  pageTitle(session.title + ' · Aterus');
+  await openTerminal(session);
 }
 
 // Back: close the page only. The agent keeps running; nothing is sent to the host.
@@ -524,6 +596,10 @@ onReconnect(() => {
     view.streamWaiting = false;
     reopen(view.generation);
   }
+  // A lookup that never got an answer is asked again the moment the host answers anything.
+  if (!view.selected && waitingFor && currentHash() === '#/sessions/' + waitingFor) {
+    openById(waitingFor).catch(error => toast(error.message));
+  }
 });
 
 export function showTab(tab) {
@@ -590,8 +666,10 @@ export async function openTerminal(session) {
   view.observer = new ResizeObserver(fitTerminal);
   view.observer.observe($('output'));
   fitTerminal();
-  // Terminal snapshots refresh by polling; everything else streams, with polling as the fallback.
-  if (session.attachment_kind === 'terminal-view' || typeof globalThis.EventSource !== 'function') {
+  // Terminal snapshots refresh by polling; everything else streams, with polling as the
+  // fallback — except on a connection the host says cannot carry a stream, where polling is not
+  // a fallback but the way live output works, from the first moment and after every reload.
+  if (session.attachment_kind === 'terminal-view' || typeof globalThis.EventSource !== 'function' || buffered()) {
     await pollOutput();
     view.outputTimer = setInterval(pollOutput, 500);
     return;
@@ -630,35 +708,24 @@ export function bindTerminal({refresh, loadFiles}) {
   onRoute('session', protect(async ({id}) => {
     if (view.selected?.id === id) return;
     ownsEntry = false;
-    let session = store.state?.sessions.find(item => item.id === id);
-    let failure = null;
-    if (!session) {
-      // Older and archived sessions are not in the state; ask for this one.
-      session = await api('/api/session?id=' + encodeURIComponent(id)).catch(error => {
-        if (error.code === 'UNREACHABLE' || error.status === 401) failure = error;
-        return null;
-      });
-      if (view.selected?.id === id || currentHash() !== '#/sessions/' + id) return;
-    }
-    if (session) {
-      $('session-heading').textContent = session.title;
-      pageTitle(session.title + ' · Aterus');
-    }
-    if (!session) {
-      closeTerminal();
-      reflect('#/sessions', {replace: true});
-      placeNotices(false);
-      showView('sessions');
-      // After the lookup above, the router has already focused the hidden session heading.
-      $('sessions-title').focus();
-      throw failure || new Error('That session is no longer available.');
-    }
-    await openTerminal(session);
+    await openById(id);
   }));
+  // The waiting page: ask again now, or give up on it and go back to the list.
+  $('session-waiting-retry').onclick = protect(async () => {
+    const id = waitingFor;
+    if (!id) return;
+    checkNow();  // the connection banner asks at the same moment, so one answer settles both
+    await openById(id);
+  }, 'terminal-error');
+  $('session-waiting-back').onclick = () => {
+    clearWaiting();
+    leaveSession();
+  };
   // Leaving the session page closes it. Back to Sessions returns focus to the opener.
   onEveryRoute(route => {
     placeNotices(route.name === 'session');
     if (route.name === 'session') return false;
+    clearWaiting();
     if (view.selected) closeTerminal();
     if (route.name === 'sessions') return restoreFocus();
     returnFocusId = null;
@@ -740,6 +807,7 @@ export function bindTerminal({refresh, loadFiles}) {
       const extra = await contextForHandoff();
       const session = await api('/api/handoff', {id: sid, agent: $('handoff-agent').value, context: $('handoff-context').value, ...extra});
       handoffDone();
+      leaveSheetEntries();  // the session it hands off to takes this address over
       $('handoff-dialog').close();
       await refresh();
       await showSession(session);

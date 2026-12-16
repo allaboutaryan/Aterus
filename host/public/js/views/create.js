@@ -2,7 +2,7 @@
 // sessions of the agent in that folder, and (under Advanced) a typed folder path and models.
 import {api} from '../api.js';
 import {CREDENTIALS_NOTE, guideNodes, installGuide, installNodes, signInGuide} from '../agent-guide.js';
-import {$, element, openSheet, option, protect, setText, toast} from '../dom.js';
+import {$, element, leaveSheetEntries, openSheet, option, protect, setText, toast} from '../dom.js';
 import {lastPlace, rememberPlace} from '../preferences.js';
 import {agentById, readinessText, store} from '../store.js';
 import {currentProject, onProjectsChanged, projectById, projects, renderProjectCards} from './projects.js';
@@ -269,6 +269,7 @@ async function launch(kind) {
     const session = await api('/api/sessions', request);
     // This project now opens here next time, on this device only.
     rememberPlace(place.project?.id, {agent: request.agent, folder: place.typed ? '' : place.folder});
+    leaveSheetEntries();  // the session's own address goes on top of this sheet's entry
     $('create-dialog').close();
     if (session.resume_mode === 'fork' && !copy) toast(COPY_NOTICE);
     await refresh();

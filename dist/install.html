@@ -3,21 +3,22 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#18231c">
+<meta name="theme-color" content="#fbf9f1" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#13140f" media="(prefers-color-scheme: dark)">
 <meta name="description" content="Download the free Aterus Mac app or run it from source on Linux and WSL, install your coding agents, then pair your phone with a QR code and a 6-digit code.">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Aterus">
 <title>Install Aterus on Mac, Linux or WSL and Pair Your iPhone</title>
-<link rel="canonical" href="https://aterus.onrender.com/install.html">
+<link rel="canonical" href="https://aterus.pages.dev/install.html">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="en_US">
 <meta property="og:site_name" content="Aterus">
 <meta property="og:title" content="Install Aterus on Mac, Linux or WSL and Pair Your iPhone">
 <meta property="og:description" content="Download the free Aterus Mac app or run it from source on Linux and WSL, install your coding agents, then pair your phone with a QR code and a 6-digit code.">
-<meta property="og:url" content="https://aterus.onrender.com/install.html">
-<meta property="og:image" content="https://aterus.onrender.com/og-image.png">
+<meta property="og:url" content="https://aterus.pages.dev/install.html">
+<meta property="og:image" content="https://aterus.pages.dev/og-image.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:type" content="image/png">
@@ -25,9 +26,10 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Install Aterus on Mac, Linux or WSL and Pair Your iPhone">
 <meta name="twitter:description" content="Download the free Aterus Mac app or run it from source on Linux and WSL, install your coding agents, then pair your phone with a QR code and a 6-digit code.">
-<meta name="twitter:image" content="https://aterus.onrender.com/og-image.png">
+<meta name="twitter:image" content="https://aterus.pages.dev/og-image.png">
 <meta name="twitter:image:alt" content="Aterus: your coding agents, within reach. A phone shows a Codex session asking to run npm test.">
 <script src="theme.js"></script>
+<link rel="preload" href="fonts/roboto-flex-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="tokens.css">
 <link rel="stylesheet" href="style.css">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -39,16 +41,24 @@
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
-<header class="site-header wrap">
+<header class="site-header">
+<div class="appbar-inner">
 <a class="brand" href="./">aterus<span aria-hidden="true">↗</span></a>
-<nav aria-label="Main"><a href="./">Home</a><a href="start.html">Get started</a><a href="install.html" aria-current="page">Install</a><a href="guide.html">Guide</a><a href="security.html">Security</a><a href="faq.html">FAQ</a></nav>
-<a class="button" href="start.html">Get started</a>
+<details class="nav-menu">
+<summary aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg></summary>
+<nav class="nav-panel appbar-nav" aria-label="Main"><a href="install.html" aria-current="page">Install</a><a href="guide.html">Guide</a><a href="security.html">Security</a><a href="faq.html">FAQ</a></nav>
+</details>
+<button class="icon-button" type="button" data-theme-toggle aria-pressed="false" hidden><span class="visually-hidden">Dark theme</span><svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9z"/></svg><svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zm0-5h0v3h0zm0 17h0v3h0zM2 11h3v2H2zm17 0h3v2h-3zM4.2 5.6l2.1 2.1 1.4-1.4-2.1-2.1zm12.1 12.1l2.1 2.1 1.4-1.4-2.1-2.1zM18.4 4.2l-2.1 2.1 1.4 1.4 2.1-2.1zM6.3 16.3l-2.1 2.1 1.4 1.4 2.1-2.1z"/></svg></button>
+<a class="button" href="https://github.com/allaboutaryan/Aterus/releases/download/v0.3.1/Aterus-mac-arm64.zip">Download</a>
+</div>
 </header>
 <main id="main">
 <section class="wrap" aria-labelledby="install-title">
+<div class="section-heading">
 <p class="eyebrow">Install</p>
 <h1 id="install-title">Install Aterus on your computer</h1>
 <p class="lede">Aterus runs on the computer where your projects and coding agents live. Then pair your phone.</p>
+</div>
 <ul class="toc">
 <li><a class="text-link" href="#mac">Mac</a></li>
 <li><a class="text-link" href="#windows">Windows</a></li>
@@ -61,8 +71,8 @@
 <section class="wrap platform" id="mac" aria-labelledby="mac-title">
 <h2 id="mac-title">Mac (Apple Silicon)</h2>
 <div class="download-box">
-<a class="button download" id="mac-download" href="Aterus-mac-arm64.zip" download>Download for Mac (Apple Silicon) · v0.4.0<span id="mac-size"></span></a>
-<p class="small">Development build. SHA-256: <code id="mac-sha">listed in releases.json</code> (<a href="releases.json">releases.json</a>)</p>
+<a class="button download" id="mac-download" href="https://github.com/allaboutaryan/Aterus/releases/download/v0.3.1/Aterus-mac-arm64.zip"><span class="download-label">Download for Mac<span class="on-wide"> (Apple Silicon)</span><span id="mac-version"></span></span><span id="mac-size"></span></a>
+<p class="small">Aterus<span id="platform-release"></span>. SHA-256: <code id="mac-sha">listed in published.json</code> (<a href="published.json">published.json</a>)</p>
 </div>
 <ol class="steps">
 <li>Open the ZIP and move <strong>Aterus.app</strong> to Applications.</li>
@@ -80,7 +90,7 @@
 <p class="notice">Experimental: run from source. Native Windows has not been fully tested yet, and project file browsing and uploads are turned off.</p>
 <ol class="steps">
 <li>Install Python 3.10 or later, with the <code>py</code> launcher.</li>
-<li>Download <a href="Aterus-host.zip" download>Aterus-host.zip</a> and extract it.</li>
+<li>Download <a href="https://github.com/allaboutaryan/Aterus/releases/download/v0.3.1/Aterus-host.zip">Aterus-host.zip</a> and extract it.</li>
 <li>In PowerShell, in the extracted <code>Aterus</code> folder, run:</li>
 </ol>
 <div class="copy-block"><pre><code>.\Setup-Windows.ps1
@@ -92,7 +102,7 @@
 <h2 id="linux-title">Linux <span class="badge">From source</span></h2>
 <p>Run Aterus from source with Python 3.9 or later.</p>
 <ol class="steps">
-<li>Download <a href="Aterus-host.zip" download>Aterus-host.zip</a> and extract it, or clone the <a href="https://github.com/allaboutaryan/Aterus" target="_blank" rel="noopener noreferrer">repository<span class="visually-hidden"> (opens in a new tab)</span></a>.</li>
+<li>Download <a href="https://github.com/allaboutaryan/Aterus/releases/download/v0.3.1/Aterus-host.zip">Aterus-host.zip</a> and extract it, or clone the <a href="https://github.com/allaboutaryan/Aterus" target="_blank" rel="noopener noreferrer">repository<span class="visually-hidden"> (opens in a new tab)</span></a>.</li>
 <li>Start Aterus with your project folder, then open the private address it prints, on the same computer:</li>
 </ol>
 <div class="copy-block"><pre><code>python3 aterus.py --workspace /path/to/your/project</code></pre><button class="button secondary copy" type="button" data-copy aria-label="Copy the command: python3 aterus.py --workspace">Copy</button></div>
@@ -101,10 +111,10 @@
 
 <section class="wrap" id="agents" aria-labelledby="agents-title">
 <h2 id="agents-title">Install a coding agent</h2>
-<p>If Aterus shows an agent as <strong>Not installed</strong>, install it on this computer with its official command, then sign in from Aterus. Commands come from each agent’s official install page.</p>
+<p>Install one agent on this computer with its official command, then sign in to it from Aterus — that is what an agent shown as <strong>Not installed</strong> is waiting for. Commands come from each agent’s official install page.</p>
 <table class="agent-table">
 <thead><tr><th scope="col">Agent</th><th scope="col">Install</th><th scope="col">Source</th></tr></thead>
-<tbody><tr><th scope="row">Claude Code</th><td><code>brew install --cask claude-code</code> or <code>npm install -g @anthropic-ai/claude-code</code></td><td><a href="https://code.claude.com/docs/en/setup" target="_blank" rel="noopener noreferrer">Official install page<span class="visually-hidden"> (opens in a new tab)</span></a></td></tr><tr><th scope="row">Codex</th><td><code>npm install -g @openai/codex</code> or <code>brew install --cask codex</code></td><td><a href="https://github.com/openai/codex" target="_blank" rel="noopener noreferrer">Official install page<span class="visually-hidden"> (opens in a new tab)</span></a></td></tr><tr><th scope="row">Gemini</th><td><code>npm install -g @google/gemini-cli</code> or <code>brew install gemini-cli</code></td><td><a href="https://geminicli.com/docs/get-started/installation/" target="_blank" rel="noopener noreferrer">Official install page<span class="visually-hidden"> (opens in a new tab)</span></a><p class="small">Google says Gemini CLI was replaced by Antigravity CLI on 18 June 2026 for unpaid tier and Google One users. <a href="https://geminicli.com/docs/get-started/installation/" target="_blank" rel="noopener noreferrer">Source<span class="visually-hidden"> (opens in a new tab)</span></a></p></td></tr><tr><th scope="row">OpenCode</th><td><code>npm install -g @opencode/cli</code> or <code>brew install anomalyco/tap/opencode-v2</code></td><td><a href="https://opencode.ai/docs/" target="_blank" rel="noopener noreferrer">Official install page<span class="visually-hidden"> (opens in a new tab)</span></a><p class="small">OpenCode 2 is not yet verified with Aterus. Its documentation does not list the options Aterus uses to resume sessions and choose a model, so those, and sending from the message box, may be unavailable. You can still type in its terminal, and opencode auth login is documented. <a href="https://opencode.ai/docs/cli/" target="_blank" rel="noopener noreferrer">Source<span class="visually-hidden"> (opens in a new tab)</span></a></p></td></tr><tr><th scope="row">Kiro</th><td>Follow the official install page.</td><td><a href="https://kiro.dev/docs/cli/installation/" target="_blank" rel="noopener noreferrer">Official install page<span class="visually-hidden"> (opens in a new tab)</span></a></td></tr><tr><th scope="row">Pi</th><td><code>npm install -g --ignore-scripts @earendil-works/pi-coding-agent</code></td><td><a href="https://github.com/earendil-works/pi" target="_blank" rel="noopener noreferrer">Official install page<span class="visually-hidden"> (opens in a new tab)</span></a></td></tr></tbody>
+<tbody><tr><th scope="row">Claude Code</th><td><span class="agent-cell-label" aria-hidden="true">Install</span><div class="command"><code tabindex="0">brew install --cask claude-code</code><button class="button secondary copy" type="button" data-copy aria-label="Copy the command: brew install --cask claude-code">Copy</button></div><span class="cmd-or"> or </span><div class="command"><code tabindex="0">npm install -g @anthropic-ai/claude-code</code><button class="button secondary copy" type="button" data-copy aria-label="Copy the command: npm install -g @anthropic-ai/claude-code">Copy</button></div></td><td><span class="agent-cell-label" aria-hidden="true">Official source</span><a href="https://code.claude.com/docs/en/setup" target="_blank" rel="noopener noreferrer">Official install page<span class="visually-hidden"> (opens in a new tab)</span></a></td></tr><tr><th scope="row">Codex</th><td><span class="agent-cell-label" aria-hidden="true">Install</span><div class="command"><code tabindex="0">npm install -g @openai/codex</code><button class="button secondary copy" type="button" data-copy aria-label="Copy the command: npm install -g @openai/codex">Copy</button></div><span class="cmd-or"> or </span><div class="command"><code tabindex="0">brew install --cask codex</code><button class="button secondary copy" type="button" data-copy aria-label="Copy the command: brew install --cask codex">Copy</button></div></td><td><span class="agent-cell-label" aria-hidden="true">Official source</span><a href="https://github.com/openai/codex" target="_blank" rel="noopener noreferrer">Official install page<span class="visually-hidden"> (opens in a new tab)</span></a></td></tr><tr><th scope="row">Gemini</th><td><span class="agent-cell-label" aria-hidden="true">Install</span><div class="command"><code tabindex="0">npm install -g @google/gemini-cli</code><button class="button secondary copy" type="button" data-copy aria-label="Copy the command: npm install -g @google/gemini-cli">Copy</button></div><span class="cmd-or"> or </span><div class="command"><code tabindex="0">brew install gemini-cli</code><button class="button secondary copy" type="button" data-copy aria-label="Copy the command: brew install gemini-cli">Copy</button></div></td><td><span class="agent-cell-label" aria-hidden="true">Official source</span><a href="https://geminicli.com/docs/get-started/installation/" target="_blank" rel="noopener noreferrer">Official install page<span class="visually-hidden"> (opens in a new tab)</span></a><details class="agent-note"><summary>Availability changed in June 2026</summary><p class="small">Google stopped serving Gemini CLI to Google AI Pro and Ultra users, and to people using Gemini Code Assist for individuals free of charge, on 18 June 2026, and points them at Antigravity CLI. A Gemini Code Assist Standard or Enterprise licence is unaffected. <a href="https://developers.googleblog.com/an-important-update-transitioning-gemini-cli-to-antigravity-cli" target="_blank" rel="noopener noreferrer">Read Google’s update<span class="visually-hidden"> (opens in a new tab)</span></a></p></details></td></tr><tr><th scope="row">OpenCode</th><td><span class="agent-cell-label" aria-hidden="true">Install</span><div class="command"><code tabindex="0">npm install -g @opencode/cli</code><button class="button secondary copy" type="button" data-copy aria-label="Copy the command: npm install -g @opencode/cli">Copy</button></div><span class="cmd-or"> or </span><div class="command"><code tabindex="0">brew install anomalyco/tap/opencode-v2</code><button class="button secondary copy" type="button" data-copy aria-label="Copy the command: brew install anomalyco/tap/opencode-v2">Copy</button></div></td><td><span class="agent-cell-label" aria-hidden="true">Official source</span><a href="https://opencode.ai/docs/" target="_blank" rel="noopener noreferrer">Official install page<span class="visually-hidden"> (opens in a new tab)</span></a><details class="agent-note"><summary>OpenCode 2 compatibility is unverified</summary><p class="small">OpenCode 2 is not yet verified with Aterus. Its documentation does not list the options Aterus uses to resume sessions and choose a model, so those, and sending from the message box, may be unavailable. You can still type in its terminal, and opencode auth login is documented. <a href="https://opencode.ai/docs/cli/" target="_blank" rel="noopener noreferrer">Read the CLI guide<span class="visually-hidden"> (opens in a new tab)</span></a></p></details></td></tr><tr><th scope="row">Kiro</th><td><span class="agent-cell-label" aria-hidden="true">Install</span>Follow the official install page.</td><td><span class="agent-cell-label" aria-hidden="true">Official source</span><a href="https://kiro.dev/docs/getting-started/installation/" target="_blank" rel="noopener noreferrer">Official install page<span class="visually-hidden"> (opens in a new tab)</span></a></td></tr><tr><th scope="row">Pi</th><td><span class="agent-cell-label" aria-hidden="true">Install</span><div class="command"><code tabindex="0">npm install -g --ignore-scripts @earendil-works/pi-coding-agent</code><button class="button secondary copy" type="button" data-copy aria-label="Copy the command: npm install -g --ignore-scripts @earendil-works/pi-coding-agent">Copy</button></div></td><td><span class="agent-cell-label" aria-hidden="true">Official source</span><a href="https://github.com/earendil-works/pi" target="_blank" rel="noopener noreferrer">Official install page<span class="visually-hidden"> (opens in a new tab)</span></a></td></tr></tbody>
 </table>
 <p class="small">Checked 2026-12-09. Each agent has its own account and terms. Aterus never reads, stores or sends your agent credentials.</p>
 </section>
@@ -120,15 +130,21 @@
 <p><a href="security.html">How pairing keeps strangers out</a></p>
 </section>
 </main>
-<footer class="site-footer wrap">
-<nav class="footer-guides" aria-label="Guides"><span class="footer-label">Guides</span><a href="claude-code-iphone.html">Claude Code on iPhone</a><a href="codex-phone.html">Codex from your phone</a><a href="approve-from-phone.html">Answer agent questions</a><a href="continue-on-phone.html">Continue on your phone</a></nav>
+<footer class="site-footer">
+<div class="wrap">
+<div class="footer-grid">
+<div class="footer-col"><p class="footer-label">Product</p><a href="https://github.com/allaboutaryan/Aterus/releases/download/v0.3.1/Aterus-mac-arm64.zip">Download for Mac</a><a href="start.html">Get started</a><a href="install.html">Install</a><a href="index.html#how">How it works</a></div>
+<div class="footer-col"><p class="footer-label">Resources</p><a href="guide.html">Guide</a><a href="faq.html">FAQ</a><a href="published.json">Checksums</a><a href="https://github.com/allaboutaryan/Aterus/releases" target="_blank" rel="noopener noreferrer">Release notes<span class="visually-hidden"> (opens in a new tab)</span></a></div>
+<nav class="footer-col footer-guides" aria-label="Guides"><p class="footer-label">Walkthroughs</p><a href="claude-code-iphone.html">Claude Code on iPhone</a><a href="codex-phone.html">Codex from your phone</a><a href="approve-from-phone.html">Answer agent questions</a><a href="continue-on-phone.html">Continue on your phone</a></nav>
+<div class="footer-col"><p class="footer-label">Project</p><a href="security.html">Security</a><a href="https://github.com/allaboutaryan/Aterus" target="_blank" rel="noopener noreferrer">Source on GitHub<span class="visually-hidden"> (opens in a new tab)</span></a><a href="https://github.com/allaboutaryan/Aterus/issues" target="_blank" rel="noopener noreferrer">Report an issue<span class="visually-hidden"> (opens in a new tab)</span></a><a href="https://github.com/allaboutaryan/Aterus/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">License<span class="visually-hidden"> (opens in a new tab)</span></a></div>
+</div>
+<div class="footer-base">
 <a class="brand" href="./">aterus<span aria-hidden="true">↗</span></a>
-<span>Your coding agents, within reach.</span>
-<a class="push" href="RELEASE-NOTES.md">Build notes</a>
-<a href="https://github.com/allaboutaryan/Aterus" target="_blank" rel="noopener noreferrer">Source on GitHub<span class="visually-hidden"> (opens in a new tab)</span></a>
-<a href="https://github.com/allaboutaryan/Aterus/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">License<span class="visually-hidden"> (opens in a new tab)</span></a>
-<span>© 2026 Aterus</span>
+<span class="small">No trackers, no accounts.</span>
+<span class="small">© 2026 Aterus</span>
+</div>
 <p class="footer-note">Claude Code, Codex, Gemini CLI, OpenCode, Kiro and Pi belong to their own makers. Aterus is an independent open-source project, not affiliated with them.</p>
+</div>
 </footer>
 </body>
 </html>

@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://aterus.onrender.com/sitemap.xml
+Sitemap: https://aterus.pages.dev/sitemap.xml

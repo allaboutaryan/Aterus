@@ -81,4 +81,4 @@ echo -n "  Gatekeeper: "
 spctl --assess --type execute --verbose=4 "$work/check/Aterus.app" 2>&1 | tail -1 || true
 
 echo "Repacked $zip at version $version."
-echo "Now update dist/releases.json (size_bytes and sha256) and run npm test."
+echo "Now update release/releases.json (size_bytes and sha256) and run npm test."
