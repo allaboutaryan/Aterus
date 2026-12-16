@@ -11,6 +11,8 @@
     "test:security": "bash scripts/check-security.sh",
     "test:e2e": "node tests/e2e-setup.cjs && PLAYWRIGHT_BROWSERS_PATH=node_modules/.cache/ms-playwright playwright test --config e2e/playwright.config.mjs",
     "test:e2e:install": "PLAYWRIGHT_BROWSERS_PATH=node_modules/.cache/ms-playwright playwright install chromium",
+    "test:tunnel:install": "PLAYWRIGHT_BROWSERS_PATH=.artifacts/tunnel-browsers playwright install webkit chromium",
+    "test:tunnel": "node tests/e2e-setup.cjs && PLAYWRIGHT_BROWSERS_PATH=.artifacts/tunnel-browsers playwright test --config e2e/tunnel.config.mjs",
     "media": "node tests/e2e-setup.cjs && PLAYWRIGHT_BROWSERS_PATH=node_modules/.cache/ms-playwright playwright test --config e2e/media.config.mjs"
   },
   "engines": {

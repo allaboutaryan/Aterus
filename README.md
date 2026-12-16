@@ -240,6 +240,8 @@ npm run test:security   # host test suite in an isolated Docker container
 npm run test:e2e:install   # once: Chromium for the browser tests, into node_modules/.cache only
 npm run test:e2e   # browser tests against a local host (127.0.0.1, fake agent, no tunnel)
 ATERUS_E2E_PYTHON=/path/to/python npm run test:e2e   # with a Python that has host/requirements-push.txt, the push test runs too (alerts are recorded, never sent)
+npm run test:tunnel:install   # once: WebKit and Chromium for the opt-in real-tunnel test
+npm run test:tunnel   # opt-in, needs the internet: a real Quick Tunnel, two emulated phones, timed
 ```
 
 See [DEPLOY.md](DEPLOY.md) for Render, and [CHANGELOG.md](CHANGELOG.md) for what changed.

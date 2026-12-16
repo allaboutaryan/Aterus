@@ -7,8 +7,18 @@ import {onRoute} from '../router.js';
 import {store} from '../store.js';
 import {onSignedOut} from './auth.js';
 
+// 'verifying' is deliberately not a ready state: the address exists, but until this computer
+// has answered a request sent to it over the internet, handing it to a phone means handing out
+// a name the phone's resolver may have just cached as missing, for up to a minute.
 const READY_STATES = ['connected', 'running', 'ready', 'configured'];
-const RUNNING_STATES = ['connected', 'running', 'ready', 'starting'];
+const RUNNING_STATES = ['connected', 'running', 'ready', 'starting', 'verifying'];
+const STARTING_STATES = ['starting', 'verifying'];
+// Said on the computer while the address answers from the internet but this computer cannot
+// resolve it yet: a phone on this Wi-Fi resolves names the same way, so it can still be told
+// the server does not exist. The address does work, so the QR code is still offered; what this
+// adds is what to do if the phone says it cannot find it. One copy, shown in both places.
+const LOCAL_WAIT = 'Your Wi-Fi may need up to a minute to find this address. If your phone says it '
+  + "can't find the server, wait a moment and try again, or turn off Wi-Fi on the phone to use mobile data.";
 const NAME_LIMIT = 40;
 
 // Accept only a bare HTTPS origin: no credentials, path, query or fragment.
@@ -257,16 +267,22 @@ export function createPhoneSetup() {
     activeOrigin = nextOrigin;
     const running = RUNNING_STATES.includes(connection.state);
     setText($('phone-status'), ready ? 'Phone access is ready'
-      : connection.state === 'starting' ? 'Starting your HTTPS connection…' : 'Phone access is off');
+      : connection.state === 'verifying' ? 'Getting your phone address ready…'
+        : connection.state === 'starting' ? 'Starting your HTTPS connection…' : 'Phone access is off');
     setText($('phone-details'), connection.error || (ready ? origin
       : connection.installed === false ? 'Cloudflared is not installed on this computer. Install cloudflared, then try again.'
         : 'Enable a temporary tunnel or configure an HTTPS origin when starting Aterus.'));
     // Once access is ready (a tunnel or a configured HTTPS address), there is nothing to enable.
+    const waiting = ready && connection.local_dns === 'pending';
+    for (const id of ['phone-wait', 'phone-pair-wait']) {
+      setText($(id), waiting ? LOCAL_WAIT : '');
+      $(id).hidden = !waiting;
+    }
     const enableHadFocus = globalThis.document?.activeElement === start;
     start.hidden = ready;
     $('phone-tunnel-note').hidden = ready;
     start.disabled = running || connection.installed === false;
-    start.textContent = connection.state === 'starting' ? 'Connecting…' : 'Enable phone access';
+    start.textContent = STARTING_STATES.includes(connection.state) ? 'Connecting…' : 'Enable phone access';
     stop.hidden = !running;
     create.disabled = !ready;
     // The Enable button just went away under the keyboard: continue at the next step.

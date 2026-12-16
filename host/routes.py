@@ -73,6 +73,22 @@ def present(h, request, session):
     return shown
 
 
+def through_quick_tunnel(h):
+    """True when this request came in over Aterus's own Quick Tunnel.
+
+    Cloudflare holds a Server-Sent Events response there until it closes, so live output over
+    one arrives in a single lump at the end: measured 21 s to the first byte on a phone, where
+    the only thing that eventually showed output was the page's fallback timer. A page told
+    'poll' never opens a stream it would have to wait out. A manually configured HTTPS origin
+    is somebody else's proxy and is left alone.
+    """
+    managed = getattr(h.server, 'managed_origin', '')
+    if not managed:
+        return False
+    host = managed.split('//', 1)[-1]
+    return bool(host) and h.headers.get('Host', '') == host
+
+
 def on_this_computer(h):
     """A request from a browser on this computer itself (not through the tunnel or a proxy)."""
     local_hosts = getattr(h.server, 'local_hosts', h.server.hosts - {h.server.public_host})
@@ -119,6 +135,25 @@ def pair_request(h, request):
     return h.reply(202, h.hub.pair_gate.request(str(body.get('code', '')), str(body.get('name', 'Phone'))))
 
 
+# The host's own check that its new public address reaches this computer and not somewhere
+# else. Public because it is asked from the internet, before any device exists; it gives
+# nothing away, because without the exact nonce it is a 404 and the proof it returns is an
+# HMAC under a secret that never leaves this process. It stops answering the moment the
+# connection manager finishes, fails or is stopped.
+# A POST, like the other public routes, so it travels the one public path the server already
+# guards: Host allowlist, Origin allowlist, Sec-Fetch-Site, JSON content type and size limit.
+# Nothing in the central check has to be relaxed to let it through.
+@route('POST', '/api/origin-check', 'public')
+def origin_check(h, request):
+    connection = getattr(h.hub, 'connection', None)
+    proof = connection.answer_check(str(request.body.get('nonce', ''))) if connection else ''
+    # Shape-checked here as well: this answers the internet, so it sends one known-good kind of
+    # value or nothing at all.
+    if not isinstance(proof, str) or not re.fullmatch(r'[0-9a-f]{64}', proof):
+        return h.reply(404, {'error': 'Not found', 'code': 'NOT_FOUND'})
+    return h.reply(200, {'proof': proof})
+
+
 @route('POST', '/api/pair-status', 'public')
 def pair_status(h, request):
     result, token = h.hub.pair_gate.status(str(request.body.get('id', '')), str(request.body.get('secret', '')))
@@ -145,7 +180,9 @@ def _safe_connection(h, connection):
 @route('GET', '/api/connect', 'owner', PHONE_SETUP_OWNER_ONLY)
 def connect_status(h, request):
     connection = h.hub.connection.status() if h.hub.connection else {'state': 'unavailable', 'installed': False, 'message': 'Connection manager is unavailable'}
-    if getattr(h.server, 'manual_origin', '') and connection['state'] not in ('starting', 'ready'):
+    # 'verifying' belongs with 'starting' and 'ready': the quick tunnel is the live attempt, and
+    # falling back to the configured address mid-check would offer a QR code for the wrong one.
+    if getattr(h.server, 'manual_origin', '') and connection['state'] not in ('starting', 'verifying', 'ready'):
         connection = dict(connection, state='configured', origin=h.server.manual_origin,
                           message='Using your configured HTTPS connection; its proxy is managed outside Aterus.')
     return h.reply(200, {'connection': _safe_connection(h, connection), 'public_origin': _public_origin(h), 'owner': True})
@@ -466,6 +503,7 @@ def state(h, request):
               'workspaces': hub.workspaces.list(paths=owner), 'default_workspace': hub.workspaces.default_id,
               'owner': owner,
               'device': device['name'], 'platform': sys.platform, 'terminal_view_enabled': hub.terminal_view.enabled,
+              'live_output': 'poll' if through_quick_tunnel(h) else 'stream',
               'instance': hub.instance}
     if owner:
         result['workspace'] = hub.workspace
