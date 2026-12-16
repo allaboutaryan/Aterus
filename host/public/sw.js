@@ -4,7 +4,7 @@
 // Cache first: the shell opens without waiting for the computer. SHELL is a digest of every
 // file below (host/tests/test_sw_contract.cjs checks it), so any change to the shell makes a
 // new worker with a fresh cache; the page offers the update and reloads when the user agrees.
-const SHELL = '7d7c32fb2a88b76f';
+const SHELL = 'd9ab8accada81144';
 const CACHE = 'aterus-shell-v18-' + SHELL;
 const PUBLIC = [
   '/', '/manifest.webmanifest', '/icon.svg', '/icon-180.png', '/icon-192.png', '/icon-512.png',
@@ -14,8 +14,16 @@ const PUBLIC = [
   '/js/views/files.js', '/js/views/projects.js', '/js/views/push.js', '/js/views/refs.js', '/js/views/session-actions.js', '/js/views/session-list.js', '/js/views/session-tools.js', '/js/views/settings.js', '/js/views/setup.js', '/js/views/terminal.js', '/js/views/welcome.js', '/js/views/workspace.js',
   '/vendor/xterm.js', '/vendor/xterm.css',
 ];
+// The shell is fetched a few files at a time rather than all at once. The host speaks HTTP/1.0,
+// so every file needs a connection of its own, and it admits only so many from one client
+// (http_server.Server.max_client_workers); a worker installing while the page is still loading
+// its own modules asked for more than the host would take, and the page lost whichever module
+// the host refused.
+const BATCH = 4;
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(PUBLIC)));
+  event.waitUntil(caches.open(CACHE).then(async cache => {
+    for (let i = 0; i < PUBLIC.length; i += BATCH) await cache.addAll(PUBLIC.slice(i, i + BATCH));
+  }));
 });
 self.addEventListener('activate', event => {
   event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key => key.startsWith('aterus-shell-') && key !== CACHE).map(key => caches.delete(key)))).then(() => self.clients.claim()));

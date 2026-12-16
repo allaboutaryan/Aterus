@@ -3,21 +3,22 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#18231c">
+<meta name="theme-color" content="#fbf9f1" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#13140f" media="(prefers-color-scheme: dark)">
 <meta name="description" content="Install Aterus on your computer in three steps, with the exact words macOS shows the first time. Mac, Windows and Linux, and a way back from your phone.">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Aterus">
 <title>Get Started: Install Aterus on Mac, Windows or Linux</title>
-<link rel="canonical" href="https://aterus.onrender.com/start.html">
+<link rel="canonical" href="https://aterus.pages.dev/start.html">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="en_US">
 <meta property="og:site_name" content="Aterus">
 <meta property="og:title" content="Get Started: Install Aterus on Mac, Windows or Linux">
 <meta property="og:description" content="Install Aterus on your computer in three steps, with the exact words macOS shows the first time. Mac, Windows and Linux, and a way back from your phone.">
-<meta property="og:url" content="https://aterus.onrender.com/start.html">
-<meta property="og:image" content="https://aterus.onrender.com/og-image.png">
+<meta property="og:url" content="https://aterus.pages.dev/start.html">
+<meta property="og:image" content="https://aterus.pages.dev/og-image.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:type" content="image/png">
@@ -25,9 +26,10 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Get Started: Install Aterus on Mac, Windows or Linux">
 <meta name="twitter:description" content="Install Aterus on your computer in three steps, with the exact words macOS shows the first time. Mac, Windows and Linux, and a way back from your phone.">
-<meta name="twitter:image" content="https://aterus.onrender.com/og-image.png">
+<meta name="twitter:image" content="https://aterus.pages.dev/og-image.png">
 <meta name="twitter:image:alt" content="Aterus: your coding agents, within reach. A phone shows a Codex session asking to run npm test.">
 <script src="theme.js"></script>
+<link rel="preload" href="fonts/roboto-flex-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="tokens.css">
 <link rel="stylesheet" href="style.css">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -41,16 +43,24 @@
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
-<header class="site-header wrap">
+<header class="site-header">
+<div class="appbar-inner">
 <a class="brand" href="./">aterus<span aria-hidden="true">↗</span></a>
-<nav aria-label="Main"><a href="./">Home</a><a href="start.html" aria-current="page">Get started</a><a href="install.html">Install</a><a href="guide.html">Guide</a><a href="security.html">Security</a><a href="faq.html">FAQ</a></nav>
-<a class="button" href="#connect">I already have Aterus</a>
+<details class="nav-menu">
+<summary aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg></summary>
+<nav class="nav-panel appbar-nav" aria-label="Main"><a href="install.html">Install</a><a href="guide.html">Guide</a><a href="security.html">Security</a><a href="faq.html">FAQ</a></nav>
+</details>
+<button class="icon-button" type="button" data-theme-toggle aria-pressed="false" hidden><span class="visually-hidden">Dark theme</span><svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9z"/></svg><svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zm0-5h0v3h0zm0 17h0v3h0zM2 11h3v2H2zm17 0h3v2h-3zM4.2 5.6l2.1 2.1 1.4-1.4-2.1-2.1zm12.1 12.1l2.1 2.1 1.4-1.4-2.1-2.1zM18.4 4.2l-2.1 2.1 1.4 1.4 2.1-2.1zM6.3 16.3l-2.1 2.1 1.4 1.4 2.1-2.1z"/></svg></button>
+<a class="button" href="https://github.com/allaboutaryan/Aterus/releases/download/v0.3.1/Aterus-mac-arm64.zip">Download</a>
+</div>
 </header>
 <main id="main">
 <section class="wrap" aria-labelledby="start-title">
+<div class="section-heading">
 <p class="eyebrow">Get started</p>
 <h1 id="start-title">Get started on your <span id="start-os">computer</span></h1>
 <p class="lede">Aterus runs on the computer where your projects and coding agents already live. Three steps, then your phone can reach it.</p>
+</div>
 <ul class="toc" id="start-switch">
 <li><a class="text-link" href="#mac">Mac</a></li>
 <li><a class="text-link" href="#windows">Windows</a></li>
@@ -64,8 +74,8 @@
 <ol class="steps big">
 <li><b>Download it.</b>
 <div class="download-box">
-<a class="button download" id="mac-download" href="Aterus-mac-arm64.zip" download>Download for Mac (Apple Silicon)<span id="mac-size"></span></a>
-<p class="small">Aterus<span id="platform-release"></span>. Open the ZIP and move <strong>Aterus.app</strong> to Applications. SHA-256: <code id="mac-sha">listed in releases.json</code> (<a href="releases.json">releases.json</a>)</p>
+<a class="button download" id="mac-download" href="https://github.com/allaboutaryan/Aterus/releases/download/v0.3.1/Aterus-mac-arm64.zip"><span class="download-label">Download for Mac<span class="on-wide"> (Apple Silicon)</span></span><span id="mac-size"></span></a>
+<p class="small">Aterus<span id="platform-release"></span>. Open the ZIP and move <strong>Aterus.app</strong> to Applications. SHA-256: <code id="mac-sha">listed in published.json</code> (<a href="published.json">published.json</a>)</p>
 </div>
 </li>
 <li><b>Open it once. macOS will stop you, and that is expected.</b>
@@ -74,8 +84,8 @@
 <li><b>Follow along.</b>
 <p>Aterus opens in your browser on this computer and walks you through five short steps: the folder agents may use, which agents are installed, and your phone. It takes about a minute.</p>
 <picture>
-<source media="(prefers-color-scheme: dark)" srcset="media/tile/setup-wizard-dark.webp">
-<img class="start-shot" src="media/tile/setup-wizard-light.webp" width="640" height="400" alt="Step 2 of 5 of the guided setup, asking which project agents should work in, with the folder named rather than spelled out as a path." loading="lazy" decoding="async">
+<source data-theme-src media="(prefers-color-scheme: dark)" srcset="media/tile/site-setup-dark.webp 640w, media/site-setup-dark.webp 1462w" sizes="(min-width: 1024px) 69rem, 92vw" width="1462" height="770">
+<img class="start-shot" src="media/site-setup-light.webp" width="1462" height="770" alt="Step 2 of 5 of the guided setup, asking which project agents should work in, with the folder named rather than spelled out as a path." srcset="media/tile/site-setup-light.webp 640w, media/site-setup-light.webp 1462w" sizes="(min-width: 1024px) 69rem, 92vw" loading="lazy" decoding="async">
 </picture>
 </li>
 </ol>
@@ -84,7 +94,7 @@
 
 <section class="wrap" id="open-anyway" aria-labelledby="open-anyway-title">
 <h2 id="open-anyway-title">What macOS asks the first time</h2>
-<p>On macOS 15 and later there is no Finder shortcut for this: the way through is System Settings, and you do it once. Only do it if you trust the download; the <a href="releases.json">checksums</a> are published for every build.</p>
+<p>On macOS 15 and later there is no Finder shortcut for this: the way through is System Settings, and you do it once. Only do it if you trust the download; the <a href="published.json">checksums</a> are published for every release.</p>
 <figure class="gate">
 <div class="gate-pane">
 <p class="gate-where">System Settings <span aria-hidden="true">›</span> Privacy &amp; Security</p>
@@ -149,15 +159,21 @@
 </section>
 <div class="app-notice" id="connection-notice" role="status" hidden></div>
 </main>
-<footer class="site-footer wrap">
-<nav class="footer-guides" aria-label="Guides"><span class="footer-label">Guides</span><a href="claude-code-iphone.html">Claude Code on iPhone</a><a href="codex-phone.html">Codex from your phone</a><a href="approve-from-phone.html">Answer agent questions</a><a href="continue-on-phone.html">Continue on your phone</a></nav>
+<footer class="site-footer">
+<div class="wrap">
+<div class="footer-grid">
+<div class="footer-col"><p class="footer-label">Product</p><a href="https://github.com/allaboutaryan/Aterus/releases/download/v0.3.1/Aterus-mac-arm64.zip">Download for Mac</a><a href="start.html">Get started</a><a href="install.html">Install</a><a href="index.html#how">How it works</a></div>
+<div class="footer-col"><p class="footer-label">Resources</p><a href="guide.html">Guide</a><a href="faq.html">FAQ</a><a href="published.json">Checksums</a><a href="https://github.com/allaboutaryan/Aterus/releases" target="_blank" rel="noopener noreferrer">Release notes<span class="visually-hidden"> (opens in a new tab)</span></a></div>
+<nav class="footer-col footer-guides" aria-label="Guides"><p class="footer-label">Walkthroughs</p><a href="claude-code-iphone.html">Claude Code on iPhone</a><a href="codex-phone.html">Codex from your phone</a><a href="approve-from-phone.html">Answer agent questions</a><a href="continue-on-phone.html">Continue on your phone</a></nav>
+<div class="footer-col"><p class="footer-label">Project</p><a href="security.html">Security</a><a href="https://github.com/allaboutaryan/Aterus" target="_blank" rel="noopener noreferrer">Source on GitHub<span class="visually-hidden"> (opens in a new tab)</span></a><a href="https://github.com/allaboutaryan/Aterus/issues" target="_blank" rel="noopener noreferrer">Report an issue<span class="visually-hidden"> (opens in a new tab)</span></a><a href="https://github.com/allaboutaryan/Aterus/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">License<span class="visually-hidden"> (opens in a new tab)</span></a></div>
+</div>
+<div class="footer-base">
 <a class="brand" href="./">aterus<span aria-hidden="true">↗</span></a>
-<span>Your coding agents, within reach.</span>
-<a class="push" href="RELEASE-NOTES.md">Build notes</a>
-<a href="https://github.com/allaboutaryan/Aterus" target="_blank" rel="noopener noreferrer">Source on GitHub<span class="visually-hidden"> (opens in a new tab)</span></a>
-<a href="https://github.com/allaboutaryan/Aterus/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">License<span class="visually-hidden"> (opens in a new tab)</span></a>
-<span>© 2026 Aterus</span>
+<span class="small">No trackers, no accounts.</span>
+<span class="small">© 2026 Aterus</span>
+</div>
 <p class="footer-note">Claude Code, Codex, Gemini CLI, OpenCode, Kiro and Pi belong to their own makers. Aterus is an independent open-source project, not affiliated with them.</p>
+</div>
 </footer>
 </body>
 </html>

@@ -179,7 +179,7 @@ function browser(initial) {
     'POST /api/stop': () => ({}),
     // Older and archived sessions are not in the state; a deep link asks for one.
     'GET /api/session': ({query}) => (query.get('id') === 'old'
-      ? {id: 'old', title: 'Last month', agent: 'claude', state: 'exited'} : fail(400, 'Session not found', 'BAD_REQUEST')),
+      ? {id: 'old', title: 'Last month', agent: 'claude', state: 'exited'} : fail(400, 'Session not found', 'SESSION_NOT_FOUND')),
   });
   bindTerminal({refresh: async () => {}, loadFiles: async () => {}});
   const page = h.$('session-page');
@@ -339,6 +339,70 @@ function browser(initial) {
   assert.equal(confirm.open, false);
   assert.deepEqual(h.requests('POST /api/stop').at(-1).body, {id: 's3'});
 
+  // ---- Asking the host for a session by id: only a definite "no such session" closes the
+  // page. A question that got no answer says nothing about whether the session is there, and
+  // closing the page on it told the reader their session was gone when nobody knew that.
+  const waiting = h.$('session-waiting');
+  const lookups = () => h.requests('GET /api/session').length;
+  const stops = h.requests('POST /api/stop').length;
+
+  // 1. Gone: the host answers, and its answer is that it has no such session.
+  b.location.hash = '#/sessions'; await settle();
+  h.$('toast').textContent = '';
+  h.route({'GET /api/session': () => fail(400, 'Session not found', 'SESSION_NOT_FOUND')});
+  b.location.hash = '#/sessions/vanished'; await settle();
+  assert.equal(b.location.hash, '#/sessions', 'a definite not-found closes the page');
+  assert.equal(open(), false);
+  assert.equal(waiting.hidden, true, 'and says it is gone rather than that it is waiting');
+  assert.equal(h.$('toast').textContent, 'That session is no longer available.');
+
+  // 2. Could not ask: the request never reached the host at all.
+  h.$('toast').textContent = '';
+  h.route({'GET /api/session': () => { throw new Error('Load failed'); }});
+  b.location.hash = '#/sessions/asleep'; await settle();
+  assert.equal(b.location.hash, '#/sessions/asleep', 'an unanswered question keeps the session page');
+  assert.equal(open(), true);
+  assert.equal(waiting.hidden, false, 'the page says it is waiting');
+  assert.match(h.$('session-waiting-text').textContent, /^Couldn't reach Aterus on your computer\./);
+  assert.match(h.$('session-waiting-text').textContent, /untouched/, 'and that the session itself is untouched');
+  assert.equal(h.$('session-announce').textContent, h.$('session-waiting-text').textContent, 'a screen reader hears it too');
+  assert.equal(h.$('toast').textContent, '', 'nothing claims the session is gone');
+  assert.equal(h.$('input-form').hidden, true, 'nothing is typed into a session we have not reached');
+  assert.equal(h.requests('POST /api/stop').length, stops, 'and the agent is never touched');
+
+  // 3. The host answered, but with a failure of its own: still no proof the session is gone.
+  h.route({'GET /api/session': () => fail(500, 'Something went wrong', 'INTERNAL')});
+  b.location.hash = '#/sessions'; await settle();
+  assert.equal(waiting.hidden, true, 'leaving the page puts the notice away');
+  b.location.hash = '#/sessions/erring'; await settle();
+  assert.equal(b.location.hash, '#/sessions/erring', 'a 5xx keeps the session page too');
+  assert.equal(waiting.hidden, false);
+  assert.equal(open(), true);
+
+  // Try again asks once more, and the session opens when the answer finally comes.
+  const asked = lookups();
+  h.route({'GET /api/session': () => ({id: 'erring', title: 'Came back', agent: 'claude', state: 'running'})});
+  await h.$('session-waiting-retry').onclick(); await settle();
+  assert.equal(lookups(), asked + 1, 'Try again asks again');
+  assert.equal(waiting.hidden, true, 'and the waiting notice goes');
+  assert.equal(terminalState.selected?.id, 'erring', 'the session opens where it was waiting');
+  assert.equal(h.$('session-heading').textContent, 'Came back');
+  assert.equal(b.location.hash, '#/sessions/erring');
+  b.location.hash = '#/sessions'; await settle();
+
+  // Back to sessions on the waiting page leaves, without pretending anything about the session.
+  h.route({'GET /api/session': () => { throw new Error('Load failed'); }});
+  b.location.hash = '#/sessions/asleep'; await settle();
+  assert.equal(waiting.hidden, false);
+  h.$('session-waiting-back').onclick(); await settle();
+  assert.equal(b.location.hash, '#/sessions');
+  assert.equal(open(), false);
+  assert.equal(waiting.hidden, true);
+  h.route({
+    'GET /api/session': ({query}) => (query.get('id') === 'old'
+      ? {id: 'old', title: 'Last month', agent: 'claude', state: 'exited'} : fail(400, 'Session not found', 'SESSION_NOT_FOUND')),
+  });
+
   // ---- Back closes the sheet, not the page under it. Android's Back button navigates, so a
   // sheet that did nothing would send a phone out of the work it was in the middle of.
   {
@@ -391,6 +455,56 @@ function browser(initial) {
     await tick();
     assert.equal(history.backs, spent, 'the sheet leaves alone an entry that is no longer its own');
     assert.equal(location.hash, '#/sessions/abc', 'so the session it just started stays open');
+
+    // The entry a sheet leaves behind must never be spent by the NEXT sheet. Launching a
+    // session from the New session sheet pushes the session's own entry on top of the sheet's,
+    // so the sheet's entry is gone for good. Counting it as still owed made the following
+    // sheet -- End session, the phone's session menu, any of them -- step back through the
+    // session's entry as well. Measured in a browser before this was fixed: six runs in ten
+    // ended on the sessions list instead of the session the reader was in.
+    page.location.hash = '#/sessions';
+    openSheet(sheet);
+    history.pushState(null, '', '/#/sessions/xyz');  // the session the sheet started
+    sheet.close();
+    await tick();
+    openSheet(sheet);
+    await tick();
+    const owed = history.backs;
+    sheet.close();
+    await tick();
+    assert.equal(location.hash, '#/sessions/xyz', 'the next sheet closes without leaving the session');
+    assert.ok(history.backs <= owed + 1, 'and goes back at most the one entry it pushed');
+
+    // A sheet that opens a page gives its entry up before it closes. Handing one back is a
+    // traversal the browser performs later, and a page pushed in between is what that traversal
+    // lands on: in Chromium, push, push, go(-1), push ends on the FIRST address with the new
+    // entry eaten -- the reader thrown out of the session they just started. Measured in the
+    // full suite as a session running on the list with its page gone.
+    {
+      const {leaveSheetEntries} = await load('dom.js');
+      // A browser does not traverse on the call: it queues the step and takes it later, which
+      // is the whole bug, so the step is queued here too and taken after the page has pushed.
+      const immediately = history.go.bind(history);
+      let queued = null;
+      history.go = by => { queued = by; };
+      page.location.hash = '#/sessions';
+      openSheet(sheet);
+      leaveSheetEntries();                                 // what New session, Attach and
+      sheet.close();                                       // Handoff do before they close...
+      await tick();
+      history.pushState(null, '', '/#/sessions/started');  // ...as the session it started opens
+      if (queued !== null) immediately(queued);            // and the queued step lands now
+      history.go = immediately;
+      assert.equal(location.hash, '#/sessions/started', 'the session it started stays open');
+
+      // The next sheet still accounts for itself: its own entry, handed back, page untouched.
+      openSheet(sheet);
+      const owed = history.backs;
+      sheet.close();
+      await tick();
+      assert.equal(history.backs, owed + 1, 'the sheet after it hands back its own entry');
+      assert.equal(location.hash, '#/sessions/started', 'and leaves the session alone');
+    }
 
     // A sheet already open is not opened again, and adds no second entry to press Back through.
     openSheet(sheet);

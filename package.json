@@ -6,11 +6,13 @@
   "scripts": {
     "start": "node backend/server.cjs",
     "build": "node check.cjs",
-    "test": "node check.cjs && node tests/pwa.cjs && node tests/licensing.cjs && node tests/site.cjs && node tests/relay.cjs && node tests/release.cjs && node --test tests/backend.cjs && npm run test:host",
+    "test": "node check.cjs && node tests/pwa.cjs && node tests/licensing.cjs && node tests/site.cjs && node tests/relay.cjs && node tests/release.cjs && node --test tests/backend.cjs && node --test tests/pages.cjs && npm run test:host",
     "test:host": "node host/tests/test_browser_glue.cjs && node host/tests/test_pwa.cjs && node host/tests/test_connect_phone.cjs && node host/tests/test_sw_contract.cjs && node host/tests/test_dom_ids.cjs && node host/tests/test_reach.cjs && node host/tests/test_session_end.cjs && node host/tests/test_sessions.cjs && node host/tests/test_phone_terminal.cjs && node host/tests/test_views.cjs && node host/tests/test_refs.cjs && node host/tests/test_push.cjs && node host/tests/test_context.cjs && node host/tests/test_projects.cjs && node host/tests/test_tokens.cjs && node host/tests/test_router.cjs && node host/tests/test_shell.cjs && node host/tests/test_setup.cjs && node host/tests/test_settings.cjs && node host/tests/test_status.cjs && node host/tests/test_code_field.cjs && node host/tests/test_seal.cjs && node host/tests/test_keystore.cjs && node host/tests/test_devices.cjs && node host/tests/test_welcome.cjs && node host/tests/test_live.cjs && node host/tests/test_problems.cjs",
     "test:security": "bash scripts/check-security.sh",
     "test:e2e": "node tests/e2e-setup.cjs && PLAYWRIGHT_BROWSERS_PATH=node_modules/.cache/ms-playwright playwright test --config e2e/playwright.config.mjs",
     "test:e2e:install": "PLAYWRIGHT_BROWSERS_PATH=node_modules/.cache/ms-playwright playwright install chromium",
+    "test:tunnel:install": "PLAYWRIGHT_BROWSERS_PATH=.artifacts/tunnel-browsers playwright install webkit chromium",
+    "test:tunnel": "node tests/e2e-setup.cjs && PLAYWRIGHT_BROWSERS_PATH=.artifacts/tunnel-browsers playwright test --config e2e/tunnel.config.mjs",
     "media": "node tests/e2e-setup.cjs && PLAYWRIGHT_BROWSERS_PATH=node_modules/.cache/ms-playwright playwright test --config e2e/media.config.mjs"
   },
   "engines": {

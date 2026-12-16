@@ -3,21 +3,22 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#18231c">
+<meta name="theme-color" content="#fbf9f1" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#13140f" media="(prefers-color-scheme: dark)">
 <meta name="description" content="Start a coding agent in Aterus at your desk and keep going on your phone: the same live session, earlier saved sessions, and handoffs that carry context along.">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Aterus">
 <title>Continue Coding Agent Sessions on Your Phone | Aterus</title>
-<link rel="canonical" href="https://aterus.onrender.com/continue-on-phone.html">
+<link rel="canonical" href="https://aterus.pages.dev/continue-on-phone.html">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="en_US">
 <meta property="og:site_name" content="Aterus">
 <meta property="og:title" content="Continue Coding Agent Sessions on Your Phone | Aterus">
 <meta property="og:description" content="Start a coding agent in Aterus at your desk and keep going on your phone: the same live session, earlier saved sessions, and handoffs that carry context along.">
-<meta property="og:url" content="https://aterus.onrender.com/continue-on-phone.html">
-<meta property="og:image" content="https://aterus.onrender.com/og-image.png">
+<meta property="og:url" content="https://aterus.pages.dev/continue-on-phone.html">
+<meta property="og:image" content="https://aterus.pages.dev/og-image.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:type" content="image/png">
@@ -25,9 +26,10 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Continue Coding Agent Sessions on Your Phone | Aterus">
 <meta name="twitter:description" content="Start a coding agent in Aterus at your desk and keep going on your phone: the same live session, earlier saved sessions, and handoffs that carry context along.">
-<meta name="twitter:image" content="https://aterus.onrender.com/og-image.png">
+<meta name="twitter:image" content="https://aterus.pages.dev/og-image.png">
 <meta name="twitter:image:alt" content="Aterus: your coding agents, within reach. A phone shows a Codex session asking to run npm test.">
 <script src="theme.js"></script>
+<link rel="preload" href="fonts/roboto-flex-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="tokens.css">
 <link rel="stylesheet" href="style.css">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -38,26 +40,34 @@
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
-<header class="site-header wrap">
+<header class="site-header">
+<div class="appbar-inner">
 <a class="brand" href="./">aterus<span aria-hidden="true">↗</span></a>
-<nav aria-label="Main"><a href="./">Home</a><a href="start.html">Get started</a><a href="install.html">Install</a><a href="guide.html">Guide</a><a href="security.html">Security</a><a href="faq.html">FAQ</a></nav>
-<a class="button" href="start.html">Get started</a>
+<details class="nav-menu">
+<summary aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg></summary>
+<nav class="nav-panel appbar-nav" aria-label="Main"><a href="install.html">Install</a><a href="guide.html">Guide</a><a href="security.html">Security</a><a href="faq.html">FAQ</a></nav>
+</details>
+<button class="icon-button" type="button" data-theme-toggle aria-pressed="false" hidden><span class="visually-hidden">Dark theme</span><svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9z"/></svg><svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zm0-5h0v3h0zm0 17h0v3h0zM2 11h3v2H2zm17 0h3v2h-3zM4.2 5.6l2.1 2.1 1.4-1.4-2.1-2.1zm12.1 12.1l2.1 2.1 1.4-1.4-2.1-2.1zM18.4 4.2l-2.1 2.1 1.4 1.4 2.1-2.1zM6.3 16.3l-2.1 2.1 1.4 1.4 2.1-2.1z"/></svg></button>
+<a class="button" href="https://github.com/allaboutaryan/Aterus/releases/download/v0.3.1/Aterus-mac-arm64.zip">Download</a>
+</div>
 </header>
 <main id="main">
 <section class="wrap hero guide-hero" aria-labelledby="guide-title">
-<div>
+<div class="hero-grid">
+<div class="hero-copy">
 <p class="eyebrow">Continue on your phone</p>
 <h1 id="guide-title">Continue your coding agent sessions on your phone</h1>
 <p class="lede">Start a coding agent in Aterus at your desk, then keep going when you leave it. The session keeps running on your computer, and your phone picks it up where it is. Aterus cannot take over a terminal that is already open somewhere else.</p>
 <div class="actions"><a class="button" href="install.html">Get Aterus, free</a><a class="button secondary" href="faq.html">Read the FAQ</a></div>
 </div>
-<figure class="shot">
-<picture>
-<source media="(prefers-color-scheme: dark)" srcset="media/mac-sessions-dark.webp">
-<img src="media/mac-sessions-light.webp" alt="Aterus on a Mac: three sessions, one marked Needs you. The same list, with each session open to typing, shows on every paired phone." width="720" height="450" fetchpriority="high">
-</picture>
-<figcaption class="small">1440</figcaption>
+<figure class="hero-visual">
+<span class="shot wide"><picture>
+<source data-theme-src media="(prefers-color-scheme: dark)" srcset="media/tile/site-sessions-dark.webp 640w, media/site-sessions-dark.webp 1462w" sizes="(min-width: 1024px) 34rem, 92vw" width="1462" height="784">
+<img src="media/site-sessions-light.webp" width="1462" height="784" alt="The Aterus session list on a Mac: Fix cart rounding marked Needs you, and two sessions running. The same list opens on every paired phone." srcset="media/tile/site-sessions-light.webp 640w, media/site-sessions-light.webp 1462w" sizes="(min-width: 1024px) 34rem, 92vw" fetchpriority="high" decoding="async">
+</picture></span>
+<figcaption class="visual-caption">The list you leave at your desk is the list your phone opens.</figcaption>
 </figure>
+</div>
 </section>
 
 <section class="wrap" aria-labelledby="same-title">
@@ -68,9 +78,9 @@
 <section class="wrap" aria-labelledby="earlier-title">
 <h2 id="earlier-title">Continue an earlier session</h2>
 <ul class="check-list">
-<li><strong>New session → Continue an earlier session</strong> lists the sessions the chosen agent saved on the computer for that folder: Claude Code, Codex and Pi from their own session folders, OpenCode and Kiro from their own lists, and Gemini CLI's latest session in the folder.</li>
-<li>Sessions show the name you gave them or the time they were last used, never what was said.</li>
-<li>For Claude Code, Codex and Pi you can continue in a copy, which leaves the original untouched.</li>
+<li><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9.6 16.2 5.4 12l-1.4 1.4 5.6 5.6 12-12L20.2 5.6z"/></svg><p><strong>New session → Continue an earlier session</strong> lists the sessions the chosen agent saved on the computer for that folder: Claude Code, Codex and Pi from their own session folders, OpenCode and Kiro from their own lists, and Gemini CLI's latest session in the folder.</p></li>
+<li><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9.6 16.2 5.4 12l-1.4 1.4 5.6 5.6 12-12L20.2 5.6z"/></svg><p>Sessions show the name you gave them or the time they were last used, never what was said.</p></li>
+<li><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9.6 16.2 5.4 12l-1.4 1.4 5.6 5.6 12-12L20.2 5.6z"/></svg><p>For Claude Code, Codex and Pi you can continue in a copy, which leaves the original untouched.</p></li>
 </ul>
 </section>
 
@@ -85,15 +95,21 @@
 <ul class="next-links"><li><a href="claude-code-iphone.html">Claude Code on iPhone</a></li><li><a href="codex-phone.html">Codex from your phone</a></li><li><a href="approve-from-phone.html">Answer agent questions</a></li><li><a href="security.html">How Aterus works and stays secure</a></li></ul>
 </section>
 </main>
-<footer class="site-footer wrap">
-<nav class="footer-guides" aria-label="Guides"><span class="footer-label">Guides</span><a href="claude-code-iphone.html">Claude Code on iPhone</a><a href="codex-phone.html">Codex from your phone</a><a href="approve-from-phone.html">Answer agent questions</a><a href="continue-on-phone.html" aria-current="page">Continue on your phone</a></nav>
+<footer class="site-footer">
+<div class="wrap">
+<div class="footer-grid">
+<div class="footer-col"><p class="footer-label">Product</p><a href="https://github.com/allaboutaryan/Aterus/releases/download/v0.3.1/Aterus-mac-arm64.zip">Download for Mac</a><a href="start.html">Get started</a><a href="install.html">Install</a><a href="index.html#how">How it works</a></div>
+<div class="footer-col"><p class="footer-label">Resources</p><a href="guide.html">Guide</a><a href="faq.html">FAQ</a><a href="published.json">Checksums</a><a href="https://github.com/allaboutaryan/Aterus/releases" target="_blank" rel="noopener noreferrer">Release notes<span class="visually-hidden"> (opens in a new tab)</span></a></div>
+<nav class="footer-col footer-guides" aria-label="Guides"><p class="footer-label">Walkthroughs</p><a href="claude-code-iphone.html">Claude Code on iPhone</a><a href="codex-phone.html">Codex from your phone</a><a href="approve-from-phone.html">Answer agent questions</a><a href="continue-on-phone.html" aria-current="page">Continue on your phone</a></nav>
+<div class="footer-col"><p class="footer-label">Project</p><a href="security.html">Security</a><a href="https://github.com/allaboutaryan/Aterus" target="_blank" rel="noopener noreferrer">Source on GitHub<span class="visually-hidden"> (opens in a new tab)</span></a><a href="https://github.com/allaboutaryan/Aterus/issues" target="_blank" rel="noopener noreferrer">Report an issue<span class="visually-hidden"> (opens in a new tab)</span></a><a href="https://github.com/allaboutaryan/Aterus/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">License<span class="visually-hidden"> (opens in a new tab)</span></a></div>
+</div>
+<div class="footer-base">
 <a class="brand" href="./">aterus<span aria-hidden="true">↗</span></a>
-<span>Your coding agents, within reach.</span>
-<a class="push" href="RELEASE-NOTES.md">Build notes</a>
-<a href="https://github.com/allaboutaryan/Aterus" target="_blank" rel="noopener noreferrer">Source on GitHub<span class="visually-hidden"> (opens in a new tab)</span></a>
-<a href="https://github.com/allaboutaryan/Aterus/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">License<span class="visually-hidden"> (opens in a new tab)</span></a>
-<span>© 2026 Aterus</span>
+<span class="small">No trackers, no accounts.</span>
+<span class="small">© 2026 Aterus</span>
+</div>
 <p class="footer-note">Claude Code, Codex, Gemini CLI, OpenCode, Kiro and Pi belong to their own makers. Aterus is an independent open-source project, not affiliated with them.</p>
+</div>
 </footer>
 </body>
 </html>

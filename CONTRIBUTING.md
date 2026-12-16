@@ -27,6 +27,17 @@ npm run test:e2e:install  # once: Chromium into node_modules/.cache only
 npm run test:e2e          # browser tests against a local host (127.0.0.1, fake agent, no tunnel)
 ```
 
+Everything above runs offline and never turns phone access on. One suite does, on purpose, and
+it is opt-in for that reason: `npm run test:tunnel` starts a real Cloudflare Quick Tunnel and
+walks an emulated iPhone and an emulated Android phone through pairing and a live session over
+it, reporting how long the phone waited for its first output. It needs the internet, so it is
+not part of `npm test` or `npm run test:e2e`, and it is not run in CI.
+
+```bash
+npm run test:tunnel:install  # once: WebKit and Chromium into .artifacts/tunnel-browsers
+npm run test:tunnel          # real Quick Tunnel; phone access is turned on and off again
+```
+
 Run the host from source with `python3 host/aterus.py --workspace /path/to/a/project`.
 
 ## Rules for changes
@@ -47,13 +58,18 @@ Run the host from source with `python3 host/aterus.py --workspace /path/to/a/pro
 - **No new runtime dependencies.** The host uses the Python standard library; push alerts are the one exception (`cryptography`, pinned by hash). The website server uses only Node.js.
 - **No tracking, no remote assets** on the website or in the app.
 - **After changing the app shell** (`host/public/`), run `node scripts/shell-digest.cjs` and commit the result.
+- **After changing `backend/server.cjs` or `dist/published.json`**, run `node scripts/pages-files.cjs` and commit
+  the result. Cloudflare Pages has no server: `dist/_headers`, `dist/_redirects`, `dist/healthz` and
+  `dist/v1/releases` are how the static site answers the way the server does, and `tests/pages.cjs` fails if
+  the two ever disagree.
 - **Docs say only what is true today.** If something is planned, say so.
 
 ## Pull requests
 
 1. Branch from `main`.
 2. Keep each pull request to one topic, with tests.
-3. Run `npm test` and `npm run test:security`. Run `npm run test:e2e` if you touched the app.
+3. Run `npm test` and `npm run test:security`. Run `npm run test:e2e` if you touched the app, and
+   `npm run test:tunnel` if you touched phone access or live output.
 4. Fill in the pull request template. Add screenshots for visible changes, using made-up data.
 5. Add a line to [CHANGELOG.md](CHANGELOG.md) for anything users will notice.
 
@@ -81,7 +97,7 @@ ad-hoc as the last step once everything inside is final, and archives with `ditt
 signature, the symlinks and the file modes survive. It then re-reads the archive it produced and
 verifies that copy, because the folder verifying is no proof the download does. macOS only.
 
-Then update `size_bytes` and `sha256` in [dist/releases.json](dist/releases.json) and run
+Then update `size_bytes` and `sha256` in [release/releases.json](release/releases.json) and run
 `npm test`. `tests/release.cjs` reads the signature's own seal out of the download and re-hashes
 every sealed file, so it catches a broken seal on any machine, Linux included -- no `codesign`
 needed.
