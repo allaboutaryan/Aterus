@@ -15,6 +15,8 @@ A customer rated the old site 1 out of 5, and the measurements agreed with them:
 - The screenshots are new: captured from the real app at 2x and cropped to what matters, so the words in them are readable where the page draws them. Four of them, not seventy-three.
 - The FAQ is an accordion, with every answer open to a reader with no JavaScript, and one Expand all for everyone else.
 - The nine inner pages are built from the same header, footer, tokens and components as the home page.
+- Two claims on the home page were not true and have gone. “Close the lid — Walking away does not stop them” promised something Aterus does not do: a Mac that sleeps is a Mac a phone cannot reach, and nothing in Aterus keeps it awake. The card now says so. “Your code never leaves your computer” was the trust row’s third tick; your agent sends prompts and code to its own provider, exactly as it does in a terminal, so the tick now says what Aterus itself does — it does not host your code.
+- “Where your work goes” says where it goes. The first protection now separates Aterus from the agent, and a new one admits that phone traffic passes through Cloudflare, where the tunnel’s HTTPS ends, and that end-to-end encryption is not available yet. The FAQ answer and its FAQPage structured data carry the same sentences, word for word, so a search result cannot quote a claim the page no longer makes.
 
 #### Removed
 - The drifting wall of screenshots behind the hero, its lightbox and its Pause control, and the animated terminal. Nothing on the site moves by itself now. The session transcript moved to the Guide, where it reads at once.
