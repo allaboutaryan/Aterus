@@ -4,12 +4,13 @@
 const http = require('node:http');
 const fs = require('node:fs/promises');
 const path = require('node:path');
-// What the public is TOLD about is the PUBLISHED release and nothing else: nothing here reads
-// dist/releases.json, and no page may name it. The file itself is still reachable, as it always
-// has been, under X-Robots-Tag: noindex (tests/backend.cjs pins that), because the addresses in
-// dist/ were promised to keep answering. It describes whatever is being built next, so a reader
-// who finds it would check a published download against an unbuilt build's hash; that is why no
-// page and no document may point at it.
+// What the public is TOLD about is the PUBLISHED release and nothing else. The record of
+// whatever is being built next lives in release/releases.json, outside the folder this server
+// serves, so there is no address it can be asked for: a reader who found it would check a
+// published download against an unbuilt build's hash and conclude the download was corrupt.
+// /releases.json and /RELEASE-NOTES.md used to answer here, under X-Robots-Tag: noindex. They
+// answer 404 now, which is the truth: the files are not part of the site. tests/backend.cjs
+// pins that, and tests/site.cjs keeps both names out of every page.
 const published = require('../dist/published.json');
 const publicRoot = path.join(__dirname, '../dist');
 // The site serves no binary. These names are the ones the released zips have had since 0.2.0,
@@ -61,8 +62,8 @@ const assets = new Map([
   ['manifest.webmanifest', 'application/manifest+json'],
   ['icon.svg', 'image/svg+xml'],
   ...['icon-180.png', 'icon-192.png', 'icon-512.png'].map(file => [file, 'image/png']),
-  ...['releases.json', 'published.json'].map(file => [file, 'application/json; charset=utf-8']),
-  ...['CONNECT.md', 'RELEASE-NOTES.md'].map(file => [file, 'text/plain; charset=utf-8'])
+  ['published.json', 'application/json; charset=utf-8'],
+  ['CONNECT.md', 'text/plain; charset=utf-8']
 ]);
 // Where this origin now sends people. Unset, the server is the website, which is what it is
 // in every test and on a developer's machine. Set (ATERUS_REDIRECT_TO on the Render service),

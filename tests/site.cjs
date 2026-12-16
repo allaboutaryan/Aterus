@@ -115,7 +115,7 @@ function pictureSize(bytes) {
   // downloads, and they are built from published.json rather than typed, so a page cannot link
   // to a build that is not released.
   const published = new Set(PUBLISHED.artifacts.map(artifact => PUBLISHED.downloads + artifact.file));
-  const allowedExternal = new Set([REPO, REPO + '/issues', REPORT, 'https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/downloads/', APPLE_OPEN, WSL_INSTALL,
+  const allowedExternal = new Set([REPO, REPO + '/issues', REPO + '/releases', REPORT, 'https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/downloads/', APPLE_OPEN, WSL_INSTALL,
     ...published,
     ...Object.values(INSTALL).flatMap(entry => [entry.page, entry.noteSource].filter(Boolean))]);
 
@@ -294,10 +294,22 @@ function pictureSize(bytes) {
   // releases.json describes the build in progress. install.js is already forbidden from fetching
   // it; this is the other half, because the text a reader sees before any script runs is written
   // into the markup. One page said "listed in releases.json" there and nothing caught it.
+  // RELEASE-NOTES.md went the same way: the footer linked it from every page, and what it
+  // describes is the build in progress too, so a reader who followed it read the notes for
+  // something they cannot download. The footer names the published releases instead.
   for (const page of [...PAGES, '404.html']) {
     const html = read('dist/' + page);
     assert.doesNotMatch(html, /releases\.json/,
       page + ' names releases.json, which describes the build in progress, not the release');
+    assert.doesNotMatch(html, /RELEASE-NOTES\.md/,
+      page + ' names RELEASE-NOTES.md, which is not part of the site any more');
+  }
+  // Neither file is in the folder the site serves, so neither has an address to be asked for.
+  for (const gone of ['releases.json', 'RELEASE-NOTES.md']) {
+    assert.ok(!fs.existsSync(path.join(DIST, gone)),
+      'dist/' + gone + ' describes the build in progress and is not served; it lives in release/');
+    assert.ok(fs.existsSync(path.join(ROOT, 'release', gone)), 'release/' + gone + ' exists');
+    assert.ok(!read('backend/server.cjs').includes("'" + gone + "'"), 'the server does not serve ' + gone);
   }
 
   // Structured data: one entity per address. Two FAQPage blocks on one page is two answers to
@@ -398,7 +410,7 @@ function pictureSize(bytes) {
     assert.doesNotMatch(rule[2], /opacity:\s*0\b|visibility:\s*hidden/, 'no control appears only on hover:' + rule[1]);
 
   // ---- Numbers the page must not type: the release and the recorded test counts are written
-  // by install.js from releases.json, so the page can never claim a version it did not ship.
+  // by install.js from published.json, so the page can never claim a version it did not ship.
   const platform = index.match(/<p class="small" id="platform-line">([\s\S]*?)<\/p>/);
   assert(platform, 'the hero names the platforms');
   assert.doesNotMatch(platform[1].replace(/<[^>]*>/g, ''), /\d/, 'the platform line types no version number');
@@ -464,7 +476,7 @@ function pictureSize(bytes) {
   assert.match(section('windows'), /from source/i);
   assert.match(section('linux'), /from source/i);
   assert.match(section('linux'), /install cloudflared yourself/i);
-  // W2: one large Download button with the version; its size and SHA-256 come from releases.json.
+  // W2: one large Download button with the version; its size and SHA-256 come from published.json.
   const button = install.match(/<a [^>]*id="mac-download"[^>]*>([\s\S]*?)<\/a>/);
   assert(button, 'install.html has the Mac download button');
   assert.match(button[0], /class="button download"/);
@@ -603,7 +615,7 @@ function pictureSize(bytes) {
   assert(mediaFiles.some(file => file.startsWith('media/tile/')), 'the small copies ship too');
   const server = read('backend/server.cjs');
   for (const file of ['index.html', 'install.html', 'security.html', 'tokens.css', 'theme.js', 'style.css', 'connect.js', 'install.js', 'sw.js',
-    'manifest.webmanifest', 'icon.svg', 'releases.json', 'published.json', 'CONNECT.md', 'RELEASE-NOTES.md',
+    'manifest.webmanifest', 'icon.svg', 'published.json', 'CONNECT.md',
     'faq.js', 'copy.js', 'fonts/roboto-flex-latin.woff2', 'fonts/OFL.txt',
     ...PAGES, 'robots.txt', 'sitemap.xml', 'og-image.png', ...mediaFiles]) {
     assert(fs.existsSync(path.join(DIST, file)), 'dist/' + file + ' exists');
@@ -621,12 +633,12 @@ function pictureSize(bytes) {
   assert.equal(pkg.scripts.build, 'node check.cjs');
   assert.equal(pkg.scripts.start, 'node backend/server.cjs');
 
-  // ---- Only what is published. The site once carried a development build: dist/releases.json
-  // described 0.4.0, the pages read it, and the zips committed beside it were that build, so
-  // Render would have shown and served a version nobody could get from a release. The rule is
-  // now that every public page describes published.json and nothing else, and that the site
+  // ---- Only what is published. The site once carried a development build: releases.json sat
+  // in dist/ and described 0.4.0, the pages read it, and the zips committed beside it were that
+  // build, so Render would have shown and served a version nobody could get from a release. The
+  // rule is now that every public page describes published.json and nothing else, that the site
   // serves no binary at all — the strongest form of "never serves an unpublished build" is
-  // having none to serve.
+  // having none to serve — and that the record of the next build is not in dist/ at all.
   {
     const {execFileSync} = require('node:child_process');
     const semver = /^\d+\.\d+\.\d+$/;

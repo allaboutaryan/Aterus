@@ -10,7 +10,7 @@ console.log('PASS: host navigation rejects credentials/tokens/non-HTTPS; portal 
 // One version source: host/VERSION. Everything that shows or ships a version must match it.
 const version=fs.readFileSync(__dirname+'/host/VERSION','utf8').trim();
 assert.match(version,/^\d+\.\d+\.\d+$/,'host/VERSION must be MAJOR.MINOR.PATCH');
-assert.equal(JSON.parse(fs.readFileSync(__dirname+'/dist/releases.json','utf8')).host_version,version,'dist/releases.json host_version');
+assert.equal(JSON.parse(fs.readFileSync(__dirname+'/release/releases.json','utf8')).host_version,version,'release/releases.json host_version');
 // Two versions, and they are not interchangeable. host/VERSION is what is being built;
 // dist/published.json is the newest release anybody can download. This rule used to require the
 // public pages to show host/VERSION, which is how a development build came to be the version
@@ -34,7 +34,7 @@ console.log('PASS: host/VERSION '+version+' matches releases.json and desktop.sp
 // Public links: the repository is github.com/allaboutaryan/Aterus and the site is aterus.pages.dev.
 // Historical build records may name the former address, next to the current one.
 const {execFileSync}=require('node:child_process');
-const historical=new Set(['dist/RELEASE-NOTES.md','host/VALIDATION.md','check.cjs']);
+const historical=new Set(['release/RELEASE-NOTES.md','host/VALIDATION.md','check.cjs']);
 const tracked=execFileSync('git',['ls-files','-z'],{cwd:__dirname,encoding:'utf8'}).split('\0').filter(Boolean);
 for(const file of tracked){
   // git ls-files lists the index; a file deleted in the worktree is still in it.

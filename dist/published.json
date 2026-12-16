@@ -1,5 +1,5 @@
 {
-  "note": "The latest PUBLISHED release. The public site shows only what is in here. dist/releases.json describes whatever is being built next, which is not the same thing and must never reach a page.",
+  "note": "The latest PUBLISHED release. The public site shows only what is in here. release/releases.json describes whatever is being built next, which is not the same thing and must never reach a page.",
   "tag": "v0.3.1",
   "version": "0.3.1",
   "published_at": "2026-12-11T18:16:07Z",
