@@ -62,8 +62,9 @@
   });
   // Everything the pages say about a release comes from published.json, which describes the
   // latest PUBLISHED release and nothing else: the version, and the size and SHA-256 beside
-  // the download. It is deliberately not releases.json — that file describes whatever is being
-  // built next, and a version nobody can download yet has no business on a public page.
+  // the download. It is deliberately not release/releases.json — that file describes whatever
+  // is being built next, and a version nobody can download yet has no business on a public
+  // page. It is not in dist/ at all now, so this page could not fetch it if it tried.
   // Nothing here is typed into the HTML, so none of it can drift from the release it names.
   const release = byId('platform-release'), shown = byId('mac-version');
   if ((byId('mac-sha') || release || shown) && typeof fetch === 'function') {

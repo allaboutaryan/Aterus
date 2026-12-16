@@ -85,7 +85,7 @@ ad-hoc as the last step once everything inside is final, and archives with `ditt
 signature, the symlinks and the file modes survive. It then re-reads the archive it produced and
 verifies that copy, because the folder verifying is no proof the download does. macOS only.
 
-Then update `size_bytes` and `sha256` in [dist/releases.json](dist/releases.json) and run
+Then update `size_bytes` and `sha256` in [release/releases.json](release/releases.json) and run
 `npm test`. `tests/release.cjs` reads the signature's own seal out of the download and re-hashes
 every sealed file, so it catches a broken seal on any machine, Linux included -- no `codesign`
 needed.
