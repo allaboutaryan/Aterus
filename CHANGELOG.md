@@ -4,9 +4,37 @@ Notable changes to Aterus. The host version lives in `host/VERSION`. Earlier ent
 
 ## 0.4.0 (2026-12-12)
 
+### The website, rebuilt on Material Design 3
+
+A customer rated the old site 1 out of 5, and the measurements agreed with them: the home page was 9,907 px of scrolling on a desktop, 13,918 px on a phone, 1,406 words and 73 pictures, four of which were empty boxes. It has been rebuilt.
+
+#### Changed
+- One home page, about three screens long and under 350 words: what Aterus is, three things you get, three steps, where your work goes, and one way to download it.
+- Every colour, type size, radius and spacing on the site is now a Material 3 token generated from one brand seed, in `dist/tokens.css`. `tests/site.cjs` fails on a literal.
+- The type is Roboto Flex, the Latin subset, served from this origin (82.6 KiB) with the system stack behind it. No font, script, image or style is loaded from anybody else's server, and a test says so for every page.
+- The screenshots are new: captured from the real app at 2x and cropped to what matters, so the words in them are readable where the page draws them. Four of them, not seventy-three.
+- The FAQ is an accordion, with every answer open to a reader with no JavaScript, and one Expand all for everyone else.
+- The nine inner pages are built from the same header, footer, tokens and components as the home page.
+- Two claims on the home page were not true and have gone. “Close the lid — Walking away does not stop them” promised something Aterus does not do: a Mac that sleeps is a Mac a phone cannot reach, and nothing in Aterus keeps it awake. The card now says so. “Your code never leaves your computer” was the trust row’s third tick; your agent sends prompts and code to its own provider, exactly as it does in a terminal, so the tick now says what Aterus itself does — it does not host your code.
+- “Where your work goes” says where it goes. The first protection now separates Aterus from the agent, and a new one admits that phone traffic passes through Cloudflare, where the tunnel’s HTTPS ends, and that end-to-end encryption is not available yet. The FAQ answer and its FAQPage structured data carry the same sentences, word for word, so a search result cannot quote a claim the page no longer makes.
+- On a phone the install table’s cards now label each cell, and each agent’s caveat folds behind a disclosure instead of standing between the reader and the next agent. The hero’s phone is 14 % wider, within a stack one ratio taller; measured at 600, 768, 1024 and 1440 in both themes, that costs 51-76 px of page height and leaves 30-35 px of clearance over the “Needs you” chip, where the old pair left 21-24 px.
+
+#### Removed
+- The drifting wall of screenshots behind the hero, its lightbox and its Pause control, and the animated terminal. Nothing on the site moves by itself now. The session transcript moved to the Guide, where it reads at once.
+- The recorded test counts the pages used to print: `published.json` only moves on release day, so the number was stale between releases. The claim and the security page stay.
+
+#### Hosting
+- The site is published to Cloudflare Pages at https://aterus.pages.dev. `scripts/pages-files.cjs` writes `_headers`, `_redirects`, `/healthz` and `/v1/releases` from the same source `backend/server.cjs` uses, and `tests/pages.cjs` compares the two address by address.
+- The Render origin stays up and answers 301 to the same path on the new address, so every old link keeps working. It also serves a final service worker that clears its caches and unregisters itself, so visitors who installed the old one are not held on old pages.
+- Cloudflare Pages adds a header rather than replacing it, so `/healthz` and `/v1/releases` were answering with two content security policies, and the typeface with `no-cache` in front of its year of cache, which cancelled it. Each rule that means to replace what `/*` said now detaches it first, and `tests/pages.cjs` fails if any address ends up with two of either.
+- `releases.json` and `RELEASE-NOTES.md` have left `dist/`, the folder the site serves, for `release/`. Both describe the build in progress, so a reader who found them was reading about something they could not download — one gave a checksum that would make a good 0.3.1 download look corrupt. `/releases.json` and `/RELEASE-NOTES.md` answer 404, and the footer's Build notes link is now Release notes, pointing at the published releases on GitHub.
+
+
 In development. The guided setup's agent step now does the fetching and the typing for you: every command it asks for carries a Copy button, an agent installed in a terminal is noticed within two seconds with no refresh button anywhere, and the three agents Aterus supports best are on screen with the rest behind a single row. Sign-in is read for OpenCode as well, and Gemini CLI and Pi say plainly that their own CLIs publish no way to check it instead of leaving a blank. The last setup step shows a full progress bar and no longer offers to skip a setup that is already over.
 
 Every check of the host now has a deadline. Something in the middle -- a tunnel left standing in front of a computer that has gone -- can accept a connection and then answer nothing at all, which used to leave the page saying "Online" for ever with no banner and no further check. It now says it is reconnecting and keeps trying. On the agent step, the agents you already have are listed before the ones you would have to install, each official install page is a link rather than an address to copy out by hand, and the subtitle is no longer squeezed into a narrow strip on a phone.
+
+Phone access, measured on real phones through a real Cloudflare tunnel for the first time. Two things made it look broken. The terminal came up blank for about twenty-one seconds on every open and reload, because a quick tunnel holds a live stream back until the response closes; the host now tells a page reached that way to ask for output instead of waiting for a stream, and the general fallback for a stream that says nothing dropped from twenty seconds to three. First output on a phone now arrives in under a second: 0.8 s on an iPhone and 0.8 s on an Android, and 0.3 to 0.8 s after a reload, where all four used to be about twenty-one. And the computer used to say "Phone access is ready" and show the QR code before the new address existed on the internet, so a phone that scanned it straight away got "server not found" for up to a minute at a time; the computer now says it is getting the address ready and holds the QR code back until a request sent to that address over the internet has come back to this computer. If this computer cannot resolve the new name yet -- a phone on the same Wi-Fi asks the same resolver, so it can still be told the server does not exist -- the address is still offered, with a line on the computer and on the pairing panel saying the Wi-Fi may need a minute and what to do meanwhile; it goes away by itself. An address that never answers at all is given up on and withdrawn with a message saying so. `npm run test:tunnel` runs the whole flow through a real tunnel on an emulated iPhone and Android and reports the times; it needs the internet, so it is opt-in and not part of the usual runs. The dashboard also declares its own icon, which spares every Chrome-based phone a 404 on each load.
 
 ## 0.3.1 (2026-12-11)
 
@@ -374,7 +402,7 @@ The revamp: a new design and app layout, guided pairing and devices, welcome and
 - **Open Aterus** issues a fresh one-use owner credential each time and retires the previous unused one. A browser already signed in as owner keeps its device instead of creating another.
 - The desktop host prefers port 4380 and falls back to a free port only when 4380 is busy.
 - `host/VERSION` is the single version source for the macOS bundle, `dist/releases.json`, the website and the README.
-- The Help and updates button opens https://aterus.onrender.com/. Repository links point to https://github.com/allaboutaryan/Aterus.
+- The Help and updates button opens https://aterus.pages.dev/. Repository links point to https://github.com/allaboutaryan/Aterus.
 - The host README describes the current state; milestone history moved here.
 
 ## Earlier milestones (up to 0.1.1, development build)

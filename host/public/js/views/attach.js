@@ -1,6 +1,6 @@
 // Attach-existing dialog (owner only): live OpenCode servers or read-only Terminal views.
 import {api} from '../api.js';
-import {$, openSheet, option, protect} from '../dom.js';
+import {$, leaveSheetEntries, openSheet, option, protect} from '../dom.js';
 import {showSession} from './terminal.js';
 import {refresh} from './workspace.js';
 
@@ -59,6 +59,7 @@ async function attach(event) {
     const session = isTerminalView()
       ? await api('/api/external/view', {reference: $('attach-session').value})
       : await api('/api/external/attach', {source: liveSource, native: $('attach-session').value});
+    leaveSheetEntries();  // the session's own address goes on top of this sheet's entry
     $('attach-dialog').close();
     await refresh();
     await showSession(session);

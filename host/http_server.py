@@ -103,6 +103,14 @@ def client_error(error):
 
 
 class Server(ThreadingHTTPServer):
+    # How many connections the kernel holds while the accept loop gets to them. The standard
+    # library's 5 is far below what one page load asks for: the app is served over HTTP/1.0, so
+    # each of its ~45 files opens a connection of its own, and the service worker precaches the
+    # same shell. Past the backlog the kernel refuses the connection itself, which reaches the
+    # browser as net::ERR_CONNECTION_RESET on whatever file lost -- usually a module, so the page
+    # came up empty. This holds connections instead; what may be *served* at once is unchanged,
+    # and still bounded below by max_workers and max_client_workers.
+    request_queue_size = 128
     max_workers = 32
     max_client_workers = 16
     request_timeout = 30
@@ -146,7 +154,7 @@ class Server(ThreadingHTTPServer):
                 self.workers += 1
                 self.client_workers[client] = self.client_workers.get(client, 0) + 1
         if not admitted:
-            self.shutdown_request(request)
+            self.refuse(request)
             return
         timer = threading.Timer(self.request_timeout, self.expire_request, (request,))
         timer.daemon = True
@@ -158,6 +166,36 @@ class Server(ThreadingHTTPServer):
         except Exception:
             self.release_request(request, client)
             raise
+
+    # Refused connections are answered, not dropped. A connection closed without a word arrives
+    # at a browser as net::ERR_CONNECTION_RESET on whatever it was loading -- a module, a
+    # stylesheet -- which leaves the page with a hole in it and nothing to say about why.
+    REFUSAL = (b'HTTP/1.0 503 Service Unavailable\r\n'
+               b'Content-Type: application/json\r\n'
+               b'Content-Length: %d\r\n'
+               b'Retry-After: 1\r\n'
+               b'Cache-Control: no-store\r\n'
+               b'X-Content-Type-Options: nosniff\r\n'
+               b'Connection: close\r\n\r\n%s')
+
+    def refuse(self, request):
+        """Answer 503 and close. Nothing the client sent is parsed, and the accept loop never
+        waits: both the discard and the write are non-blocking, so refusing one connection can
+        never hold up the connections that were admitted."""
+        body = json.dumps({'error': 'Aterus is busy. Try again.', 'code': STATUS_CODES[503]}).encode()
+        if hasattr(request, 'setblocking'):
+            try:
+                request.setblocking(False)
+                try:
+                    # Whatever already arrived, dropped unread: closing a socket with unread
+                    # bytes in it sends a reset, which would throw away the answer just written.
+                    request.recv(65536)
+                except OSError:
+                    pass
+                request.send(self.REFUSAL % (len(body), body))
+            except OSError:
+                pass
+        self.shutdown_request(request)
 
     def expire_request(self, request):
         try:

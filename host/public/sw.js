@@ -4,7 +4,7 @@
 // Cache first: the shell opens without waiting for the computer. SHELL is a digest of every
 // file below (host/tests/test_sw_contract.cjs checks it), so any change to the shell makes a
 // new worker with a fresh cache; the page offers the update and reloads when the user agrees.
-const SHELL = 'b7fba04bde3ee0db';
+const SHELL = '25a46679de0dc8c0';
 const CACHE = 'aterus-shell-v18-' + SHELL;
 const PUBLIC = [
   '/', '/manifest.webmanifest', '/icon.svg', '/icon-180.png', '/icon-192.png', '/icon-512.png',
@@ -96,11 +96,23 @@ async function verifiedShell() {
   return responses;
 }
 
+// The shell is fetched a few files at a time rather than all at once. The host speaks HTTP/1.0,
+// so every file needs a connection of its own, and it admits only so many from one client
+// (http_server.Server.max_client_workers); a worker installing while the page is still loading
+// its own modules asked for more than the host would take, and the page lost whichever module
+// the host refused.
+const BATCH = 4;
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const verified = await verifiedShell();
     const cache = await caches.open(CACHE);
-    if (!verified) return cache.addAll(PUBLIC);
+    // verifiedShell() already fetched every file one at a time to check it against the signed
+    // list, so the signed path is well inside the host's limit. Only the unsigned path still
+    // fetches here, and it goes a batch at a time.
+    if (!verified) {
+      for (let i = 0; i < PUBLIC.length; i += BATCH) await cache.addAll(PUBLIC.slice(i, i + BATCH));
+      return;
+    }
     for (const [path, response] of verified) await cache.put(path, response);
   })());
 });

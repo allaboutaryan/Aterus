@@ -153,7 +153,7 @@ class DesktopTests(unittest.TestCase):
         hub.close.assert_called_once_with()
 
     def test_help_opens_the_public_site(self):
-        self.assertEqual(desktop.HELP_URL, 'https://aterus.onrender.com/')
+        self.assertEqual(desktop.HELP_URL, 'https://aterus.pages.dev/')
         source = Path(desktop.__file__).read_text()
         self.assertIn("webbrowser.open(HELP_URL, new=2)", source)
 

@@ -12,6 +12,15 @@ __pycache__/
 # Local screenshots, axe output and other verification artifacts
 .artifacts/
 
+# Playwright writes this beside whatever config it was given, and a run from outside the repo
+# lands it here. Nothing in the project reads it.
+test-results/
+
 # The connector the desktop build downloads (verified by hash, never committed)
 host/vendor/bin/cloudflared
 host/vendor/bin/cloudflared.exe
+
+# Build output, not source. The site serves no binary: downloads go to the GitHub release, and
+# backend/server.cjs redirects the old /Aterus-*.zip addresses there. A zip committed here would
+# be served by Render, which is how a development build once became the public download.
+dist/Aterus-*.zip
