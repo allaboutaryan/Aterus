@@ -75,14 +75,25 @@ test('Render serves the website, install assets and downloads without exposing p
       assert.doesNotMatch(JSON.stringify(moved.headers) + moved.body, /utm_source|private|fbclid/, target + ' echoes nothing');
     }
     // Documents and downloads are not indexed; images may be cached for a day, pages never.
-    // These two used to answer here under X-Robots-Tag: noindex. They describe the build in
-    // progress, so what they told a reader about a download they could actually get was wrong.
-    // They live in release/ now, outside what this server serves, and the addresses say so.
-    for (const gone of ['/RELEASE-NOTES.md', '/releases.json']) {
-      const response = await fetch(origin + gone);
-      assert.equal(response.status, 404, gone + ' is not part of the site any more');
-      assert.equal(response.headers.get('content-type'), 'application/json; charset=utf-8');
+    // These two used to answer here with the build in progress inside them, under
+    // X-Robots-Tag: noindex. They live in release/ now, outside what this server serves, so
+    // their contents are gone from the site -- but the addresses are in released builds, in
+    // the docs and wherever anybody pasted them, so each redirects to the published thing it
+    // was wanted for instead of being a dead end. 302, never 301: what they land on moves with
+    // every release. tests/pages.cjs checks Cloudflare Pages answers both identically.
+    const retired = {'/RELEASE-NOTES.md': 'https://github.com/allaboutaryan/Aterus/releases',
+      '/releases.json': '/v1/releases'};
+    for (const [gone, target] of Object.entries(retired)) {
+      const response = await fetch(origin + gone, {redirect: 'manual'});
+      assert.equal(response.status, 302, gone + ' redirects rather than 404ing');
+      assert.equal(response.headers.get('location'), target, gone + ' lands on the published thing');
+      assert.equal(response.headers.get('x-robots-tag'), 'noindex', gone + ' stays out of search results');
     }
+    // The contents stay gone: what a reader lands on is the published release, never the build
+    // in progress that used to sit at these addresses.
+    const landed = await (await fetch(origin + '/v1/releases')).json();
+    assert.equal(landed.version, require('../dist/published.json').version,
+      '/releases.json lands on the published release');
     assert.equal((await fetch(origin + '/published.json')).headers.get('x-robots-tag'), 'noindex');
     assert.equal((await fetch(origin + '/faq.html')).headers.get('x-robots-tag'), null);
     assert.equal((await fetch(origin + '/og-image.png')).headers.get('cache-control'), 'public, max-age=86400');
