@@ -14,8 +14,11 @@ export default defineConfig({
   outputDir: '../.artifacts/media/test-results',
   reporter: [['list']],
   // No traces or videos: they would record the one-use owner link and pairing codes.
+  // Captured at 2x so a crop of the real app stays sharp where the website draws it. The
+  // README and docs images are scaled back to 1x by scripts/encode-media.py; only the website
+  // crops keep the extra pixels.
   use: {browserName: 'chromium', headless: true, trace: 'off', screenshot: 'off', actionTimeout: 15_000,
-    viewport: {width: 1440, height: 900}},
+    viewport: {width: 1440, height: 900}, deviceScaleFactor: 2},
   projects: [
     {name: 'light', use: {colorScheme: 'light'}},
     {name: 'dark', use: {colorScheme: 'dark'}},

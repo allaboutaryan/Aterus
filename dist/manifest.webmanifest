@@ -3,14 +3,14 @@
   "name": "Aterus — Your agents, within reach",
   "short_name": "Aterus",
   "description": "Setup and connection launcher for your paired Aterus computer.",
-  "start_url": "/#connect",
+  "start_url": "/start.html#connect",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#f5f5ef",
-  "theme_color": "#f5f5ef",
+  "background_color": "#fbf9f1",
+  "theme_color": "#fbf9f1",
   "icons": [
     {"src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
     {"src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
   ],
-  "shortcuts": [{"name": "Open my workspace", "url": "/#connect"}, {"name": "Setup Aterus", "url": "/guide.html"}]
+  "shortcuts": [{"name": "Open my workspace", "url": "/start.html#connect"}, {"name": "Setup Aterus", "url": "/guide.html"}]
 }

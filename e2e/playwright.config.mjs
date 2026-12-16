@@ -10,6 +10,9 @@ const RESULTS = '../.artifacts/' + (process.env.ATERUS_E2E_PHASE || 'phase-7');
 export default defineConfig({
   testDir: '.',
   testMatch: /.*\.spec\.mjs$/,
+  // The real-tunnel test is opt-in (`npm run test:tunnel`): it needs the internet and it turns
+  // phone access on, so it never joins the default run.
+  testIgnore: /tunnel\.spec\.mjs$/,
   workers: 1,
   fullyParallel: false,
   retries: 0,

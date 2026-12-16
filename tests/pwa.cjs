@@ -32,7 +32,10 @@ function fixture(agent='iPhone',standalone=false){
   vm.runInNewContext(fs.readFileSync(root+'/sw.js','utf8'),{self,URL,caches:{open:async()=>({addAll:async paths=>cached.push(...paths)})}});
   await new Promise((resolve,reject)=>handlers.install({waitUntil:p=>p.then(resolve,reject)}));
   for(const page of ['/index.html','/guide.html'])assert(cached.includes(page),'the public shell holds '+page);
-  for(const script of ['/showcase.js','/demo.js','/copy.js'])assert(cached.includes(script),'the public shell holds '+script);
+  for(const script of ['/copy.js','/faq.js'])assert(cached.includes(script),'the public shell holds '+script);
+  for(const gone of ['/showcase.js','/demo.js'])assert(!cached.includes(gone),'the public shell no longer holds '+gone);
+  // Offline the page must still be set in its own typeface, not reset to the system stack.
+  assert(cached.includes('/fonts/roboto-flex-latin.woff2'),'the public shell holds the typeface');
   for(const url of ['https://aterus.example/api/sessions','https://host.example/','https://aterus.example/Aterus-mac-arm64.zip','https://aterus.example/?owner=private']){
     handlers.fetch({request:{url,method:'GET'},respondWith(){assert.fail('private or non-shell response intercepted')}});
   }

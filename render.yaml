@@ -9,3 +9,9 @@ services:
     envVars:
       - key: NODE_VERSION
         value: 24
+      # The site now lives at https://aterus.pages.dev. This service answers every old link with
+      # a 301 to the same path there, and keeps serving one thing itself: /sw.js, the worker that
+      # clears the old caches and unregisters itself. A visitor who still has the old service
+      # worker installed is served from its cache and would never see a redirect at all.
+      - key: ATERUS_REDIRECT_TO
+        value: https://aterus.pages.dev
