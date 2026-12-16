@@ -3,7 +3,7 @@
 import {api} from '../api.js';
 import {pageTitle} from '../attention.js';
 import {checkNow, connectionTrouble, onReconnect, retryDelay} from '../connection.js';
-import {$, clearToast, element, openSheet, option, protect, setText, toast} from '../dom.js';
+import {$, clearToast, element, leaveSheetEntries, openSheet, option, protect, setText, toast} from '../dom.js';
 import {sessionProblem} from '../problems.js';
 import {draftFor, saveDraft, terminalFontSize, terminalScreenReader, tipSeen} from '../preferences.js';
 import {currentHash, onEveryRoute, onRoute, reflect, showView} from '../router.js';
@@ -807,6 +807,7 @@ export function bindTerminal({refresh, loadFiles}) {
       const extra = await contextForHandoff();
       const session = await api('/api/handoff', {id: sid, agent: $('handoff-agent').value, context: $('handoff-context').value, ...extra});
       handoffDone();
+      leaveSheetEntries();  // the session it hands off to takes this address over
       $('handoff-dialog').close();
       await refresh();
       await showSession(session);
