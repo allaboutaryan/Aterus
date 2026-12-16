@@ -76,7 +76,15 @@ function reclaim() {
   // Drop every sheet that is no longer on screen, then give back what we pushed for them --
   // but only once none of ours is left open, and only while the top entry is still ours.
   for (let index = stack.length - 1; index >= 0; index--) if (!stack[index].open) stack.splice(index, 1);
-  if (stack.length || !outstanding || globalThis.history?.state?.sheet !== true) return;
+  if (stack.length || !outstanding) return;
+  // Our entry is no longer the top one: something the sheet started has navigated on top of it.
+  // That entry can never be given back, and it must not be remembered either -- a count carried
+  // past this point is spent by the next sheet to close, which steps back through the new
+  // page's own entry and takes the reader out of the page they are on.
+  if (globalThis.history?.state?.sheet !== true) {
+    outstanding = 0;
+    return;
+  }
   const count = outstanding;
   outstanding = 0;
   ignorePops++;
@@ -95,6 +103,17 @@ function closeTopSheet() {
   if (dialog?.open) dialog.close();
 }
 
+// A sheet whose own action opens a page: the new page pushes its entry while ours is still on
+// its way back, and a traversal already queued lands on the new page's entry instead of ours.
+// Proven in Chromium: push, push, go(-1), push ends on the FIRST address, with the new entry
+// eaten. So a sheet that starts something gives its entries up instead of reclaiming them --
+// one extra Back that stays on the same address, rather than the reader thrown off the page
+// they have just opened. Called before closing, by the sheet that is about to navigate.
+export function leaveSheetEntries() {
+  outstanding = 0;
+  stack.length = 0;
+}
+
 export function openSheet(dialog) {
   if (dialog.open) return;
   dialog.showModal();
@@ -108,6 +127,8 @@ export function openSheet(dialog) {
     bound.add(dialog);
     dialog.addEventListener('close', reclaim);
   }
+  // Entries owed from before a navigation are not owed any more: see reclaim().
+  if (!stack.length && outstanding && history.state?.sheet !== true) outstanding = 0;
   stack.push(dialog);
   outstanding++;
   history.pushState({sheet: true}, '', location.pathname + location.search + location.hash);

@@ -13,6 +13,10 @@ import {blockedAdvice, pushBlocked, pushOn, turnOnPush} from './push.js';
 const CARD = 'finish-setup';
 const OFFER = 'alerts-offer';
 
+// Folded shut by the page itself, until the reader asks for it. Their own tap wins for as long
+// as the card is on screen; a redraw never shuts a card they opened.
+let opened = false;
+
 // The state the card was last drawn from, so a step that changes something redraws the card
 // without waiting for the next refresh.
 let shown = null;
@@ -116,9 +120,27 @@ export function renderSetup(state) {
   }
   card.hidden = false;
   $('setup-steps').replaceChildren(...left.map(stepItem));
+  // The phone has a session: the first run is behind it and what is left -- adding Aterus to
+  // the Home Screen, alerts -- is optional. Shown open, the step called "Start a session"
+  // carries a New session button of its own, a second one a few lines from the page's. So the
+  // list folds away and leaves a single line saying what is still there, until it is asked for.
+  const settled = left.some(step => step.id === 'session' && step.done);
+  const show = !settled || opened;
+  const rest = left.filter(step => !step.done).length;
+  const toggle = $('setup-toggle');
+  toggle.hidden = !settled;
+  toggle.textContent = show ? 'Hide' : (rest === 1 ? 'Show the step left' : 'Show the ' + rest + ' steps left');
+  toggle.setAttribute('aria-expanded', String(show));
+  $('setup-steps').hidden = !show;
+  card.dataset.folded = String(!show);
 }
 
 export function bindSetup() {
+  $('setup-toggle').onclick = () => {
+    opened = !opened;
+    redraw();
+    if (opened) $('setup-steps').querySelector('button')?.focus();
+  };
   // The browser makes its install offer when it likes, often after the card is already on
   // screen. The card takes the new button then, rather than waiting for the next thing to
   // happen to redraw it.

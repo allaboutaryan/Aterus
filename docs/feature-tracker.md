@@ -40,7 +40,7 @@ Last updated: 2026-12-10 (Batch 2 merged; Phase 16 in review; Batch 3 decisions 
 | SP1 | 10 | Shell files sent gzipped when the browser accepts it, with an ETag and `Cache-Control: no-cache` (304 on a match); every API answer stays `no-store`; the service worker serves the shell cache-first from a cache named by the digest of every shell file | in review | `scripts/shell-digest.cjs` keeps the name in step; the update toast asks before a new shell takes over. Contract tests: `AssetContract` |
 | SP2 | 10 | Quiet when hidden: the state poll slows to 30 s, terminal output and the Devices pairing poll stop, and both catch up when the page is shown | in review | Free: no server, push or paid service |
 | W1 | 10 | Gatekeeper steps for macOS 15 and later: System Settings → Privacy & Security → Open Anyway (no Control-click) | in review | Sources: developer.apple.com/news/?id=saqachfa, support.apple.com/en-us/102445. No notarization (paid Apple account) |
-| W2 | 10 | Install page download button with the size and SHA-256 read from `releases.json` | in review | |
+| W2 | 10 | Install page download button with the size and SHA-256 read from `published.json` | in review | |
 | W3 | 10 | The aterus↗ logo on the site pages | in review | |
 | P1 | 10 | A new pairing request is announced politely and brings the code step into view, unless the owner is typing in a field | in review | |
 | P3 | 10 | Sidebar lists installed agents only, then "N more agents you can install →" to Help | in review | New session still shows every agent |

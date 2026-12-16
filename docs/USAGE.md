@@ -1,6 +1,6 @@
 # Using Aterus
 
-**Main website: [https://aterus.onrender.com/](https://aterus.onrender.com/)**
+**Main website: [https://aterus.pages.dev/](https://aterus.pages.dev/)**
 
 [Back to the README](../README.md) · [Deployment guide](../DEPLOY.md) · [Host connection reference](../host/CONNECT.md)
 
@@ -10,8 +10,8 @@ Aterus connects a desktop host to approved browser devices. Your computer runs t
 
 You need an Apple Silicon Mac, a project folder, and an installed agent CLI with its own working login or provider configuration.
 
-1. Open the [website](https://aterus.onrender.com/#install) on your Mac.
-2. Download [Aterus-mac-arm64.zip](https://aterus.onrender.com/Aterus-mac-arm64.zip).
+1. Open the [website](https://aterus.pages.dev/#install) on your Mac.
+2. Download [Aterus-mac-arm64.zip](https://github.com/allaboutaryan/Aterus/releases/download/v0.3.1/Aterus-mac-arm64.zip). Its SHA-256 is shown beside the download on the [install page](https://aterus.pages.dev/install.html#mac).
 3. Extract the ZIP to obtain `Aterus.app`, then move it to Applications.
 4. Open Aterus and use **Choose workspace…** to select your project folder.
 5. The browser dashboard should open. If it does not, select **Open Aterus** in the app's control window.
@@ -22,7 +22,7 @@ Choose the narrowest useful project folder. Sessions must stay within that folde
 
 ## 2. Start a coding session
 
-1. Install and sign in to your chosen CLI on the Mac. If Aterus shows it as **Not installed**, the welcome page, Help and the [install page](https://aterus.onrender.com/install.html#agents) list its official install command. Confirm that it works in a normal terminal before using it through Aterus.
+1. Install and sign in to your chosen CLI on the Mac. If Aterus shows it as **Not installed**, the welcome page, Help and the [install page](https://aterus.pages.dev/install.html#agents) list its official install command. Confirm that it works in a normal terminal before using it through Aterus.
 2. In Aterus, select **＋ New session**.
 3. Select an **Agent**: Claude Code, Codex, Kiro, OpenCode, Gemini or Pi.
 4. Enter a **Session name** and a **Workspace path** inside the selected workspace root.
@@ -59,7 +59,7 @@ For terminal control, install the **paired host's HTTPS page** after pairing:
 - **Android:** open the paired host in Chrome → browser menu → Install / Add to Home Screen when offered.
 - **Desktop:** Chrome or Edge may show an install action in the address bar or browser menu.
 
-You can also install the [public Render website](https://aterus.onrender.com/). That installs a setup and connection launcher. It does not automatically connect to a Mac or replace the paired host's terminal app.
+You can also install the [public Render website](https://aterus.pages.dev/). That installs a setup and connection launcher. It does not automatically connect to a Mac or replace the paired host's terminal app.
 
 Offline mode provides a cached public shell. It cannot control agents while the computer or network is unavailable. Background push notifications are not implemented.
 
@@ -67,7 +67,7 @@ Offline mode provides a cached public shell. It cannot control agents while the 
 
 Open your paired host's Home Screen app or saved HTTPS address. Alternatively:
 
-1. Visit [aterus.onrender.com/#connect](https://aterus.onrender.com/#connect).
+1. Visit [aterus.pages.dev/#connect](https://aterus.pages.dev/#connect).
 2. Enter the HTTPS origin currently shown in the Mac's Devices panel, for example `https://your-host.trycloudflare.com`.
 3. Select **Open my workspace ↗**.
 
@@ -105,7 +105,7 @@ This requires a Python installation with Tk support. `Setup-Mac.command` install
 
 ### Windows source setup — experimental
 
-1. Download and extract [Aterus-host.zip](https://aterus.onrender.com/Aterus-host.zip), or clone the repository and open `host/`.
+1. Download and extract [Aterus-host.zip](https://github.com/allaboutaryan/Aterus/releases/download/v0.3.1/Aterus-host.zip), or clone the repository and open `host/`.
 2. Install Python 3.10+ with the `py` launcher. Use native agent executables; `.cmd`, `.bat` and `.ps1` agent shims are not supported.
 3. In PowerShell, inside the extracted `Aterus` folder or repository `host` folder, run:
 

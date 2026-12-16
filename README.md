@@ -11,7 +11,7 @@
 
 Claude Code · Codex · Gemini CLI · OpenCode · Kiro · Pi
 
-[Website](https://aterus.onrender.com/) · [Install](#install) · [How it works](#how-it-works) · [Security](#security-and-privacy) · [Usage guide](docs/USAGE.md) · [iPhone check](docs/IPHONE-CHECKLIST.md) · [Changelog](CHANGELOG.md)
+[Website](https://aterus.pages.dev/) · [Install](#install) · [How it works](#how-it-works) · [Security](#security-and-privacy) · [Usage guide](docs/USAGE.md) · [iPhone check](docs/IPHONE-CHECKLIST.md) · [Changelog](CHANGELOG.md)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/media/hero-dark.webp">
@@ -22,7 +22,7 @@ Claude Code · Codex · Gemini CLI · OpenCode · Kiro · Pi
 
 </div>
 
-> **Development build (v0.4.0).** The Mac app is not yet notarized by Apple. On Windows, use WSL (native Windows is experimental), and Linux runs from source. See [what is verified](host/VALIDATION.md).
+> **Development build (v0.3.1).** That is the latest release, and what the download gives you; `host/VERSION` is what is being built next. The Mac app is not yet notarized by Apple. On Windows, use WSL (native Windows is experimental), and Linux runs from source. See [what is verified](host/VALIDATION.md).
 
 ## Why Aterus
 
@@ -48,7 +48,7 @@ Aterus is a small app on the computer where your projects live. It runs the agen
 
 ## Quick start
 
-1. **Install Aterus.** On a Mac with Apple Silicon, [download the app](https://aterus.onrender.com/Aterus-mac-arm64.zip), move it to Applications and open it (see [Mac](#mac-apple-silicon) for the first-launch step). On Linux or WSL:
+1. **Install Aterus.** On a Mac with Apple Silicon, [download the app](https://github.com/allaboutaryan/Aterus/releases/download/v0.3.1/Aterus-mac-arm64.zip), move it to Applications and open it (see [Mac](#mac-apple-silicon) for the first-launch step). On Linux or WSL:
 
    ```bash
    git clone https://github.com/allaboutaryan/Aterus.git
@@ -103,9 +103,9 @@ If Aterus shows an agent as **Not installed**, install it on the same computer w
 | --- | --- | --- | --- |
 | Claude Code | `brew install --cask claude-code`<br>`npm install -g @anthropic-ai/claude-code` | [code.claude.com/docs/en/setup](https://code.claude.com/docs/en/setup) |  |
 | Codex | `npm install -g @openai/codex`<br>`brew install --cask codex` | [github.com/openai/codex](https://github.com/openai/codex) |  |
-| Gemini | `npm install -g @google/gemini-cli`<br>`brew install gemini-cli` | [geminicli.com/docs/get-started/installation](https://geminicli.com/docs/get-started/installation/) | Google says Gemini CLI was replaced by Antigravity CLI on 18 June 2026 for unpaid tier and Google One users. [Source](https://geminicli.com/docs/get-started/installation/) |
+| Gemini | `npm install -g @google/gemini-cli`<br>`brew install gemini-cli` | [geminicli.com/docs/get-started/installation](https://geminicli.com/docs/get-started/installation/) | Google stopped serving Gemini CLI to Google AI Pro and Ultra users, and to people using Gemini Code Assist for individuals free of charge, on 18 June 2026, and points them at Antigravity CLI. A Gemini Code Assist Standard or Enterprise licence is unaffected. [Source](https://developers.googleblog.com/an-important-update-transitioning-gemini-cli-to-antigravity-cli) |
 | OpenCode | `npm install -g @opencode/cli`<br>`brew install anomalyco/tap/opencode-v2` | [opencode.ai/docs](https://opencode.ai/docs/) | OpenCode 2 is not yet verified with Aterus. Its documentation does not list the options Aterus uses to resume sessions and choose a model, so those, and sending from the message box, may be unavailable. You can still type in its terminal, and opencode auth login is documented. [Source](https://opencode.ai/docs/cli/) |
-| Kiro | See the official install page | [kiro.dev/docs/cli/installation](https://kiro.dev/docs/cli/installation/) |  |
+| Kiro | See the official install page | [kiro.dev/docs/getting-started/installation](https://kiro.dev/docs/getting-started/installation/) |  |
 | Pi | `npm install -g --ignore-scripts @earendil-works/pi-coding-agent` | [github.com/earendil-works/pi](https://github.com/earendil-works/pi) |  |
 
 Each agent has its own account and terms. Aterus never reads, stores or sends your agent credentials.
@@ -121,13 +121,13 @@ Each agent has its own account and terms. Aterus never reads, stores or sends yo
 2. Each agent runs in its own terminal, starting in a workspace folder you added.
 3. When you choose **Enable phone access**, Aterus starts a Cloudflare quick tunnel (the `cloudflared` connector), which gives your computer a temporary HTTPS address. Nothing is reachable from outside before that. Traffic passes through Cloudflare's network on the way.
 4. A phone pairs with a QR code that works once and expires after 10 minutes, and you approve it by typing its 6-digit code on the computer.
-5. The website, [aterus.onrender.com](https://aterus.onrender.com/), only offers downloads, help and a link back to your own computer. It never sees your sessions.
+5. The website, [aterus.pages.dev](https://aterus.pages.dev/), only offers downloads, help and a link back to your own computer. It never sees your sessions.
 
 ## Install
 
 ### Mac (Apple Silicon)
 
-1. Download [Aterus-mac-arm64.zip](https://aterus.onrender.com/Aterus-mac-arm64.zip). Its SHA-256 is in [releases.json](https://aterus.onrender.com/releases.json).
+1. Download [Aterus-mac-arm64.zip](https://github.com/allaboutaryan/Aterus/releases/download/v0.3.1/Aterus-mac-arm64.zip) from the v0.3.1 release. Its SHA-256 is shown beside the download on the [install page](https://aterus.pages.dev/install.html#mac), and in [published.json](https://aterus.pages.dev/published.json).
 2. Open the ZIP and move **Aterus.app** to Applications.
 3. The build is not yet notarized, so macOS stops the first launch. Only if you trust the download: open **System Settings → Privacy & Security**, scroll down to the message about Aterus, choose **Open Anyway**, then **Open**. (On macOS 15 and later, opening it from the context menu no longer skips this check.)
 4. Choose your workspace folder. Aterus opens in your browser on this computer.
@@ -141,7 +141,7 @@ The app includes its own runtime and the connector used for phone access. It doe
 **Native Windows (experimental).** Run from source. Native Windows has not been fully tested, and project file browsing and uploads are turned off.
 
 1. Install Python 3.10 or later, with the `py` launcher.
-2. Download [Aterus-host.zip](https://aterus.onrender.com/Aterus-host.zip) and extract it.
+2. Download [Aterus-host.zip](https://github.com/allaboutaryan/Aterus/releases/download/v0.3.1/Aterus-host.zip) and extract it.
 3. In PowerShell, in the extracted `Aterus` folder:
 
 ```powershell
@@ -172,7 +172,7 @@ The same command works on macOS from source. See the [usage guide](docs/USAGE.md
 3. Your phone shows a 6-digit code. Type it into your computer and approve the device.
 4. Add the page to your Home Screen: in Safari, **Share → Add to Home Screen**; in Chrome, the menu, then **Install**.
 
-The QR code works once and expires after 10 minutes. Revoke a device from **Devices** at any time. The phone address changes when phone access restarts; open the current one from Devices, or use [Open my workspace](https://aterus.onrender.com/#connect) on the website.
+The QR code works once and expires after 10 minutes. Revoke a device from **Devices** at any time. The phone address changes when phone access restarts; open the current one from Devices, or use [Open my workspace](https://aterus.pages.dev/#connect) on the website.
 
 ## Security and privacy
 
@@ -182,7 +182,7 @@ The QR code works once and expires after 10 minutes. Revoke a device from **Devi
 - **Strict browser rules.** The app ships no remote scripts, styles or fonts, and runs under a strict Content Security Policy.
 - **Tested in isolation.** The host's test suite, including its security regressions, runs in a Docker container with no network, a read-only file system and every capability dropped.
 
-Read [how Aterus protects your work](https://aterus.onrender.com/security.html). To report a vulnerability, follow [SECURITY.md](SECURITY.md); please don't open a public issue for security problems.
+Read [how Aterus protects your work](https://aterus.pages.dev/security.html). To report a vulnerability, follow [SECURITY.md](SECURITY.md); please don't open a public issue for security problems.
 
 ## FAQ
 
@@ -240,6 +240,8 @@ npm run test:security   # host test suite in an isolated Docker container
 npm run test:e2e:install   # once: Chromium for the browser tests, into node_modules/.cache only
 npm run test:e2e   # browser tests against a local host (127.0.0.1, fake agent, no tunnel)
 ATERUS_E2E_PYTHON=/path/to/python npm run test:e2e   # with a Python that has host/requirements-push.txt, the push test runs too (alerts are recorded, never sent)
+npm run test:tunnel:install   # once: WebKit and Chromium for the opt-in real-tunnel test
+npm run test:tunnel   # opt-in, needs the internet: a real Quick Tunnel, two emulated phones, timed
 ```
 
 See [DEPLOY.md](DEPLOY.md) for Render, and [CHANGELOG.md](CHANGELOG.md) for what changed.
