@@ -7,8 +7,13 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 const ORIGIN = 'https://aterus.example';
+// `burst`: the most shell files this worker may ask for at once. The app's worker is served by
+// the host on the owner's computer, which speaks HTTP/1.0 -- a connection per file, and only so
+// many from one client at a time (http_server.Server.max_client_workers) -- so a worker
+// installing beside a page that is still loading its own modules can cost that page a file. The
+// website's worker is served by an ordinary web host that reuses connections, so it has no cap.
 const WORKERS = [
-  {file: path.join(__dirname, '../public/sw.js'), prefix: 'aterus-shell-'},
+  {file: path.join(__dirname, '../public/sw.js'), prefix: 'aterus-shell-', burst: 8},
   {file: path.join(__dirname, '../../dist/sw.js'), prefix: 'aterus-portal-'},
 ];
 
@@ -16,6 +21,7 @@ function load(file, existingKeys = []) {
   const handlers = {};
   const opened = [];
   const cached = [];
+  const batches = [];
   const deleted = [];
   const self = {
     location: {origin: ORIGIN},
@@ -24,20 +30,20 @@ function load(file, existingKeys = []) {
     skipWaiting() {},
   };
   const caches = {
-    open: async name => { opened.push(name); return {addAll: async paths => cached.push(...paths), put: async () => {}, match: async () => undefined}; },
+    open: async name => { opened.push(name); return {addAll: async paths => { batches.push(paths.length); cached.push(...paths); }, put: async () => {}, match: async () => undefined}; },
     keys: async () => [...existingKeys, ...opened],
     delete: async key => { deleted.push(key); return true; },
     match: async () => undefined,
   };
   vm.runInNewContext(fs.readFileSync(file, 'utf8'), {self, caches, URL, Response: {error: () => 'error'}, fetch: async () => ({ok: true, clone() { return this; }})});
-  return {handlers, opened, cached, deleted};
+  return {handlers, opened, cached, deleted, batches};
 }
 
 const settle = promise => new Promise((resolve, reject) => promise.then(resolve, reject));
 
 // Outbound links the shell may show. Everything else remote is rejected:
 // no remote src, no remote <link href>, no remote url() or @import in CSS.
-const OUTBOUND = ['https://aterus.onrender.com/', 'https://github.com/allaboutaryan/Aterus/issues'];
+const OUTBOUND = ['https://aterus.pages.dev/', 'https://github.com/allaboutaryan/Aterus/issues'];
 const REMOTE = /^(https?:)?\/\//i;
 
 function cssFiles() {
@@ -66,13 +72,18 @@ function remoteProblems(html, css) {
 }
 
 (async () => {
-  for (const {file, prefix} of WORKERS) {
+  for (const {file, prefix, burst} of WORKERS) {
     const label = path.relative(path.join(__dirname, '../..'), file);
     const worker = load(file);
     await settle(new Promise((resolve, reject) => worker.handlers.install({waitUntil: p => p.then(resolve, reject)})));
     const current = worker.opened[0];
     assert(current.startsWith(prefix), label + ' cache name uses its prefix');
     assert(worker.cached.length > 0, label + ' precaches its shell');
+    if (burst && worker.cached.length > burst) {
+      assert(Math.max(...worker.batches) <= burst,
+        label + ' asks for ' + Math.max(...worker.batches) + ' shell files at once; at most ' + burst);
+      assert(worker.batches.length > 1, label + ' precaches in one go rather than in batches');
+    }
     for (const entry of worker.cached) {
       assert(entry.startsWith('/'), label + ' caches same-origin paths only: ' + entry);
       assert(!/^\/api(\/|$)/.test(entry), label + ' must not precache API paths: ' + entry);
@@ -178,6 +189,13 @@ function remoteProblems(html, css) {
   }
   const html = fs.readFileSync(path.join(__dirname, '../public/index.html'), 'utf8');
   assert.doesNotMatch(html, /<script(?![^>]*\bsrc=)[^>]*>/, 'no inline scripts');
+  // An icon the page declares for itself. Without one, a Chrome-based browser asks for
+  // /favicon.ico, which the host's allowlist does not serve, so every load took a 404 -- on a
+  // phone, over the tunnel. The icon it names has to be a file the host actually serves.
+  const icons = [...html.matchAll(/<link rel="(?:shortcut )?icon"[^>]*href="([^"]+)"/g)].map(match => match[1]);
+  assert(icons.length, 'index.html declares no icon, so browsers will ask for /favicon.ico');
+  for (const href of icons) assert(shell.includes(href), 'the declared icon ' + href + ' is not served');
+  assert(!shell.includes('/favicon.ico'), 'nothing serves /favicon.ico, which is why the icon is declared');
   assert.deepEqual(remoteProblems(html, cssFiles()), [], 'no remote assets; only allowlisted outbound links');
   // The checker itself must reject each kind of remote reference.
   const bad = [
@@ -185,8 +203,8 @@ function remoteProblems(html, css) {
     '<img src="//cdn.example/x.png">',
     '<link rel="stylesheet" href="https://cdn.example/x.css">',
     '<a href="https://evil.example/" target="_blank" rel="noopener noreferrer">x</a>',
-    '<a href="https://aterus.onrender.com/">no target</a>',
-    '<a href="https://aterus.onrender.com/" target="_blank" rel="noreferrer">weak rel</a>',
+    '<a href="https://aterus.pages.dev/">no target</a>',
+    '<a href="https://aterus.pages.dev/" target="_blank" rel="noreferrer">weak rel</a>',
     '<a href="https://github.com/allaboutaryan/Aterus/issues?x=1" target="_blank" rel="noopener noreferrer">near miss</a>',
   ];
   for (const sample of bad) assert.notDeepEqual(remoteProblems(sample, []), [], 'checker must reject ' + sample);
