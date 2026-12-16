@@ -16,6 +16,14 @@ const {createServer} = require('../backend/server.cjs');
 const pages = require('../scripts/pages-files.cjs');
 
 const DIST = path.join(__dirname, '..', 'dist');
+// The two documents that used to be served from dist/ and are not any more. They redirect
+// rather than 404 so a link in a released build still reaches the published thing it wanted.
+// Named here once: the rules below check this exact map, so a third outward redirect, or a
+// change of destination, has to be written down here before any test will accept it.
+const RETIRED = new Map([
+  ['/releases.json', '/v1/releases'],
+  ['/RELEASE-NOTES.md', 'https://github.com/allaboutaryan/Aterus/releases'],
+]);
 const read = name => fs.readFileSync(path.join(DIST, ...name.split('/')), 'utf8');
 
 // A small reader for the Pages _headers format: a path on its own line, then indented
@@ -179,7 +187,9 @@ test('_redirects points the released zip names at the published release', async 
   // that leave it, and there must be exactly one per published artifact.
   const lines = read('_redirects').split('\n')
     .filter(line => line.trim() && !line.startsWith('#'))
-    .filter(line => !line.trim().split(/\s+/)[1].startsWith('/'));
+    .filter(line => !line.trim().split(/\s+/)[1].startsWith('/'))
+    // The retired documents leave this site too, and are checked against RETIRED below.
+    .filter(line => !RETIRED.has(line.trim().split(/\s+/)[0]));
   const published = JSON.parse(read('published.json'));
   assert.equal(lines.length, published.artifacts.length, 'one redirect per published artifact');
   const server = createServer();
@@ -194,6 +204,44 @@ test('_redirects points the released zip names at the published release', async 
       assert.equal(live.status, 302, `the server redirects ${from}`);
       assert.equal(live.headers.get('location'), to, `${from}: Render and Pages disagree`);
     }
+  } finally { await new Promise(resolve => server.close(resolve)); }
+});
+
+test('the two retired documents redirect the same way on both hosts', async () => {
+  // The point of this file is that Cloudflare Pages and backend/server.cjs cannot drift. These
+  // two addresses 404ed on both for one release; now they redirect on both, and the rules have
+  // to agree character for character or a reader gets one answer from the live site and another
+  // from the origin behind it.
+  for (const gone of RETIRED.keys()) {
+    assert.ok(!fs.existsSync(path.join(DIST, gone.slice(1))),
+      'dist' + gone + ' describes the build in progress and is still not served; it lives in release/');
+  }
+  const rules = new Map(read('_redirects').split('\n')
+    .filter(line => line.trim() && !line.startsWith('#'))
+    .map(line => line.trim().split(/\s+/))
+    .filter(([from]) => RETIRED.has(from))
+    .map(([from, to, code]) => [from, {to, code}]));
+  assert.deepEqual([...rules.keys()].sort(), [...RETIRED.keys()].sort(),
+    '_redirects answers every retired document, and no others');
+  const server = createServer();
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  const origin = 'http://127.0.0.1:' + server.address().port;
+  try {
+    for (const [from, to] of RETIRED) {
+      assert.equal(rules.get(from).code, '302', from + ': never a permanent redirect');
+      assert.equal(rules.get(from).to, to, from + ': Pages points where RETIRED says');
+      const live = await fetch(origin + from, {redirect: 'manual'});
+      assert.equal(live.status, 302, 'the server redirects ' + from);
+      assert.equal(live.headers.get('location'), to, from + ': Render and Pages disagree');
+      assert.equal(live.headers.get('x-robots-tag'), 'noindex', from + ' stays out of search results');
+    }
+    // The destination has to be worth arriving at: /v1/releases answers with the PUBLISHED
+    // release, which is the whole reason a redirect beats the 404 it replaced.
+    const landed = await fetch(origin + RETIRED.get('/releases.json'));
+    const body = await landed.json();
+    assert.equal(landed.status, 200, '/v1/releases answers');
+    assert.equal(body.version, JSON.parse(read('published.json')).version,
+      '/releases.json now lands on the published release, not the build in progress');
   } finally { await new Promise(resolve => server.close(resolve)); }
 });
 
@@ -214,6 +262,11 @@ test('the Pages files never introduce a remote asset or loosen the policy', () =
     const [from, to, code] = line.trim().split(/\s+/);
     assert.match(from, /^\//, `${from}: a rule must start at an address on this site`);
     if (to.startsWith('/')) {
+      if (RETIRED.has(from)) {
+        assert.equal(code, '302', `${from}: a retired document redirects, and never permanently`);
+        assert.equal(to, RETIRED.get(from), `${from} points somewhere RETIRED does not name`);
+        continue;
+      }
       assert.equal(code, '200', `${from}: a rule that stays here serves the file, it does not redirect`);
       continue;
     }
