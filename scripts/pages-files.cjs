@@ -23,12 +23,16 @@ const API_CSP = "default-src 'none'; frame-ancestors 'none'";
 const HEALTH = {status: 'ok', service: 'aterus-public-api', relay: false};
 
 // Cloudflare Pages applies every rule whose path matches and appends what it finds, so a header
-// named by two rules arrives twice. /* is the safety net and cannot exclude an address, so the
-// two JSON endpoints below do receive the asset policy as well as their own. A browser enforces
-// every policy it is given, so that pair is stricter than either alone; tests/pages.cjs pins the
-// pair so a third policy cannot appear unnoticed. Everything else is named by one rule only.
+// named by two rules arrives twice: measured on the live site, /healthz came back with both
+// policies, and the font with "no-cache, public, max-age=31536000, immutable", where the
+// no-cache from /* cancels the year it was given. /* is the safety net and cannot exclude an
+// address, so a rule that means to replace what /* said has to say so: a line of the form
+// "! Name" detaches the earlier value, and the line under it sets the one that stays.
+// tests/pages.cjs reads the same rules and fails if any address ends up with two.
 function headers() {
   const block = (match, lines) => `${match}\n${lines.map(line => '  ' + line).join('\n')}\n`;
+  // Replace what /* said about caching, rather than adding a second opinion to it.
+  const cache = value => ['! Cache-Control', `Cache-Control: ${value}`];
   const common = [
     'X-Content-Type-Options: nosniff',
     'Referrer-Policy: no-referrer',
@@ -38,8 +42,9 @@ function headers() {
   // repeating them here would send each one twice.
   const json = [
     'Content-Type: application/json; charset=utf-8',
-    'Cache-Control: no-store',
+    ...cache('no-store'),
     'Access-Control-Allow-Origin: *',
+    '! Content-Security-Policy',
     `Content-Security-Policy: ${API_CSP}`,
   ];
   return [
@@ -48,11 +53,11 @@ function headers() {
     '',
     block('/*', [...common, `Content-Security-Policy: ${ASSET_CSP}`, 'Cache-Control: no-cache']),
     '# Pictures only change when a new build replaces them.',
-    block('/media/*', ['Cache-Control: public, max-age=86400']),
-    block('/*.png', ['Cache-Control: public, max-age=86400']),
-    block('/*.svg', ['Cache-Control: public, max-age=86400']),
+    block('/media/*', cache('public, max-age=86400')),
+    block('/*.png', cache('public, max-age=86400')),
+    block('/*.svg', cache('public, max-age=86400')),
     '# The font never changes under this name.',
-    block('/fonts/*.woff2', ['Cache-Control: public, max-age=31536000, immutable']),
+    block('/fonts/*.woff2', cache('public, max-age=31536000, immutable')),
     '# Documents are not pages, so they stay out of search results.',
     block('/*.json', ['X-Robots-Tag: noindex']),
     block('/*.md', ['X-Robots-Tag: noindex']),
