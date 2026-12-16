@@ -385,6 +385,62 @@ const DAY = 86400;
     assert.equal(globalThis.document.activeElement, h.$('phone-create'), 'focus follows to Create QR code');
   }
 
+  // ---- The address exists but the internet has not learned it yet: nothing is offered.
+  // Measured on a real Quick Tunnel: 85 s between cloudflared saying it was connected and the
+  // name first resolving. A QR code shown in that window sends the phone to a name its
+  // resolver then caches as missing for up to a minute, and the page never loads at all, so
+  // no wording on the phone can rescue it. The gate is here.
+  {
+    const message = 'Getting your phone address ready. The address exists but the internet has not learned it yet; this can take a minute.';
+    const h = owner({'GET /api/connect': () => ({connection: {state: 'verifying', installed: true, error: message}, public_origin: ORIGIN})});
+    await bindDevices().show(); await tick();
+    assert.equal(h.$('phone-setup').dataset.state, 'off', 'not a state anything can be done from');
+    assert.equal(h.$('phone-create').disabled, true, 'no QR code for an address that does not answer yet');
+    assert.equal(h.$('phone-status').textContent, 'Getting your phone address ready…');
+    assert.equal(h.$('phone-details').textContent, message, 'and it says how long that can take');
+    assert.equal(h.$('phone-start').disabled, true, 'Enable does nothing while one is starting');
+    assert.equal(h.$('phone-start').textContent, 'Connecting…');
+    assert.equal(h.$('phone-stop').hidden, false, 'but it can be stopped');
+  }
+
+  // ---- Once it answers, the same address is offered as usual.
+  {
+    const h = owner({'GET /api/connect': () => ({connection: {state: 'ready', installed: true}, public_origin: ORIGIN})});
+    await bindDevices().show(); await tick();
+    assert.equal(h.$('phone-status').textContent, 'Phone access is ready');
+    assert.equal(h.$('phone-create').disabled, false);
+    assert.equal(h.$('phone-start').hidden, true);
+    assert.equal(h.$('phone-wait').hidden, true, 'nothing to warn about by default');
+    assert.equal(h.$('phone-pair-wait').hidden, true);
+  }
+
+  // ---- The internet can reach the address but this computer cannot resolve it yet. A phone on
+  // this Wi-Fi asks the same resolver, so it can still be told the server does not exist. The
+  // address does work, so the QR code stays; what is added is what to do if the phone balks.
+  {
+    const wait = "Your Wi-Fi may need up to a minute to find this address. If your phone says it can't find the server, "
+      + 'wait a moment and try again, or turn off Wi-Fi on the phone to use mobile data.';
+    const h = owner({'GET /api/connect': () => (
+      {connection: {state: 'ready', installed: true, local_dns: 'pending'}, public_origin: ORIGIN})});
+    await bindDevices().show(); await tick();
+    assert.equal(h.$('phone-status').textContent, 'Phone access is ready', 'it is ready: the address answers');
+    assert.equal(h.$('phone-create').disabled, false, 'and the QR code is still offered');
+    assert.equal(h.$('phone-wait').hidden, false, 'but the computer says the Wi-Fi may lag');
+    assert.equal(h.$('phone-wait').textContent, wait);
+    assert.equal(h.$('phone-pair-wait').hidden, false, 'and so does the panel holding the QR code');
+    assert.equal(h.$('phone-pair-wait').textContent, wait, 'the same words in both places');
+  }
+
+  // ---- And it goes away by itself once this computer resolves the name.
+  {
+    const h = owner({'GET /api/connect': () => (
+      {connection: {state: 'ready', installed: true, local_dns: 'ok'}, public_origin: ORIGIN})});
+    await bindDevices().show(); await tick();
+    assert.equal(h.$('phone-wait').hidden, true, 'no caveat once this computer resolves it');
+    assert.equal(h.$('phone-wait').textContent, '');
+    assert.equal(h.$('phone-pair-wait').hidden, true);
+  }
+
   // ---- The pending badge on Devices follows the owner's state.
   {
     const {refresh} = await load('views/workspace.js');

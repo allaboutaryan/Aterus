@@ -53,10 +53,56 @@ class DemoHost extends Host {
 }
 
 const prompt = id => PROMPTS.find(item => item.id === id).prompt;
-const shot = (page, name) => page.screenshot({path: path.join(RAW, name + '.png')});
+// The run captures at 2x (see e2e/media.config.mjs) so the website's crops can be sharp. Every
+// README and docs picture is taken at CSS scale instead, which is the size it has always been.
+const shot = (page, name) => page.screenshot({path: path.join(RAW, name + '.png'), scale: 'css'});
 // One element, cropped by the browser: used where a full frame would show a folder path, a
 // pairing address or a QR code that has no place in a public screenshot.
-const clip = (locator, name) => locator.screenshot({path: path.join(RAW, name + '.png')});
+const clip = (locator, name) => locator.screenshot({path: path.join(RAW, name + '.png'), scale: 'css'});
+// The phone runs in its own context at 2x, because a 390 px screen needs it to stay legible.
+// Those captures keep every pixel; only the desktop ones above come back to CSS scale.
+const phoneShot = (page, name) => page.screenshot({path: path.join(RAW, name + '.png')});
+const phoneClip = (locator, name) => locator.screenshot({path: path.join(RAW, name + '.png')});
+
+// A crop spanning several elements, for the website. A whole 1440x900 window drawn into a
+// 547 px column puts the app's own 14 px text at about 5 px, which nobody can read; cropping to
+// the part that carries the point lets the website draw it near its real size. `pad` is in CSS
+// pixels and the clip is in CSS pixels too, so this is independent of deviceScaleFactor.
+async function clipRegion(page, locators, name, pad = 16) {
+  const boxes = await Promise.all(locators.map(async locator => {
+    const box = await locator.boundingBox();
+    if (!box) throw new Error(`clipRegion ${name}: ${locator} is not visible`);
+    return box;
+  }));
+  const left = Math.min(...boxes.map(b => b.x)) - pad;
+  const top = Math.min(...boxes.map(b => b.y)) - pad;
+  const right = Math.max(...boxes.map(b => b.x + b.width)) + pad;
+  const bottom = Math.max(...boxes.map(b => b.y + b.height)) + pad;
+  const view = page.viewportSize();
+  const clipBox = {
+    x: Math.max(0, left),
+    y: Math.max(0, top),
+    width: Math.min(right, view.width) - Math.max(0, left),
+    height: Math.min(bottom, view.height) - Math.max(0, top),
+  };
+  await page.screenshot({path: path.join(RAW, name + '.png'), clip: clipBox});
+  return clipBox;
+}
+
+// The website draws these crops at roughly half the width they were taken at, so they are taken
+// in a narrower window: the app's own rows pack tighter and its text lands near its real size
+// once the page scales the picture down. Still above the app's 900 px breakpoint, so this is
+// the same desktop layout, just less empty room across each row.
+const SITE_VIEW = {width: 1040, height: 900};
+async function siteShot(page, locators, name) {
+  const before = page.viewportSize();
+  await page.setViewportSize(SITE_VIEW);
+  await page.waitForTimeout(300);
+  const box = await clipRegion(page, locators, name);
+  await page.setViewportSize(before);
+  await page.waitForTimeout(300);
+  return box;
+}
 
 // The one-time "Going back keeps the agent running" hint, closed so the terminal shows more.
 async function dismissHint(page) {
@@ -107,6 +153,12 @@ test('media: demo screenshots, the phone approval flow and the cards', async ({p
     await expect(page.locator('#welcome-count')).toHaveText('Step 2 of 5');
     await expect(page.locator('#welcome-folder')).not.toContainText(host.dir);
     await shot(page, `setup-wizard-${scheme}`);
+    // The website's "how it works" step 1 shows the card alone, not the window holding it, and
+    // stops at the folder button: the typed-path field, the Continue row and the "Already set
+    // up? Skip setup" way out are all for someone sitting in front of the app. Cropping there
+    // also keeps the picture wide rather than tall, which is the shape the page draws it in.
+    await siteShot(page, [page.locator('#welcome-count'), page.locator('#welcome-projects'),
+      page.locator('#welcome-choose')], `site-setup-${scheme}`);
     await page.locator('#welcome-skip').click();
     await expect(page).toHaveURL(/#\/sessions$/);
     // The host checks each agent's sign-in in the background, a few seconds after the first
@@ -133,6 +185,10 @@ test('media: demo screenshots, the phone approval flow and the cards', async ({p
     await page.locator('#close-terminal').click();
     await expect(page.locator('#group-attention .session-row', {hasText: 'Fix cart rounding'})).toContainText('Needs you', {timeout: 10_000});
     await shot(page, `mac-sessions-${scheme}`);
+    // The website's hero shows this list, not the whole window: the heading that counts the
+    // sessions, and the rows under it with "Fix cart rounding" marked Needs you.
+    await siteShot(page, [page.locator('#sessions-page .section-title'), page.locator('#sessions')],
+      `site-sessions-${scheme}`);
 
     // The project switcher, cropped to the dialog: it lists projects by name, and the folder each
     // one lives in never appears, so the picture carries no path from this computer.
@@ -176,20 +232,20 @@ test('media: demo screenshots, the phone approval flow and the cards', async ({p
       await phone.locator('#setup-steps button', {hasText: 'Not now'}).click();
       await expect(phone.locator('#setup-steps li')).toHaveText([/Add Aterus to your Home Screen/, /Start a session/]);
       await phone.waitForTimeout(400);
-      await shot(phone, `phone-finish-setup-${scheme}`);
+      await phoneShot(phone, `phone-finish-setup-${scheme}`);
       await phone.locator('#setup-dismiss').click();
       await expect(setup).toBeHidden();
 
       const row = phone.locator('#group-attention .session-row', {hasText: 'Fix cart rounding'});
       await expect(row).toContainText('Needs you', {timeout: 10_000});
       await phone.waitForTimeout(400);
-      await shot(phone, `phone-sessions-${scheme}`);
+      await phoneShot(phone, `phone-sessions-${scheme}`);
 
       // The hero flow, one frame per step: open the question, answer it, see the result.
       const frames = [];
       const frame = async (ms) => {
         const name = `flow-${scheme}-${String(frames.length).padStart(2, '0')}`;
-        await shot(phone, name);
+        await phoneShot(phone, name);
         frames.push({file: name + '.png', ms});
       };
       await frame(1600);
@@ -198,13 +254,13 @@ test('media: demo screenshots, the phone approval flow and the cards', async ({p
       await dismissHint(phone);
       await phone.waitForTimeout(400);
       await frame(2200);
-      await shot(phone, `phone-question-${scheme}`);
+      await phoneShot(phone, `phone-question-${scheme}`);
 
       // The answer bar on its own: the agent's own choices, each one a full-width tap target.
       const bar = phone.locator('#answer-bar');
       await expect(bar).toBeVisible();
       await expect(bar.locator('.answer-option')).toHaveCount(3);
-      await clip(bar, `phone-answer-bar-${scheme}`);
+      await phoneClip(bar, `phone-answer-bar-${scheme}`);
 
       const answer = ANSWER;
       const field = phone.locator('#terminal-input');
@@ -222,7 +278,7 @@ test('media: demo screenshots, the phone approval flow and the cards', async ({p
       await expect(phone.locator('#answer-bar')).toBeHidden();
       await phone.waitForTimeout(400);
       await frame(3200);
-      await shot(phone, `phone-done-${scheme}`);
+      await phoneShot(phone, `phone-done-${scheme}`);
       fs.writeFileSync(path.join(RAW, `flow-${scheme}.json`), JSON.stringify(frames, null, 2));
 
       // The paired devices list, cropped: no QR code and no pairing address in the frame.
@@ -271,7 +327,7 @@ test('media: social preview and share image', async ({page}, testInfo) => {
       <p>Run coding agents on your own computer. Answer them from your phone.</p>
       <div class="agents">Claude Code · Codex · Gemini · OpenCode · Kiro · Pi</div>
     </div><div class="phone"></div></div></body></html>`);
-    await page.screenshot({path: path.join(RAW, name + '.png')});
+    await page.screenshot({path: path.join(RAW, name + '.png'), scale: 'css'});
   }
 });
 

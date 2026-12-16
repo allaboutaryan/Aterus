@@ -9,6 +9,7 @@
 - [ ] `npm run test:security` (host tests, isolated container)
 - [ ] `npm run test:e2e`, if the app changed
 - [ ] `node scripts/shell-digest.cjs`, if `host/public/` changed
+- [ ] `node scripts/pages-files.cjs`, if `backend/server.cjs` or `dist/published.json` changed
 
 ## Checklist
 

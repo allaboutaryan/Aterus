@@ -1,7 +1,13 @@
 'use strict';
-// Release 0.4.0: the downloads in dist/ are the ones releases.json describes, they were built
-// from this tree, they carry the license files, and the third-party notices name exactly what
-// the desktop build bundles (Python version, cloudflared hashes, pywinpty's license).
+// Release 0.4.0: the downloads built into dist/ are the ones release/releases.json describes, they were
+// built from this tree, they carry the license files, and the third-party notices name exactly
+// what the desktop build bundles (Python version, cloudflared hashes, pywinpty's license).
+//
+// The zips are build output and are not committed (.gitignore): the public site serves no
+// binary, and a release is published on GitHub. So in a source checkout there is nothing here
+// to check and this says so and stops, after the version and CHANGELOG checks that do not need
+// a build. The invariant that replaces it runs on every commit, in tests/site.cjs: dist/
+// carries no committed artifact, and no public page names a version that is not released.
 const assert = require('node:assert/strict');
 const crypto = require('node:crypto');
 const {execFileSync} = require('node:child_process');
@@ -50,10 +56,18 @@ const changelog = read('CHANGELOG.md');
 assert.match(changelog.match(/^## .*$/m)[0], /^## 0\.4\.0 \(\d{4}-\d{2}-\d{2}\)$/, 'the newest CHANGELOG entry is 0.4.0 with its date');
 assert.doesNotMatch(changelog, /^## Unreleased/m, 'nothing is left under Unreleased');
 
-// ---- releases.json describes the files in dist/ exactly.
-const releases = JSON.parse(read('dist/releases.json'));
+// ---- release/releases.json describes the files in dist/ exactly. It lives outside dist/
+// because dist/ is what the public site serves, and this record describes a build nobody
+// can download yet.
+const releases = JSON.parse(read('release/releases.json'));
 assert.equal(releases.host_version, version);
 assert.deepEqual(releases.artifacts.map(artifact => artifact.file).sort(), ['Aterus-host.zip', 'Aterus-mac-arm64.zip']);
+const missing = releases.artifacts.map(artifact => path.join(root, 'dist', artifact.file)).filter(file => !fs.existsSync(file));
+if (missing.length) {
+  console.log('SKIP: release ' + version + ': no desktop build in dist/, so there is nothing to check against it. ' +
+    'Run the desktop build first; tests/site.cjs checks what holds without one.');
+  process.exit(0);
+}
 for (const artifact of releases.artifacts) {
   const bytes = fs.readFileSync(path.join(root, 'dist', artifact.file));
   assert.equal(artifact.size_bytes, bytes.length, artifact.file + ' size');

@@ -12,6 +12,7 @@ const pkg = JSON.parse(read('package.json'));
 const lock = JSON.parse(read('package-lock.json'));
 const PLAYWRIGHT = '1.65.2';
 const BROWSERS = 'PLAYWRIGHT_BROWSERS_PATH=node_modules/.cache/ms-playwright';
+const TUNNEL_BROWSERS = 'PLAYWRIGHT_BROWSERS_PATH=.artifacts/tunnel-browsers';
 
 assert.equal(pkg.devDependencies['@playwright/test'], PLAYWRIGHT, 'exact pin, no range');
 for (const [name, version] of Object.entries(pkg.devDependencies)) assert.match(version, /^\d+\.\d+\.\d+$/, name + ' is exact-pinned');
@@ -33,7 +34,17 @@ assert.equal(pkg.scripts.start, 'node backend/server.cjs');
 assert.doesNotMatch(pkg.scripts.test, /e2e|playwright/, 'npm test does not run the browser tests');
 assert.equal(pkg.scripts['test:e2e'], 'node tests/e2e-setup.cjs && ' + BROWSERS + ' playwright test --config e2e/playwright.config.mjs');
 assert.equal(pkg.scripts['test:e2e:install'], BROWSERS + ' playwright install chromium');
+// The real-tunnel test is opt-in: it needs the internet and it turns phone access on. It keeps
+// its browsers in a scratch folder of its own, so the default run's cache stays Chromium only,
+// and the default run is told in so many words not to pick its file up.
+assert.equal(pkg.scripts['test:tunnel:install'], TUNNEL_BROWSERS + ' playwright install webkit chromium');
+assert.equal(pkg.scripts['test:tunnel'], 'node tests/e2e-setup.cjs && ' + TUNNEL_BROWSERS + ' playwright test --config e2e/tunnel.config.mjs');
+assert.doesNotMatch(pkg.scripts['test:e2e'], /tunnel/, 'the default browser run does not start a tunnel');
+assert.match(read('e2e/playwright.config.mjs'), /testIgnore: \/tunnel\\\.spec\\\.mjs\$\//, 'the default run skips the tunnel test');
+assert.match(read('e2e/tunnel.config.mjs'), /testMatch: \/tunnel\\\.spec\\\.mjs\$\//, 'and the tunnel run takes only that file');
 assert.match(read('.gitignore'), /^node_modules\/$/m, 'the browser cache is never committed');
+assert.match(read('.gitignore'), /^\.artifacts\/?$/m, 'and neither is the tunnel run\'s own browser folder');
+assert.match(read('.gitignore'), /^test-results\/?$/m, 'and neither is a run marker Playwright drops at the repo root');
 // The host download packs only host/, and the website serves an explicit allowlist (tests/backend.cjs).
 assert.doesNotMatch(read('host/release.py'), /e2e|playwright|node_modules/);
-console.log('PASS: Playwright ' + PLAYWRIGHT + ' exact-pinned dev dependency, no install scripts, browsers in the project cache, npm test and Render build unchanged');
+console.log('PASS: Playwright ' + PLAYWRIGHT + ' exact-pinned dev dependency, no install scripts, browsers in the project cache, the real-tunnel run opt-in and apart, npm test and Render build unchanged');
