@@ -8,6 +8,9 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="apple-touch-icon" href="/icon-180.png">
+  <!-- Declared, so a Chrome-based browser stops asking for /favicon.ico, which this host does
+       not serve: that was a 404 on every load, and on a phone it went over the tunnel. -->
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
   <title>Aterus · Agent workspace</title>
   <script src="/js/theme.js"></script>
   <link rel="stylesheet" href="/vendor/xterm.css">
@@ -122,6 +125,9 @@
       </div>
       <section id="setup-card" class="setup-card" aria-labelledby="setup-title" hidden>
         <h2 id="setup-title">Finish setting up</h2>
+        <!-- Once the phone has a session, the steps fold away behind this: what is left is
+             optional, and its buttons were competing with New session on the page itself. -->
+        <button id="setup-toggle" type="button" class="link-button" aria-expanded="true" aria-controls="setup-steps" hidden></button>
         <ol id="setup-steps" class="setup-steps"></ol>
         <p id="setup-note" class="setup-note" role="status"></p>
         <div id="setup-picture" hidden></div>
@@ -168,6 +174,7 @@
               <h3>Turn on phone access</h3>
               <p id="phone-status" class="phone-status" role="status">Checking connection…</p>
               <p id="phone-details" class="phone-note"></p>
+              <p id="phone-wait" class="phone-note" role="status" hidden></p>
               <div class="phone-actions">
                 <button id="phone-start" type="button" class="primary">Enable phone access</button>
                 <button id="phone-stop" type="button" class="secondary" hidden>Turn off tunnel</button>
@@ -176,6 +183,7 @@
             </li>
             <li id="pair-step-scan" class="pair-step">
               <h3>Scan the QR code with your phone</h3>
+              <p id="phone-pair-wait" class="phone-note" hidden></p>
               <button id="phone-create" type="button" class="primary" disabled>Create QR code</button>
               <img id="phone-qr" alt="QR code to pair a phone with this computer" width="224" height="224" hidden>
               <output id="phone-code" class="phone-code"></output>
@@ -270,6 +278,13 @@
           <button id="ended-archive" type="button" class="secondary" hidden>Archive</button>
         </div>
       </div>
+      <div id="session-waiting" class="notice" hidden>
+        <p id="session-waiting-text"></p>
+        <div class="notice-actions">
+          <button id="session-waiting-retry" type="button" class="primary">Try again</button>
+          <button id="session-waiting-back" type="button" class="secondary">Back to sessions</button>
+        </div>
+      </div>
       <p id="terminal-error" role="alert"></p>
     </section>
 
@@ -298,7 +313,7 @@
         <p>The startup link works once. To sign in again on this computer, choose <strong>Open Aterus</strong> in the desktop app; it creates a fresh link each time.</p>
         <h2>More help</h2>
         <ul class="link-list">
-          <li><a href="https://aterus.onrender.com/" target="_blank" rel="noopener noreferrer">Aterus website and downloads<span class="visually-hidden"> (opens in a new tab)</span></a></li>
+          <li><a href="https://aterus.pages.dev/" target="_blank" rel="noopener noreferrer">Aterus website and downloads<span class="visually-hidden"> (opens in a new tab)</span></a></li>
           <li><a href="https://github.com/allaboutaryan/Aterus/issues" target="_blank" rel="noopener noreferrer">Report an issue on GitHub<span class="visually-hidden"> (opens in a new tab)</span></a>. Never include sign-in links, pairing codes or private project content.</li>
         </ul>
       </div>

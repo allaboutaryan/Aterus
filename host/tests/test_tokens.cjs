@@ -132,11 +132,21 @@ function runTheme({stored, systemDark = false, storageThrows = false} = {}) {
   const store = new Map(stored === undefined ? [] : [['aterus-theme', stored]]);
   const listeners = [];
   const media = {matches: systemDark, addEventListener: (type, fn) => listeners.push(fn)};
-  const meta = {content: '#000000', getAttribute() { return this.content; }, setAttribute(key, value) { this[key] = value; }};
+  const meta = {content: '#000000', getAttribute(key) { return this[key] === undefined ? null : this[key]; },
+    setAttribute(key, value) { this[key] = value; }, removeAttribute(key) { delete this[key]; }};
   const root = {dataset: {}, style: {}};
   const failing = () => { throw new Error('storage blocked'); };
   const context = {
-    document: {documentElement: root, querySelector: selector => (selector === 'meta[name="theme-color"]' ? meta : null)},
+    // The app declares one plain theme-color meta, with no media, and carries no <picture>
+    // that switches on the scheme: the selectors the website uses find nothing here, which is
+    // how this script keeps working for both.
+    document: {
+      documentElement: root,
+      readyState: 'complete',
+      addEventListener() {},
+      querySelector: selector => (selector === 'meta[name="theme-color"]' ? meta : null),
+      querySelectorAll: selector => (selector === 'meta[name="theme-color"]' ? [meta] : []),
+    },
     localStorage: storageThrows ? {getItem: failing, setItem: failing}
       : {getItem: key => store.get(key) ?? null, setItem: (key, value) => store.set(key, String(value))},
     matchMedia: query => { assert.equal(query, '(prefers-color-scheme: dark)'); return media; },

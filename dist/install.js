@@ -60,25 +60,24 @@
     reload = true; byId('apply-update').disabled = true;
     registration.waiting.postMessage({type:'ATERUS_PORTAL_UPDATE'});
   });
-  // Everything the pages say about a release comes from releases.json, the file the release
-  // check keeps in step with the download: the size and SHA-256 on the install page, and on
-  // the home page the version, whether it is still a development build, and the recorded test
-  // counts. Nothing here is typed into the HTML, so none of it can drift.
-  const release = byId('platform-release'), counts = byId('test-counts');
-  if ((byId('mac-sha') || release || counts) && typeof fetch === 'function') {
-    fetch('releases.json', {cache: 'no-cache'}).then(response => (response.ok ? response.json() : null)).then(data => {
+  // Everything the pages say about a release comes from published.json, which describes the
+  // latest PUBLISHED release and nothing else: the version, and the size and SHA-256 beside
+  // the download. It is deliberately not release/releases.json — that file describes whatever
+  // is being built next, and a version nobody can download yet has no business on a public
+  // page. It is not in dist/ at all now, so this page could not fetch it if it tried.
+  // Nothing here is typed into the HTML, so none of it can drift from the release it names.
+  const release = byId('platform-release'), shown = byId('mac-version');
+  if ((byId('mac-sha') || release || shown) && typeof fetch === 'function') {
+    fetch('published.json', {cache: 'no-cache'}).then(response => (response.ok ? response.json() : null)).then(data => {
       const mac = data?.artifacts?.find(item => item.file === 'Aterus-mac-arm64.zip');
+      const version = /^\d+\.\d+\.\d+$/.test(data?.version || '') ? data.version : null;
       if (byId('mac-sha') && mac && /^[0-9a-f]{64}$/.test(mac.sha256) && Number.isFinite(mac.size_bytes)) {
-        byId('mac-size').textContent = ' · ' + Math.round(mac.size_bytes / 1048576) + ' MB';
+        byId('mac-size').textContent = '· ' + Math.round(mac.size_bytes / 1048576) + ' MB';
         byId('mac-sha').textContent = mac.sha256;
       }
-      if (release && /^\d+\.\d+\.\d+$/.test(data?.host_version || '')) {
-        release.textContent = ' v' + data.host_version + (data.stage === 'development' ? ' · development build' : '');
-      }
-      const result = data?.host_test_result, checks = data?.security_regressions_passed;
-      if (counts && result && [result.total, result.passed, result.skipped, checks].every(Number.isInteger)) {
-        counts.textContent = 'Checked in an isolated container: ' + result.passed + ' of ' + result.total +
-          ' host tests passed, ' + result.skipped + ' skipped, and ' + checks + ' security regression checks passed. ';
+      if (shown && version) shown.textContent = ' · v' + version;
+      if (release && version) {
+        release.textContent = ' (v' + version + ')';
       }
     }).catch(() => {});
   }

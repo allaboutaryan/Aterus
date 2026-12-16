@@ -230,13 +230,44 @@ function setup({eventSource = true} = {}) {
   {
     const {h, clock} = setup();
     await openTerminal(SESSION);
-    for (let i = 0; i < 3; i++) {
+    // Just past this attempt's backoff (1 s, 2 s, 4 s with the jitter pinned to 1), and no
+    // further: a reopened stream left alone for FIRST_EVENT_MS would start polling for that
+    // reason instead, which is the next rule down and not what this one is about.
+    for (const reopenBy of [1100, 2100, 4100]) {
       latest().emit('ping');
       latest().fail(); await tick();
-      await clock.advance(5000);
+      await clock.advance(reopenBy);
     }
     assert.equal(FakeEventSource.opened.length, 3, 'no endless one-second reconnects');
     assert(h.requests('GET /api/output').length > 0, 'polling took over');
+    closeTerminal();
+  }
+
+  // On a connection the host says cannot carry a stream, the page does not open one at all:
+  // waiting out the fallback on every open and every reload is what made the terminal look
+  // broken on a phone. Polling starts at once, and still starts at once after a reopen.
+  {
+    const {h, clock} = setup();
+    store.state = state({live_output: 'poll'});
+    await openTerminal(SESSION);
+    assert.equal(FakeEventSource.opened.length, 0, 'no stream over a buffering connection');
+    assert(h.requests('GET /api/output').length > 0, 'output arrives by polling from the first moment');
+    assert.equal(clock.intervals().length, 1, 'one polling timer');
+    closeTerminal();
+    await openTerminal(SESSION);
+    assert.equal(FakeEventSource.opened.length, 0, 'still no stream after reopening');
+    closeTerminal();
+  }
+
+  // And the same page on this computer still streams: the flag is about the connection, not
+  // the device. A manually configured HTTPS origin is somebody else's proxy and keeps its
+  // stream too, which is why the host sends 'stream' for anything but its own Quick Tunnel.
+  {
+    const {h} = setup();
+    store.state = state({live_output: 'stream'});
+    await openTerminal(SESSION);
+    assert.equal(FakeEventSource.opened.length, 1, 'a stream is opened as usual');
+    assert.equal(h.requests('GET /api/output').length, 0, 'no polling while streaming');
     closeTerminal();
   }
 
@@ -252,12 +283,15 @@ function setup({eventSource = true} = {}) {
     closeTerminal();
   }
 
-  // Buffering: no event at all within 20 s of opening closes the stream and polls instead.
+  // Buffering: no event at all within 3 s of opening closes the stream and polls instead. The
+  // host sends a state event as soon as the stream opens, so on a connection that passes one
+  // through there is nothing to wait for. This was 20 s, and 20 s is what a phone on a Quick
+  // Tunnel sat through, looking at an empty terminal, before anything was drawn.
   {
     const {h, clock} = setup();
     await openTerminal(SESSION);
     const source = latest();
-    await clock.advance(19_999);
+    await clock.advance(2_999);
     assert.equal(source.closed, false);
     await clock.advance(1);
     assert.equal(source.closed, true, 'a silent stream is closed');
@@ -267,11 +301,11 @@ function setup({eventSource = true} = {}) {
     closeTerminal();
   }
 
-  // Any event (a ping is enough) within 20 s keeps the stream.
+  // Any event (a ping is enough) before that deadline keeps the stream, for good.
   {
     const {h, clock} = setup();
     await openTerminal(SESSION);
-    await clock.advance(5000);
+    await clock.advance(2000);
     latest().emit('ping');
     await clock.advance(60_000);
     assert.equal(latest().closed, false);
@@ -718,5 +752,5 @@ function setup({eventSource = true} = {}) {
     assert.equal(h.requests('GET /api/state').length, 1);
   }
 
-  console.log('PASS: live output streams with resume, backoff, 401 probe, 20 s buffering fallback and polling fallback; connection states online, reconnecting, offline, signed out and host restarted; a poll that is accepted and never answered is given a deadline and then called lost (fixtures only)');
+  console.log('PASS: live output streams with resume, backoff, 401 probe, 3 s buffering fallback, no stream at all where the host says one would be held; connection states online, reconnecting, offline, signed out and host restarted; a poll that is accepted and never answered is given a deadline and then called lost (fixtures only)');
 })().catch(error => { console.error(error); process.exit(1); });
