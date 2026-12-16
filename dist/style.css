@@ -396,8 +396,10 @@ main > section, main > .wrap { padding-block: var(--md-sys-spacing-12); }
 }
 @media (min-width: 600px) {
   /* Tall enough to hold the window with the phone standing below its bottom-right corner.
-     A ratio rather than a fixed height, so the pair keeps its composition at every width. */
-  .device-stack { display: block; aspect-ratio: 19 / 16; }
+     A ratio rather than a fixed height, so the pair keeps its composition at every width.
+     This ratio is the whole cost of the picture in page height: at 19/18 the page grows
+     51-76 px over 19/16 (measured at 600, 768, 1024 and 1440); 19/19 costs 76-114 px. */
+  .device-stack { display: block; aspect-ratio: 19 / 18; }
   .window-shot {
     display: block;
     border-radius: var(--md-sys-shape-corner-large);
@@ -406,12 +408,18 @@ main > section, main > .wrap { padding-block: var(--md-sys-spacing-12); }
     overflow: hidden;
   }
   /* The phone stands at the window's bottom-right corner, low enough that it covers only the
-     last session row. Set any higher it hides the "Needs you" chip, which sits within 34 px of
-     the crop's right edge and is the one thing this picture exists to show; set to the left it
-     hides the session titles instead. */
+     session rows below the "Needs you" chip. Set any higher it hides that chip, which sits
+     286 px down a 784 px-tall crop and within 67 px of its right edge, and is the one thing
+     this picture exists to show; set wider, and it reaches the session titles instead.
+       The phone's top sits at (18/19 - width x 2.1641) of the stack's width, against the
+     chip's bottom at 0.1956 of it, so each extra percent of width costs 2.16 % of clearance.
+     Measured clearance over the chip at 600, 768, 1024 and 1440: 30-35 px at 32 %/19:18,
+     against 21-24 px at the old 28 %/19:16 and 14-16 px at 36 %/19:19. 32 % is the largest
+     round width that stays inside the 80 px height budget and still clears the chip by more
+     than the old pair did. */
   .phone-shot {
     position: absolute; inset-inline-end: calc(-1 * var(--md-sys-spacing-6)); inset-block-end: 0;
-    width: 28%; max-width: 10rem;
+    width: 32%; max-width: 12rem;
   }
   .visual-caption { margin-inline: var(--md-sys-spacing-auto); }
 }
@@ -767,6 +775,23 @@ main details > p { margin-block-start: var(--md-sys-spacing-3); color: var(--md-
   font-weight: var(--md-sys-typescale-weight-medium);
 }
 .agent-table td + td { margin-block-start: var(--md-sys-spacing-4); }
+/* Below the table breakpoint every row is a card, so each cell says which column it is.
+   Decorative: the real column names are the <th scope="col"> headers, which a screen
+   reader already announces with every cell, so these are aria-hidden to avoid saying it
+   twice. Hidden again at the breakpoint, where the headers are visible. */
+.agent-cell-label {
+  display: block;
+  margin-block-end: var(--md-sys-spacing-2);
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: var(--md-sys-typescale-label-medium-size);
+  line-height: var(--md-sys-typescale-label-medium-line);
+  letter-spacing: var(--md-sys-typescale-label-medium-tracking);
+  font-weight: var(--md-sys-typescale-weight-medium);
+  text-transform: uppercase;
+}
+/* A note folds away so the agent it belongs to is not buried under it. main details
+   gives it the card and the chevron; this is the gap from the link above it. */
+.agent-note { margin-block-start: var(--md-sys-spacing-3); }
 /* One command, its own block, with the button that copies it so nothing is retyped by hand. */
 .command {
   display: flex; flex-wrap: wrap; align-items: center; gap: var(--md-sys-spacing-3);
@@ -825,6 +850,7 @@ main details > p { margin-block-start: var(--md-sys-spacing-3); color: var(--md-
   .agent-table th:first-child + th { width: 38%; }
   .agent-table th:last-child { width: 50%; }
   .agent-table td + td { margin-block-start: var(--md-sys-spacing-0); }
+  .agent-cell-label { display: none; }
   .command {
     display: inline;
     margin-block-start: var(--md-sys-spacing-0);
