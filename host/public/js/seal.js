@@ -8,6 +8,7 @@
 
 const VERSION = 1;
 const NONCE = 12;
+const COUNTER = 8;
 const SEND = {host: 'aterus relay v1 host->phone', phone: 'aterus relay v1 phone->host'};
 
 const subtle = () => globalThis.crypto.subtle;
@@ -67,20 +68,70 @@ export async function derive(privateKey, peerPublic, role, ownPublic) {
   };
 }
 
-export async function seal(sending, plaintext) {
+// What a frame is bound to besides its own bytes: the version, the counter and the room id.
+//
+// A random nonce keeps two frames from looking alike. It does not keep one from being sent
+// twice, and typed input or an approval replayed is a real instruction the second time as well.
+// So the counter sits inside the tag's reach, and so does the room — which is what keeps a frame
+// recorded in one room from being offered as a frame of another.
+export function extra(room, counter) {
+  if (typeof room !== 'string' || !room) throw new Error('A room is a non-empty id');
+  if (!Number.isSafeInteger(counter) || counter < 1) throw new Error('A counter is a whole number from 1 upwards');
+  const id = new TextEncoder().encode(room);
+  const bytes = new Uint8Array(1 + COUNTER + id.length);
+  bytes[0] = VERSION;
+  new DataView(bytes.buffer).setBigUint64(1, BigInt(counter));
+  bytes.set(id, 1 + COUNTER);
+  return bytes;
+}
+
+export async function seal(sending, plaintext, room, counter) {
+  const header = extra(room, counter);
   const nonce = globalThis.crypto.getRandomValues(new Uint8Array(NONCE));
-  const sealed = new Uint8Array(await subtle().encrypt({name: 'AES-GCM', iv: nonce}, sending, plaintext));
-  const frame = new Uint8Array(1 + NONCE + sealed.length);
-  frame[0] = VERSION;
-  frame.set(nonce, 1);
-  frame.set(sealed, 1 + NONCE);
+  const sealed = new Uint8Array(await subtle().encrypt(
+    {name: 'AES-GCM', iv: nonce, additionalData: header}, sending, plaintext));
+  const frame = new Uint8Array(1 + COUNTER + NONCE + sealed.length);
+  frame.set(header.subarray(0, 1 + COUNTER), 0);
+  frame.set(nonce, 1 + COUNTER);
+  frame.set(sealed, 1 + COUNTER + NONCE);
   return frame;
 }
 
-export async function open(receiving, frame) {
+// Returns {plaintext, counter}. `last` is the highest counter this direction has accepted; a
+// frame at or below it is refused before the caller ever sees it, so a replayed frame and one
+// that arrives out of order are refused by the same rule. The relay may repeat and reorder what
+// crosses it, and neither is given the benefit of the doubt.
+export async function open(receiving, frame, room, last = 0) {
   const bytes = new Uint8Array(frame);
-  if (bytes.length <= 1 + NONCE || bytes[0] !== VERSION) throw new Error('Unreadable frame');
+  if (bytes.length <= 1 + COUNTER + NONCE || bytes[0] !== VERSION) throw new Error('Unreadable frame');
+  const counter = Number(new DataView(bytes.buffer, bytes.byteOffset).getBigUint64(1));
+  if (!Number.isSafeInteger(counter)) throw new Error('Unreadable frame');
+  if (counter <= last) throw new Error('Frame already seen');
   const plain = await subtle().decrypt(
-    {name: 'AES-GCM', iv: bytes.subarray(1, 1 + NONCE)}, receiving, bytes.subarray(1 + NONCE));
-  return new Uint8Array(plain);
+    {name: 'AES-GCM', iv: bytes.subarray(1 + COUNTER, 1 + COUNTER + NONCE), additionalData: extra(room, counter)},
+    receiving, bytes.subarray(1 + COUNTER + NONCE));
+  return {plaintext: new Uint8Array(plain), counter};
+}
+
+// The two keys, the room and the counters together: the one place the replay rule lives, so no
+// caller has to remember it. Counters are plain numbers so they can be written down and read
+// back when the phone reopens.
+export function channel({send, receive, room, sent = 0, received = 0}) {
+  const state = {send, receive, room, sent, received};
+  return {
+    get sent() { return state.sent; },
+    get received() { return state.received; },
+    get room() { return state.room; },
+    keys: () => ({send: state.send, receive: state.receive}),
+    async seal(plaintext) {
+      const frame = await seal(state.send, plaintext, state.room, state.sent + 1);
+      state.sent += 1;
+      return frame;
+    },
+    async open(frame) {
+      const {plaintext, counter} = await open(state.receive, frame, state.room, state.received);
+      state.received = counter;
+      return plaintext;
+    },
+  };
 }

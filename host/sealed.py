@@ -15,6 +15,8 @@ import os
 
 VERSION = 1
 NONCE = 12
+COUNTER = 8
+LIMIT = 2 ** (COUNTER * 8) - 1
 # One key per direction, from the same secret. A frame sealed for the phone cannot be replayed
 # back at the computer, because the computer opens with the other direction's key.
 INFO = {'host': b'aterus relay v1 host->phone', 'phone': b'aterus relay v1 phone->host'}
@@ -94,17 +96,68 @@ def derive(secret, peer_public, role, own_public):
     return key(INFO[role]), key(INFO[other])
 
 
-def seal(sending, plaintext, nonce=None):
+def extra(room, counter):
+    """What a frame is bound to besides its own bytes: the version, the counter and the room.
+
+    A random nonce stops two frames from looking alike. It does not stop one from being sent
+    twice: a relay that keeps a copy of a frame can send it again, and typed input or an approval
+    replayed is a real instruction the second time too. So the counter travels inside the tag's
+    reach — change it and the frame will not open — and so does the room, which is what stops a
+    frame recorded in one room from being offered as a frame of another.
+    """
+    if not isinstance(room, str) or not room:
+        raise ValueError('A room is a non-empty id')
+    if not isinstance(counter, int) or isinstance(counter, bool) or not 1 <= counter <= LIMIT:
+        raise ValueError('A counter is a whole number from 1 upwards')
+    return bytes([VERSION]) + counter.to_bytes(COUNTER, 'big') + room.encode('ascii')
+
+
+def seal(sending, plaintext, room, counter, nonce=None):
+    """One frame: version, counter, nonce, then the sealed bytes. The caller owns the counter."""
     from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+    header = extra(room, counter)[:1 + COUNTER]
     nonce = os.urandom(NONCE) if nonce is None else nonce
     if len(nonce) != NONCE:
         raise ValueError('A nonce is 12 bytes')
-    return bytes([VERSION]) + nonce + AESGCM(sending).encrypt(nonce, plaintext, None)
+    return header + nonce + AESGCM(sending).encrypt(nonce, plaintext, extra(room, counter))
 
 
-def open_frame(receiving, frame):
+def open_frame(receiving, frame, room, last=0):
+    """Open a frame and return (plaintext, counter), refusing anything already seen.
+
+    `last` is the highest counter this direction has accepted. A frame at or below it is refused
+    without being handed to the caller, so a replayed frame and a frame arriving out of order are
+    both refused by the same rule: the relay may reorder and repeat, and neither is trusted.
+    """
     from cryptography.hazmat.primitives.ciphers.aead import AESGCM
     frame = bytes(frame)
-    if len(frame) <= 1 + NONCE or frame[0] != VERSION:
+    if len(frame) <= 1 + COUNTER + NONCE or frame[0] != VERSION:
         raise ValueError('Unreadable frame')
-    return AESGCM(receiving).decrypt(frame[1:1 + NONCE], frame[1 + NONCE:], None)
+    counter = int.from_bytes(frame[1:1 + COUNTER], 'big')
+    if counter <= last:
+        raise ValueError('Frame already seen')
+    nonce = frame[1 + COUNTER:1 + COUNTER + NONCE]
+    plaintext = AESGCM(receiving).decrypt(nonce, frame[1 + COUNTER + NONCE:], extra(room, counter))
+    return plaintext, counter
+
+
+class Channel:
+    """The two keys, the room, and the counters: the place the replay rule cannot be forgotten.
+
+    Anything that sends or receives on the relay goes through one of these rather than calling
+    seal and open_frame itself, so there is exactly one copy of "never accept a counter twice".
+    """
+
+    def __init__(self, sending, receiving, room, sent=0, received=0):
+        self.sending, self.receiving, self.room = sending, receiving, room
+        self.sent, self.received = sent, received
+
+    def seal(self, plaintext, nonce=None):
+        frame = seal(self.sending, plaintext, self.room, self.sent + 1, nonce)
+        self.sent += 1
+        return frame
+
+    def open(self, frame):
+        plaintext, counter = open_frame(self.receiving, frame, self.room, self.received)
+        self.received = counter
+        return plaintext
