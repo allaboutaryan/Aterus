@@ -8,6 +8,7 @@ import threading
 import time
 import unicodedata
 from urllib.parse import urlsplit
+import sealed
 from errors import ApiError
 from vendor.qrcodegen import QrCode
 
@@ -60,7 +61,23 @@ class PairingGate:
             self.codes.clear();self.codes[code]=self.clock()+600
             return {'code':code,'expires_in':600}
 
-    def request(self, code, name):
+    def channel(self, public_key):
+        """This computer's half of a sealed channel for one phone, or None if it cannot make one.
+
+        A fresh key pair and a fresh room per pairing, so pairing a phone again rotates both. A
+        host without the cryptography package simply has no relay to offer; pairing still works
+        and the quick tunnel is still there, unchanged and still off until you choose it.
+        """
+        if not public_key or not sealed.available():
+            return None
+        try:
+            sealed.load_public(public_key)
+        except Exception:
+            raise ApiError('That phone sent a key this computer cannot read. Scan a new QR code on the phone.', 'PAIRING_KEY_INVALID')
+        secret, public = sealed.generate()
+        return {'room': sealed.b64(secrets.token_bytes(32)), 'secret': secret, 'public': public, 'peer': str(public_key)}
+
+    def request(self, code, name, public_key=None):
         with self.lock:
             now=self.clock()
             while self.attempts and self.attempts[0] < now-600:self.attempts.popleft()
@@ -74,11 +91,12 @@ class PairingGate:
             self.pending={key:r for key,r in self.pending.items() if r['expires_at']>now}
             if len(self.pending)>=32:raise ApiError('Too many pending devices. Reject unused requests on the computer.','PAIRING_FULL')
             self.codes.pop(code)
+            channel=self.channel(public_key)
             identity,secret=secrets.token_hex(16),secrets.token_urlsafe(32)
             verification=str(secrets.randbelow(1000000)).zfill(6)
             self.pending[identity]={'id':identity,'name':clean_device_name(name),
                 'hash':hashlib.sha256(secret.encode()).hexdigest(),'verification':verification,
-                'expires_at':min(expiry,now+300),'state':'pending','misses':0}
+                'expires_at':min(expiry,now+300),'state':'pending','misses':0,'channel':channel}
             return {'id':identity,'secret':secret,'verification':verification,'expires_in':int(min(expiry-now,300))}
 
     def requests(self):
@@ -116,9 +134,13 @@ class PairingGate:
             if record['expires_at']<=self.clock():return {'state':'expired'},None
             state=record['state']
             if state=='approved':
-                token=self.issue_device(record['name'])
+                channel=record.get('channel')
+                token=self.issue_device(record['name'], channel=(channel['room'],channel['secret'],channel['peer']) if channel else None)
                 record['state']='claimed'
-                return {'state':'approved'},token
+                answer={'state':'approved'}
+                if channel:
+                    answer['relay']={'room':channel['room'],'public':channel['public']}
+                return answer,token
             if state=='claimed':return {'state':'expired'},None
             return {'state':state},None
 

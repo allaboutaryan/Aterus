@@ -55,7 +55,7 @@ const load = file => import(pathToFileURL(path.join(PUBLIC, 'js', file)).href);
 (async () => {
   const realSetTimeout = setTimeout;
   const {store} = await load('store.js');
-  const {claimPairCode, createPhonePairing} = await load('views/auth.js');
+  const {claimPairCode, createPhonePairing, sealedChannel, forgetChannel} = await load('views/auth.js');
   const {bindDevices} = await load('views/devices.js');
 
   // Phone: fragment code is claimed and stripped, the secret stays in memory.
@@ -196,6 +196,63 @@ const load = file => import(pathToFileURL(path.join(PUBLIC, 'js', file)).href);
     assert.doesNotMatch(source, /localStorage|sessionStorage|caches\./, 'pair request secret stays in memory');
     assert.doesNotMatch(source, /\.prepend\(|createElement\('section'\)/, 'no runtime panel injection');
   }
+  // ---- The sealed channel is agreed while pairing, and only once the owner has approved.
+  {
+    const sealing = setup(store);
+    forgetChannel();
+    assert.equal(sealedChannel(), null, 'nothing is agreed before a pairing');
+
+    // The computer's half, made here the way the computer makes it.
+    const seal = await load('seal.js');
+    const computer = await seal.generate();
+    let offered = null, relay = null;
+    createPhonePairing({onApproved: async () => {}});
+    sealing.setHandler(async (url, body) => {
+      if (url === '/api/pair-request') {
+        offered = body.public;
+        return {id: 'r2', secret: 's2', verification: '112233', expires_in: 600};
+      }
+      if (url === '/api/pair-status') return {state: 'approved', relay};
+      throw new Error('unexpected endpoint ' + url);
+    });
+
+    // A pairing the computer cannot seal: no relay block, and pairing still works.
+    relay = null;
+    sealing.$('pair-code').value = 'ABC123';
+    await sealing.$('pair-form').onsubmit({preventDefault() {}});
+    assert.match(offered || '', /^[A-Za-z0-9_-]{87}$/, 'the phone offers a P-256 public key');
+    assert.notEqual(offered, (await seal.generate()).public, 'and a different one each time');
+    await sealing.timers.shift()();
+    assert.equal(sealedChannel(), null, 'a computer that cannot seal gets no channel, and pairs anyway');
+
+    // A pairing the computer can seal.
+    const room = 'R'.repeat(43);
+    relay = {room, public: computer.public};
+    sealing.$('pair-code').value = 'ABC123';
+    await sealing.$('pair-form').onsubmit({preventDefault() {}});
+    const phonePublic = offered;
+    await sealing.timers.shift()();
+    const agreed = sealedChannel();
+    assert.ok(agreed, 'the phone agreed a channel');
+    assert.equal(agreed.room, room, 'and knows which room to meet in');
+
+    // The two halves really are one channel: what the computer seals, this phone opens.
+    const computerKeys = await seal.derive(computer.privateKey, phonePublic, 'host', computer.public);
+    const message = new TextEncoder().encode('Which project should agents work in?');
+    const frame = await seal.seal(computerKeys.send, message);
+    assert.equal(Buffer.from(await seal.open(agreed.receive, frame)).toString(), 'Which project should agents work in?');
+    const reply = await seal.seal(agreed.send, new TextEncoder().encode('y'));
+    assert.equal(Buffer.from(await seal.open(computerKeys.receive, reply)).toString(), 'y');
+
+    // A key the owner never approved opens nothing.
+    const stranger = await seal.generate();
+    const strangerKeys = await seal.derive(stranger.privateKey, phonePublic, 'host', stranger.public);
+    await assert.rejects(() => seal.open(strangerKeys.receive, reply), 'an unpaired computer reads nothing');
+
+    forgetChannel();
+    assert.equal(sealedChannel(), null, 'signing out gives up the channel');
+  }
+
   setGlobal('setTimeout', realSetTimeout);
-  console.log('PASS: immediate fragment stripping, memory-only pending pairing, grouped code to type on the computer, approved/rejected/expired/invalid states with one way back, disconnected QR invalidation, static Devices view (fixtures only)');
+  console.log('PASS: immediate fragment stripping, memory-only pending pairing, grouped code to type on the computer, approved/rejected/expired/invalid states with one way back, disconnected QR invalidation, static Devices view, sealed channel agreed at approval (fixtures only)');
 })().catch(error => { console.error(error); process.exitCode = 1; });

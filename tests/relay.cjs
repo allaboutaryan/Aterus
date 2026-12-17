@@ -167,5 +167,34 @@ const request = (url, {upgrade = true} = {}) => ({
     assert.ok(!config.includes(binding), 'no ' + binding + ' binding: data cannot go where there is no door');
   }
 
-  console.log('PASS: relay routes by room id alone, serves one WebSocket door, holds two parties, forwards only sealed bytes, keeps the object hibernatable (fixtures only)');
+  // ---- What the relay carries, it cannot read. The frames here are the real ones from
+  // host/tests/seal-vectors.json, sealed by the browser's half of the channel, and the room is
+  // handed them exactly as a paired computer would send them.
+  const vectors = JSON.parse(fs.readFileSync(path.join(ROOT, 'host/tests/seal-vectors.json'), 'utf8'));
+  const unb64 = value => Buffer.from(value, 'base64url');
+  const sealedRoom = new Room(new FakeState());
+  const sender = (await sealedRoom.fetch(request('https://r.example/r/' + ROOM + '?role=host'))).webSocket.peer;
+  const receiver = (await sealedRoom.fetch(request('https://r.example/r/' + ROOM + '?role=phone'))).webSocket.peer;
+
+  for (const vector of vectors.frames) {
+    const frame = unb64(vector.frame);
+    const plaintext = unb64(vector.plaintext);
+    sealedRoom.webSocketMessage(sender, frame.buffer.slice(frame.byteOffset, frame.byteOffset + frame.byteLength));
+    const forwarded = Buffer.from(receiver.sent.at(-1));
+    assert.ok(forwarded.equals(frame), 'the frame crosses unchanged');
+    // Every run of four bytes or more of the message, looked for in what the relay forwarded.
+    for (let length = 4; length <= plaintext.length; length++) {
+      for (let start = 0; start + length <= plaintext.length; start++) {
+        assert.ok(!forwarded.includes(plaintext.subarray(start, start + length)),
+          'the relay forwarded a piece of the plaintext: ' + JSON.stringify(plaintext.subarray(start, start + length).toString()));
+      }
+    }
+  }
+  // The room is the only thing that saw those frames, and it kept none of them.
+  assert.deepEqual(sealedRoom.state.storageCalls, [], 'the relay stores nothing it carried');
+  assert.ok(!('keys' in sealedRoom) && !('secret' in sealedRoom), 'the relay holds no key to read them with');
+  assert.ok(!fs.readFileSync(path.join(ROOT, 'relay/src/worker.mjs'), 'utf8').includes('crypto'),
+    'the relay has no use for a cipher: it never looks inside a frame');
+
+  console.log('PASS: relay routes by room id alone, serves one WebSocket door, holds two parties, forwards only sealed bytes, keeps the object hibernatable, and carries sealed frames it cannot read (fixtures only)');
 })().catch(error => { console.error(error); process.exitCode = 1; });
