@@ -5,6 +5,9 @@
 !LICENSE-MIT
 !LICENSE-APACHE
 !THIRD_PARTY_NOTICES.md
+# The two documents describing the build, for the release checks; nothing else in release/.
+!release/releases.json
+!release/RELEASE-NOTES.md
 host/**/__pycache__/
 host/.aterus-data/
 host/.build-venv/

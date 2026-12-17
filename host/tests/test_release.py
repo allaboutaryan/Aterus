@@ -1,4 +1,5 @@
 from pathlib import Path
+import json
 import tempfile
 import unittest
 import zipfile
@@ -57,3 +58,27 @@ class ReleaseTests(unittest.TestCase):
                 (source/name).parent.mkdir(parents=True,exist_ok=True);(source/name).write_text('source')
             (source/'public').mkdir()
             with self.assertRaises(ValueError):release.build(source,root/'release.zip')
+
+
+class ReleaseDocuments(unittest.TestCase):
+    # The two documents describing the build live beside host/, in release/, and never in dist/,
+    # which is what the public site serves. host/Dockerfile.security copies release/ into the image
+    # so these run sealed: if either document moves back, or the version it describes drifts from
+    # host/VERSION, the container suite says so and not only npm test.
+    def documents(self):
+        root=Path(release.__file__).resolve().parent.parent/'release'
+        self.assertTrue(root.is_dir(),'release/ sits beside host/ (host/Dockerfile.security copies it)')
+        return root
+
+    def test_both_documents_are_beside_host_and_never_inside_the_bundle(self):
+        root=self.documents()
+        for name in ('releases.json','RELEASE-NOTES.md'):
+            self.assertTrue((root/name).is_file(),'release/'+name+' is where the release tooling reads it')
+            self.assertNotIn(name,release.FILES,name+' never ships inside the host bundle')
+
+    def test_the_described_build_is_the_version_the_host_reports(self):
+        root=self.documents()
+        version=(Path(release.__file__).resolve().parent/'VERSION').read_text().strip()
+        described=json.loads((root/'releases.json').read_text())
+        self.assertEqual(described['host_version'],version,'release/releases.json describes host/VERSION')
+        self.assertIn(version,(root/'RELEASE-NOTES.md').read_text(),'the notes name the version being built')

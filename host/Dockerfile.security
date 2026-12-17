@@ -8,5 +8,9 @@ RUN python3 -m pip install --no-cache-dir --disable-pip-version-check --require-
 COPY host/ ./
 # Project license files sit beside host/, as in the repo, so release bundle tests can see them.
 COPY LICENSE LICENSE-MIT LICENSE-APACHE THIRD_PARTY_NOTICES.md /work/
+# The documents describing the build sit beside host/ too, in release/ and not in dist/, which
+# is what the public site serves. Copying them lets the sealed image check they are still there
+# and still agree with host/VERSION, so a path regression fails here and not only in npm test.
+COPY release/releases.json release/RELEASE-NOTES.md /work/release/
 USER 65534:65534
 CMD ["python3", "-m", "unittest", "discover", "-s", "tests", "-v"]
