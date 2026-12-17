@@ -34,7 +34,9 @@ export async function api(path, body, {signal, fallback = 'Request failed'} = {}
     throw unreachable();
   }
   if (!response.ok) {
-    if (response.status === 401) unauthorized();
+    // Awaited: a revoked device gives up its sealed channel before anything else happens, so
+    // the key is off the device by the time the page says it has been signed out.
+    if (response.status === 401) await unauthorized();
     // `code` is the host's stable error code; branch on it, not on the message text.
     throw Object.assign(new Error(data.error || fallback), {code: data.code || 'UNKNOWN', status: response.status});
   }
