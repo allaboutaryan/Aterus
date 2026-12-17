@@ -74,6 +74,31 @@ const request = (url, {upgrade = true} = {}) => ({
   assert.equal(await status('https://r.example/r/' + ROOM + '?role=watcher'), 400, 'an unknown role is refused');
   assert.deepEqual(reached, [], 'none of those reached a Durable Object either');
 
+  // ---- The relay serves no part of the app, and that is load-bearing. The signed shell
+  // detects tampering with the shell files only while the service worker doing the checking is
+  // itself unchanged: sw.js is not covered by the signature it verifies, and a browser takes a
+  // fresh sw.js from the origin whenever it likes, which no worker can refuse. An origin that
+  // serves sw.js can therefore serve one with the checks taken out. The relay is kept out of
+  // that position the only way that holds — by having nothing to serve. Every shell path,
+  // sw.js included, is a 404 here. The list is read from the host so that a file added to the
+  // shell is covered on the day it is added, not the day somebody remembers this test.
+  const hosted = fs.readFileSync(path.join(ROOT, 'host', 'http_server.py'), 'utf8');
+  const listed = /SHELL_FILES = \(([\s\S]*?)\n\)/.exec(hosted);
+  assert.ok(listed, 'the host still lists its shell files in a tuple');
+  const shell = listed[1].split('\n').map(line => line.replace(/#.*$/, '')).join('\n')
+    .match(/'[^']+'/g).map(name => name.slice(1, -1));
+  assert.ok(shell.includes('sw.js'), 'sw.js is one of the files the host serves');
+  assert.ok(shell.includes('js/main.js'), 'so is the shell JavaScript');
+  assert.ok(shell.length > 40, 'the whole list was read, not a fragment of it: ' + shell.length);
+  for (const name of ['', 'index.html', ...shell]) {
+    assert.equal(await status('https://r.example/' + name, {upgrade: false}), 404,
+      'the relay does not serve /' + name);
+    // And not to an upgrade request either, in case a shell path is ever shaped like a room.
+    assert.equal(await status('https://r.example/' + name), 404,
+      'the relay does not serve /' + name + ' to a WebSocket request');
+  }
+  assert.deepEqual(reached, [], 'no request for a shell file reached a Durable Object');
+
   // ---- Routing: the room id names the object, so the same id is the same room and a different
   // id is a different one. This is the whole addressing scheme.
   assert.equal(await status('https://r.example/r/' + ROOM + '?role=host'), 101);

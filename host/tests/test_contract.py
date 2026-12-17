@@ -2566,9 +2566,31 @@ class AssetContract(ContractCase):
         for path, name in http_server.ASSETS.items():
             with self.subTest(path):
                 response = self.request('GET', path)
+                if not (http_server.PUBLIC / name).exists():
+                    # The signed shell is the only listed file that may be absent: a build that
+                    # was never signed has no manifest and no signature. It must read as missing,
+                    # not as a server error, because that is the answer the service worker takes
+                    # to mean "this build is not signed".
+                    self.assertIn(name, ('shell.json', 'shell-signature.txt'))
+                    self.assertEqual(response.status, 404)
+                    self.assertEqual(response.json()['code'], 'NOT_FOUND')
+                    continue
                 self.assertEqual(response.status, 200)
                 self.assertEqual(response.headers['Content-Type'], http_server.CONTENT_TYPES[Path(name).suffix])
         self.assertTrue(self.request('GET', '/js/main.js').headers['Content-Type'].startswith('text/javascript'))
+
+    def test_a_signed_shell_has_a_content_type_waiting_for_it(self):
+        """The absent case is above. The container is read-only, so a signed build cannot be
+        staged here; what can be checked is that the two files are listed, that each has an
+        explicit content type, and that neither would be served as something else."""
+        import http_server
+        self.assertEqual(http_server.CONTENT_TYPES['.json'], 'application/json')
+        self.assertEqual(http_server.CONTENT_TYPES['.txt'], 'text/plain; charset=utf-8')
+        for name in ('shell.json', 'shell-signature.txt'):
+            with self.subTest(name):
+                self.assertIn(name, http_server.SHELL_FILES)
+                self.assertEqual(http_server.ASSETS['/' + name], name)
+                self.assertIn(Path(name).suffix, http_server.COMPRESSIBLE)
 
     def test_no_directory_or_unlisted_file_serving(self):
         for path in ('/vendor/', '/vendor', '/public/app.js', '/index.html', '/../hub.py', '/%2e%2e/hub.py',

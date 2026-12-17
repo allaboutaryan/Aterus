@@ -14,6 +14,88 @@ const PUBLIC = [
   '/js/views/files.js', '/js/views/projects.js', '/js/views/push.js', '/js/views/refs.js', '/js/views/session-actions.js', '/js/views/session-list.js', '/js/views/session-tools.js', '/js/views/settings.js', '/js/views/setup.js', '/js/views/terminal.js', '/js/views/welcome.js', '/js/views/workspace.js',
   '/vendor/xterm.js', '/vendor/xterm.css',
 ];
+// ---- The signed shell.
+//
+// A shell served by somebody else is the weak point of any end-to-end encryption done in a web
+// page: whoever serves the JavaScript can read everything it handles. So a release is signed,
+// and the first time this worker installs a signed shell it writes that key down. From then on
+// an update that is not signed by the same key does not install, and the shell already here
+// keeps running.
+//
+// Be exact about what that is worth. This file is not covered by the signature it checks, and
+// the browser fetches a new copy of this file from the origin on its own schedule — a worker
+// cannot refuse its own replacement. Whoever serves the origin can therefore ship a sw.js with
+// these checks removed. So what is enforced here is narrower than it sounds: tampering with the
+// shell files is detected while THIS worker is the one running. It is not protection against
+// the origin, and the origin must be one the owner controls.
+//
+// The other limit: the first install is trusted blindly. If that one was already tampered with,
+// this pins the wrong key and protects the wrong shell. SECURITY.md says both of these too.
+const SHELL_KEY = 'BLmLVOMZur22WMXtMTvoe9OVNgNqpKkGRo53Jwg98xob4ATaSa3rL7V96cs2-wDUeMUpTTXEAUIDqx17zBY6H2s';
+const TRUST = 'aterus-trust';
+const PINNED = '/__aterus_shell_key';
+
+const unb64 = text => Uint8Array.from(atob(text.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+
+async function pinnedKey() {
+  if (!self.caches || !self.crypto?.subtle) return null;
+  const held = await (await caches.open(TRUST)).match(PINNED).catch(() => null);
+  return held ? (await held.text()).trim() : null;
+}
+
+async function fetchText(path) {
+  try {
+    const response = await fetch(path, {cache: 'no-cache'});
+    return response && response.ok ? (await response.text()) : null;
+  } catch (_) {
+    return null;
+  }
+}
+
+async function signedBy(key, manifest, signature) {
+  const point = unb64(key);
+  if (point.length !== 65 || point[0] !== 4) return false;
+  const verifier = await crypto.subtle.importKey('raw', point, {name: 'ECDSA', namedCurve: 'P-256'}, false, ['verify']);
+  return crypto.subtle.verify({name: 'ECDSA', hash: 'SHA-256'}, verifier,
+    unb64(signature), new TextEncoder().encode(manifest));
+}
+
+const digest = async bytes =>
+  btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))))
+    .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+
+// Returns the shell's responses when it is signed and every file matches, null when this build
+// carries no signature and none has ever been pinned, and throws when a signature was expected
+// and did not hold up — which fails the install and leaves the running shell in place.
+async function verifiedShell() {
+  const pinned = await pinnedKey();
+  const manifest = await fetchText('/shell.json');
+  const signature = await fetchText('/shell-signature.txt');
+  if (!manifest || !signature) {
+    if (pinned) throw new Error('This update is not signed, and this device expects a signed shell.');
+    return null;
+  }
+  const key = pinned || SHELL_KEY;
+  if (!key) return null;
+  if (!(await signedBy(key, manifest, signature))) {
+    throw new Error('This update is not signed by the key this device trusts.');
+  }
+  const listed = JSON.parse(manifest).files || {};
+  const responses = new Map();
+  for (const path of PUBLIC) {
+    if (!(path in listed)) throw new Error('The signed list does not cover ' + path);
+    const response = await fetch(path, {cache: 'no-cache'});
+    if (!response || !response.ok) throw new Error('The shell is incomplete: ' + path);
+    const copy = response.clone();
+    if ((await digest(await response.arrayBuffer())) !== listed[path]) {
+      throw new Error('A shell file does not match what was signed: ' + path);
+    }
+    responses.set(path, copy);
+  }
+  if (!pinned) await (await caches.open(TRUST)).put(PINNED, new Response(key));
+  return responses;
+}
+
 // The shell is fetched a few files at a time rather than all at once. The host speaks HTTP/1.0,
 // so every file needs a connection of its own, and it admits only so many from one client
 // (http_server.Server.max_client_workers); a worker installing while the page is still loading
@@ -21,9 +103,18 @@ const PUBLIC = [
 // the host refused.
 const BATCH = 4;
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(CACHE).then(async cache => {
-    for (let i = 0; i < PUBLIC.length; i += BATCH) await cache.addAll(PUBLIC.slice(i, i + BATCH));
-  }));
+  event.waitUntil((async () => {
+    const verified = await verifiedShell();
+    const cache = await caches.open(CACHE);
+    // verifiedShell() already fetched every file one at a time to check it against the signed
+    // list, so the signed path is well inside the host's limit. Only the unsigned path still
+    // fetches here, and it goes a batch at a time.
+    if (!verified) {
+      for (let i = 0; i < PUBLIC.length; i += BATCH) await cache.addAll(PUBLIC.slice(i, i + BATCH));
+      return;
+    }
+    for (const [path, response] of verified) await cache.put(path, response);
+  })());
 });
 self.addEventListener('activate', event => {
   event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key => key.startsWith('aterus-shell-') && key !== CACHE).map(key => caches.delete(key)))).then(() => self.clients.claim()));

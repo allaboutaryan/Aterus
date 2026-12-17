@@ -17,10 +17,17 @@ own computer — and seal every frame between them. The relay carries sealed byt
 frame it could read: send it a text frame and it closes the connection rather than forward it.
 
 **The honest weak point.** End-to-end encryption in a web app is only as good as the JavaScript
-the browser loads, and a relay is a plausible place to serve that JavaScript from. That is what
-the signed app shell is for: the service worker pins a release key and refuses an update that is
-not signed by it. The very first load is still trusted blindly. That is trust-on-first-install,
-and `SECURITY.md` says so plainly rather than implying more.
+the browser loads, and whoever serves that JavaScript can read everything it handles. A release
+of the shell is signed and the service worker pins the release key, which detects a shell file
+tampered with underneath an unchanged worker. It is **not** protection against the origin
+itself: `sw.js` is not covered by the signature it checks, and a browser takes a fresh `sw.js`
+from the origin whenever it likes, which no worker can refuse. So the rule none of this changes
+is that the page must come from somewhere you control.
+
+**This relay is never that origin.** It serves no part of the app — no `sw.js`, no HTML, no
+JavaScript, nothing but sealed WebSocket frames — and `tests/relay.cjs` asserts that every path
+in the host's shell list answers 404 here. `SECURITY.md` states both limits plainly, that one
+and trust-on-first-install, rather than implying more.
 
 ## Shape
 
