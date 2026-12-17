@@ -2,6 +2,7 @@ import http.client
 import io
 import json
 import os
+import stat
 from pathlib import Path
 import socket
 import tempfile
@@ -276,6 +277,87 @@ class SecurityTests(unittest.TestCase):
         finally:
             for connection in sockets:connection.close()
             server.shutdown();server.server_close();thread.join(timeout=2)
+
+
+class StoredSecrets(unittest.TestCase):
+    """What the data folder keeps, who may read it, and what leaves when a phone is revoked.
+
+    The database holds the hash of every device's sign-in cookie and, for each paired phone, the
+    room and this computer's private key for the sealed channel. None of it is a thing to leave
+    at whatever the umask happened to be.
+    """
+
+    def open_hub(self, directory):
+        root = Path(directory)
+        project = root / 'project'
+        project.mkdir()
+        return aterus.Hub(root / 'data', project)
+
+    @unittest.skipIf(os.name == 'nt', 'POSIX modes are not how Windows decides who may read a file')
+    def test_the_database_is_readable_by_this_account_only(self):
+        with tempfile.TemporaryDirectory() as directory:
+            hub = self.open_hub(directory)
+            try:
+                self.assertEqual(stat.S_IMODE((hub.data / 'aterus.db').stat().st_mode), 0o600)
+                self.assertEqual(stat.S_IMODE(hub.data.stat().st_mode), 0o700)
+            finally:
+                hub.close()
+
+    @unittest.skipIf(os.name == 'nt', 'POSIX modes are not how Windows decides who may read a file')
+    def test_a_database_from_an_older_version_is_narrowed_when_it_is_opened(self):
+        """The file predates this check on every machine that has already run Aterus."""
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            project, data = root / 'project', root / 'data'
+            project.mkdir()
+            data.mkdir(mode=0o700)
+            (data / 'aterus.db').touch()
+            os.chmod(data / 'aterus.db', 0o644)
+            hub = aterus.Hub(data, project)
+            try:
+                self.assertEqual(stat.S_IMODE((data / 'aterus.db').stat().st_mode), 0o600)
+            finally:
+                hub.close()
+
+    def test_revoking_a_device_takes_its_sealed_channel_with_it(self):
+        with tempfile.TemporaryDirectory() as directory:
+            hub = self.open_hub(directory)
+            try:
+                room, secret, peer = 'R' * 43, 'the-private-key-for-this-phone', 'the-phones-public-key'
+                token = hub.issue_device('Phone', channel=(room, secret, peer))
+                device = hub.device(token)
+                self.assertIsNotNone(device)
+                kept = hub.rows('SELECT room, secret, peer FROM devices WHERE hash=?', (device['hash'],))
+                self.assertEqual([tuple(row) for row in [(r['room'], r['secret'], r['peer']) for r in kept]],
+                                 [(room, secret, peer)], 'the channel is on the device row')
+
+                hub.forget_device(device['hash'])
+                self.assertEqual(hub.rows('SELECT room, secret, peer FROM devices WHERE hash=?',
+                                          (device['hash'],)), [], 'the row is gone')
+                self.assertEqual(hub.rows('SELECT 1 FROM devices WHERE secret=?', (secret,)), [],
+                                 'and no row anywhere still holds that key')
+                self.assertIsNone(hub.device(token), 'the sign-in goes with it')
+            finally:
+                hub.close()
+
+    def test_a_revoked_phone_s_key_is_not_left_lying_in_the_file(self):
+        """A deleted row normally leaves its bytes in a free page. For a private key that is a
+        deletion in name only, so secure_delete zeroes them and this reads the file to check."""
+        with tempfile.TemporaryDirectory() as directory:
+            hub = self.open_hub(directory)
+            secret = 'this-exact-string-is-a-private-key'
+            try:
+                token = hub.issue_device('Phone', channel=('R' * 43, secret, 'public'))
+                device = hub.device(token)
+                hub.db.commit()
+                self.assertIn(secret.encode(), (hub.data / 'aterus.db').read_bytes(),
+                              'the key really was written to the file, so its absence later means something')
+                hub.forget_device(device['hash'])
+                hub.db.commit()
+                self.assertNotIn(secret.encode(), (hub.data / 'aterus.db').read_bytes(),
+                                 'a revoked phone leaves no key behind in the database file')
+            finally:
+                hub.close()
 
 
 if __name__ == '__main__':unittest.main()
