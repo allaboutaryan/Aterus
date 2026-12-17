@@ -81,6 +81,46 @@ Enter only the HTTPS origin, without credentials, paths, pairing codes, query pa
 
 **Other external terminals:** generic interactive takeover is not available. The optional macOS Terminal integration is read-only and requires `--external-terminal-view` at host startup. Do not expect Aterus to control an arbitrary terminal that was already open.
 
+## Use your own relay (optional)
+
+By default Aterus reaches your phone through a tunnel, and that needs nothing from you. The
+shared relay has a daily free-tier ceiling that everybody using it shares; deploying your own
+Worker moves that allowance onto your own free Cloudflare account, where nobody else's traffic
+can spend it.
+
+You need a Cloudflare account. It is free, and so is everything below.
+
+1. Install Wrangler and sign in:
+
+   ```sh
+   npm install -g wrangler
+   wrangler login
+   ```
+
+2. Deploy from the `relay/` folder of this repository:
+
+   ```sh
+   cd relay
+   wrangler deploy
+   ```
+
+   It prints the address it published, in the form
+   `https://relay.<your-subdomain>.workers.dev`.
+
+3. In Aterus, open **Settings → Your own relay**, paste that address and press **Save**.
+
+Aterus keeps the origin only — the scheme and the hostname. It must be an `https://` address,
+and it cannot be `localhost` or anything else on your own machine, since a phone somewhere else
+has to be able to reach it. If the address is refused, the message says which of those it was.
+
+**Saving an address switches nothing on.** Phone access still waits for the same single, explicit
+tap it always has. To go back to the shared relay and the tunnel, clear the field and press Save.
+
+Your own Worker sees exactly what the shared one sees, which is very little: that a room exists,
+that two parties are connected, how many bytes moved and when — never a prompt, a file name, a
+path, or terminal output. `relay/README.md` explains why, and is equally plain about what it
+does not protect you from.
+
 ## Run the desktop host from source
 
 ### macOS / POSIX terminal host

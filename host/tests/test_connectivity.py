@@ -741,3 +741,53 @@ class QuickTunnelTests(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class RelayAddress(unittest.TestCase):
+    """What may be stored as a relay address. Nothing here connects to anything."""
+
+    def test_an_https_origin_is_kept_and_normalised(self):
+        import connectivity
+        self.assertEqual(connectivity.relay_origin('https://relay.example.workers.dev'),
+                         'https://relay.example.workers.dev')
+        self.assertEqual(connectivity.relay_origin('  https://Relay.Example.Workers.Dev/  '),
+                         'https://relay.example.workers.dev')
+        self.assertEqual(connectivity.relay_origin('https://relay.example.com:8443'),
+                         'https://relay.example.com:8443')
+
+    def test_empty_means_no_relay(self):
+        import connectivity
+        for value in ('', '   ', None):
+            self.assertEqual(connectivity.relay_origin(value), '')
+
+    def test_anything_that_is_not_a_bare_https_origin_is_refused(self):
+        import connectivity
+        from errors import ApiError
+        for value in ('http://relay.example.com', 'ws://relay.example.com', 'wss://relay.example.com',
+                      'https://user:secret@relay.example.com', 'https://relay.example.com/r/abc',
+                      'https://relay.example.com/?code=1', 'https://relay.example.com#token',
+                      'relay.example.com', 'not a url', 'https://', 'file:///etc/passwd',
+                      'https://' + 'a' * 300 + '.com'):
+            with self.subTest(value[:40] if value else value), self.assertRaises(ApiError) as caught:
+                connectivity.relay_origin(value)
+            self.assertEqual(caught.exception.code, 'RELAY_ADDRESS_INVALID')
+
+    def test_an_address_only_this_computer_can_reach_is_refused(self):
+        """Storing one would look like it worked; a phone's localhost is the phone."""
+        import connectivity
+        from errors import ApiError
+        for value in ('https://localhost', 'https://127.0.0.1', 'https://[::1]', 'https://box.local'):
+            with self.subTest(value), self.assertRaises(ApiError) as caught:
+                connectivity.relay_origin(value)
+            self.assertEqual(caught.exception.code, 'RELAY_ADDRESS_INVALID')
+
+    def test_the_message_does_not_repeat_what_was_typed(self):
+        """An error is read aloud and logged; it does not need to carry the address back."""
+        import connectivity
+        from errors import ApiError
+        try:
+            connectivity.relay_origin('https://relay.example.com/secret-path')
+        except ApiError as error:
+            self.assertNotIn('secret-path', str(error))
+        else:
+            self.fail('expected a refusal')

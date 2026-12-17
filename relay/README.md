@@ -56,8 +56,42 @@ Two answers, both free:
 
 1. **The shared relay**, with the quick tunnel as the fallback the moment it saturates. The
    tunnel stays off until you choose it, as it always has.
-2. **Bring your own Worker**: `wrangler deploy` from this folder onto your own free account moves
-   the allowance to you. It costs you a Cloudflare account, so it is the power-user path.
+2. **Bring your own Worker**, below: the same allowance on your own free account, shared with
+   nobody. It costs you a Cloudflare account, so it is the power-user path.
+
+## Bring your own Worker
+
+Deploying this folder onto your own Cloudflare account moves the daily allowance to you, and no
+other user of Aterus can spend it. The account and the Worker are both free.
+
+```sh
+npm install -g wrangler
+wrangler login
+cd relay
+wrangler deploy
+```
+
+`wrangler deploy` prints the address it published, which looks like
+`https://aterus-relay.<your-subdomain>.workers.dev`. Put that in Aterus under **Settings → Your
+own relay** and press **Save**.
+
+There is nothing else to configure. The Worker holds no secrets, no API tokens and no
+environment variables: a room id is generated on your computer and never issued here, so there
+is nothing for this folder to know. `wrangler.toml` declares one Durable Object binding and
+nothing else, and `tests/relay.cjs` asserts that it stays that way.
+
+What the host does with that address:
+
+- it stores the **origin** only — the scheme and the hostname, lower-cased, with any path,
+  query, fragment, port credentials or trailing slash dropped;
+- it refuses anything that is not `https://`, and refuses `localhost`, `127.0.0.1`, `::1` and
+  `.local` names, because a phone elsewhere cannot reach those;
+- **it starts nothing.** Storing an address is a setting, not a connection. Phone access still
+  waits for the one explicit tap it has always waited for;
+- clearing the field returns you to the shared relay and the tunnel.
+
+Updating later is the same `wrangler deploy`; the address does not change, so the Home Screen
+icon on a paired phone keeps working.
 
 ## Tests
 

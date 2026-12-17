@@ -1238,6 +1238,17 @@ class Hub:
         import agents
         return {agent: self.setting('agent_signal.' + agent) == '1' for agent in agents.SIGNAL_AGENTS}
 
+    def relay_address(self):
+        """The relay Worker this computer would use, or '' for none. Empty is the default."""
+        return self.setting('relay') or ''
+
+    def set_relay_address(self, value):
+        """Store a relay address, or clear it. Storing one starts nothing by itself."""
+        from connectivity import relay_origin
+        origin = relay_origin(value)
+        self.execute('INSERT OR REPLACE INTO settings(key, value) VALUES(?, ?)', ('relay', origin))
+        return {'relay': origin}
+
     def set_agent_signal(self, agent, enabled):
         import agents
         if agent not in agents.SIGNAL_AGENTS:
