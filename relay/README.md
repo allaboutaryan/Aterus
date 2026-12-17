@@ -52,6 +52,37 @@ That is comfortable for a few dozen people using Aterus an hour a day. It is not
 relay. When it is exceeded, connections fail; nothing is billed, and the counters reset at
 00:00 UTC.
 
+And because that allowance is shared, one room is held to a budget: a frame may be at most
+**256 KiB**, a room may send **600 frames** or **4 MiB** at once, and it earns that back at
+**200 frames** and **1 MiB** a second. The computer reads a terminal in 16 KiB blocks and an
+agent's output in blocks of at most 64 KiB, so an ordinary session is nowhere near any of those;
+the numbers are there to stop one room spending everybody's day on its own.
+
+Those are per-second limits. They stop a room drowning the relay in any one second and do
+nothing about a room that stays politely under them all day and still spends the whole account,
+so there is a daily limit too: **30,000 frames** and **512 MiB** per room, and **1,500,000
+frames** across every room on the account. Cloudflare's Free plan allows
+[100,000 request units a day](https://developers.cloudflare.com/workers/platform/limits/),
+resets them at 00:00 UTC and answers `1027` once they are gone; incoming WebSocket messages
+[bill at 20:1](https://developers.cloudflare.com/durable-objects/platform/pricing/) while
+outgoing messages and protocol pings are free. So the account's real ceiling is about 2,000,000
+incoming frames a day, and stopping at 1,500,000 leaves a quarter of it for the connections
+themselves.
+
+A room that goes over is closed — 4004 too large, 4005 relay busy, 4006 this room's day, 4007
+the account's day — rather than throttled silently. The reason is not the frame counter: the far
+end refuses a counter at or below the last one it accepted, so a gap is accepted and a dropped
+frame would wedge nothing. The reason is that dropping is silent. A typed command or a screenful
+of output would simply never arrive, with both ends still believing the channel was fine.
+
+The daily figure is written down, and that is a real cost worth stating. A Durable Object
+hibernates after about ten seconds idle and wakes with empty memory, so a daily count held only
+in memory would reset all day and cap nothing. Each room therefore keeps one key — a day number
+and two totals — and the account keeps one of the same shape. No room id, no peer, no timestamp,
+and no part of anything a frame contained. Allowance is drawn a block at a time and debited
+before it is spent, which is also why hibernating cannot win it back: the most a room gains by
+vanishing is the loss of whatever it had left.
+
 Two answers, both free:
 
 1. **The shared relay**, with the quick tunnel as the fallback the moment it saturates. The

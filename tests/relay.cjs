@@ -21,13 +21,23 @@ class FakeSocket {
 }
 
 class FakeState {
-  constructor() { this.sockets = new Map(); this.storageCalls = []; }
+  constructor() { this.sockets = new Map(); this.storageCalls = []; this.kept = new Map(); }
   acceptWebSocket(ws, tags) { this.sockets.set(ws, tags); }
   getWebSockets(tag) { return [...this.sockets].filter(([, tags]) => tags.includes(tag)).map(([ws]) => ws); }
   getTags(ws) { return this.sockets.get(ws) || []; }
-  // Any use of storage is recorded rather than implemented: the object is supposed to hold the
-  // two sockets and nothing else.
-  get storage() { const calls = this.storageCalls; return new Proxy({}, {get: (_, name) => (...args) => { calls.push([name, args]); }}); }
+  // Storage is implemented now, because the daily cap has to survive hibernation and so has to
+  // be written down. Every call is still recorded, so a test can say exactly which keys the
+  // relay wrote -- the point was never "no storage", it was "nothing of what it carried".
+  get storage() {
+    const calls = this.storageCalls, kept = this.kept;
+    return {
+      async get(key) { calls.push(['get', [key]]); return kept.get(key); },
+      async put(key, value) { calls.push(['put', [key]]); kept.set(key, value); },
+      async delete(key) { calls.push(['delete', [key]]); return kept.delete(key); },
+    };
+  }
+  // The keys this object was asked to write, which is the thing worth asserting about.
+  written() { return [...new Set(this.storageCalls.filter(([name]) => name === 'put').map(([, [key]]) => key))]; }
 }
 
 function install() {
@@ -39,6 +49,8 @@ function install() {
   // Node refuses to construct a 101 response, which is exactly what a WebSocket upgrade is.
   globalThis.Response = class FakeResponse {
     constructor(body, init = {}) { this.body = body; this.status = init.status || 200; this.webSocket = init.webSocket || null; }
+    async text() { return this.body; }
+    async json() { return JSON.parse(this.body); }
   };
 }
 
@@ -49,7 +61,7 @@ const request = (url, {upgrade = true} = {}) => ({
 
 (async () => {
   install();
-  const {default: worker, Room, CLOSE} = await import(pathToFileURL(path.join(ROOT, 'relay/src/worker.mjs')).href);
+  const {default: worker, Room, Ledger, CLOSE, LIMITS} = await import(pathToFileURL(path.join(ROOT, 'relay/src/worker.mjs')).href);
 
   // ---- One door. Everything that is not a WebSocket upgrade to a well-formed room is refused,
   // and refused before any Durable Object is reached.
@@ -122,16 +134,16 @@ const request = (url, {upgrade = true} = {}) => ({
 
   // ---- Opaque bytes cross; readable ones do not.
   const sealed = new Uint8Array([0, 1, 2, 250]).buffer;
-  room.webSocketMessage(host, sealed);
+  await room.webSocketMessage(host, sealed);
   assert.deepEqual(phone.sent, [sealed], 'a frame from the computer reaches the phone, unchanged');
   assert.deepEqual(host.sent, [], 'and is not echoed back to the sender');
-  room.webSocketMessage(phone, sealed);
+  await room.webSocketMessage(phone, sealed);
   assert.deepEqual(host.sent, [sealed], 'a frame from the phone reaches the computer');
 
-  room.webSocketMessage(host, 'hello');
+  await room.webSocketMessage(host, 'hello');
   assert.deepEqual(phone.sent, [sealed], 'a text frame is not forwarded');
   assert.equal(host.closed.code, CLOSE.textFrame, 'the sender is closed instead');
-  assert.deepEqual(state.storageCalls, [], 'the room holds the two sockets and writes nothing');
+  assert.deepEqual(state.written(), ['day'], 'the only key a room writes is its day budget');
 
   // ---- Two parties, never three. A second computer takes the role and the first is closed,
   // because whoever knows the room id owns it and a restarted computer must get back in.
@@ -165,7 +177,7 @@ const request = (url, {upgrade = true} = {}) => ({
   // A frame sent into a room with nobody else in it goes nowhere, and does not throw.
   const alone = new Room(new FakeState());
   const only = (await alone.fetch(request('https://r.example/r/' + ROOM + '?role=host'))).webSocket.peer;
-  alone.webSocketMessage(only, sealed);
+  await alone.webSocketMessage(only, sealed);
   assert.deepEqual(only.sent, [], 'a frame with no peer is dropped, not echoed');
 
   // ---- Hibernation, read off the source: an object that cannot hibernate spends the whole
@@ -178,7 +190,16 @@ const request = (url, {upgrade = true} = {}) => ({
   for (const timer of ['setInterval', 'setTimeout', 'setAlarm']) {
     assert.ok(!code.includes(timer), 'no ' + timer + ': a timer keeps the object awake');
   }
-  assert.ok(!/\bfetch\(['\"`]http/.test(code), 'the relay calls nobody');
+  // The relay still calls nobody outside Cloudflare. The one fetch in the file is a Durable
+  // Object stub call -- intra-account RPC to the ledger, which never leaves the edge -- and its
+  // URL is a reserved .invalid name on purpose, so that it could not resolve anywhere even if
+  // something one day mistook it for a real address.
+  const addresses = [...code.matchAll(/fetch\(\s*['\"`](https?:\/\/[^'\"`]+)/g)].map(found => found[1]);
+  for (const url of addresses) {
+    assert.match(url, /^https:\/\/relay\.invalid\//, 'the relay reaches out to ' + url);
+  }
+  assert.ok(addresses.length === 0 || code.includes("ledger.get(ledger.idFromName('account'))"),
+    'the only address in the file belongs to a Durable Object stub, not to a server');
 
   // ---- The deployment config says the same things the code does.
   const config = fs.readFileSync(path.join(ROOT, 'relay/wrangler.toml'), 'utf8');
@@ -188,6 +209,13 @@ const request = (url, {upgrade = true} = {}) => ({
   assert.match(config, /^class_name = "Room"$/m);
   // The Free plan offers the SQLite backend only, and a class cannot change backend later.
   assert.match(config, /new_sqlite_classes = \["Room"\]/, 'the room is a SQLite-backed class from its first migration');
+  // The ledger is the second class, added in its own migration so an already-deployed Worker
+  // gains it without the first class being touched.
+  assert.match(config, /^name = "LEDGER"$/m, 'the ledger binding the Worker reads');
+  assert.match(config, /^class_name = "Ledger"$/m);
+  assert.match(config, /tag = "v2"[\s\S]*new_sqlite_classes = \["Ledger"\]/,
+    'the ledger arrives in its own migration, SQLite-backed like the room');
+  assert.ok(config.indexOf('tag = "v1"') < config.indexOf('tag = "v2"'), 'migrations are in order');
   for (const binding of ['kv_namespaces', 'r2_buckets', 'd1_databases', 'analytics_engine', 'queues', 'vars']) {
     assert.ok(!config.includes(binding), 'no ' + binding + ' binding: data cannot go where there is no door');
   }
@@ -204,7 +232,7 @@ const request = (url, {upgrade = true} = {}) => ({
   for (const vector of vectors.frames) {
     const frame = unb64(vector.frame);
     const plaintext = unb64(vector.plaintext);
-    sealedRoom.webSocketMessage(sender, frame.buffer.slice(frame.byteOffset, frame.byteOffset + frame.byteLength));
+    await sealedRoom.webSocketMessage(sender, frame.buffer.slice(frame.byteOffset, frame.byteOffset + frame.byteLength));
     const forwarded = Buffer.from(receiver.sent.at(-1));
     assert.ok(forwarded.equals(frame), 'the frame crosses unchanged');
     // Every run of four bytes or more of the message, looked for in what the relay forwarded.
@@ -215,8 +243,18 @@ const request = (url, {upgrade = true} = {}) => ({
       }
     }
   }
-  // The room is the only thing that saw those frames, and it kept none of them.
-  assert.deepEqual(sealedRoom.state.storageCalls, [], 'the relay stores nothing it carried');
+  // The room is the only thing that saw those frames, and it kept none of them. It does write
+  // one key -- the day's running total, which the cap cannot do without -- so the assertion is
+  // about which keys exist, not about whether any do.
+  assert.deepEqual(sealedRoom.state.written(), ['day'], 'the only thing the relay writes is the day budget');
+  for (const [, [key]] of sealedRoom.state.storageCalls) {
+    assert.equal(key, 'day', 'the relay touched a key other than the day budget: ' + key);
+  }
+  const budget = sealedRoom.state.kept.get('day');
+  assert.deepEqual(Object.keys(budget).sort(), ['bytes', 'day', 'frames'],
+    'the day budget is a day and two counts, and nothing else');
+  assert.ok(Number.isInteger(budget.day) && Number.isInteger(budget.frames) && Number.isInteger(budget.bytes),
+    'all three are plain numbers: no room id, no peer, no part of a frame');
   assert.ok(!('keys' in sealedRoom) && !('secret' in sealedRoom), 'the relay holds no key to read them with');
   assert.ok(!fs.readFileSync(path.join(ROOT, 'relay/src/worker.mjs'), 'utf8').includes('crypto'),
     'the relay has no use for a cipher: it never looks inside a frame');
@@ -243,8 +281,8 @@ const request = (url, {upgrade = true} = {}) => ({
   const buffer = bytes => bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
   const instruction = 'deploy to production\n';
   const typed = await computer.seal(new TextEncoder().encode(instruction));
-  replayRoom.webSocketMessage(computerSocket, buffer(typed));
-  replayRoom.webSocketMessage(computerSocket, buffer(typed));
+  await replayRoom.webSocketMessage(computerSocket, buffer(typed));
+  await replayRoom.webSocketMessage(computerSocket, buffer(typed));
   assert.equal(phoneSocket.sent.length, 2, 'the relay did forward the same frame twice');
   assert.equal(Buffer.from(await device.open(Buffer.from(phoneSocket.sent[0]))).toString(), instruction,
     'the first copy is the instruction');
@@ -257,5 +295,183 @@ const request = (url, {upgrade = true} = {}) => ({
   const elsewhere = seal.channel({send: phoneKeys.send, receive: phoneKeys.receive, room: vectors.otherRoom});
   await assert.rejects(() => elsewhere.open(Buffer.from(phoneSocket.sent[0])), 'a frame of another room is refused');
 
-  console.log('PASS: relay routes by room id alone, serves one WebSocket door, holds two parties, serves no part of the app shell, forwards only sealed bytes, keeps the object hibernatable, carries sealed frames it cannot read, and cannot make a frame count twice by sending it twice (fixtures only)');
+  // ---- What one room may push through a Worker somebody else pays for. A cap and a rate are
+  // only worth having if they are measured before the frame is forwarded, and if a frame that
+  // exceeds them reaches nobody. The clock is injected, so none of this waits on real seconds.
+  let clock = 1_000_000;
+  const limited = () => {
+    const room = new Room(new FakeState(), {}, () => clock);
+    return room;
+  };
+  const sockets = async room => [
+    (await room.fetch(request('https://r.example/r/' + ROOM + '?role=host'))).webSocket.peer,
+    (await room.fetch(request('https://r.example/r/' + ROOM + '?role=phone'))).webSocket.peer,
+  ];
+  const frameOf = size => new ArrayBuffer(size);
+
+  // A frame over the cap is closed on, and the far end never sees it.
+  const capped = limited();
+  const [big, watching] = await sockets(capped);
+  await capped.webSocketMessage(big, frameOf(256 * 1024 + 1));
+  assert.equal(big.closed?.code, CLOSE.tooLarge, 'a frame over the cap closes the socket that sent it');
+  assert.equal(watching.sent.length, 0, 'and the far end never saw it');
+
+  // A frame exactly at the cap is carried: the limit is a limit, not a margin.
+  const atTheLine = limited();
+  const [exact, peer] = await sockets(atTheLine);
+  await atTheLine.webSocketMessage(exact, frameOf(256 * 1024));
+  assert.equal(exact.closed, null, 'a frame exactly at the cap is allowed');
+  assert.equal(peer.sent.length, 1, 'and it is forwarded');
+
+  // A room that sends more than its burst of frames is told the relay is busy, and the frame
+  // that crossed the line is not forwarded either.
+  const flooding = limited();
+  const [fast, quiet] = await sockets(flooding);
+  for (let i = 0; i < 600; i++) await flooding.webSocketMessage(fast, frameOf(1));
+  assert.equal(fast.closed, null, 'the burst itself is allowed: 600 frames is the burst');
+  assert.equal(quiet.sent.length, 600, 'all 600 were forwarded');
+  await flooding.webSocketMessage(fast, frameOf(1));
+  assert.equal(fast.closed?.code, CLOSE.tooBusy, 'the 601st in the same instant is refused');
+  assert.equal(quiet.sent.length, 600, 'and it was not forwarded');
+
+  // Waiting earns the budget back, so an ordinary session that pauses is never punished for
+  // what it sent a second ago.
+  const recovering = limited();
+  const [steady, listening] = await sockets(recovering);
+  for (let i = 0; i < 600; i++) await recovering.webSocketMessage(steady, frameOf(1));
+  clock += 1000;                                  // one second: 200 frames back
+  for (let i = 0; i < 200; i++) await recovering.webSocketMessage(steady, frameOf(1));
+  assert.equal(steady.closed, null, 'a second of waiting earns the frames back');
+  assert.equal(listening.sent.length, 800, 'and all of them crossed');
+
+  // Bytes are budgeted separately from frames, so a few very large frames are caught even though
+  // the frame count is nowhere near its burst.
+  const heavy = limited();
+  const [bulk, far] = await sockets(heavy);
+  for (let i = 0; i < 16; i++) await heavy.webSocketMessage(bulk, frameOf(256 * 1024));   // 4 MiB: the burst
+  assert.equal(bulk.closed, null, '16 full frames is exactly the byte burst');
+  await heavy.webSocketMessage(bulk, frameOf(256 * 1024));
+  assert.equal(bulk.closed?.code, CLOSE.tooBusy, 'the next full frame is over the byte budget');
+  assert.equal(far.sent.length, 16, 'and the far end got only what was within budget');
+
+  // Each room has its own budget. A room that is being hammered must not be able to close the
+  // socket of a room that is behaving.
+  const noisy = limited();
+  const calm = limited();
+  const [loud] = await sockets(noisy);
+  const [polite, politePeer] = await sockets(calm);
+  for (let i = 0; i < 601; i++) await noisy.webSocketMessage(loud, frameOf(1));
+  assert.equal(loud.closed?.code, CLOSE.tooBusy, 'the noisy room is stopped');
+  await calm.webSocketMessage(polite, frameOf(1));
+  assert.equal(polite.closed, null, 'the quiet room is untouched');
+  assert.equal(politePeer.sent.length, 1, 'and still carrying');
+
+  // The per-second limiter is still memory only. The daily one cannot be: an object hibernates
+  // after about ten seconds idle, so a daily count held in memory would reset all day and cap
+  // nothing. What that costs in honesty is one key per room -- a day number and two totals --
+  // and this asserts that it costs nothing more.
+  assert.deepEqual(noisy.state.written(), ['day'], 'the only key written is the day budget');
+  const noisyDay = noisy.state.kept.get('day');
+  assert.deepEqual(Object.keys(noisyDay).sort(), ['bytes', 'day', 'frames']);
+  assert.ok(!JSON.stringify(noisyDay).includes(ROOM), 'the room id is not in what was written');
+
+  // ---- The day. A room that stays under the per-second rate all day can still spend the whole
+  // account, and the account's day is 100,000 request units that everybody shares. So each room
+  // has a day of its own, the account has a day, and neither can be won back by hibernating.
+  const ledgerState = new FakeState();
+  const theLedger = new Ledger(ledgerState, {}, () => clock);
+  const account = {idFromName: name => ({name}), get: () => ({fetch: url => theLedger.fetch({url})})};
+  const dayRoom = (state = new FakeState()) => new Room(state, {LEDGER: account}, () => clock);
+  const today = Math.floor(clock / LIMITS.DAY_MS);
+
+  // A room that has already spent its day is closed, and the frame reaches nobody.
+  const spentState = new FakeState();
+  spentState.kept.set('day', {day: today, frames: LIMITS.ROOM_DAY_FRAMES, bytes: 0});
+  const spent = dayRoom(spentState);
+  const [tired, unheard] = await sockets(spent);
+  await spent.webSocketMessage(tired, frameOf(1));
+  assert.equal(tired.closed?.code, CLOSE.roomDayDone, 'a room past its day for the day is closed');
+  assert.equal(unheard.sent.length, 0, 'and the frame reaches nobody');
+
+  // Hibernation does not hand a room a fresh day. A new object on the same storage -- which is
+  // exactly what waking up is -- sees what the old one already spent.
+  const lasting = new FakeState();
+  const before = dayRoom(lasting);
+  const [awake] = await sockets(before);
+  await before.webSocketMessage(awake, frameOf(1));
+  const drawn = lasting.kept.get('day').frames;
+  assert.equal(drawn, LIMITS.BLOCK_FRAMES, 'the first frame draws a whole block, not one frame');
+  // Waking up keeps the storage and loses everything else, sockets included, so the woken state
+  // shares the durable map and nothing more.
+  const wokenState = new FakeState();
+  wokenState.kept = lasting.kept;
+  const after = dayRoom(wokenState);
+  const [rested, listener] = await sockets(after);
+  await after.webSocketMessage(rested, frameOf(1));
+  assert.equal(wokenState.kept.get('day').frames, drawn + LIMITS.BLOCK_FRAMES,
+    'waking draws the next block; it does not start the day again');
+  assert.equal(listener.sent.length, 1, 'and the woken room still carries');
+
+  // A block is drawn once and spent from memory: a thousand frames, one write.
+  const blockState = new FakeState();
+  const blocked = dayRoom(blockState);
+  const [steadySender] = await sockets(blocked);
+  for (let i = 0; i < LIMITS.BLOCK_FRAMES; i++) {
+    if (i % LIMITS.FRAME_BURST === 0) clock += 1000 * (LIMITS.FRAME_BURST / LIMITS.FRAME_RATE);
+    await blocked.webSocketMessage(steadySender, frameOf(1));
+  }
+  const writes = blockState.storageCalls.filter(([name]) => name === 'put').length;
+  assert.equal(writes, 1, 'a thousand frames cost one write, not a thousand: ' + writes);
+
+  // A new UTC day is a new allowance, and the old day's record is replaced rather than added to.
+  const yesterday = new FakeState();
+  yesterday.kept.set('day', {day: today - 1, frames: LIMITS.ROOM_DAY_FRAMES, bytes: 0});
+  const renewed = dayRoom(yesterday);
+  const [fresh2, hearing] = await sockets(renewed);
+  await renewed.webSocketMessage(fresh2, frameOf(1));
+  assert.equal(fresh2.closed, null, 'yesterday being spent does not spend today');
+  assert.equal(hearing.sent.length, 1, 'and today carries');
+  assert.equal(yesterday.kept.get('day').day, today, 'the record names today, not yesterday');
+
+  // The account's day stops a room that is well inside its own.
+  ledgerState.kept.set('day', {day: today, frames: LIMITS.ACCOUNT_DAY_FRAMES});
+  const overdrawn = dayRoom();
+  const [asking, nobody] = await sockets(overdrawn);
+  await overdrawn.webSocketMessage(asking, frameOf(1));
+  assert.equal(asking.closed?.code, CLOSE.relayDayDone,
+    'the account having spent its day closes a room that is well inside its own');
+  assert.equal(nobody.sent.length, 0, 'and nothing crosses');
+  ledgerState.kept.set('day', {day: today, frames: 0});
+
+  // Near the account's ceiling the ledger grants less than a whole block, and the room must
+  // spend only what it was actually given. A room that assumes it got a full block would walk
+  // straight past the shared cap -- which is the one number the whole account depends on.
+  ledgerState.kept.set('day', {day: today, frames: LIMITS.ACCOUNT_DAY_FRAMES - 10});
+  const sliver = dayRoom();
+  const [trickle, hears] = await sockets(sliver);
+  for (let i = 0; i < 10; i++) await sliver.webSocketMessage(trickle, frameOf(1));
+  assert.equal(trickle.closed, null, 'the ten frames the ledger granted are carried');
+  assert.equal(hears.sent.length, 10, 'all ten of them');
+  await sliver.webSocketMessage(trickle, frameOf(1));
+  assert.equal(trickle.closed?.code, CLOSE.relayDayDone,
+    'and the eleventh is refused: a part block is spent as a part block, not as a whole one');
+  assert.equal(hears.sent.length, 10, 'nothing past the grant crossed');
+  ledgerState.kept.set('day', {day: today, frames: 0});
+
+  // The ledger holds a day and a count. Not a room id, not who spent it, not a frame.
+  const ledgerDay = ledgerState.kept.get('day');
+  assert.deepEqual(Object.keys(ledgerDay).sort(), ['day', 'frames'],
+    'the ledger holds a day and a count and nothing else');
+  assert.ok(!JSON.stringify(ledgerDay).includes(ROOM), 'and no room id');
+  assert.equal((await (await theLedger.fetch({url: 'https://relay.invalid/draw?frames=0'})).status), 400,
+    'a nonsense draw is refused rather than granted');
+
+  // Both new codes have text a person can read. A close with nothing to show for it is a phone
+  // that silently stops working.
+  const problems = fs.readFileSync(path.join(ROOT, 'host/public/js/problems.js'), 'utf8');
+  for (const code of ['RELAY_BUSY', 'RELAY_FRAME_TOO_LARGE', 'RELAY_DAY_SPENT', 'RELAY_SHARED_DAY_SPENT']) {
+    assert.match(problems, new RegExp('^  ' + code + ": '[^']{40,}',$", 'm'), code + ' has fixed, friendly text');
+  }
+
+  console.log('PASS: relay routes by room id alone, serves one WebSocket door, holds two parties, serves no part of the app shell, forwards only sealed bytes, keeps the object hibernatable, carries sealed frames it cannot read, cannot make a frame count twice by sending it twice, holds each room to a frame size, a frame rate and a byte rate, and gives each room and the account a day that hibernating cannot refill (fixtures only)');
 })().catch(error => { console.error(error); process.exitCode = 1; });

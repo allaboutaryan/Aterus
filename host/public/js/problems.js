@@ -1,6 +1,8 @@
-// Stable problem codes from the host, as fixed friendly text. Nothing the agent printed and
-// no raw host text is shown for a known code; unknown codes keep the host's own (already
-// scrubbed) message. Session problems come from patterns the host matched in agent output.
+// Stable problem codes, as fixed friendly text. Most come from the host; the RELAY_ ones come
+// from a relay close code, which is the only way a relay can say anything at all -- it carries
+// sealed frames and writes none of its own. Nothing the agent printed and no raw host text is
+// shown for a known code; unknown codes keep the host's own (already scrubbed) message. Session
+// problems come from patterns the host matched in agent output.
 import {signInGuide} from './agent-guide.js';
 
 export const PROBLEMS = {
@@ -14,6 +16,10 @@ export const PROBLEMS = {
   NATIVE_SESSION_OPEN: 'That earlier session is already open in Aterus. Open it from the session list instead.',
   NATIVE_SESSION_ACTIVE: 'That earlier session is still open on the computer. Close it there first, then continue it here.',
   NATIVE_SESSION_BUSY: 'Another program on the computer is still writing to that earlier session. Close it there, then try again.',
+  RELAY_BUSY: 'The relay is carrying as much as it will for this phone right now. It will reconnect on its own in a moment.',
+  RELAY_FRAME_TOO_LARGE: 'Aterus tried to send the relay more at once than it accepts. The connection will rebuild itself; if this keeps happening, please report it.',
+  RELAY_DAY_SPENT: 'This phone has used its share of the relay for today. It starts again at midnight UTC. Phone access over your own network still works in the meantime.',
+  RELAY_SHARED_DAY_SPENT: 'The shared relay has used its allowance for today, across everyone using it. It starts again at midnight UTC. You can run a relay of your own from Settings to stop sharing the limit.',
 };
 
 const OPENCODE_CODER = 'OpenCode could not find its coder agent. Check OpenCode\'s provider and coder-model configuration on the computer. Claude Code sign-in does not configure OpenCode.';
