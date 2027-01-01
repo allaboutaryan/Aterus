@@ -352,7 +352,7 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
         {
           provider: "github",
           owner: "allaboutaryan",
-          repo: "aterus",
+          repo: "Aterus",
           releaseType: "release",
         },
       ]);
@@ -1023,7 +1023,7 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
     );
     assert.match(
       entitlements,
-      /<key>keychain-access-groups<\/key>\s*<array>\s*<string>ABC1234567\.com\.aterus\.aterus\.webauthn<\/string>\s*<\/array>/u,
+      /<key>keychain-access-groups<\/key>\s*<array>\s*<string>ABC1234567\.app\.aterus\.code\.webauthn<\/string>\s*<\/array>/u,
     );
     assert.match(
       entitlements,
