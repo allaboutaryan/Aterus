@@ -35,7 +35,7 @@ Since v0.1.7, Claude in Aterus drains your 5-hour limit at the same rate as Clau
 
 ## How do I use Aterus remotely?
 
-Your agents run wherever the Aterus server runs (desktop, server, or VPS). Run `aterus up` on that machine and connect via Aterus Connect, LAN, Tailscale, or [app.t3.codes](https://app.t3.codes). See [Remote access](./remote-access.md).
+Your agents run wherever the Aterus server runs (desktop, server, or VPS). Run `aterus up` on that machine and connect via Aterus Connect, LAN, Tailscale, or [aterus-app.pages.dev](https://aterus-app.pages.dev). See [Remote access](./remote-access.md).
 
 ## How do I use Aterus on my phone?
 

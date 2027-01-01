@@ -2,7 +2,7 @@
 
 The `aterus` command runs and manages Aterus servers, background services, remote access, threads, workflows, and diagnostics. Run `aterus --help` or `aterus <command> --help` for full flags.
 
-See [Install Aterus](./install.md#command-line) for installation (`curl -fsSL https://t3.codes/install.sh | sh`, `irm https://t3.codes/install.ps1 | iex`, or `npx aterus@latest`).
+See [Install Aterus](./install.md#command-line) for installation (`curl -fsSL https://aterus.pages.dev/install.sh | sh`, `irm https://aterus.pages.dev/install.ps1 | iex`, or `npx aterus@latest`).
 
 ## Running and connecting
 

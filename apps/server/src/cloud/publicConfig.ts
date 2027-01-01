@@ -102,11 +102,11 @@ export const hostedAppUrlConfig = makePublicValueConfig(
   DEFAULT_HOSTED_APP_URL,
 ).pipe(Config.mapEffect(validateHostedAppUrl));
 
-const NIGHTLY_HOSTED_APP_URL = "https://nightly.app.t3.codes";
+const NIGHTLY_HOSTED_APP_URL = "https://nightly.aterus-app.pages.dev";
 
 /**
  * Where agent sign-ins on the Aterus Connect address are approved. A nightly build defaults to the
- * nightly hosted app, which ships the same approval page; app.t3.codes serves stable.
+ * nightly hosted app, which ships the same approval page; aterus-app.pages.dev serves stable.
  */
 export const agentApprovalAppUrlConfig = makePublicValueConfig(
   "ATERUS_HOSTED_APP_URL",

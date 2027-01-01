@@ -9,13 +9,13 @@ export const GET: APIRoute = () => {
 
 > ${SITE_TAGLINE}. Aterus is free, MIT-licensed, and built by Aterus It runs Claude Code, Codex, Grok Build, Muse Code, OpenCode, Antigravity, and other coding agents from one desktop, web, and mobile app.
 
-The only official websites are https://t3.codes and the web app at https://app.t3.codes. Official builds come from ${absoluteUrl("/download")}, ${GITHUB_REPOSITORY_URL}/releases, the \`aterus\` package on npm (\`npx aterus@latest\`), the iOS App Store, and Google Play. Any other website that offers a Aterus download is not affiliated with Aterus
+The only official websites are https://aterus.pages.dev and the web app at https://aterus-app.pages.dev. Official builds come from ${absoluteUrl("/download")}, ${GITHUB_REPOSITORY_URL}/releases, the \`aterus\` package on npm (\`npx aterus@latest\`), the iOS App Store, and Google Play. Any other website that offers a Aterus download is not affiliated with Aterus
 
 ## Official links
 
 - [Documentation](${absoluteUrl("/docs")}): the user guide; its own index for agents is ${absoluteUrl("/docs/llms.txt")}
 - [Download Aterus](${absoluteUrl("/download")}): macOS, Windows, and Linux installers
-- [Web app](https://app.t3.codes): connect to a Aterus server from a browser
+- [Web app](https://aterus-app.pages.dev): connect to a Aterus server from a browser
 - [Source code](${GITHUB_REPOSITORY_URL}): the MIT-licensed repository
 - [Releases](${GITHUB_REPOSITORY_URL}/releases): release builds and changelogs
 - [npm package](https://www.npmjs.com/package/aterus): run \`npx aterus@latest\`

@@ -81,10 +81,10 @@ describe("restoring pasted Markdown links", () => {
     {
       case: "bare web addresses that URL normalization rewrites",
       plain:
-        "See https://t3.codes, https://de.wikipedia.org/wiki/Straße, https://Aterus.CODES/docs, https://t3.codes:443/docs, http://t3.codes:80/docs, https://t3.codes?q=1, and https://t3.codes#top.",
-      html: '<p>See <a href="https://t3.codes/">https://t3.codes</a>, <a href="https://de.wikipedia.org/wiki/Stra%C3%9Fe">https://de.wikipedia.org/wiki/Straße</a>, <a href="https://t3.codes/docs">https://Aterus.CODES/docs</a>, <a href="https://t3.codes/docs">https://t3.codes:443/docs</a>, <a href="http://t3.codes/docs">http://t3.codes:80/docs</a>, <a href="https://t3.codes/?q=1">https://t3.codes?q=1</a>, and <a href="https://t3.codes/#top">https://t3.codes#top</a>.</p>',
+        "See https://aterus.pages.dev, https://de.wikipedia.org/wiki/Straße, https://Aterus.CODES/docs, https://aterus.pages.dev:443/docs, http://aterus.pages.dev:80/docs, https://aterus.pages.dev?q=1, and https://aterus.pages.dev#top.",
+      html: '<p>See <a href="https://aterus.pages.dev/">https://aterus.pages.dev</a>, <a href="https://de.wikipedia.org/wiki/Stra%C3%9Fe">https://de.wikipedia.org/wiki/Straße</a>, <a href="https://aterus.pages.dev/docs">https://Aterus.CODES/docs</a>, <a href="https://aterus.pages.dev/docs">https://aterus.pages.dev:443/docs</a>, <a href="http://aterus.pages.dev/docs">http://aterus.pages.dev:80/docs</a>, <a href="https://aterus.pages.dev/?q=1">https://aterus.pages.dev?q=1</a>, and <a href="https://aterus.pages.dev/#top">https://aterus.pages.dev#top</a>.</p>',
       expected:
-        "See https://t3.codes, https://de.wikipedia.org/wiki/Straße, https://Aterus.CODES/docs, https://t3.codes:443/docs, http://t3.codes:80/docs, https://t3.codes?q=1, and https://t3.codes#top.",
+        "See https://aterus.pages.dev, https://de.wikipedia.org/wiki/Straße, https://Aterus.CODES/docs, https://aterus.pages.dev:443/docs, http://aterus.pages.dev:80/docs, https://aterus.pages.dev?q=1, and https://aterus.pages.dev#top.",
     },
     {
       case: "links inside a numbered list whose plain text writes the numbers",

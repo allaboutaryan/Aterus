@@ -82,7 +82,7 @@ it("reads file chips as they show, and bare addresses as a person would say them
         "https://github.com/o/docs/blob/main/Release%20Notes.md",
         "https://gitlab.com/o/r/-/blob/main/a%0Ab.md",
         "https://gitlab.com/group/sub/proj/-/merge_requests/7",
-        "<https://t3.codes/docs>",
+        "<https://aterus.pages.dev/docs>",
         "https://example.org/caf%C3%A9%20menu",
         "https://example.com/api/v2/users?filter=active",
         "[labeled](https://example.com/a/b/c)",
@@ -92,7 +92,7 @@ it("reads file chips as they show, and bare addresses as a person would say them
       true,
     ),
   ).toBe(
-    "aterus pull request 35910, aterus commit 7ff4ccb, index.css in aterus, Release Notes.md in docs, a b.md in r, proj merge request 7, t3.codes/docs, example.org/café menu, example.com, labeled, [::1]/settings, example.com.",
+    "aterus pull request 35910, aterus commit 7ff4ccb, index.css in aterus, Release Notes.md in docs, a b.md in r, proj merge request 7, aterus.pages.dev/docs, example.org/café menu, example.com, labeled, [::1]/settings, example.com.",
   );
   const reply = "下载 https://example.com/api/v2。不要安装旧版。";
   expect(readAloudText(reply, true)).toBe(

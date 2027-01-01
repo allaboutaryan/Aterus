@@ -518,9 +518,9 @@ describe("threadLinkContextReferences", () => {
   it("makes a chip of a copied link, a v2 link, and a labeled link, titled here", () => {
     const pasted = threadLinkContextReferences(
       [
-        "https://app.t3.codes/threads/env-1/t1",
+        "https://aterus-app.pages.dev/threads/env-1/t1",
         "<aterus-thread://v2/env-1/t2>",
-        "[Written](https://app.t3.codes/threads/env-2/aterus)",
+        "[Written](https://aterus-app.pages.dev/threads/env-2/aterus)",
       ].join(" "),
       [],
       ({ threadId }) => (threadId === "aterus" ? undefined : `Title ${threadId}`),

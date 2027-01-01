@@ -72,7 +72,7 @@ export const ja: Messages = {
   download: {
     title: "Aterus をダウンロード（macOS、Windows、Linux）| Aterus",
     description:
-      "公式の Aterus デスクトップアプリ（macOS、Windows、Linux）や、iOS・Android アプリをダウンロードできます。公式のダウンロードサイトは t3.codes だけです。",
+      "公式の Aterus デスクトップアプリ（macOS、Windows、Linux）や、iOS・Android アプリをダウンロードできます。公式のダウンロードサイトは aterus.pages.dev だけです。",
     breadcrumb: "ダウンロード",
     heading: "Aterus をダウンロード",
     channelLabel: "リリースチャンネル",

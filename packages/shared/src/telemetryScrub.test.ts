@@ -141,7 +141,7 @@ describe("extractAppStackFrames", () => {
       "    at C:\\Users\\sam\\aterus\\packages\\shared\\src\\model.ts:8:2",
       "    at run (/Users/sam/Code/aterus/node_modules/effect/dist/Effect.js:10:1)",
       "    at main (/usr/lib/node_modules/aterus/dist/bin.mjs:4411:9)",
-      "    at render (https://app.t3.codes/assets/index-Ab12.js:1:9920)",
+      "    at render (https://aterus-app.pages.dev/assets/index-Ab12.js:1:9920)",
       "    at /Users/sam/notes/apps/../../etc/passwd:1:1",
     ].join("\n");
     const failure = (text: string) => Object.assign(new TypeError(message), { stack: text });

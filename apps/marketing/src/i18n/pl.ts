@@ -74,7 +74,7 @@ export const pl: Messages = {
   download: {
     title: "Pobierz Aterus na macOS, Windows i Linux | Aterus",
     description:
-      "Pobierz oficjalną aplikację desktopową Aterus na macOS, Windows lub Linux albo pobierz aplikacje na iOS i Androida. t3.codes to jedyna oficjalna strona pobierania.",
+      "Pobierz oficjalną aplikację desktopową Aterus na macOS, Windows lub Linux albo pobierz aplikacje na iOS i Androida. aterus.pages.dev to jedyna oficjalna strona pobierania.",
     breadcrumb: "Pobierz",
     heading: "Pobierz Aterus",
     channelLabel: "Kanał wydań",

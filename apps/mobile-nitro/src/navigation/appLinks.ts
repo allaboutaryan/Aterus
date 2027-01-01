@@ -152,7 +152,7 @@ export type SettingsLinkScreen =
 
 /** Custom schemes (`t3nitro`, `t3nitro-dev`, `aterus`, `aterus-dev`, `aterus-preview`) and hosted universal links. */
 const APP_SCHEME = /^(?:t3nitro(?:-dev)?|aterus(?:-dev|-preview)?):\/*/i;
-const HOSTED_UNIVERSAL_LINK = /^https:\/\/app\.t3\.codes(?:\/|$|\?|#)/i;
+const HOSTED_UNIVERSAL_LINK = /^https:\/\/aterus-app\.pages\.dev(?:\/|$|\?|#)/i;
 const IGNORED_LIFECYCLE_LINK =
   /:\/\/(?:expo-development-client|expo-sharing|incoming-share)(?:\/|$|\?|#)/i;
 
@@ -218,7 +218,7 @@ function withHost<A extends object>(link: A, host: string | null): A & { readonl
 }
 
 /**
- * The screen `href` opens: a `t3nitro://`, `aterus://`, or `https://app.t3.codes/...` URL, or an
+ * The screen `href` opens: a `t3nitro://`, `aterus://`, or `https://aterus-app.pages.dev/...` URL, or an
  * app path such as a notification's `/threads/<environmentId>/<threadId>`. `null` for unsupported URLs.
  */
 export function parseAppLink(href: string): AppLink | null {
@@ -230,7 +230,7 @@ export function parseAppLink(href: string): AppLink | null {
   if (APP_SCHEME.test(trimmed)) {
     rest = trimmed.replace(APP_SCHEME, "");
   } else if (HOSTED_UNIVERSAL_LINK.test(trimmed)) {
-    rest = trimmed.replace(/^https:\/\/app\.t3\.codes\/?/i, "");
+    rest = trimmed.replace(/^https:\/\/aterus-app\.pages\.dev\/?/i, "");
   } else if (trimmed.startsWith("/") && !trimmed.startsWith("//")) {
     rest = trimmed.slice(1);
   } else {

@@ -72,7 +72,7 @@ export const es: Messages = {
   download: {
     title: "Descarga Aterus para macOS, Windows y Linux | Aterus",
     description:
-      "Descarga la app oficial de escritorio de Aterus para macOS, Windows o Linux, o consigue las apps para iOS y Android. t3.codes es el único sitio oficial de descarga.",
+      "Descarga la app oficial de escritorio de Aterus para macOS, Windows o Linux, o consigue las apps para iOS y Android. aterus.pages.dev es el único sitio oficial de descarga.",
     breadcrumb: "Descargar",
     heading: "Descargar Aterus",
     channelLabel: "Canal de versiones",

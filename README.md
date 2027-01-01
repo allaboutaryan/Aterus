@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://t3.codes">
+  <a href="https://aterus.pages.dev">
     <img src="./assets/prod/aterus-black-web-icon-192x192.png" width="80" height="80" alt="Aterus logo" />
   </a>
 </p>
@@ -11,16 +11,16 @@
 <p align="center"><sub>An unofficial fork based on the <a href="https://github.com/pingdotgg/t3code">T3 Code</a> source code (MIT). Not affiliated with, endorsed by, or maintained by T3 Tools, Inc.</sub></p>
 
 <p align="center">
-  <a href="https://t3.codes/download"><strong>Download</strong></a> ·
+  <a href="https://aterus.pages.dev/download"><strong>Download</strong></a> ·
   <a href="https://github.com/allaboutaryan/Aterus/releases">iOS</a> ·
   <a href="https://github.com/allaboutaryan/Aterus/releases">Android</a> ·
-  <a href="https://app.t3.codes">Web</a> ·
+  <a href="https://aterus-app.pages.dev">Web</a> ·
   <a href="./docs/README.md">Docs</a> ·
   <a href="https://github.com/allaboutaryan/Aterus/discussions">Discussions</a>
 </p>
 
 <p align="center">
-  <a href="https://t3.codes">
+  <a href="https://aterus.pages.dev">
     <img src="./.github/readme/hero.webp" width="100%" alt="Aterus on desktop with a finished Claude thread, next to the phone app asking to approve a command from Codex" />
   </a>
 </p>
@@ -43,7 +43,7 @@ It works with Claude Code, Codex, OpenCode, Grok Build, Antigravity, Kiro, Pi, M
 
 ### Desktop app
 
-[Download Aterus](https://t3.codes/download) for macOS, Windows, or Linux. You can also use a package manager:
+[Download Aterus](https://aterus.pages.dev/download) for macOS, Windows, or Linux. You can also use a package manager:
 
 | Platform       | Command                                                                  |
 | -------------- | ------------------------------------------------------------------------ |
@@ -60,13 +60,13 @@ If you haven't added the Extras bucket, run `scoop bucket add extras` before ins
 This installs the `aterus` command. Run `aterus` to start the server and open the web app.
 
 ```bash
-curl -fsSL https://t3.codes/install.sh | sh
+curl -fsSL https://aterus.pages.dev/install.sh | sh
 ```
 
 On Windows, in PowerShell:
 
 ```powershell
-irm https://t3.codes/install.ps1 | iex
+irm https://aterus.pages.dev/install.ps1 | iex
 ```
 
 To try it once without an install, run `npx aterus@latest`.

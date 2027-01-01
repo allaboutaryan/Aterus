@@ -251,7 +251,7 @@ describe("mobile context clipboard imports", () => {
 
   it("pastes a thread link as a chip only where the destination's agent reads its machine", async () => {
     const text = [
-      "https://app.t3.codes/threads/destination/local-thread",
+      "https://aterus-app.pages.dev/threads/destination/local-thread",
       "<aterus-thread://v2/source/foreign-thread>",
     ].join(" ");
     const result = await importComposerContextClipboard(

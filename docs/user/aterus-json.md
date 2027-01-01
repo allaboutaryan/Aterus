@@ -13,11 +13,11 @@ Settings that `aterus.json` can declare resolve in this order (first non-inherit
 
 ## Schema reference
 
-Add `"$schema": "https://t3.codes/schema/aterus.json"` for editor autocomplete and validation:
+Add `"$schema": "https://aterus.pages.dev/schema/aterus.json"` for editor autocomplete and validation:
 
 ```json
 {
-  "$schema": "https://t3.codes/schema/aterus.json",
+  "$schema": "https://aterus.pages.dev/schema/aterus.json",
   "iconPath": "assets/logo.svg",
   "defaultThreadEnvMode": "worktree",
   "worktreeSubmodules": "top-level",

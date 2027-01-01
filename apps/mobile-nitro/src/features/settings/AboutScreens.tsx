@@ -369,14 +369,14 @@ export function LicenseDetailScreen() {
   );
 }
 
-const LEGAL_URL = "https://t3.codes/legal";
+const LEGAL_URL = "https://aterus.pages.dev/legal";
 
 // apps/mobile's legal-document-url allow list: the legal index and the pages it links to.
 const LEGAL_DOCUMENT_URLS = [
   LEGAL_URL,
-  "https://t3.codes/privacy-policy",
-  "https://t3.codes/terms-of-service",
-  "https://t3.codes/security-policy",
+  "https://aterus.pages.dev/privacy-policy",
+  "https://aterus.pages.dev/terms-of-service",
+  "https://aterus.pages.dev/security-policy",
 ];
 
 function isLegalDocumentUrl(value: string): boolean {

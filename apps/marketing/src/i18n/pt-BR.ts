@@ -72,7 +72,7 @@ export const ptBR: Messages = {
   download: {
     title: "Baixe o Aterus para macOS, Windows e Linux | Aterus",
     description:
-      "Baixe o app oficial de desktop do Aterus para macOS, Windows ou Linux, ou os apps para iOS e Android. t3.codes é o único site oficial de download.",
+      "Baixe o app oficial de desktop do Aterus para macOS, Windows ou Linux, ou os apps para iOS e Android. aterus.pages.dev é o único site oficial de download.",
     breadcrumb: "Baixar",
     heading: "Baixar o Aterus",
     channelLabel: "Canal de versões",

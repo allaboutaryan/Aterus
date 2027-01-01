@@ -66,11 +66,7 @@ const assertNonProdStage = () => {
 const assertNonProdTarget = (baseUrl: string) => {
   assertNonProdStage();
   const hostname = new URL(baseUrl).hostname.toLowerCase();
-  if (
-    hostname === "relay.t3.codes" ||
-    hostname === "relay.t3.gg" ||
-    hostname.startsWith("relay.")
-  ) {
+  if (hostname === "relay.aterus.workers.dev" || hostname.startsWith("relay.")) {
     throw new Error(
       `Refusing to run live E2E against production-looking host '${hostname}'. Target a personal or preview stage instead.`,
     );

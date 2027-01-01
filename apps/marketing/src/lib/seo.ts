@@ -1,6 +1,6 @@
 import { ANDROID_PLAY_STORE_URL, GITHUB_REPOSITORY_URL, IOS_APP_STORE_URL } from "./site";
 
-export const SITE_ORIGIN = "https://t3.codes";
+export const SITE_ORIGIN = "https://aterus.pages.dev";
 export const SITE_NAME = "Aterus";
 export const SITE_TAGLINE = "The best way to manage your agents";
 

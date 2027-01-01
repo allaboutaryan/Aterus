@@ -28,7 +28,7 @@ If your projects don't appear, sign in to Aterus Connect, or run `aterus pair` a
 
 ## Local network access
 
-With Aterus Connect on, your signed-in desktop and mobile apps connect directly over your LAN or Tailscale when they can reach the host there, and through Aterus Connect otherwise. There is nothing to turn on. A Linux virtual machine opens only Tailscale by itself, because its other network can belong to a hosting provider. If it is on your own LAN, run `aterus up --lan`. Direct connections use plain HTTP, so on a network you don't trust, add `ATERUS_HOST=127.0.0.1` to `service.env` to keep every connection inside Aterus Connect. Hosted `app.t3.codes` always uses Aterus Connect.
+With Aterus Connect on, your signed-in desktop and mobile apps connect directly over your LAN or Tailscale when they can reach the host there, and through Aterus Connect otherwise. There is nothing to turn on. A Linux virtual machine opens only Tailscale by itself, because its other network can belong to a hosting provider. If it is on your own LAN, run `aterus up --lan`. Direct connections use plain HTTP, so on a network you don't trust, add `ATERUS_HOST=127.0.0.1` to `service.env` to keep every connection inside Aterus Connect. Hosted `aterus-app.pages.dev` always uses Aterus Connect.
 
 To pair devices over your LAN or tailnet without Aterus Connect, run `aterus up --lan` (sets `ATERUS_LAN=true` in `service.env`), or `aterus up --no-lan` to stop. `ATERUS_HOST` overrides `ATERUS_LAN`.
 

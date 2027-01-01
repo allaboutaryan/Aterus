@@ -71,7 +71,7 @@ export const sv: Messages = {
   download: {
     title: "Ladda ned Aterus för macOS, Windows och Linux | Aterus",
     description:
-      "Ladda ned den officiella skrivbordsappen Aterus för macOS, Windows eller Linux, eller hämta apparna för iOS och Android. t3.codes är den enda officiella webbplatsen för nedladdning.",
+      "Ladda ned den officiella skrivbordsappen Aterus för macOS, Windows eller Linux, eller hämta apparna för iOS och Android. aterus.pages.dev är den enda officiella webbplatsen för nedladdning.",
     breadcrumb: "Ladda ned",
     heading: "Ladda ned Aterus",
     channelLabel: "Releasekanal",

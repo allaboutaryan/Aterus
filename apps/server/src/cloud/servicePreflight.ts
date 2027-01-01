@@ -109,7 +109,7 @@ export function runServicePreflight(input: {
       // reinstall itself and report success, so name the exact install and the path check.
       reason: [
         `The installed service launcher speaks protocol ${launcherProtocol}, but aterus@${version} requires protocol ${SERVICE_LAUNCHER_PROTOCOL}.`,
-        `On the server machine, install this exact CLI: \`curl -fsSL https://t3.codes/install.sh | ATERUS_VERSION=${version} sh\`.`,
+        `On the server machine, install this exact CLI: \`curl -fsSL https://aterus.pages.dev/install.sh | ATERUS_VERSION=${version} sh\`.`,
         `Check that \`aterus --version\` prints ${version} and that \`which -a aterus\` lists no older aterus (such as an npm or nvm install) first, then run \`~/.local/bin/aterus service install\` (the installer's default path).`,
         "Updating the desktop app does not update this CLI, and `aterus service update` only repairs the service with whichever CLI runs it.",
       ].join(" "),

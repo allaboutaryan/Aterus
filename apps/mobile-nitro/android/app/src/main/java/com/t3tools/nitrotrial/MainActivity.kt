@@ -84,7 +84,7 @@ class MainActivity : NitroActivity() {
         url.startsWith("aterus://") ||
         url.startsWith("aterus-dev://") ||
         url.startsWith("aterus-preview://") ||
-        url.startsWith("https://app.t3.codes")
+        url.startsWith("https://aterus-app.pages.dev")
       ) {
         HybridAterusPlatform.handleOpenURL(url)
         consumed = true

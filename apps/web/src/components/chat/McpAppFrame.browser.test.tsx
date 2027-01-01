@@ -190,7 +190,7 @@ describe("McpAppFrame", () => {
   });
 
   it("opens a same-environment thread link in Aterus instead of a browser tab", async () => {
-    const target = "https://app.t3.codes/threads/environment/other-thread";
+    const target = "https://aterus-app.pages.dev/threads/environment/other-thread";
     setup(
       injectMcpAppDocumentBootstrap(
         `<script>

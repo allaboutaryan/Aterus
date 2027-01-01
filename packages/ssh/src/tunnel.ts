@@ -729,7 +729,7 @@ if ! t3_runtime_ready; then
     elif command -v wget >/dev/null 2>&1; then wget -q --timeout=30 --tries=1 "$1" -O "$2"
     else printf 'Remote host needs curl or wget to download %s.\\n' "$ATERUS_ARCHIVE" >&2; exit 1
     fi || {
-      printf 'Could not download aterus %s from %s. If this host cannot reach it, install aterus %s on it with https://t3.codes/install.sh (ATERUS_VERSION=%s; ATERUS_RELEASE_BASE_URL selects a mirror).\\n' "$ATERUS_ARCHIVE_VERSION" "$ATERUS_RELEASE_BASE_URL_SHOWN" "$ATERUS_ARCHIVE_VERSION" "$ATERUS_ARCHIVE_VERSION" >&2
+      printf 'Could not download aterus %s from %s. If this host cannot reach it, install aterus %s on it with https://aterus.pages.dev/install.sh (ATERUS_VERSION=%s; ATERUS_RELEASE_BASE_URL selects a mirror).\\n' "$ATERUS_ARCHIVE_VERSION" "$ATERUS_RELEASE_BASE_URL_SHOWN" "$ATERUS_ARCHIVE_VERSION" "$ATERUS_ARCHIVE_VERSION" >&2
       exit 1
     }
   }

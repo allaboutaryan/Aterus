@@ -68,7 +68,7 @@ export const en = {
   download: {
     title: "Download Aterus for macOS, Windows, and Linux | Aterus",
     description:
-      "Download the official Aterus desktop app for macOS, Windows, or Linux, or get the iOS and Android apps. t3.codes is the only official download site.",
+      "Download the official Aterus desktop app for macOS, Windows, or Linux, or get the iOS and Android apps. aterus.pages.dev is the only official download site.",
     breadcrumb: "Download",
     heading: "Download Aterus",
     channelLabel: "Release channel",

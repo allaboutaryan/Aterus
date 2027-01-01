@@ -7,7 +7,7 @@ import type { ProjectScopedServerSettingKey, ServerSettings } from "./settings.t
 
 export const ATERUS_PROJECT_FILE_NAME = "aterus.json";
 
-export const ATERUS_PROJECT_FILE_SCHEMA_URL = "https://t3.codes/schema/aterus.json";
+export const ATERUS_PROJECT_FILE_SCHEMA_URL = "https://aterus.pages.dev/schema/aterus.json";
 
 const ATERUS_PROJECT_FILE_PATH_MAX_LENGTH = 512;
 const ATERUS_PROJECT_FILE_COMMAND_MAX_LENGTH = 4096;
@@ -151,7 +151,7 @@ export const AterusProjectFile = Schema.Struct({
 }).annotate({
   title: "Aterus project file",
   description:
-    "Checked-in project configuration for Aterus (aterus.json at the repository root). See https://t3.codes for documentation.",
+    "Checked-in project configuration for Aterus (aterus.json at the repository root). See https://aterus.pages.dev for documentation.",
 });
 export type AterusProjectFile = typeof AterusProjectFile.Type;
 

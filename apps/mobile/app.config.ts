@@ -77,7 +77,7 @@ const VARIANT_CONFIG = {
     scheme: "aterus-dev",
     iosBundleIdentifier: "app.aterus.code.dev",
     androidPackage: "app.aterus.code.dev",
-    relyingParty: "clerk.t3.codes",
+    relyingParty: "aterus.clerk.accounts.dev",
     assets: DEVELOPMENT_ASSETS,
   },
   preview: {
@@ -85,7 +85,7 @@ const VARIANT_CONFIG = {
     scheme: "aterus-preview",
     iosBundleIdentifier: "app.aterus.code.preview",
     androidPackage: "app.aterus.code.preview",
-    relyingParty: "clerk.t3.codes",
+    relyingParty: "aterus.clerk.accounts.dev",
     assets: PREVIEW_ASSETS,
   },
   production: {
@@ -93,7 +93,7 @@ const VARIANT_CONFIG = {
     scheme: "aterus",
     iosBundleIdentifier: "app.aterus.code",
     androidPackage: "app.aterus.code",
-    relyingParty: "clerk.t3.codes",
+    relyingParty: "aterus.clerk.accounts.dev",
     assets: RELEASE_ASSETS,
   },
 } as const;
@@ -112,8 +112,8 @@ function resolveAppVariant(value: string | undefined): AppVariant {
 }
 
 const variant = VARIANT_CONFIG[APP_VARIANT];
-// Copied thread links open the app. app.t3.codes/.well-known lists every variant's identifiers.
-const HOSTED_APP_HOST = "app.t3.codes";
+// Copied thread links open the app. aterus-app.pages.dev/.well-known lists every variant's identifiers.
+const HOSTED_APP_HOST = "aterus-app.pages.dev";
 const iosBundleIdentifier = isIosPersonalTeamBuild
   ? personalTeamBundleIdentifier!
   : variant.iosBundleIdentifier;

@@ -2796,8 +2796,8 @@ describe("AcpAdapter", () => {
                     type: "search",
                     query: "aterus code",
                     sources: [
-                      { type: "url", url: "https://t3.codes" },
-                      { type: "url", url: "https://t3.codes" },
+                      { type: "url", url: "https://aterus.pages.dev" },
+                      { type: "url", url: "https://aterus.pages.dev" },
                       { type: "url", url: "https://github.com/allaboutaryan/Aterus" },
                     ],
                   },
@@ -2806,12 +2806,12 @@ describe("AcpAdapter", () => {
                 },
               }),
               u.done("grok-web-fetch", {
-                title: "Fetch: https://t3.codes",
+                title: "Fetch: https://aterus.pages.dev",
                 kind: "fetch",
-                rawInput: { variant: "WebFetch", url: "https://t3.codes" },
+                rawInput: { variant: "WebFetch", url: "https://aterus.pages.dev" },
                 rawOutput: {
                   type: "WebFetch",
-                  Content: { url: "https://t3.codes", content: "Aterus page" },
+                  Content: { url: "https://aterus.pages.dev", content: "Aterus page" },
                 },
                 content: [{ type: "content", content: { type: "text", text: "Aterus page" } }],
               }),
@@ -2975,7 +2975,7 @@ describe("AcpAdapter", () => {
           "completed",
           "Web search: aterus code",
           ["aterus code"],
-          [{ url: "https://t3.codes" }, { url: "https://github.com/allaboutaryan/Aterus" }],
+          [{ url: "https://aterus.pages.dev" }, { url: "https://github.com/allaboutaryan/Aterus" }],
         ],
         [
           "antigravity-web-search",
@@ -3015,9 +3015,9 @@ describe("AcpAdapter", () => {
         (c) => c.type === "web_search" && c.nativeItemRef?.nativeId?.endsWith("grok-web-fetch"),
       );
       assert.deepEqual(fetchItem?.type === "web_search" ? fetchItem.results : null, [
-        { url: "https://t3.codes", snippet: "Aterus page" },
+        { url: "https://aterus.pages.dev", snippet: "Aterus page" },
       ]);
-      assert.equal(fetchItem?.title, "Fetch: https://t3.codes");
+      assert.equal(fetchItem?.title, "Fetch: https://aterus.pages.dev");
 
       const completedCompaction = items.find(
         (i) =>

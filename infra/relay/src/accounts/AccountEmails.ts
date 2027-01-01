@@ -3,7 +3,7 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Schema from "effect/Schema";
 
-export const ACCOUNT_EMAIL_REPLY_TO = "privacy@t3.tools";
+export const ACCOUNT_EMAIL_REPLY_TO = "allaboutaryan2@gmail.com";
 
 export const accountEmailSender = (relayApiZoneName: string) => ({
   domain: `mail.${relayApiZoneName}`,
@@ -32,10 +32,10 @@ Your devices: uninstalling Aterus doesn't remove its data from your computer. To
 
 Didn't delete your account, or have a question? Reply to this email or write to ${ACCOUNT_EMAIL_REPLY_TO}.
 
-Aterus · https://t3.codes`;
+Aterus · https://aterus.pages.dev`;
 
 // Hosted by the marketing site; email clients don't render SVG or inline images reliably.
-const BRAND_ICON_URL = "https://t3.codes/apple-touch-icon.png";
+const BRAND_ICON_URL = "https://aterus.pages.dev/apple-touch-icon.png";
 const SANS = "-apple-system,BlinkMacSystemFont,'Inter','Segoe UI',Helvetica,Arial,sans-serif";
 
 // Dark palette and outro-card styling from the launch-video kit (apps/web dark theme).
@@ -95,10 +95,10 @@ const deletionNoticeHtml = `<!doctype html>
                 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-top:1px solid #1d1d20;">
                   <tr>
                     <td style="padding:20px 0 0;font-size:13px;line-height:1.6;color:#8e8e93;">
-                      <a href="https://t3.codes" style="color:#8e8e93;text-decoration:none;"><img src="${BRAND_ICON_URL}" width="16" height="16" alt="" style="display:inline-block;width:16px;height:16px;border:0;border-radius:4px;vertical-align:-3px;margin-right:8px;" />Aterus</a>
+                      <a href="https://aterus.pages.dev" style="color:#8e8e93;text-decoration:none;"><img src="${BRAND_ICON_URL}" width="16" height="16" alt="" style="display:inline-block;width:16px;height:16px;border:0;border-radius:4px;vertical-align:-3px;margin-right:8px;" />Aterus</a>
                     </td>
                     <td align="right" style="padding:20px 0 0;font-size:13px;line-height:1.6;white-space:nowrap;">
-                      <a href="https://t3.codes/privacy-policy" style="color:#8e8e93;text-decoration:none;">Privacy</a><span style="color:#3f3f46;">&nbsp;&nbsp;&middot;&nbsp;&nbsp;</span><a href="https://t3.codes/terms-of-service" style="color:#8e8e93;text-decoration:none;">Terms</a>
+                      <a href="https://aterus.pages.dev/privacy-policy" style="color:#8e8e93;text-decoration:none;">Privacy</a><span style="color:#3f3f46;">&nbsp;&nbsp;&middot;&nbsp;&nbsp;</span><a href="https://aterus.pages.dev/terms-of-service" style="color:#8e8e93;text-decoration:none;">Terms</a>
                     </td>
                   </tr>
                   <tr>

@@ -136,7 +136,7 @@ describe("connectedPairingEndpoints", () => {
     pairingShareOptions({
       endpoints: connectedPairingEndpoints(input),
       credential: "CODE",
-      hostedAppUrl: "https://app.t3.codes",
+      hostedAppUrl: "https://aterus-app.pages.dev",
     }).map(({ url }) => url);
 
   it("offers the address in use first, then each other address once", () => {
@@ -156,7 +156,7 @@ describe("connectedPairingEndpoints", () => {
         connectHttpBaseUrl: "https://host.aterus.example/",
       }),
     ).toEqual([
-      "https://app.t3.codes/pair?host=https%3A%2F%2Fhost.aterus.example%2F#token=CODE",
+      "https://aterus-app.pages.dev/pair?host=https%3A%2F%2Fhost.aterus.example%2F#token=CODE",
       "http://192.168.1.5:3773/pair#token=CODE",
       "http://100.80.1.2:3773/pair#token=CODE",
     ]);

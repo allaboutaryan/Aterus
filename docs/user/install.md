@@ -12,12 +12,12 @@ Install the `aterus` command to `~/.local/bin`:
 
 ```bash
 # macOS / Linux
-curl -fsSL https://t3.codes/install.sh | sh
+curl -fsSL https://aterus.pages.dev/install.sh | sh
 ```
 
 ```powershell
 # Windows (PowerShell)
-irm https://t3.codes/install.ps1 | iex
+irm https://aterus.pages.dev/install.ps1 | iex
 ```
 
 Set `ATERUS_CHANNEL=nightly` for nightly builds or `ATERUS_VERSION=<ver>` to pin a version. To try once without installing, run `npx aterus@latest` (requires Node.js; always runs the latest stable release).
@@ -46,7 +46,7 @@ node apps/server/dist/bin.mjs
 
 ## Desktop app
 
-Choose your installer on the [download page](https://t3.codes/download) or install via a package manager:
+Choose your installer on the [download page](https://aterus.pages.dev/download) or install via a package manager:
 
 | Platform                | Command                                                         |
 | ----------------------- | --------------------------------------------------------------- |

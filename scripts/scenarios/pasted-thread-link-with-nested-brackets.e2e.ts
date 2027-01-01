@@ -15,7 +15,7 @@ test(
     });
     const target = await aterus.thread({ project, title: "Release notes", messages: ["Notes"] });
     const environment = await runPromise(environmentId(app.baseUrl ?? ""));
-    const href = `https://app.t3.codes/threads/${environment}/${encodeURIComponent(source.threadId)}`;
+    const href = `https://aterus-app.pages.dev/threads/${environment}/${encodeURIComponent(source.threadId)}`;
     await aterus.open(target);
     await screen.getByRole("textbox").tap();
 

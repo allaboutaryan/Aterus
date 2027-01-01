@@ -8,7 +8,7 @@ import {
 const packagedPolicy: MainWindowRequestHeaderPolicy = {
   desktopOrigin: "aterus://app",
   mainWebContentsId: 42,
-  clerkFrontendApiHostname: "clerk.t3.codes",
+  clerkFrontendApiHostname: "aterus.clerk.accounts.dev",
   isDevelopment: false,
 };
 
@@ -57,7 +57,7 @@ describe("RemoteRequestHeaders", () => {
 
   it("preserves headers for Clerk frontend API requests", () => {
     for (const url of [
-      "https://clerk.t3.codes/v1/client",
+      "https://aterus.clerk.accounts.dev/v1/client",
       "https://CLERK.Aterus.CODES./v1/client",
     ]) {
       const headers = stripDesktopOriginHeaders(packagedPolicy, {

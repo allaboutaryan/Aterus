@@ -1,7 +1,7 @@
 import type { DesktopBridge, DesktopUpdateState } from "@aterus/contracts/ipc";
 
 const FALLBACK_TRIAGE_COMMAND = "npx aterus triage";
-const DOWNLOAD_URL = "https://t3.codes/download";
+const DOWNLOAD_URL = "https://aterus.pages.dev/download";
 const ISSUE_URL = "https://github.com/allaboutaryan/Aterus/issues/new";
 const LAST_FAILURE_KEY = "aterus:boot-failed-at";
 const REPEAT_FAILURE_MS = 5 * 60_000;
