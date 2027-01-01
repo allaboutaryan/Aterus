@@ -103,7 +103,8 @@ function spawn(args, env, log) {
   const handle = {
     kill: (s) => {
       try {
-        process.kill(-child.pid, s);
+        // A negative pid signals the whole process group; a child that never spawned has no pid.
+        if (child.pid !== undefined) process.kill(-child.pid, s);
       } catch {}
     },
   };
