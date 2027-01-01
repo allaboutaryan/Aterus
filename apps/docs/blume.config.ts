@@ -33,7 +33,7 @@ export default defineConfig({
   title: "Aterus Docs",
   description:
     "How to install, use, and run Aterus, the open-source control plane for coding agents.",
-  logo: { image: "/logo.svg", text: "Code", href: "https://aterus.pages.dev" },
+  logo: { image: "/logo.svg", text: "Aterus", href: "https://aterus.pages.dev" },
   github: { owner: "allaboutaryan", repo: "Aterus", dir: "apps/docs" },
   theme: { mode: "dark", toggle: false },
   content: { root: DOCS_ROOT },
