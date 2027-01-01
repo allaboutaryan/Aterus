@@ -1,7 +1,7 @@
-import { collectAssistantCitations } from "@t3tools/shared/assistantCitations";
-import { ATTACHMENT_ONLY_BOOTSTRAP_PROMPT } from "@t3tools/shared/composerContextReferences";
-import { markdownLinkDestinationScanner, visitMarkdownLines } from "@t3tools/shared/markdownLinks";
-import { INDEX_DROPPED_ACCENTS } from "@t3tools/shared/paletteSearch";
+import { collectAssistantCitations } from "@aterus/shared/assistantCitations";
+import { ATTACHMENT_ONLY_BOOTSTRAP_PROMPT } from "@aterus/shared/composerContextReferences";
+import { markdownLinkDestinationScanner, visitMarkdownLines } from "@aterus/shared/markdownLinks";
+import { INDEX_DROPPED_ACCENTS } from "@aterus/shared/paletteSearch";
 import * as Effect from "effect/Effect";
 import type * as SqlClient from "effect/sql/SqlClient";
 
@@ -171,7 +171,7 @@ const decodeSearchText = (base: string) => {
       i = literal.end;
       continue;
     }
-    // Keep drive paths intact across brackets, as in C:\logs[old]\.t3.
+    // Keep drive paths intact across brackets, as in C:\logs[old]\.aterus.
     if (ch === ":" && i > 0 && i >= driveEnd) {
       DRIVE_PATH.lastIndex = i - 1;
       if (DRIVE_PATH.test(base)) driveEnd = DRIVE_PATH.lastIndex;
@@ -317,7 +317,7 @@ export const indexedMessageText = (sql: SqlClient.SqlClient, payload: string) =>
 
 // What the index stores: a message's readable text with apostrophes folded.
 // Migrations 69 and 74 create the triggers before migration 81 adds
-// search_text, and `t3 doctor` can rebuild a database that has not migrated,
+// search_text, and `aterus doctor` can rebuild a database that has not migrated,
 // so those fall back to the stored text.
 const indexedText = Effect.fn("MessageSearchIndex.indexedText")(function* (
   sql: SqlClient.SqlClient,

@@ -10,20 +10,20 @@ import {
   ScheduledTaskId,
   ThreadId,
   TurnItemId,
-} from "@t3tools/contracts/baseSchemas";
-import { ChatImageAttachment } from "@t3tools/contracts/chatAttachment";
+} from "@aterus/contracts/baseSchemas";
+import { ChatImageAttachment } from "@aterus/contracts/chatAttachment";
 import type {
   OrchestrationV2DomainEvent,
   OrchestrationV2ProjectedTurnItem,
   OrchestrationV2ThreadShell,
-} from "@t3tools/contracts/orchestrationV2";
-import { OrchestratorMcpThreadReadResult } from "@t3tools/contracts/orchestratorMcp";
-import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
-import type { ScheduledTask } from "@t3tools/contracts/scheduledTask";
-import { DEFAULT_SERVER_SETTINGS } from "@t3tools/contracts/settings";
-import * as McpProviderSessions from "@t3tools/provider-core/server/McpProviderSessions";
-import { formatAssistantCitationHref } from "@t3tools/shared/assistantCitations";
-import { htmlRenderFromToolItem } from "@t3tools/shared/toolOutput";
+} from "@aterus/contracts/orchestrationV2";
+import { OrchestratorMcpThreadReadResult } from "@aterus/contracts/orchestratorMcp";
+import { ProviderDriverKind, ProviderInstanceId } from "@aterus/contracts/providerInstance";
+import type { ScheduledTask } from "@aterus/contracts/scheduledTask";
+import { DEFAULT_SERVER_SETTINGS } from "@aterus/contracts/settings";
+import * as McpProviderSessions from "@aterus/provider-core/server/McpProviderSessions";
+import { formatAssistantCitationHref } from "@aterus/shared/assistantCitations";
+import { htmlRenderFromToolItem } from "@aterus/shared/toolOutput";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as FetchHttpClient from "effect/http/FetchHttpClient";
@@ -157,7 +157,7 @@ const seedThreadsLayer = (shells: ReadonlyArray<OrchestrationV2ThreadShell>) =>
 const layerCoreSupport = (options: CoreSupportOptions = {}) => {
   const layerBase = McpToolkitSupport.makeMcpTestBaseLayer({
     ...(options.adapterRegistry ? { adapterRegistry: options.adapterRegistry } : {}),
-    prefix: options.prefix ?? "t3-mcp-core-",
+    prefix: options.prefix ?? "aterus-mcp-core-",
     name: "mcp-core",
     environmentDescriptor: {
       environmentId,
@@ -305,12 +305,12 @@ it.effect("returns an HTML render reference that Codex and Claude tool rows both
         Effect.provideService(McpSchema.McpServerClient, client),
       );
     const reference = htmlRenderFromToolItem({
-      toolName: "t3-code.html_render",
+      toolName: "aterus-code.html_render",
       output: result.structuredContent,
     });
     expect(reference).toMatchObject({ title: "Revenue", height: 240 });
     expect(
-      htmlRenderFromToolItem({ toolName: "mcp__t3-code__html_render", output: result.content }),
+      htmlRenderFromToolItem({ toolName: "mcp__aterus-code__html_render", output: result.content }),
     ).toEqual(reference);
     // Only a full-access thread may have the server read a file for it.
     const byPath = (name: string, caller: McpInvocationContext.McpInvocationScope, html?: string) =>
@@ -318,7 +318,7 @@ it.effect("returns an HTML render reference that Codex and Claude tool rows both
         .callTool({
           name,
           arguments: {
-            path: "/t3-missing-dir/revenue.html",
+            path: "/aterus-missing-dir/revenue.html",
             ...(html === undefined ? {} : { html }),
             ...(name === "html_render" ? { title: "Revenue", height: 240 } : {}),
           },
@@ -358,8 +358,8 @@ it.effect("returns an HTML render reference that Codex and Claude tool rows both
           Effect.map((result) => (result.isError ? JSON.stringify(result.content) : undefined)),
         );
     const localImagePages = [
-      '<img src="/t3-missing-dir/private.png">',
-      '<p title="<head>">"/t3-missing-dir/private.png"</p>',
+      '<img src="/aterus-missing-dir/private.png">',
+      '<p title="<head>">"/aterus-missing-dir/private.png"</p>',
     ];
     for (const name of ["html_preview", "html_render"]) {
       for (const html of localImagePages) {
@@ -369,7 +369,7 @@ it.effect("returns an HTML render reference that Codex and Claude tool rows both
       }
     }
     expect(yield* withLocalImage("html_render", fullAccess, localImagePages[0]!)).toContain(
-      "could not be read: /t3-missing-dir/private.png",
+      "could not be read: /aterus-missing-dir/private.png",
     );
   }).pipe(
     Effect.provide(
@@ -380,7 +380,7 @@ it.effect("returns an HTML render reference that Codex and Claude tool rows both
         Layer.provide(PreviewBrowser.layer),
         Layer.provide(
           layerCoreSupport({
-            prefix: "t3-mcp-html-render-",
+            prefix: "aterus-mcp-html-render-",
             seedThreads: [
               McpToolAccessTestkit.liveThreadShell(threadId, {
                 runtimeMode: "approval-required",
@@ -939,7 +939,7 @@ it.effect.each([
 );
 
 it.effect(
-  "t3_background_wait marks work from a turn Claude started before T3 started its run and reports unmatched tasks as task_not_found",
+  "t3_background_wait marks work from a turn Claude started before Aterus started its run and reports unmatched tasks as task_not_found",
   () =>
     Effect.gen(function* () {
       const server = yield* McpServer.McpServer;
@@ -1118,7 +1118,7 @@ it.effect("only the caller that prepared a pending upload can discard it", () =>
         Layer.provide(AssetSigner.layer),
         Layer.provide(
           layerCoreSupport({
-            prefix: "t3-mcp-attachment-",
+            prefix: "aterus-mcp-attachment-",
             seedThreads: [
               McpToolAccessTestkit.liveThreadShell(threadId, {
                 activeRunId: RunId.make("run:mcp-core-attachment-1"),

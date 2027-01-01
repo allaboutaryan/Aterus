@@ -1,8 +1,8 @@
-import type { ThreadStructure, ThreadStructureRuntime } from "@t3tools/client-runtime/state/shell";
+import type { ThreadStructure, ThreadStructureRuntime } from "@aterus/client-runtime/state/shell";
 import { mSource, msg, plural, part } from "gt-react";
-import { resolveThreadWorkingStartedAt } from "@t3tools/client-runtime/state/models";
-import type { AssetResource } from "@t3tools/contracts/assets";
-import type { RunId, ThreadId, TurnItemId } from "@t3tools/contracts/baseSchemas";
+import { resolveThreadWorkingStartedAt } from "@aterus/client-runtime/state/models";
+import type { AssetResource } from "@aterus/contracts/assets";
+import type { RunId, ThreadId, TurnItemId } from "@aterus/contracts/baseSchemas";
 import type {
   OrchestrationV2Checkpoint,
   OrchestrationV2ExecutionNode,
@@ -11,41 +11,41 @@ import type {
   OrchestrationV2RunAttempt,
   OrchestrationV2TurnItem,
   OrchestrationV2RunStatus,
-} from "@t3tools/contracts/orchestrationV2";
+} from "@aterus/contracts/orchestrationV2";
 import type {
   ToolActivitySurface,
   ToolActivityIcon,
   ToolActivitySource,
-} from "@t3tools/contracts/providerRuntime";
-import { extractToolActivityPresentation } from "@t3tools/client-runtime/work-log/tool-presentation";
-import { classifyToolActivity, collectToolFilePaths } from "@t3tools/shared/toolActivity";
-import { formatReadToolLabel, formatSearchToolLabel } from "@t3tools/shared/toolActivityCopy";
-import type { HtmlRenderReference } from "@t3tools/shared/htmlRender";
-import { turnItemDetailRevision } from "@t3tools/client-runtime/work-log/item-detail";
-import type { McpAppReference } from "@t3tools/shared/mcpApp";
+} from "@aterus/contracts/providerRuntime";
+import { extractToolActivityPresentation } from "@aterus/client-runtime/work-log/tool-presentation";
+import { classifyToolActivity, collectToolFilePaths } from "@aterus/shared/toolActivity";
+import { formatReadToolLabel, formatSearchToolLabel } from "@aterus/shared/toolActivityCopy";
+import type { HtmlRenderReference } from "@aterus/shared/htmlRender";
+import { turnItemDetailRevision } from "@aterus/client-runtime/work-log/item-detail";
+import type { McpAppReference } from "@aterus/shared/mcpApp";
 import {
   homeWidgetIdFromToolItem,
   htmlRenderFromToolItem,
   mcpAppFromToolItem,
   sentMessageFromToolItem,
-} from "@t3tools/shared/toolOutput";
+} from "@aterus/shared/toolOutput";
 import {
   contextCompactionLabel,
   providerErrorPresentation,
   workEntryIndicatesToolFailure,
-} from "@t3tools/client-runtime/work-log/presentation";
-import type { ThreadCheckpointSummary } from "@t3tools/client-runtime/state/thread-checkpoints";
-import type { ThreadHistoryGapSeam } from "@t3tools/client-runtime/state/threads";
+} from "@aterus/client-runtime/work-log/presentation";
+import type { ThreadCheckpointSummary } from "@aterus/client-runtime/state/thread-checkpoints";
+import type { ThreadHistoryGapSeam } from "@aterus/client-runtime/state/threads";
 import type {
   ThreadPendingApproval,
   ThreadPendingUserInput,
-} from "@t3tools/client-runtime/state/thread-requests";
-import type { ThreadRunSummary, ThreadRuntimeSummary } from "@t3tools/client-runtime/state/shell";
-import { threadRuntimeHasInterruptibleRun } from "@t3tools/client-runtime/state/thread-execution";
+} from "@aterus/client-runtime/state/thread-requests";
+import type { ThreadRunSummary, ThreadRuntimeSummary } from "@aterus/client-runtime/state/shell";
+import { threadRuntimeHasInterruptibleRun } from "@aterus/client-runtime/state/thread-execution";
 import {
   turnItemIsWithdrawnReply,
   turnItemIsWorkspacePreparation,
-} from "@t3tools/client-runtime/state/turn-item-presentation";
+} from "@aterus/client-runtime/state/turn-item-presentation";
 
 import {
   isImageAttachment,
@@ -60,7 +60,7 @@ import * as DateTime from "effect/DateTime";
 import * as Equal from "effect/Equal";
 import { shallow } from "zustand/vanilla/shallow";
 
-export { workEntryDisplayIndicatesToolFailure } from "@t3tools/client-runtime/work-log/presentation";
+export { workEntryDisplayIndicatesToolFailure } from "@aterus/client-runtime/work-log/presentation";
 
 export type WorkLogToolLifecycleStatus =
   | "idle"
@@ -71,7 +71,7 @@ export type WorkLogToolLifecycleStatus =
   | "stopped";
 
 export interface WorkLogEntry {
-  readonly questionAnswer?: import("@t3tools/contracts/providerPolicy").UserInputAttachmentAnswerPayload;
+  readonly questionAnswer?: import("@aterus/contracts/providerPolicy").UserInputAttachmentAnswerPayload;
   readonly id: string;
   readonly createdAt: string;
   readonly runId?: RunId | null;

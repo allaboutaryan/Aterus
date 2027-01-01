@@ -3,7 +3,7 @@ import type {
   RelayEnvironmentLinkProofPayload,
   RelayEnvironmentLinkRequest,
   RelayManagedEndpoint,
-} from "@t3tools/contracts/relay";
+} from "@aterus/contracts/relay";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
@@ -188,7 +188,7 @@ export class EnvironmentLinks extends Context.Service<
     /** Deletes links revoked before the retention period; returns how many were removed. */
     readonly pruneRevoked: Effect.Effect<number, EnvironmentLinkPrunePersistenceError>;
   }
->()("t3code-relay/environments/EnvironmentLinks") {}
+>()("aterus-relay/environments/EnvironmentLinks") {}
 
 export function agentAwarenessDeliveryUserKeyCondition(input: {
   readonly environmentId: string;

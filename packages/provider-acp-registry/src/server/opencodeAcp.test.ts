@@ -1,4 +1,4 @@
-import type { AcpAdapterFlavor } from "@t3tools/provider-acp/server/adapter";
+import type { AcpAdapterFlavor } from "@aterus/provider-acp/server/adapter";
 import { describe, expect, it } from "vite-plus/test";
 
 import { extractOpenCodeElicitationForm } from "./opencodeAcp.ts";

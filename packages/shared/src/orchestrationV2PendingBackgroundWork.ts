@@ -1,4 +1,4 @@
-import { type ThreadId, RunId } from "@t3tools/contracts/baseSchemas";
+import { type ThreadId, RunId } from "@aterus/contracts/baseSchemas";
 import {
   type OrchestrationV2PendingBackgroundTask,
   type OrchestrationV2ProviderThread,
@@ -6,11 +6,11 @@ import {
   type OrchestrationV2ThreadShell,
   type OrchestrationV2TurnItem,
   isOrchestrationV2WorkActive,
-} from "@t3tools/contracts/orchestrationV2";
-import type { ThreadPullRequestLink } from "@t3tools/contracts/threadPullRequest";
+} from "@aterus/contracts/orchestrationV2";
+import type { ThreadPullRequestLink } from "@aterus/contracts/threadPullRequest";
 import * as Predicate from "effect/Predicate";
 
-import { resolveT3McpToolId } from "./t3McpToolPresentation.ts";
+import { resolveT3McpToolId } from "./aterusMcpToolPresentation.ts";
 
 const BACKGROUND_TURN_ITEM_TYPES = new Set<OrchestrationV2TurnItem["type"]>([
   "command_execution",

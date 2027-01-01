@@ -1,28 +1,28 @@
-import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
+import { errorDisplayMessage } from "@aterus/client-runtime/errors";
 import {
   availableScratchWorkspaceRoot,
   getCloneDirectoryName,
-} from "@t3tools/client-runtime/operations/projects";
+} from "@aterus/client-runtime/operations/projects";
 import {
   findPromptLinkProjects,
   findPromptLinkPullRequestThread,
   parseNewThreadLink,
   resolvePromptLinkModelSelection,
-} from "@t3tools/client-runtime/prompt-links";
+} from "@aterus/client-runtime/prompt-links";
 import {
   executeAtomQuery,
   isAtomCommandInterrupted,
   runAtomCommand,
   squashAtomCommandFailure,
-} from "@t3tools/client-runtime/state/runtime";
-import type { EnvironmentProject } from "@t3tools/client-runtime/state/shell";
-import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
+} from "@aterus/client-runtime/state/runtime";
+import type { EnvironmentProject } from "@aterus/client-runtime/state/shell";
+import type { EnvironmentId, ThreadId } from "@aterus/contracts/baseSchemas";
 import {
   type LinkedPrompt,
   type PromptLinkPullRequest,
   type PromptLinkRepository,
   promptLinkRepositoryName,
-} from "@t3tools/shared/promptLinks";
+} from "@aterus/shared/promptLinks";
 import * as Atom from "effect/reactivity/Atom";
 import type * as AsyncResult from "effect/reactivity/AsyncResult";
 import { msg } from "gt-i18n";

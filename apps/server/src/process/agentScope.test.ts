@@ -5,8 +5,8 @@ import * as NodePath from "node:path";
 
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, describe, expect, it } from "@effect/vitest";
-import { AgentScope } from "@t3tools/shared/AgentScope";
-import * as HostProcess from "@t3tools/shared/HostProcess";
+import { AgentScope } from "@aterus/shared/AgentScope";
+import * as HostProcess from "@aterus/shared/HostProcess";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
@@ -60,7 +60,7 @@ const withFakeSystemd = <A, E>(
   } = {},
 ) =>
   Effect.gen(function* () {
-    const bin = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "t3-agent-scope-"));
+    const bin = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "aterus-agent-scope-"));
     for (const name of ["systemd-run", "systemctl", "agent"]) {
       NodeFS.writeFileSync(NodePath.join(bin, name), "", { mode: 0o755 });
     }
@@ -164,7 +164,7 @@ const withFakeSystemd = <A, E>(
   }).pipe(
     Effect.scoped,
     Effect.provide(
-      ServerConfig.layerTest(process.cwd(), { prefix: "t3-agent-scope-" }).pipe(
+      ServerConfig.layerTest(process.cwd(), { prefix: "aterus-agent-scope-" }).pipe(
         Layer.provideMerge(NodeServices.layer),
       ),
     ),
@@ -467,7 +467,7 @@ describe("AgentScope service", () => {
         const memoryLimits = () =>
           calls
             .filter(
-              ([, verb, , slice]) => verb === "set-property" && slice === "app-t3code-agents.slice",
+              ([, verb, , slice]) => verb === "set-property" && slice === "app-aterus-agents.slice",
             )
             .map((args) => args.slice(4));
         yield* launch;
@@ -512,7 +512,7 @@ describe("AgentScope service", () => {
             name: "terminal",
             survivesRestart: true,
           });
-          expect(sliceOf(terminal)).toBe("app-t3code-agents.slice");
+          expect(sliceOf(terminal)).toBe("app-aterus-agents.slice");
           expect(terminal.args).toContain("--no-ask-password");
           expect(terminal.args).toContain("--property=OOMPolicy=stop");
           expect(stopsOf(calls)).toHaveLength(1);
@@ -552,7 +552,7 @@ describe("AgentScope service", () => {
           yield* Fiber.interrupt(interrupted);
 
           expect(yield* Fiber.join(reading)).toBe(3);
-          expect(unitOf(yield* Fiber.join(launching))).toMatch(/^t3code-t-/);
+          expect(unitOf(yield* Fiber.join(launching))).toMatch(/^aterus-t-/);
           expect(setupOf(calls)).toHaveLength(3);
         }),
       { slow: true },

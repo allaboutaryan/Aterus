@@ -1,6 +1,6 @@
-import { projectPanelPath } from "@t3tools/client-runtime/project-entry-path";
-import { settlePromise, squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
-import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
+import { projectPanelPath } from "@aterus/client-runtime/project-entry-path";
+import { settlePromise, squashAtomCommandFailure } from "@aterus/client-runtime/state/runtime";
+import { errorDisplayMessage } from "@aterus/client-runtime/errors";
 import * as Dialog from "../components/ui/Dialog";
 import type { AttachPreviewFile, MediaActionsSource } from "../lib/mediaActionsSource";
 import { useNavigation } from "@react-navigation/native";
@@ -9,13 +9,13 @@ import { useMessages, msg, useGT } from "gt-react-native";
 import {
   formatFilePathForClipboard,
   type MediaActionId,
-} from "@t3tools/client-runtime/media-actions";
+} from "@aterus/client-runtime/media-actions";
 import {
   AuthFilesystemReadScope,
   sessionGrantsScope,
   type SessionGrantInput,
-} from "@t3tools/contracts/auth";
-import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+} from "@aterus/contracts/auth";
+import type { EnvironmentId } from "@aterus/contracts/baseSchemas";
 import { normalizeNativeMarkdownUrl } from "../lib/markdownLinks";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Haptics from "expo-haptics";
@@ -82,7 +82,7 @@ export function useMediaActions(
   const savedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [busy, setBusy] = useState<"share" | "save-to-library" | "attach-file" | null>(null);
   const [saved, setSaved] = useState(false);
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- cancels page-owned work and stops updating busy state on unmount
+  // oxlint-disable-next-line aterus/no-unreasoned-state-sync -- cancels page-owned work and stops updating busy state on unmount
   useEffect(
     () => () => {
       controller.current?.abort();
@@ -200,7 +200,7 @@ export function useMediaActions(
       }
       // The menu or viewer stays as it was, so Android says where the file went.
       if (Platform.OS === "android") {
-        const folder = libraryKind === "video" ? "Movies/T3 Code" : "Pictures/T3 Code";
+        const folder = libraryKind === "video" ? "Movies/Aterus" : "Pictures/Aterus";
         ToastAndroid.show(gt`Saved to ${{ folder }}`, ToastAndroid.SHORT);
       } else if (Platform.OS === "ios") {
         AccessibilityInfo.announceForAccessibility(m(msg("Saved to Photos")));

@@ -1,21 +1,21 @@
 import { useAtomValue } from "@effect/atom-react";
-import type { AssetResource } from "@t3tools/contracts/assets";
-import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
-import type { ScopedThreadRef } from "@t3tools/contracts/environment";
+import type { AssetResource } from "@aterus/contracts/assets";
+import type { EnvironmentId } from "@aterus/contracts/baseSchemas";
+import type { ScopedThreadRef } from "@aterus/contracts/environment";
 import type {
   OrchestrationV2MessageMediaSizes,
   OrchestrationV2ProjectedTurnItem,
-} from "@t3tools/contracts/orchestrationV2";
-import { markdownImageSizeKey } from "@t3tools/shared/markdownLinks";
-import { offersLinkedEnvironments } from "@t3tools/client-runtime/link-request";
-import { resolveLinkedThreadOpen } from "@t3tools/client-runtime/linked-thread";
-import { formatFilePathForClipboard } from "@t3tools/client-runtime/media-actions";
-import { projectPanelPath } from "@t3tools/client-runtime/project-entry-path";
+} from "@aterus/contracts/orchestrationV2";
+import { markdownImageSizeKey } from "@aterus/shared/markdownLinks";
+import { offersLinkedEnvironments } from "@aterus/client-runtime/link-request";
+import { resolveLinkedThreadOpen } from "@aterus/client-runtime/linked-thread";
+import { formatFilePathForClipboard } from "@aterus/client-runtime/media-actions";
+import { projectPanelPath } from "@aterus/client-runtime/project-entry-path";
 import {
   findLatestTurnChangingFile,
   type ThreadCheckpointSummary,
-} from "@t3tools/client-runtime/state/thread-checkpoints";
-import { executeAtomQuery } from "@t3tools/client-runtime/state/runtime";
+} from "@aterus/client-runtime/state/thread-checkpoints";
+import { executeAtomQuery } from "@aterus/client-runtime/state/runtime";
 import {
   agentDelegateWorktrees,
   agentGitDirectories,
@@ -23,22 +23,22 @@ import {
   findReplyFileBeyondWorkspacePath,
   WORKSPACE_BASENAME_LOOKUP_LIMIT,
   workspaceLinkLookupQuery,
-} from "@t3tools/client-runtime/workspace-basename-lookup";
-import { renderCodexInlineDirectivesAsMarkdown } from "@t3tools/shared/codexMarkdownDirectives";
-import { resolveMarkdownLinkPath, resolvePathLinkTarget } from "@t3tools/shared/fileLinks";
-import { hostPreviewMimeTypeFromExtension } from "@t3tools/shared/filePreview";
+} from "@aterus/client-runtime/workspace-basename-lookup";
+import { renderCodexInlineDirectivesAsMarkdown } from "@aterus/shared/codexMarkdownDirectives";
+import { resolveMarkdownLinkPath, resolvePathLinkTarget } from "@aterus/shared/fileLinks";
+import { hostPreviewMimeTypeFromExtension } from "@aterus/shared/filePreview";
 import {
   fileBasename,
   isAbsolutePath,
   resolveWorkspaceFilePath,
   workspaceRelativeFilePath,
-} from "@t3tools/shared/path";
+} from "@aterus/shared/path";
 import {
   hostedThreadLink,
   parseThreadLinkHref,
   type ThreadLink,
   threadLinkCandidates,
-} from "@t3tools/shared/threadLinks";
+} from "@aterus/shared/threadLinks";
 import { msg } from "gt-i18n";
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Platform } from "nitro-ui-core";
@@ -396,7 +396,7 @@ export function openThreadLink(navigation: Navigation, via: ScopedThreadRef, lin
   );
 }
 
-// The environment's own server serves T3 Code, so its thread routes open in the app.
+// The environment's own server serves Aterus, so its thread routes open in the app.
 function readEnvironmentAppOrigins(environmentId: EnvironmentId): ReadonlyArray<string> {
   const connection = appAtomRegistry.get(
     environmentSession.preparedConnectionValueAtom(environmentId),
@@ -788,7 +788,7 @@ function openImageInPreview(
   }
 }
 
-/** Resolves one inline/nested host image URL inside a list, blockquote, or table for T3MarkdownView. */
+/** Resolves one inline/nested host image URL inside a list, blockquote, or table for AterusMarkdownView. */
 function InlineImageAssetResolver(props: {
   readonly environmentId: EnvironmentId;
   readonly href: string;

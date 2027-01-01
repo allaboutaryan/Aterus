@@ -1,5 +1,5 @@
-import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
-import type { ScopedThreadRef } from "@t3tools/contracts/environment";
+import type { EnvironmentId } from "@aterus/contracts/baseSchemas";
+import type { ScopedThreadRef } from "@aterus/contracts/environment";
 import { Link } from "@tanstack/react-router";
 import { useOpenLink } from "~/browser/useOpenLink";
 import { RefreshIcon } from "~/components/ui/refresh-icon";

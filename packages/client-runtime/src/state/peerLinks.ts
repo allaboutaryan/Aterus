@@ -1,13 +1,13 @@
-import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
-import type { ScopedThreadRef } from "@t3tools/contracts/environment";
+import type { EnvironmentId } from "@aterus/contracts/baseSchemas";
+import type { ScopedThreadRef } from "@aterus/contracts/environment";
 import {
   isMovedThreadId,
   linkOriginIsFenced,
   type OrchestrationV2ThreadShell,
-} from "@t3tools/contracts/orchestrationV2";
-import type { PeerLinkSummary, PeerLinkThreadInput } from "@t3tools/contracts/peerLink";
-import { WS_METHODS } from "@t3tools/contracts/rpc";
-import type { ServerConfig } from "@t3tools/contracts/server";
+} from "@aterus/contracts/orchestrationV2";
+import type { PeerLinkSummary, PeerLinkThreadInput } from "@aterus/contracts/peerLink";
+import { WS_METHODS } from "@aterus/contracts/rpc";
+import type { ServerConfig } from "@aterus/contracts/server";
 import * as DateTime from "effect/DateTime";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";

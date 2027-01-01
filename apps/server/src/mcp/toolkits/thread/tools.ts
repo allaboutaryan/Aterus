@@ -8,30 +8,30 @@ import {
   NonNegativeInt,
   PositiveInt,
   ProjectId,
-} from "@t3tools/contracts/baseSchemas";
-import { ModelSelection } from "@t3tools/contracts/modelSelection";
+} from "@aterus/contracts/baseSchemas";
+import { ModelSelection } from "@aterus/contracts/modelSelection";
 import {
   OrchestrationV2ThreadForkSourcePoint,
   OrchestrationV2ContextTransfer,
   OrchestrationV2DispatchCommandResult,
   ThreadGroup,
-} from "@t3tools/contracts/orchestrationV2";
+} from "@aterus/contracts/orchestrationV2";
 import {
   OrchestratorMcpEnvironmentTarget,
   OrchestratorMcpFailure,
   OrchestratorMcpModelSelection,
   clampedPositiveInt,
-} from "@t3tools/contracts/orchestratorMcp";
+} from "@aterus/contracts/orchestratorMcp";
 import {
   RuntimeMode,
   ProviderInteractionMode,
   ProviderUserInputAnswers,
-} from "@t3tools/contracts/providerPolicy";
-import { ScheduledTask } from "@t3tools/contracts/scheduledTask";
+} from "@aterus/contracts/providerPolicy";
+import { ScheduledTask } from "@aterus/contracts/scheduledTask";
 import {
   OrchestrationSearchThreadsInput,
   OrchestrationThreadSearchMatch,
-} from "@t3tools/contracts/threadSearch";
+} from "@aterus/contracts/threadSearch";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as Schema from "effect/Schema";
 import * as McpSchema from "effect/ai/McpSchema";

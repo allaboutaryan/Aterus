@@ -1,12 +1,12 @@
-import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
-import type { ScopedThreadRef } from "@t3tools/contracts/environment";
+import type { EnvironmentId } from "@aterus/contracts/baseSchemas";
+import type { ScopedThreadRef } from "@aterus/contracts/environment";
 import {
   type OrchestrationV2AppThread,
   type OrchestrationV2ConversationMessage,
   type OrchestrationV2ThreadReference,
   type OrchestrationV2WorkflowOrigin,
   sideChatContextThreadId,
-} from "@t3tools/contracts/orchestrationV2";
+} from "@aterus/contracts/orchestrationV2";
 
 /** Where a thread came from, for the one link that leads back there. */
 export type ThreadOrigin =

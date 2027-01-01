@@ -1,8 +1,8 @@
-import { CloudEnvironmentLinkError } from "@t3tools/client-runtime/cloud-link";
-import { EnvironmentRegistry } from "@t3tools/client-runtime/connection";
-import { request, runStream } from "@t3tools/client-runtime/rpc";
-import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
-import { WS_METHODS } from "@t3tools/contracts/rpc";
+import { CloudEnvironmentLinkError } from "@aterus/client-runtime/cloud-link";
+import { EnvironmentRegistry } from "@aterus/client-runtime/connection";
+import { request, runStream } from "@aterus/client-runtime/rpc";
+import type { EnvironmentId } from "@aterus/contracts/baseSchemas";
+import { WS_METHODS } from "@aterus/contracts/rpc";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Stream from "effect/Stream";
@@ -36,7 +36,7 @@ export const ensureRelayClientAvailable = Effect.fn("linkEnvironment.ensureRelay
     if (status.status === "unsupported") {
       return yield* new CloudEnvironmentLinkError({
         message: m(
-          msg`T3 Code cannot install the relay client automatically on ${{ platform: status.platform }}-${{ arch: status.arch }}.`,
+          msg`Aterus cannot install the relay client automatically on ${{ platform: status.platform }}-${{ arch: status.arch }}.`,
         ),
       });
     }
@@ -74,7 +74,7 @@ export const ensureRelayClientAvailable = Effect.fn("linkEnvironment.ensureRelay
         message:
           installedStatus.status === "unsupported"
             ? m(
-                msg`T3 Code cannot install the relay client automatically on ${{ platform: installedStatus.platform }}-${{ arch: installedStatus.arch }}.`,
+                msg`Aterus cannot install the relay client automatically on ${{ platform: installedStatus.platform }}-${{ arch: installedStatus.arch }}.`,
               )
             : m(msg("The relay client is still unavailable after installation.")),
       });

@@ -1,7 +1,7 @@
 import { useAtomValue } from "@effect/atom-react";
-import { runAtomCommand } from "@t3tools/client-runtime/state/runtime";
-import type { PullRequestDetail } from "@t3tools/contracts/pullRequest";
-import { isTestChangedFile } from "@t3tools/shared/changedFileKind";
+import { runAtomCommand } from "@aterus/client-runtime/state/runtime";
+import type { PullRequestDetail } from "@aterus/contracts/pullRequest";
+import { isTestChangedFile } from "@aterus/shared/changedFileKind";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { useCallback, useMemo, useState } from "react";
 

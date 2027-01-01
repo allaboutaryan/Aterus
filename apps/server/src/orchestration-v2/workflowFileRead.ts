@@ -3,10 +3,10 @@ import * as NodeFS from "node:fs";
 import * as NodeFSP from "node:fs/promises";
 import * as NodePath from "node:path";
 
-import { OrchestrationWorkflowFileError } from "@t3tools/contracts/orchestrationV2";
+import { OrchestrationWorkflowFileError } from "@aterus/contracts/orchestrationV2";
 import * as Effect from "effect/Effect";
-import * as HostProcess from "@t3tools/shared/HostProcess";
-import { routineSpan } from "@t3tools/shared/observability";
+import * as HostProcess from "@aterus/shared/HostProcess";
+import { routineSpan } from "@aterus/shared/observability";
 
 export interface WorkflowFileIdentity {
   readonly dev: number;

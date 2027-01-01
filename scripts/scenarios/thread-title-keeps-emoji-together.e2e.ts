@@ -1,10 +1,10 @@
 import { expect } from "e2e";
 
-import { test, WEB } from "./t3.ts";
+import { test, WEB } from "./aterus.ts";
 
-test("A new thread title does not split a joined emoji", WEB, async ({ t3, app, screen }) => {
-  await t3.project("demo");
-  await t3.open();
+test("A new thread title does not split a joined emoji", WEB, async ({ aterus, app, screen }) => {
+  await aterus.project("demo");
+  await aterus.open();
 
   const prefix = "Please review the changes we made in this module";
   const composer = screen.getByRole("textbox");

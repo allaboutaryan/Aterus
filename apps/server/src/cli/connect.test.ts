@@ -3,8 +3,8 @@ import * as NodeHttp from "node:http";
 
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import * as NetService from "@t3tools/shared/Net";
-import * as RelayClient from "@t3tools/shared/relayClient";
+import * as NetService from "@aterus/shared/Net";
+import * as RelayClient from "@aterus/shared/relayClient";
 import { assert, it } from "@effect/vitest";
 import * as ConfigProvider from "effect/ConfigProvider";
 import * as Console from "effect/Console";
@@ -61,7 +61,7 @@ it.effect("does not install the relay client when the user declines the managed 
 );
 
 it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, NetService.layer))(
-  "t3 connect unlink and status",
+  "aterus connect unlink and status",
   (it) => {
     const runConnect = (recordedPid: number, command: "unlink" | "status" = "unlink") =>
       Effect.gen(function* () {
@@ -84,7 +84,9 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, NetService.layer))
         }
 
         const fs = yield* FileSystem.FileSystem;
-        const baseDir = yield* fs.makeTempDirectoryScoped({ prefix: "t3-connect-unlink-test-" });
+        const baseDir = yield* fs.makeTempDirectoryScoped({
+          prefix: "aterus-connect-unlink-test-",
+        });
         const state = yield* makePersistedServerRuntimeState({
           config: { host: "127.0.0.1", devUrl: undefined },
           port: address.port,
@@ -159,7 +161,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, NetService.layer))
         const { baseDir, requests, printed, warnings } = yield* runConnect(process.pid);
 
         assert.deepEqual(requests, ["POST /api/connect/unlink"]);
-        assert.include(printed, "T3 Connect is disabled locally.");
+        assert.include(printed, "Aterus Connect is disabled locally.");
         assert.notInclude(warnings.join("\n"), "cloudflared process");
         const { command } = yield* resolveHostCliCommand("connect login", ["--base-dir", baseDir]);
         assert.include(warnings.join("\n"), command);

@@ -7,8 +7,8 @@ import {
   RuntimeRequestId,
   TurnItemId,
   type ThreadId,
-} from "@t3tools/contracts/baseSchemas";
-import type { ModelSelection } from "@t3tools/contracts/modelSelection";
+} from "@aterus/contracts/baseSchemas";
+import type { ModelSelection } from "@aterus/contracts/modelSelection";
 import type {
   OrchestrationV2DomainEvent,
   OrchestrationV2PendingBackgroundTask,
@@ -18,10 +18,10 @@ import type {
   OrchestrationV2RuntimeRequest,
   OrchestrationV2Subagent,
   OrchestrationV2TurnItem,
-} from "@t3tools/contracts/orchestrationV2";
-import type { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
-import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
-import * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
+} from "@aterus/contracts/orchestrationV2";
+import type { ProviderInstanceId } from "@aterus/contracts/providerInstance";
+import * as IdAllocator from "@aterus/provider-core/server/IdAllocator";
+import * as ProviderAdapter from "@aterus/provider-core/server/ProviderAdapter";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 
@@ -653,14 +653,14 @@ export const ProviderEvents = {
   streamEnded: (threadId: ThreadId) =>
     builder(threadId, "event stream ended", () => Effect.succeed({ events: [], end: "eof" })),
 
-  /** The event stream fails; `raisedByT3` marks a release T3 started, not a dead process. */
+  /** The event stream fails; `raisedByT3` marks a release Aterus started, not a dead process. */
   streamFailed: (
     threadId: ThreadId,
     input: { readonly cause: string; readonly raisedByT3?: boolean },
   ) =>
     builder(
       threadId,
-      `event stream failed (${input.raisedByT3 === true ? "released by T3" : input.cause})`,
+      `event stream failed (${input.raisedByT3 === true ? "released by Aterus" : input.cause})`,
       (turn) =>
         Effect.succeed({
           events: [],

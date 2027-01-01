@@ -1,13 +1,13 @@
 import "~/index.css";
 
 import { RegistryContext } from "@effect/atom-react";
-import { scopeProjectRef } from "@t3tools/client-runtime/environment";
-import { AuthSourceControlWriteScope, type AuthSessionState } from "@t3tools/contracts/auth";
-import { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts/baseSchemas";
-import type { ScopedThreadRef } from "@t3tools/contracts/environment";
-import type { VcsRef } from "@t3tools/contracts/git";
-import { ThreadIssueLink } from "@t3tools/contracts/issue";
-import type { ThreadPullRequestLink } from "@t3tools/contracts/threadPullRequest";
+import { scopeProjectRef } from "@aterus/client-runtime/environment";
+import { AuthSourceControlWriteScope, type AuthSessionState } from "@aterus/contracts/auth";
+import { EnvironmentId, ProjectId, ThreadId } from "@aterus/contracts/baseSchemas";
+import type { ScopedThreadRef } from "@aterus/contracts/environment";
+import type { VcsRef } from "@aterus/contracts/git";
+import { ThreadIssueLink } from "@aterus/contracts/issue";
+import type { ThreadPullRequestLink } from "@aterus/contracts/threadPullRequest";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
@@ -16,7 +16,7 @@ import { expect, it, vi } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
 
 const decodeIssueLink = Schema.decodeUnknownSync(ThreadIssueLink);
-const SCRATCH_ROOT = "/home/user/.t3/scratch";
+const SCRATCH_ROOT = "/home/user/.aterus/scratch";
 
 const state = vi.hoisted(() => ({
   workspaceRoot: "",
@@ -31,8 +31,8 @@ const state = vi.hoisted(() => ({
   commitHook: Promise.withResolvers<{ createdBranch?: string }>(),
 }));
 
-// The read of t3.json is a cache: a re-read is the only way to see what is on disk now.
-const t3File = vi.hoisted(() => ({
+// The read of aterus.json is a cache: a re-read is the only way to see what is on disk now.
+const aterusFile = vi.hoisted(() => ({
   disk: "",
   cached: "",
   listeners: new Set<() => void>(),
@@ -46,17 +46,17 @@ vi.mock(import("~/components/files/projectFilesQueryState"), async (importOrigin
     useProjectFileQuery: ((_environmentId: unknown, _cwd: string, relativePath: string | null) => {
       const contents = useSyncExternalStore(
         (listener) => {
-          t3File.listeners.add(listener);
-          return () => t3File.listeners.delete(listener);
+          aterusFile.listeners.add(listener);
+          return () => aterusFile.listeners.delete(listener);
         },
-        () => t3File.cached,
+        () => aterusFile.cached,
       );
       const refresh = () => {
-        t3File.cached = t3File.disk;
-        for (const listener of t3File.listeners) listener();
+        aterusFile.cached = aterusFile.disk;
+        for (const listener of aterusFile.listeners) listener();
       };
       const data =
-        relativePath === "t3.json" && contents !== ""
+        relativePath === "aterus.json" && contents !== ""
           ? { relativePath, contents, byteLength: contents.length, truncated: false }
           : null;
       return {
@@ -410,16 +410,16 @@ function Panel({
 }
 
 it("updates the draft base branch instead of checking out a previous worktree when forceNewWorktree is set", async () => {
-  const worktreePath = "/work/repo/.t3/worktrees/prev";
+  const worktreePath = "/work/repo/.aterus/worktrees/prev";
   const draftId = DraftId.make("multi-model-draft");
   using fixture = setup({
     workspaceRoot: "/work/repo",
     folder: worktreePath,
     hasServerThread: false,
     repo: {
-      currentBranch: "t3/previous",
+      currentBranch: "aterus/previous",
       refs: [
-        { name: "t3/previous", current: true, isDefault: false, worktreePath },
+        { name: "aterus/previous", current: true, isDefault: false, worktreePath },
         { name: "feature", current: false, isDefault: false, worktreePath: null },
         { name: "main", current: false, isDefault: true, worktreePath: "/work/repo" },
       ],
@@ -432,7 +432,7 @@ it("updates the draft base branch instead of checking out a previous worktree wh
     draftId,
   );
   store.setDraftThreadContext(draftId, {
-    branch: "t3/previous",
+    branch: "aterus/previous",
     worktreePath,
     envMode: "worktree",
   });
@@ -450,7 +450,7 @@ it("updates the draft base branch instead of checking out a previous worktree wh
   );
 
   const branchTrigger = page.getByRole("combobox", { name: /^Branch:/ });
-  await expect.element(branchTrigger).toHaveAccessibleName("Branch: From t3/previous");
+  await expect.element(branchTrigger).toHaveAccessibleName("Branch: From aterus/previous");
   await branchTrigger.click();
   await page.getByRole("option", { name: "feature", exact: true }).click();
 

@@ -5,9 +5,9 @@ import {
   patchPullRequestListEntries,
   pullRequestPendingEditsAtom,
   withObservedPullRequestMergeability,
-} from "@t3tools/client-runtime/state/pull-requests";
-import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
-import type { PullRequestListInput, PullRequestRef } from "@t3tools/contracts/pullRequest";
+} from "@aterus/client-runtime/state/pull-requests";
+import type { EnvironmentId } from "@aterus/contracts/baseSchemas";
+import type { PullRequestListInput, PullRequestRef } from "@aterus/contracts/pullRequest";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as AsyncResult from "effect/reactivity/AsyncResult";

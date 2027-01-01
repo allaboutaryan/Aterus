@@ -1,16 +1,16 @@
-import type { RunAttemptId, ThreadId } from "@t3tools/contracts/baseSchemas";
-import type { OrchestrationV2TurnItem } from "@t3tools/contracts/orchestrationV2";
-import type { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
-import type { ServerProviderUsageWindow } from "@t3tools/contracts/providerUsageLimits";
-import type { ServerProvider } from "@t3tools/contracts/server";
-import type { ProviderInstance } from "@t3tools/provider-core/server/driver";
+import type { RunAttemptId, ThreadId } from "@aterus/contracts/baseSchemas";
+import type { OrchestrationV2TurnItem } from "@aterus/contracts/orchestrationV2";
+import type { ProviderInstanceId } from "@aterus/contracts/providerInstance";
+import type { ServerProviderUsageWindow } from "@aterus/contracts/providerUsageLimits";
+import type { ServerProvider } from "@aterus/contracts/server";
+import type { ProviderInstance } from "@aterus/provider-core/server/driver";
 import {
   type UsageReport,
   usageProbeTime,
   usageReports,
   workspaceUsage,
-} from "@t3tools/provider-core/server/usageLimits";
-import { exhaustedUsageWindow, windowLimitsModel } from "@t3tools/shared/usageLimits";
+} from "@aterus/provider-core/server/usageLimits";
+import { exhaustedUsageWindow, windowLimitsModel } from "@aterus/shared/usageLimits";
 import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
@@ -386,7 +386,7 @@ export class DelegateLaunches extends Context.Service<
     ) => Effect.Effect<void>;
     readonly finish: (attemptId: RunAttemptId, succeeded: boolean) => Effect.Effect<void>;
   }
->()("t3/orchestration-v2/DelegateLaunches") {}
+>()("aterus/orchestration-v2/DelegateLaunches") {}
 
 const make = Effect.gen(function* () {
   const instances = yield* ProviderInstanceRegistry.ProviderInstanceRegistry;
@@ -407,7 +407,7 @@ const make = Effect.gen(function* () {
     if (instance?.driverKind === "opencode") return { key: `opencode:\0${id}`, provider: cached };
     if (!instance || !binding) return { key: individual, provider: cached };
     const shared = `binding:\0${instance.driverKind}\0${binding.owner}\0${instance.usageLimitKey ?? binding.key}`;
-    if (binding.owner === "t3")
+    if (binding.owner === "aterus")
       return { key: shared, provider: cached ?? (yield* instance.snapshot.getSnapshot) };
     // The driver can confirm a new login before registry enrichment finishes.
     const provider = yield* instance.snapshot.getSnapshot;

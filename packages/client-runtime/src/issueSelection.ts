@@ -2,9 +2,9 @@ import type {
   IssueAssigneeCandidate,
   IssueDetail,
   IssueLabelCandidate,
-} from "@t3tools/contracts/issue";
-import { foldSearchText } from "@t3tools/shared/path";
-import { foldPullRequestCompletionSearch } from "@t3tools/shared/pullRequestComposerTrigger";
+} from "@aterus/contracts/issue";
+import { foldSearchText } from "@aterus/shared/path";
+import { foldPullRequestCompletionSearch } from "@aterus/shared/pullRequestComposerTrigger";
 
 import { selectionChanges, type SelectionDraft } from "./pullRequestSelection.ts";
 

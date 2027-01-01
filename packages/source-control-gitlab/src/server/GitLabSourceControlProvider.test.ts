@@ -1,9 +1,9 @@
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import { SourceControlProviderKind } from "@t3tools/contracts/sourceControl";
-import { normalizeGitRemoteUrl } from "@t3tools/shared/git";
-import { SpawnExecutableResolution } from "@t3tools/shared/shell";
-import { refineUnknownRemoteProvider } from "@t3tools/source-control-core/server/discovery";
-import { processOutput } from "@t3tools/source-control-testing/TestSourceControlHost";
+import { SourceControlProviderKind } from "@aterus/contracts/sourceControl";
+import { normalizeGitRemoteUrl } from "@aterus/shared/git";
+import { SpawnExecutableResolution } from "@aterus/shared/shell";
+import { refineUnknownRemoteProvider } from "@aterus/source-control-core/server/discovery";
+import { processOutput } from "@aterus/source-control-testing/TestSourceControlHost";
 import { assert, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
@@ -11,7 +11,7 @@ import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 
-import * as TestSourceControlHost from "@t3tools/source-control-testing/TestSourceControlHost";
+import * as TestSourceControlHost from "@aterus/source-control-testing/TestSourceControlHost";
 import * as GitLabCli from "./GitLabCli.ts";
 import * as GitLabSourceControlProvider from "./GitLabSourceControlProvider.ts";
 import { definition } from "../shared/definition.ts";
@@ -209,7 +209,7 @@ it.effect.each(["read", "decode"] as const)(
 );
 
 it.effect.each([
-  { headSelector: "octocat:feature/fix", source: undefined, sourceProject: "octocat/t3code" },
+  { headSelector: "octocat:feature/fix", source: undefined, sourceProject: "octocat/aterus" },
 ])("creates a fork MR from $sourceProject into the current project", (testCase) =>
   Effect.gen(function* () {
     const requests: ReadonlyArray<string>[] = [];
@@ -218,7 +218,7 @@ it.effect.each([
         run: (input) => {
           requests.push(input.args);
           if (input.args[1] === "projects/:fullpath") {
-            return Effect.succeed(processOutput(JSON.stringify({ id: 100, path: "t3code" })));
+            return Effect.succeed(processOutput(JSON.stringify({ id: 100, path: "aterus" })));
           }
           assert.deepStrictEqual(input.args, [
             "api",
@@ -241,7 +241,7 @@ it.effect.each([
             processOutput(
               JSON.stringify({
                 iid: 42,
-                web_url: "https://gitlab.com/team/t3code/-/merge_requests/42",
+                web_url: "https://gitlab.com/team/aterus/-/merge_requests/42",
                 target_branch: "main",
                 source_branch: "feature/fix",
                 title: "Fix remote flow",
@@ -275,7 +275,7 @@ it.effect.each([
     });
     assert.deepInclude(created, {
       number: 42,
-      url: "https://gitlab.com/team/t3code/-/merge_requests/42",
+      url: "https://gitlab.com/team/aterus/-/merge_requests/42",
       baseRefName: "main",
       headRefName: "feature/fix",
       title: "Fix remote flow",

@@ -5,8 +5,8 @@ import {
   ThreadId,
   TurnItemId,
   type ScheduledTaskId,
-} from "@t3tools/contracts/baseSchemas";
-import type { ScopedThreadRef } from "@t3tools/contracts/environment";
+} from "@aterus/contracts/baseSchemas";
+import type { ScopedThreadRef } from "@aterus/contracts/environment";
 import * as Atom from "effect/reactivity/Atom";
 import { msg } from "gt-i18n";
 import type { ComponentRef } from "react";
@@ -23,7 +23,7 @@ import {
   resolvePendingThreadPromptLink,
   takeThreadPromptLink,
 } from "../features/prompt-links/threadPromptLink.ts";
-import { t3Platform } from "../platform/native.ts";
+import { aterusPlatform } from "../platform/native.ts";
 import { selectForgeList } from "../features/forge/forgeList.tsx";
 import type { TabRoutes } from "../routes.ts";
 import { environmentCatalog, environmentPresentations } from "../state/environments.ts";
@@ -696,7 +696,7 @@ export function recordRootNavigationState(): void {
     route?.name === "Thread" && threadRef !== null
       ? `/threads/${encodeURIComponent(threadRef.environmentId)}/${encodeURIComponent(threadRef.threadId)}`
       : undefined;
-  t3Platform().setForegroundSuppressedDeepLink(onScreen);
+  aterusPlatform().setForegroundSuppressedDeepLink(onScreen);
 
   resolvePendingNewTaskPromptLink(promptLinkNav);
   resolvePendingThreadPromptLink(isThreadOnActiveStack);
@@ -708,7 +708,7 @@ let installed = false;
 export function installAppLinks(): void {
   if (installed) return;
   installed = true;
-  const platform = t3Platform();
+  const platform = aterusPlatform();
   platform.setOpenURLListener((url) => {
     const link = parseAppLink(url);
     if (link !== null) openAppLink(link);

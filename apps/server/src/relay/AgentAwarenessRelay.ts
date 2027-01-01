@@ -1,28 +1,28 @@
 import { makeForegroundWorkTracker } from "../orchestration-v2/foregroundWork.ts";
 import type { AgentAwarenessThread } from "../orchestration-v2/ProjectionStore.ts";
-import { ThreadId, type EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { ThreadId, type EnvironmentId } from "@aterus/contracts/baseSchemas";
 import {
   isListedThreadLineage,
   type OrchestrationV2DomainEvent,
-} from "@t3tools/contracts/orchestrationV2";
-import type { Project } from "@t3tools/contracts/project";
+} from "@aterus/contracts/orchestrationV2";
+import type { Project } from "@aterus/contracts/project";
 import {
   RelayApi,
   RelayAgentActivityPublishRateLimitedError,
   RelayAuthInvalidError,
   type RelayAgentActivityPublishProofPayload,
   type RelayAgentActivityState,
-} from "@t3tools/contracts/relay";
+} from "@aterus/contracts/relay";
 import {
   type SubagentRequestAwareness,
   projectThreadAwarenessV2,
   subagentUserWait,
   turnItemCanChangeUserWait,
-} from "@t3tools/shared/agentAwareness";
-import { turnItemUpdateCanEndBackgroundWork } from "@t3tools/shared/orchestrationV2PendingBackgroundWork";
-import { makeDrainableWorker } from "@t3tools/shared/DrainableWorker";
-import { withRelayClientTracing } from "@t3tools/shared/relayTracing";
-import { normalizeRelayIssuer, RELAY_ACTIVITY_PUBLISH_TYP } from "@t3tools/shared/relayJwt";
+} from "@aterus/shared/agentAwareness";
+import { turnItemUpdateCanEndBackgroundWork } from "@aterus/shared/orchestrationV2PendingBackgroundWork";
+import { makeDrainableWorker } from "@aterus/shared/DrainableWorker";
+import { withRelayClientTracing } from "@aterus/shared/relayTracing";
+import { normalizeRelayIssuer, RELAY_ACTIVITY_PUBLISH_TYP } from "@aterus/shared/relayJwt";
 import * as Cause from "effect/Cause";
 import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";
@@ -68,7 +68,7 @@ export class AgentAwarenessRelay extends Context.Service<
     readonly forgetLink: Effect.Effect<void>;
     readonly start: () => Effect.Effect<void, never, Scope.Scope>;
   }
->()("t3/relay/AgentAwarenessRelay") {}
+>()("aterus/relay/AgentAwarenessRelay") {}
 
 function eventThreadId(event: OrchestrationV2DomainEvent): ThreadId {
   return event.threadId;
@@ -292,7 +292,7 @@ const makePublishProof = Effect.fn("makePublishProof")(function* (input: {
   const now = yield* DateTime.now;
   const expiresAt = DateTime.add(now, { minutes: 5 });
   const payload = {
-    iss: `t3-env:${input.environmentId}`,
+    iss: `aterus-env:${input.environmentId}`,
     aud: normalizeRelayIssuer(input.relayIssuer),
     sub: input.environmentId,
     jti: input.jti,
@@ -590,7 +590,7 @@ export const makeWithSource = Effect.fn("AgentAwarenessRelay.makeWithSource")(fu
     const now = yield* Clock.currentTimeMillis;
     if (now < publishPausedUntilMs) return;
     publishPausedUntilMs = now + retryAfterSeconds * 1_000;
-    yield* Effect.logWarning("T3 Connect is rate limiting agent activity; pausing publishes", {
+    yield* Effect.logWarning("Aterus Connect is rate limiting agent activity; pausing publishes", {
       retryAfterSeconds,
     });
     yield* Effect.sleep(retryAfterSeconds * 1_000).pipe(
@@ -1022,7 +1022,7 @@ export const makeWithSource = Effect.fn("AgentAwarenessRelay.makeWithSource")(fu
         ) {
           rejectedEnvironmentCredential = rejectedCredential;
           return Effect.logWarning(
-            "T3 Connect rejected this environment's link; agent activity publishing stops until it is linked again",
+            "Aterus Connect rejected this environment's link; agent activity publishing stops until it is linked again",
           ).pipe(Effect.andThen(cancelPublishRetries));
         }
         if (Option.isSome(error) && isRelayPublishRateLimitedError(error.value)) {
@@ -1127,7 +1127,7 @@ export const makeWithSource = Effect.fn("AgentAwarenessRelay.makeWithSource")(fu
   });
 
   // Many environments never link, so while unlinked the retry backs off from 5
-  // s to 60 s. A linked environment keeps the 5 s retry, because `t3 connect
+  // s to 60 s. A linked environment keeps the 5 s retry, because `aterus connect
   // publish` can turn publishing on from another process. Keep this untraced:
   // an unlinked environment can retry for the lifetime of the process.
   const publishActiveThreadsWhenConfigured = Effect.fnUntraced(function* (
@@ -1198,11 +1198,13 @@ export const makeWithSource = Effect.fn("AgentAwarenessRelay.makeWithSource")(fu
       switch (startupState) {
         case "waiting-for-link":
           yield* Effect.logInfo(
-            "agent activity publishing standby; waiting for T3 Connect link reconciliation",
+            "agent activity publishing standby; waiting for Aterus Connect link reconciliation",
           );
           break;
         case "disabled":
-          yield* Effect.logInfo("agent activity publishing disabled by T3 Connect configuration");
+          yield* Effect.logInfo(
+            "agent activity publishing disabled by Aterus Connect configuration",
+          );
           break;
         case "enabled":
           yield* Effect.logInfo("agent activity publishing enabled", {

@@ -1,10 +1,10 @@
 import { useGT, plural, part } from "gt-react-native";
 import { RegistryContext } from "@effect/atom-react";
-import { offersLinkedEnvironments } from "@t3tools/client-runtime/link-request";
-import { peerLinkHealth } from "@t3tools/client-runtime/state/peerLinks";
+import { offersLinkedEnvironments } from "@aterus/client-runtime/link-request";
+import { peerLinkHealth } from "@aterus/client-runtime/state/peerLinks";
 import { useFocusEffect } from "@react-navigation/native";
-import { AuthAccessReadScope } from "@t3tools/contracts/auth";
-import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { AuthAccessReadScope } from "@aterus/contracts/auth";
+import type { EnvironmentId } from "@aterus/contracts/baseSchemas";
 import * as DateTime from "effect/DateTime";
 import { useCallback, useContext, useState } from "react";
 import { AppState, View } from "react-native";
@@ -86,7 +86,7 @@ export function LinkedEnvironmentsSection(props: {
                     : gt`Reachable`;
           return (
             <View key={link.environmentId} className="gap-0.5 p-4">
-              <Text className="text-base font-t3-bold text-foreground">{link.label}</Text>
+              <Text className="text-base font-aterus-bold text-foreground">{link.label}</Text>
               <Text
                 className={
                   health.kind === "reachable" && health.expiresInDays === null

@@ -2,19 +2,19 @@ import {
   SourceControlProviderKind,
   SourceControlProviderError,
   type ChangeRequest,
-} from "@t3tools/contracts/sourceControl";
+} from "@aterus/contracts/sourceControl";
 import * as Schema from "effect/Schema";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import {
   parseGitRemoteHost,
   unknownRemoteProvider as unknownHostProvider,
-} from "@t3tools/source-control-core/shared/definition";
+} from "@aterus/source-control-core/shared/definition";
 
 import * as GitLabCli from "./GitLabCli.ts";
 import * as GitLabChangeRequestTemplate from "./gitLabChangeRequestTemplate.ts";
-import * as SourceControlHost from "@t3tools/source-control-core/server/SourceControlHost";
-import * as SourceControlProvider from "@t3tools/source-control-core/server/SourceControlProvider";
+import * as SourceControlHost from "@aterus/source-control-core/server/SourceControlHost";
+import * as SourceControlProvider from "@aterus/source-control-core/server/SourceControlProvider";
 import {
   combinedAuthOutput,
   firstSafeAuthLine,
@@ -24,7 +24,7 @@ import {
   type SourceControlAuthProbeInput,
   type SourceControlCliDiscoverySpec,
   type SourceControlUnknownRemoteRefinementInput,
-} from "@t3tools/source-control-core/server/discovery";
+} from "@aterus/source-control-core/server/discovery";
 import {
   HOST_LINE_PATTERN,
   findAuthenticatedGitLabHost,

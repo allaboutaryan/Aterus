@@ -3,10 +3,10 @@ import {
   parseScopedThreadKey,
   scopeThreadRef,
   scopedThreadKey,
-} from "@t3tools/client-runtime/environment";
-import { type EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
-import type { ScopedThreadRef } from "@t3tools/contracts/environment";
-import type { PreviewEvent, PreviewListResult } from "@t3tools/contracts/preview";
+} from "@aterus/client-runtime/environment";
+import { type EnvironmentId, ThreadId } from "@aterus/contracts/baseSchemas";
+import type { ScopedThreadRef } from "@aterus/contracts/environment";
+import type { PreviewEvent, PreviewListResult } from "@aterus/contracts/preview";
 import * as Schema from "effect/Schema";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";

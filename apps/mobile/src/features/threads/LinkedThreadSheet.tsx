@@ -9,18 +9,18 @@ import {
   linkedThreadFailure,
   type LinkedThreadFailure,
   type LinkedThreadTarget,
-} from "@t3tools/client-runtime/linked-thread";
+} from "@aterus/client-runtime/linked-thread";
 import {
   toolCallLines,
   turnItemDetailRevision,
   turnItemOutputText,
-} from "@t3tools/client-runtime/work-log/item-detail";
+} from "@aterus/client-runtime/work-log/item-detail";
 import {
   INITIAL_THREAD_HISTORY_AUTO_LOAD_STATE,
   transitionThreadHistoryAutoLoad,
   type ThreadHistoryAutoLoadState,
-} from "@t3tools/client-runtime/state/threads";
-import { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
+} from "@aterus/client-runtime/state/threads";
+import { EnvironmentId, ThreadId } from "@aterus/contracts/baseSchemas";
 import { T, useGT, useLocale, useMessages } from "gt-react-native";
 import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from "react";
 import type * as React from "react";
@@ -39,7 +39,7 @@ import {
   formatItemFullDetail,
   type ThreadFeedActivity,
   type ThreadFeedEntry,
-} from "@t3tools/client-runtime/work-log/thread-feed";
+} from "@aterus/client-runtime/work-log/thread-feed";
 import { useConnectLinkedEnvironment, useLinkedThreadView } from "../../state/linkedThread";
 import { peerLinkEnvironment } from "../../state/peerLinks";
 import { useEnvironmentQuery } from "../../state/query";
@@ -200,7 +200,9 @@ function FailureCard(props: {
       accessibilityLiveRegion="polite"
       className="gap-1 rounded-2xl border border-danger-border bg-danger px-3.5 py-3"
     >
-      <Text className="font-t3-medium text-sm text-danger-foreground">{props.failure.title}</Text>
+      <Text className="font-aterus-medium text-sm text-danger-foreground">
+        {props.failure.title}
+      </Text>
       <Text className="text-sm text-danger-foreground">
         {props.failure.detail}
         {props.stale ? ` ${gt`Showing what was read before.`}` : ""}
@@ -234,7 +236,7 @@ function LinkedThreadComposer(props: {
       {props.notice}
       <ReadOnlyComposerBar>
         <View accessible className="min-w-0 flex-1 gap-0.5">
-          <Text numberOfLines={1} className="font-t3-bold text-sm text-foreground">
+          <Text numberOfLines={1} className="font-aterus-bold text-sm text-foreground">
             <T>Read-only</T>
           </Text>
           <Text numberOfLines={1} className="font-sans text-xs text-foreground-secondary">
@@ -398,7 +400,7 @@ export function LinkedThreadView(props: {
   const historyHasMore = view?.thread.historyCursor != null;
   const historyLoading = view?.history.loading ?? false;
   const historyLeadingItemId = view?.thread.historyCursor ?? feed[0]?.id ?? null;
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- syncs the imperative scroll history auto-loader with linked thread history changes
+  // oxlint-disable-next-line aterus/no-unreasoned-state-sync -- syncs the imperative scroll history auto-loader with linked thread history changes
   useEffect(
     () =>
       syncLinkedHistoryEffect({
@@ -415,7 +417,7 @@ export function LinkedThreadView(props: {
   const connectState = connection.state;
   const openThread = useOpenLinkedThread();
   const shown = useRef(true);
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- records unmount, so a connect that resolves after the view is gone navigates nowhere
+  // oxlint-disable-next-line aterus/no-unreasoned-state-sync -- records unmount, so a connect that resolves after the view is gone navigates nowhere
   useEffect(() => {
     shown.current = true;
     return () => {
@@ -623,7 +625,7 @@ export function LinkedThreadView(props: {
                   accessibilityLiveRegion="polite"
                   className="gap-1 rounded-2xl border border-danger-border bg-danger px-3.5 py-3"
                 >
-                  <Text className="font-t3-medium text-sm text-danger-foreground">
+                  <Text className="font-aterus-medium text-sm text-danger-foreground">
                     {gt`${{ label: connectState.label }} is not reachable from this device`}
                   </Text>
                   <Text className="text-sm text-danger-foreground">

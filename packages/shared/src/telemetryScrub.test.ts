@@ -11,9 +11,9 @@ describe("scrubFeedback", () => {
     ],
     [
       "known values only as whole words",
-      "t3_feedback failed for t3 and Bob, not bobcat",
-      ["t3", "Bob", "x"],
-      "t3_feedback failed for t3 and [redacted], not bobcat",
+      "t3_feedback failed for aterus and Bob, not bobcat",
+      ["aterus", "Bob", "x"],
+      "t3_feedback failed for aterus and [redacted], not bobcat",
     ],
     [
       "URLs with credentials before emails inside them",
@@ -47,9 +47,9 @@ describe("scrubFeedback", () => {
     ],
     [
       "nothing that only looks like a path",
-      "See https://github.com/org/repo for t3 thread send and t3_thread_read: 3/10 and/or a / b /mcp /compact /secret.env",
+      "See https://github.com/org/repo for aterus thread send and t3_thread_read: 3/10 and/or a / b /mcp /compact /secret.env",
       [],
-      "See https://github.com/org/repo for t3 thread send and t3_thread_read: 3/10 and/or a / b /mcp /compact /secret.env",
+      "See https://github.com/org/repo for aterus thread send and t3_thread_read: 3/10 and/or a / b /mcp /compact /secret.env",
     ],
     [
       "quoted paths with spaces",
@@ -137,10 +137,10 @@ describe("extractAppStackFrames", () => {
     ].join("\n");
     const stack = [
       `TypeError: ${message}`,
-      "    at handler (/Users/sam/Code/t3code/apps/server/src/ws.ts:120:14)",
-      "    at C:\\Users\\sam\\t3code\\packages\\shared\\src\\model.ts:8:2",
-      "    at run (/Users/sam/Code/t3code/node_modules/effect/dist/Effect.js:10:1)",
-      "    at main (/usr/lib/node_modules/t3/dist/bin.mjs:4411:9)",
+      "    at handler (/Users/sam/Code/aterus/apps/server/src/ws.ts:120:14)",
+      "    at C:\\Users\\sam\\aterus\\packages\\shared\\src\\model.ts:8:2",
+      "    at run (/Users/sam/Code/aterus/node_modules/effect/dist/Effect.js:10:1)",
+      "    at main (/usr/lib/node_modules/aterus/dist/bin.mjs:4411:9)",
       "    at render (https://app.t3.codes/assets/index-Ab12.js:1:9920)",
       "    at /Users/sam/notes/apps/../../etc/passwd:1:1",
     ].join("\n");

@@ -10,26 +10,26 @@ import {
   RunId,
   ThreadId,
   TurnItemId,
-} from "@t3tools/contracts/baseSchemas";
-import { ComposerContextId } from "@t3tools/contracts/composerContext";
+} from "@aterus/contracts/baseSchemas";
+import { ComposerContextId } from "@aterus/contracts/composerContext";
 import type {
   OrchestrationV2AppThread,
   OrchestrationV2TurnItem,
-} from "@t3tools/contracts/orchestrationV2";
-import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+} from "@aterus/contracts/orchestrationV2";
+import { ProviderInstanceId } from "@aterus/contracts/providerInstance";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 
 import * as ServerConfig from "../config.ts";
 import * as ContextHandoffService from "./ContextHandoffService.ts";
-import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
+import * as IdAllocator from "@aterus/provider-core/server/IdAllocator";
 import { ProjectionStoreThreadNotFoundError } from "./ProjectionStore.ts";
 
 const layerTest = ContextHandoffService.layer.pipe(
   Layer.provide(IdAllocator.layer),
   Layer.provide(NodeCrypto.layerSecureRandom),
-  Layer.provide(ServerConfig.layerTest(process.cwd(), { prefix: "t3-handoff-" })),
+  Layer.provide(ServerConfig.layerTest(process.cwd(), { prefix: "aterus-handoff-" })),
   Layer.provide(NodeServices.layer),
 );
 
@@ -151,7 +151,7 @@ it.layer(layerTest)("ContextHandoffService token cap", (it) => {
       const reply = importedItem({
         role: "user",
         id: "reply",
-        text: "[Plan](t3-context://v1/response/plan) Use that.",
+        text: "[Plan](aterus-context://v1/response/plan) Use that.",
         ordinal: 3,
       });
       if (reply.type !== "user_message") return assert.fail("Expected a user message");
@@ -237,7 +237,7 @@ it.layer(layerTest)("ContextHandoffService token cap", (it) => {
         const followUp = importedItem({
           role: "user",
           id: "attached-thread",
-          text: `Coordinate with [Example attached thread](t3-context://v1/thread/${contextId}).`,
+          text: `Coordinate with [Example attached thread](aterus-context://v1/thread/${contextId}).`,
           ordinal: 1,
         });
         if (followUp.type !== "user_message") return assert.fail("Expected a user message");

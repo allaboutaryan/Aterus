@@ -1,6 +1,6 @@
 import { RegistryContext } from "@effect/atom-react";
-import { scopedThreadKey } from "@t3tools/client-runtime/environment";
-import type { AssetResource } from "@t3tools/contracts/assets";
+import { scopedThreadKey } from "@aterus/client-runtime/environment";
+import type { AssetResource } from "@aterus/contracts/assets";
 import {
   CheckpointRef,
   EnvironmentId,
@@ -8,16 +8,16 @@ import {
   RunId,
   ThreadId,
   TurnItemId,
-} from "@t3tools/contracts/baseSchemas";
-import type { OrchestrationGetTurnDiffResult } from "@t3tools/contracts/checkpointDiff";
-import type { ScopedThreadRef } from "@t3tools/contracts/environment";
-import type { VcsListRefsResult, VcsStatusResult } from "@t3tools/contracts/git";
+} from "@aterus/contracts/baseSchemas";
+import type { OrchestrationGetTurnDiffResult } from "@aterus/contracts/checkpointDiff";
+import type { ScopedThreadRef } from "@aterus/contracts/environment";
+import type { VcsListRefsResult, VcsStatusResult } from "@aterus/contracts/git";
 import type {
   ReviewBranchCommitsResult,
   ReviewDiffPreviewResult,
   ReviewDiffPreviewSource,
-} from "@t3tools/contracts/review";
-import { DEFAULT_CLIENT_SETTINGS, type ClientSettings } from "@t3tools/contracts/settings";
+} from "@aterus/contracts/review";
+import { DEFAULT_CLIENT_SETTINGS, type ClientSettings } from "@aterus/contracts/settings";
 import * as DateTime from "effect/DateTime";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
@@ -716,7 +716,7 @@ it("skips diff, patch, status, checkpoint, and ref queries while hidden and load
     {
       runId: RunId.make("run-1"),
       checkpointTurnCount: 1,
-      checkpointRef: CheckpointRef.make("refs/t3/root-1"),
+      checkpointRef: CheckpointRef.make("refs/aterus/root-1"),
       status: "ready",
       files: [],
       assistantMessageId: null,
@@ -1000,7 +1000,7 @@ it("hides Latest turn in the diff scope menu until a turn completes", async () =
     {
       runId: RunId.make("run-1"),
       checkpointTurnCount: 1,
-      checkpointRef: CheckpointRef.make("refs/t3/root-1"),
+      checkpointRef: CheckpointRef.make("refs/aterus/root-1"),
       status: "ready",
       files: [],
       assistantMessageId: null,

@@ -5,22 +5,22 @@ import {
   type EnvironmentId,
   type ProjectId,
   type ThreadId,
-} from "@t3tools/contracts/baseSchemas";
+} from "@aterus/contracts/baseSchemas";
 import {
   isMovedThreadId,
   linkOriginIsFenced,
   ORCHESTRATION_V2_HANDOFF_BLOCKING_RUN_STATUSES,
   type OrchestrationV2AppThread,
   type OrchestrationV2ThreadHandoff,
-} from "@t3tools/contracts/orchestrationV2";
+} from "@aterus/contracts/orchestrationV2";
 import {
   OrchestratorMcpFailure,
   type OrchestratorMcpImportedMessage,
   type OrchestratorMcpThreadImportInput,
-} from "@t3tools/contracts/orchestratorMcp";
-import { ThreadHandoffError } from "@t3tools/contracts/peerLink";
-import type { RuntimeMode } from "@t3tools/contracts/providerPolicy";
-import type { ThreadHandoffOption, ThreadHandoffProjectChoice } from "@t3tools/contracts/rpc";
+} from "@aterus/contracts/orchestratorMcp";
+import { ThreadHandoffError } from "@aterus/contracts/peerLink";
+import type { RuntimeMode } from "@aterus/contracts/providerPolicy";
+import type { ThreadHandoffOption, ThreadHandoffProjectChoice } from "@aterus/contracts/rpc";
 import * as Context from "effect/Context";
 import * as Digest from "effect/crypto/Digest";
 import * as SecureRandom from "effect/crypto/SecureRandom";
@@ -129,7 +129,7 @@ export class ThreadHandoff extends Context.Service<
     /** Settles one thread's move now: what the follower does when its turn ends. */
     readonly settle: (threadId: ThreadId) => Effect.Effect<void>;
   }
->()("t3/peer/handoff/ThreadHandoff") {}
+>()("aterus/peer/handoff/ThreadHandoff") {}
 
 const stillFenced = (threadId: ThreadId) =>
   isMovedThreadId(threadId)
@@ -185,9 +185,9 @@ const fromRemote = (cause: OrchestratorMcpFailure) =>
   new ThreadHandoffError({
     reason: "failed",
     message: refusesArgument(cause, "scratch")
-      ? "Update T3 Code on the other machine before moving a No project thread."
+      ? "Update Aterus on the other machine before moving a No project thread."
       : refusesArgument(cause, "subagentBranches")
-        ? "Update T3 Code on the other machine before moving a thread with subagent branches."
+        ? "Update Aterus on the other machine before moving a thread with subagent branches."
         : cause.message,
     cause,
   });
@@ -512,7 +512,7 @@ const make = Effect.gen(function* () {
         ? [
             names.length <= 4_000
               ? `Branches carried by this move: ${names}.`
-              : `This move carried ${branches.length} branches. List them with git branch --list 't3code/moved/*'.`,
+              : `This move carried ${branches.length} branches. List them with git branch --list 'aterus/moved/*'.`,
           ]
         : []),
       ...(missing.length
@@ -633,7 +633,7 @@ const make = Effect.gen(function* () {
       .pipe(
         Effect.mapError(
           () =>
-            // oxlint-disable-next-line t3code/require-error-cause -- the request error names the signed upload URL
+            // oxlint-disable-next-line aterus/require-error-cause -- the request error names the signed upload URL
             new ThreadHandoffError({
               reason: "failed",
               message: "The linked environment stopped answering mid-upload.",
@@ -721,7 +721,7 @@ const make = Effect.gen(function* () {
                   Effect.provideService(Path.Path, path),
                 )
               : [];
-      const tempDir = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t3-handoff-" }).pipe(
+      const tempDir = yield* fileSystem.makeTempDirectoryScoped({ prefix: "aterus-handoff-" }).pipe(
         Effect.mapError(
           (cause) =>
             new ThreadHandoffError({
@@ -1238,7 +1238,7 @@ const make = Effect.gen(function* () {
       if (scope.thread === undefined) {
         return yield* new ThreadHandoffError({
           reason: "refused",
-          message: "Only an agent running in a T3 thread can ask to move it.",
+          message: "Only an agent running in a Aterus thread can ask to move it.",
         });
       }
       const threadId = scope.thread.threadId;

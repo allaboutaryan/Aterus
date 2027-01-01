@@ -6,13 +6,13 @@ import {
   nextEnvironmentId,
   registerHardwareKeyboardCommand,
 } from "./hardwareKeyboardCommands.logic.ts";
-import { pickTriageEnvironment } from "@t3tools/client-runtime/state/triage-target";
+import { pickTriageEnvironment } from "@aterus/client-runtime/state/triage-target";
 
 describe("commandPaletteItems & hardwareKeyboardCommands & triageTarget", () => {
   const noop = () => {};
   const items: CommandPaletteItem[] = [
     { key: "settings", kind: "action", title: "Open settings", searchTerms: ["prefs"], run: noop },
-    { key: "project:1", kind: "project", title: "t3code", searchTerms: ["/repo"], run: noop },
+    { key: "project:1", kind: "project", title: "aterus", searchTerms: ["/repo"], run: noop },
     { key: "thread:1", kind: "thread", title: "Fix voice input", searchTerms: [], run: noop },
   ];
 
@@ -24,7 +24,7 @@ describe("commandPaletteItems & hardwareKeyboardCommands & triageTarget", () => 
     expect(filterCommandPaletteItems(items, ">set", []).map((item) => item.key)).toEqual([
       "settings",
     ]);
-    expect(filterCommandPaletteItems(items, "t3code", []).map((item) => item.key)).toEqual([
+    expect(filterCommandPaletteItems(items, "aterus", []).map((item) => item.key)).toEqual([
       "project:1",
     ]);
   });

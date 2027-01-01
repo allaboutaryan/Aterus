@@ -1,11 +1,11 @@
 import {
   squashAtomCommandFailure,
   type AtomCommandResult,
-} from "@t3tools/client-runtime/state/runtime";
+} from "@aterus/client-runtime/state/runtime";
 import type {
   PullRequestDiffFileContentsInput,
   PullRequestDiffFileContentsResult,
-} from "@t3tools/contracts/pullRequest";
+} from "@aterus/contracts/pullRequest";
 
 import { createNativeReviewDiffSourceLoader } from "../diffs/nativeReviewDiffSource";
 import {

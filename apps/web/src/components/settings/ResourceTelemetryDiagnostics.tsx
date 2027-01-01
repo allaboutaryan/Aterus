@@ -1,8 +1,8 @@
-import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
+import { thrownErrorMessage } from "@aterus/client-runtime/errors";
 import { ProcessSignalActions } from "./ProcessSignalActions";
-import { AuthEnvironmentMaintainScope } from "@t3tools/contracts/auth";
-import type { BackgroundBooleanState } from "@t3tools/contracts/background";
-import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { AuthEnvironmentMaintainScope } from "@aterus/contracts/auth";
+import type { BackgroundBooleanState } from "@aterus/contracts/background";
+import type { EnvironmentId } from "@aterus/contracts/baseSchemas";
 import type {
   ResourceAttributionEntry,
   ResourceTelemetryAggregate,
@@ -13,8 +13,8 @@ import type {
   ResourceTelemetryProcessSummary,
   ResourceTelemetrySourceHealth,
   ResourceTelemetrySourceStatus,
-} from "@t3tools/contracts/resourceTelemetry";
-import type { ServerProcessSignal } from "@t3tools/contracts/server";
+} from "@aterus/contracts/resourceTelemetry";
+import type { ServerProcessSignal } from "@aterus/contracts/server";
 import { RefreshIcon } from "~/components/ui/refresh-icon";
 import {
   ActivityIcon,
@@ -35,7 +35,7 @@ import { useContext, useRef, useState, type ReactNode } from "react";
 import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
-} from "@t3tools/client-runtime/state/runtime";
+} from "@aterus/client-runtime/state/runtime";
 import { mSource, msg, T, useGT, useMessages, Var, plural, part } from "gt-react";
 import type { MessageResolver } from "../../i18n/messages";
 
@@ -111,8 +111,8 @@ function categoryLabel(
       return resolve(msg("Electron utility"));
     case "resource-monitor":
       return resolve(msg("Monitor"));
-    case "unknown-t3":
-      return resolve(msg("T3 process"));
+    case "unknown-aterus":
+      return resolve(msg("Aterus process"));
   }
 }
 
@@ -1094,7 +1094,7 @@ function ResourceTelemetryDiagnosticsBody({
           <div className="flex flex-col gap-3 border-b border-border/60 bg-linear-to-r from-muted/45 via-muted/20 to-transparent px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
             <div>
               <div className="text-3xs font-semibold uppercase tracking-widest text-muted-foreground/70">
-                <T>T3 system footprint</T>
+                <T>Aterus system footprint</T>
               </div>
               <p className="mt-1 max-w-xl text-xs leading-relaxed text-muted-foreground">
                 <T>
@@ -1433,7 +1433,7 @@ function ResourceTelemetryDiagnosticsBody({
           <div className="bg-muted/15 px-4 py-3 text-2xs leading-relaxed text-muted-foreground sm:px-5">
             <T>
               Native counters identify which process is reading or writing. These application-level
-              counters identify known T3 operations so process spikes can be correlated with
+              counters identify known Aterus operations so process spikes can be correlated with
               specific persistence and logging paths.
             </T>
           </div>

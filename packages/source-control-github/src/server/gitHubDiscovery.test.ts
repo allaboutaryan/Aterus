@@ -1,6 +1,6 @@
-import { ServerSettings } from "@t3tools/contracts/settings";
-import { SourceControlProviderKind } from "@t3tools/contracts/sourceControl";
-import * as HostProcess from "@t3tools/shared/HostProcess";
+import { ServerSettings } from "@aterus/contracts/settings";
+import { SourceControlProviderKind } from "@aterus/contracts/sourceControl";
+import * as HostProcess from "@aterus/shared/HostProcess";
 import { assert, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
@@ -9,8 +9,8 @@ import * as Option from "effect/Option";
 import * as Redacted from "effect/Redacted";
 import * as Schema from "effect/Schema";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
-import * as TestSourceControlHost from "@t3tools/source-control-testing/TestSourceControlHost";
-import * as SourceControlHost from "@t3tools/source-control-core/server/SourceControlHost";
+import * as TestSourceControlHost from "@aterus/source-control-testing/TestSourceControlHost";
+import * as SourceControlHost from "@aterus/source-control-core/server/SourceControlHost";
 
 import * as GitHubCredentials from "./GitHubCredentials.ts";
 import * as GitHubAppSignIn from "./GitHubAppSignIn.ts";

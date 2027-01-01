@@ -2,12 +2,12 @@ import {
   createHourlyCheck,
   fetchAppStoreUpdate,
   storePageUrl,
-} from "@t3tools/client-runtime/app-store";
+} from "@aterus/client-runtime/app-store";
 import * as Atom from "effect/reactivity/Atom";
 import { Platform } from "nitro-ui-core";
 
 import { onAppStateChange } from "../../platform/deviceSignals.ts";
-import { openUrl, t3Platform } from "../../platform/native.ts";
+import { openUrl, aterusPlatform } from "../../platform/native.ts";
 import { whenLaunchSettled } from "../../platform/startupTrace.ts";
 import { appAtomRegistry } from "../../state/registry.ts";
 
@@ -21,10 +21,10 @@ export const storeUpdateAtom = Atom.make<string | null>(null).pipe(
 
 async function readStoreUpdate(): Promise<string | null> {
   if (Platform.OS === "android") {
-    const versionCode = await t3Platform().readPlayStoreUpdate();
+    const versionCode = await aterusPlatform().readPlayStoreUpdate();
     return versionCode === undefined ? null : String(versionCode);
   }
-  const build = t3Platform().getAppBuild();
+  const build = aterusPlatform().getAppBuild();
   return fetchAppStoreUpdate({
     bundleId: build.bundleId,
     appVersion: build.version,

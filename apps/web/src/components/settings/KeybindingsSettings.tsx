@@ -1,4 +1,4 @@
-import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
+import { thrownErrorMessage } from "@aterus/client-runtime/errors";
 
 import { useEnvironmentScope } from "../../state/session";
 import { useEnvironmentsWithScope, readEnvironmentScope } from "../../state/session";
@@ -26,24 +26,24 @@ import {
 } from "react";
 import { flushSync } from "react-dom";
 import { T, useGT, useMessages } from "gt-react";
-import { AuthOrchestrationOperateScope, AuthSettingsWriteScope } from "@t3tools/contracts/auth";
+import { AuthOrchestrationOperateScope, AuthSettingsWriteScope } from "@aterus/contracts/auth";
 import type {
   KeybindingCommand,
   KeybindingShortcut,
   KeybindingWhenNode,
-} from "@t3tools/contracts/keybindings";
+} from "@aterus/contracts/keybindings";
 import type {
   ServerRemoveKeybindingInput,
   ServerUpsertKeybindingInput,
-} from "@t3tools/contracts/server";
+} from "@aterus/contracts/server";
 import {
   mergeWithDefaultKeybindings,
   parseKeybindingWhenExpression,
-} from "@t3tools/shared/keybindings";
+} from "@aterus/shared/keybindings";
 import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
-} from "@t3tools/client-runtime/state/runtime";
+} from "@aterus/client-runtime/state/runtime";
 
 import { isElectron } from "../../env";
 import { useOpenInPreferredEditor } from "../../editorPreferences";
@@ -269,7 +269,7 @@ function UnknownWhenVariableWarning({
   return (
     <WarningTooltipIcon label={label} focusable={focusable} className="size-4.5">
       <T>
-        T3 Code does not recognize this condition yet. It can still be saved, but it may not match
+        Aterus does not recognize this condition yet. It can still be saved, but it may not match
         unless the runtime provides it.
       </T>
     </WarningTooltipIcon>

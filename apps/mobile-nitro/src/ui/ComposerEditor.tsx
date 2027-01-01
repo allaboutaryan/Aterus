@@ -144,8 +144,8 @@ export interface ComposerEditorProps extends Pick<SharedViewProps, "layout" | "s
 }
 
 /**
- * apps/mobile's ComposerEditor on the T3UIKit ComposerEditorView: a native editor with inline
- * mention chips (see Modules/T3UIKit/src/ComposerEditorView.nitro.ts). It owns its text; drive it
+ * apps/mobile's ComposerEditor on the AterusUIKit ComposerEditorView: a native editor with inline
+ * mention chips (see Modules/AterusUIKit/src/ComposerEditorView.nitro.ts). It owns its text; drive it
  * through the handle `onAttach` hands over.
  */
 export function ComposerEditor(props: ComposerEditorProps) {

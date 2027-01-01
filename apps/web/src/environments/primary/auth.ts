@@ -2,13 +2,13 @@ import {
   markedTextEnglish,
   type MarkedText,
   thrownErrorMessage,
-} from "@t3tools/client-runtime/errors";
-import type { AuthBrowserSessionResult, AuthSessionState } from "@t3tools/contracts/auth";
+} from "@aterus/client-runtime/errors";
+import type { AuthBrowserSessionResult, AuthSessionState } from "@aterus/contracts/auth";
 import {
   EnvironmentHttpCommonError,
   type EnvironmentHttpCommonError as EnvironmentHttpCommonErrorType,
-} from "@t3tools/contracts/environmentHttp";
-import { PRIMARY_LOCAL_ENVIRONMENT_ID } from "@t3tools/contracts/ipc";
+} from "@aterus/contracts/environmentHttp";
+import { PRIMARY_LOCAL_ENVIRONMENT_ID } from "@aterus/contracts/ipc";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 import * as HttpClientError from "effect/http/HttpClientError";
@@ -16,7 +16,7 @@ import * as HttpClientError from "effect/http/HttpClientError";
 import {
   getPairingTokenFromUrl,
   stripPairingTokenFromUrl as stripPairingTokenUrl,
-} from "@t3tools/shared/remote";
+} from "@aterus/shared/remote";
 
 import { PrimaryEnvironmentHttpClient } from "./httpClient";
 import { readDesktopPrimaryBearerToken } from "./desktopAuth";

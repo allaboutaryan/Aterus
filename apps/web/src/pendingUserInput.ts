@@ -3,23 +3,23 @@ import type {
   ReviewCommentContextRecord,
   TerminalContextRecord,
   ThreadContextRecord,
-} from "@t3tools/contracts/composerContext";
-import type { PreviewAnnotationPayload } from "@t3tools/contracts/ipc";
-import type { UserInputQuestion } from "@t3tools/contracts/providerRuntime";
+} from "@aterus/contracts/composerContext";
+import type { PreviewAnnotationPayload } from "@aterus/contracts/ipc";
+import type { UserInputQuestion } from "@aterus/contracts/providerRuntime";
 import {
   projectComposerContextForProvider,
   replaceComposerContextReferences,
-} from "@t3tools/shared/composerContextReferences";
-import { formatThreadLink } from "@t3tools/shared/threadLinks";
+} from "@aterus/shared/composerContextReferences";
+import { formatThreadLink } from "@aterus/shared/threadLinks";
 import {
   buildPendingUserInputAnswers,
   normalizeSelectedOptionValues,
   resolvePendingUserInputAnswer,
   type PendingUserInputAnswer,
   type PendingUserInputDraftAnswer,
-} from "@t3tools/client-runtime/state/pending-user-input";
+} from "@aterus/client-runtime/state/pending-user-input";
 
-import { collectInlineContextIds } from "@t3tools/client-runtime/composer-editor/inline-context-references";
+import { collectInlineContextIds } from "@aterus/client-runtime/composer-editor/inline-context-references";
 import {
   previewAnnotationContextRecord,
   reviewCommentContextRecord,

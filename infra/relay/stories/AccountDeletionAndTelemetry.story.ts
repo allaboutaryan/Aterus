@@ -40,7 +40,7 @@ describe("Spec: Account Deletion and Mobile Telemetry", () => {
   const story = Story.make({ name: "account-deletion-and-telemetry", startTime: START_TIME });
 
   it.effect(
-    "verifies Clerk webhooks, tears down all user resources + active tunnels + T3 Chat, waits for token expiry, and retries or abandons email notices",
+    "verifies Clerk webhooks, tears down all user resources + active tunnels + Aterus Chat, waits for token expiry, and retries or abandons email notices",
     () => {
       const doomed = Story.User.ref("user_doomed", { email: "doomed@example.test" });
       const survivor = Story.User.ref("user_survivor", { email: "survivor@example.test" });
@@ -130,7 +130,7 @@ describe("Spec: Account Deletion and Mobile Telemetry", () => {
         }),
         Story.ok(),
 
-        // Immediate cron deletes all user rows, tunnels, inbox, and T3 Chat, leaving survivor intact,
+        // Immediate cron deletes all user rows, tunnels, inbox, and Aterus Chat, leaving survivor intact,
         // while keeping completedAt null until DPoP tokens expire.
         Story.cron(),
         Story.expect(
@@ -140,7 +140,7 @@ describe("Spec: Account Deletion and Mobile Telemetry", () => {
               const tunnelId = state.getLinkedHost(doomedBox).tunnelId!;
               expect(state.ctx.cloudflare.tunnels.get(tunnelId)?.deletedAt).not.toBeNull();
               expect(state.ctx.hookInbox.clearedEndpoints.length).toBeGreaterThanOrEqual(1);
-              expect(state.ctx.http.t3ChatUnlinks).toContain(doomed.userId);
+              expect(state.ctx.http.aterusChatUnlinks).toContain(doomed.userId);
 
               const emptyChecks = yield* Effect.promise(() =>
                 Promise.all([

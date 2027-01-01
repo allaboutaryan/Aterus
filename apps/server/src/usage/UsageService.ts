@@ -4,12 +4,12 @@ import {
   defaultInstanceIdForDriver,
   ProviderInstanceId,
   type ProviderInstanceConfig,
-} from "@t3tools/contracts/providerInstance";
+} from "@aterus/contracts/providerInstance";
 import {
   providerInstanceConfigEnabledFlag,
   resolveProviderInstanceEnabled,
   type ServerSettings as ServerSettingsValue,
-} from "@t3tools/contracts/settings";
+} from "@aterus/contracts/settings";
 import {
   type UsageAccessRequest,
   type UsageProviderKind,
@@ -19,9 +19,9 @@ import {
   USAGE_CONTRACT_VERSION,
   UsageSummary,
   UsageReadError,
-} from "@t3tools/contracts/usage";
-import { readOnly } from "@t3tools/shared/nodeSqliteClient";
-import * as HostProcess from "@t3tools/shared/HostProcess";
+} from "@aterus/contracts/usage";
+import { readOnly } from "@aterus/shared/nodeSqliteClient";
+import * as HostProcess from "@aterus/shared/HostProcess";
 import * as Cause from "effect/Cause";
 import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";
@@ -41,19 +41,19 @@ import * as HttpClient from "effect/http/HttpClient";
 import * as HttpClientResponse from "effect/http/HttpClientResponse";
 import * as SqlClient from "effect/sql/SqlClient";
 
-import { ATOMIC_WRITE_TEMP_PREFIX, writeFileStringAtomically } from "@t3tools/shared/atomicWrite";
-import { formatMalformedUsageWarning } from "@t3tools/shared/usageFormat";
+import { ATOMIC_WRITE_TEMP_PREFIX, writeFileStringAtomically } from "@aterus/shared/atomicWrite";
+import { formatMalformedUsageWarning } from "@aterus/shared/usageFormat";
 import * as ServerConfig from "../config.ts";
 import * as ServerSettings from "../serverSettings.ts";
 import { BUILT_IN_USAGE_DRIVERS, type BuiltInUsageReadersEnv } from "../provider/builtInDrivers.ts";
-import type { ProviderDriver } from "@t3tools/provider-core/server/driver";
-import { mergeProviderInstanceEnvironment } from "@t3tools/provider-core/server/instanceEnvironment";
-import { expandHomePath } from "@t3tools/provider-core/server/pathExpansion";
+import type { ProviderDriver } from "@aterus/provider-core/server/driver";
+import { mergeProviderInstanceEnvironment } from "@aterus/provider-core/server/instanceEnvironment";
+import { expandHomePath } from "@aterus/provider-core/server/pathExpansion";
 import type {
   ProviderUsageInstance,
   TranscriptUsageFormat,
   UsageRecord,
-} from "@t3tools/provider-core/server/usage";
+} from "@aterus/provider-core/server/usage";
 import { grokUsageFormat } from "./grokTranscriptUsage.ts";
 import {
   canonicalModelFilter,
@@ -71,7 +71,7 @@ import {
   type RateTable,
   sameRateTable,
 } from "./usagePricing.ts";
-import { piLaunchSessionDir } from "@t3tools/provider-pi/server/usage";
+import { piLaunchSessionDir } from "@aterus/provider-pi/server/usage";
 import {
   DESKTOP_HOST_SCOPE_ENV,
   hashCacheDiscriminator,
@@ -349,7 +349,7 @@ export class UsageService extends Context.Service<
     readonly refreshRates: Effect.Effect<UsagePricing>;
     readonly readRates: Effect.Effect<RateTable | null>;
   }
->()("t3/usage/UsageService") {}
+>()("aterus/usage/UsageService") {}
 
 export const make = Effect.gen(function* () {
   const serviceScope = yield* Effect.scope;
@@ -362,8 +362,8 @@ export const make = Effect.gen(function* () {
   const hostEnvironment = yield* HostProcess.Environment;
   const hostPlatform = yield* HostProcess.Platform;
 
-  // Without them usage still adds up, only not how much of it T3 Code ran. An imported session ran
-  // elsewhere until T3 Code resumes it, and then a run attempt names it.
+  // Without them usage still adds up, only not how much of it Aterus ran. An imported session ran
+  // elsewhere until Aterus resumes it, and then a run attempt names it.
   const readT3Sessions = sql<{ readonly sessionId: string }>`
     SELECT json_extract(payload_json, '$.nativeThreadRef.nativeId') AS "sessionId"
     FROM orchestration_v2_projection_provider_threads
@@ -385,7 +385,7 @@ export const make = Effect.gen(function* () {
     readOnly,
     Effect.map((rows): ReadonlySet<string> => new Set(rows.map(({ sessionId }) => sessionId))),
     Effect.catchCause((cause) =>
-      Effect.logWarning("Could not read which sessions T3 Code ran", cause).pipe(
+      Effect.logWarning("Could not read which sessions Aterus ran", cause).pipe(
         Effect.as<ReadonlySet<string>>(new Set()),
       ),
     ),
@@ -594,7 +594,7 @@ export const make = Effect.gen(function* () {
       Effect.provideService(Path.Path, path),
     );
   const hostIdPath = path.join(config.baseDir, "usage-host-id");
-  const explicitHostId = hostEnvironment["T3CODE_HOST_ID"]?.trim();
+  const explicitHostId = hostEnvironment["ATERUS_HOST_ID"]?.trim();
   const hostId =
     explicitHostId ||
     (yield* fileSystem.readFileString(hostIdPath).pipe(
@@ -2367,7 +2367,7 @@ export const make = Effect.gen(function* () {
     const rateModelResolver = (provider: UsageProviderKind, model: string) =>
       providerRateModels.get(provider)?.(model);
 
-    const t3Sessions = yield* readT3Sessions;
+    const aterusSessions = yield* readT3Sessions;
     const aggregator = new UsageAggregator({
       timeZone: input.timeZone,
       sinceDay: input.sinceDay,
@@ -2379,7 +2379,7 @@ export const make = Effect.gen(function* () {
       modelAliases,
       rateModel: rateModelResolver,
       ...(input.modelFilter === undefined ? {} : { modelFilter: input.modelFilter }),
-      t3Sessions,
+      aterusSessions,
     });
 
     let resolvedAny = false;

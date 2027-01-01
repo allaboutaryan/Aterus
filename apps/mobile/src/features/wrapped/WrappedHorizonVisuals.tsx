@@ -1,9 +1,9 @@
-import { T3_WORDMARK_PATH, WRAPPED_START as START } from "@t3tools/client-runtime/state/wrapped";
+import { ATERUS_WORDMARK_PATH, WRAPPED_START as START } from "@aterus/client-runtime/state/wrapped";
 import { View } from "react-native";
 import Svg, { Defs, G, LinearGradient, Mask, Path, Rect, Stop } from "react-native-svg";
 
-/** The T3 on its own reflection. */
-export function T3Reflection({ width }: { readonly width: number }) {
+/** The Aterus on its own reflection. */
+export function AterusReflection({ width }: { readonly width: number }) {
   const mark = Math.min(300, Math.round(width * 0.74));
   const height = Math.round((mark * 56.96) / 94.3941);
   const depth = Math.round(height * 0.86);
@@ -11,7 +11,7 @@ export function T3Reflection({ width }: { readonly width: number }) {
     <View>
       <View style={{ paddingHorizontal: 24 }}>
         <Svg width={mark} height={height} viewBox="15.5309 37 94.3941 56.96">
-          <Path d={T3_WORDMARK_PATH} fill={START.accent} />
+          <Path d={ATERUS_WORDMARK_PATH} fill={START.accent} />
         </Svg>
       </View>
       <View
@@ -36,7 +36,7 @@ export function T3Reflection({ width }: { readonly width: number }) {
           </Defs>
           <G mask="url(#fade)">
             <Path
-              d={T3_WORDMARK_PATH}
+              d={ATERUS_WORDMARK_PATH}
               fill={START.accent}
               transform="translate(0, 130.96) scale(1, -1)"
             />

@@ -1,20 +1,20 @@
-import { ProjectId } from "@t3tools/contracts/baseSchemas";
+import { ProjectId } from "@aterus/contracts/baseSchemas";
 import type {
   PullRequestCheck,
   PullRequestComment,
   PullRequestDetail,
   PullRequestDetailView,
   PullRequestReviewThread,
-} from "@t3tools/contracts/pullRequest";
-import { SourceControlProviderKind } from "@t3tools/contracts/sourceControl";
-import type { ThreadPullRequestLink } from "@t3tools/contracts/threadPullRequest";
+} from "@aterus/contracts/pullRequest";
+import { SourceControlProviderKind } from "@aterus/contracts/sourceControl";
+import type { ThreadPullRequestLink } from "@aterus/contracts/threadPullRequest";
 import * as Cause from "effect/Cause";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { describe, expect, it } from "vite-plus/test";
 import {
   formatComposerContextReference,
   projectComposerContextForProvider,
-} from "@t3tools/shared/composerContextReferences";
+} from "@aterus/shared/composerContextReferences";
 import {
   reviewCommentContextLabel,
   reviewCommentContextRecord,
@@ -820,9 +820,9 @@ describe("pull request panel context beside a thread", () => {
     overrides: Partial<ThreadPullRequestLink> = {},
   ): ThreadPullRequestLink => ({
     host: "github.com",
-    repository: "pingdotgg/t3code",
+    repository: "allaboutaryan/Aterus",
     number,
-    url: `https://github.com/pingdotgg/t3code/pull/${number}`,
+    url: `https://github.com/allaboutaryan/Aterus/pull/${number}`,
     source: "manual",
     linkedAt: "2026-09-09T00:00:00Z",
     snapshot: null,
@@ -835,7 +835,7 @@ describe("pull request panel context beside a thread", () => {
   ) => ({
     projectId: "proj-a",
     host: "github.com",
-    repository: "pingdotgg/t3code",
+    repository: "allaboutaryan/Aterus",
     number,
     ...overrides,
   });
@@ -850,7 +850,7 @@ describe("pull request panel context beside a thread", () => {
     ],
     linkedPullRequest: {
       projectId: "proj-a",
-      repository: "pingdotgg/t3code",
+      repository: "allaboutaryan/Aterus",
       number: 10856,
       url: "https://github.com/pingdotgg/t3code/pull/10856",
     },
@@ -873,9 +873,9 @@ describe("pull request panel context beside a thread", () => {
   describe("the Pull request entry's target", () => {
     const legacy = (number: number) => ({
       projectId: ProjectId.make("proj-a"),
-      repository: "pingdotgg/t3code",
+      repository: "allaboutaryan/Aterus",
       number,
-      url: `https://github.com/pingdotgg/t3code/pull/${number}`,
+      url: `https://github.com/allaboutaryan/Aterus/pull/${number}`,
     });
 
     it("opens a linked pull request the legacy field never named, ahead of the branch PR", () => {
@@ -891,7 +891,7 @@ describe("pull request panel context beside a thread", () => {
 
     // regression: a Source PR in a GitHub checkout opened as a GitHub PR "not found"
     it("names the linked pull request's host even when the legacy field names the same one", () => {
-      const url = "https://source.tanstack.com/@pingdotgg/t3code/pull/49038";
+      const url = "https://source.tanstack.com/@allaboutaryan/Aterus/pull/49038";
       expect(
         threadPullRequestPanelTarget({
           projectId: "proj-a",

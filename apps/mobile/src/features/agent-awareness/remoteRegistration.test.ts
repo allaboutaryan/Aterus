@@ -11,11 +11,11 @@ import * as Exit from "effect/Exit";
 import * as Fiber from "effect/Fiber";
 import * as Layer from "effect/Layer";
 import * as FetchHttpClient from "effect/http/FetchHttpClient";
-import { ManagedRelay } from "@t3tools/client-runtime/relay";
+import { ManagedRelay } from "@aterus/client-runtime/relay";
 
-import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
-import type { RelayAgentActivityAggregateState } from "@t3tools/contracts/relay";
-import { verifyDpopProof } from "@t3tools/shared/dpop";
+import type { EnvironmentId, ThreadId } from "@aterus/contracts/baseSchemas";
+import type { RelayAgentActivityAggregateState } from "@aterus/contracts/relay";
+import { verifyDpopProof } from "@aterus/shared/dpop";
 import * as Dpop from "../cloud/dpop";
 import * as ManagedRelayLayer from "../cloud/managedRelayLayer";
 import {
@@ -298,7 +298,7 @@ const stubRelayFetch = () => {
 const runBackgroundOperations = Effect.fn("TestRemoteRegistration.runBackgroundOperations")(
   function* () {
     let idlePasses = 0;
-    // oxlint-disable-next-line t3code/no-polling-loop-in-tests -- This harness drains mocked runtime jobs and their promise continuations, not external I/O or elapsed time.
+    // oxlint-disable-next-line aterus/no-polling-loop-in-tests -- This harness drains mocked runtime jobs and their promise continuations, not external I/O or elapsed time.
     for (;;) {
       yield* Effect.promise(() => Promise.resolve());
       const pending = backgroundRuntime.pending.shift();
@@ -746,7 +746,7 @@ describe("makeRelayDeviceRegistrationRequest", () => {
     });
 
     const aggregate: RelayAgentActivityAggregateState = {
-      title: "T3 Code",
+      title: "Aterus",
       subtitle: "Agent work in progress",
       activeCount: 1,
       updatedAt: "2026-10-18T10:00:00.000Z",
@@ -754,7 +754,7 @@ describe("makeRelayDeviceRegistrationRequest", () => {
         {
           environmentId: "env-1" as EnvironmentId,
           threadId: "thread-1" as ThreadId,
-          projectTitle: "t3code",
+          projectTitle: "aterus",
           threadTitle: "Fix the widget",
           modelTitle: "GPT-5.5",
           phase: "running",

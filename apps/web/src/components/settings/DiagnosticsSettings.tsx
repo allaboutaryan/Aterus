@@ -1,17 +1,17 @@
-import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
+import { thrownErrorMessage } from "@aterus/client-runtime/errors";
 
 import { ProcessSignalActions } from "./ProcessSignalActions";
-import { resolveUsageAccess } from "@t3tools/client-runtime/state/usage-access";
+import { resolveUsageAccess } from "@aterus/client-runtime/state/usage-access";
 import { environmentSession } from "../../state/session";
 import {
   AuthOrchestrationOperateScope,
   AuthEnvironmentMaintainScope,
-} from "@t3tools/contracts/auth";
+} from "@aterus/contracts/auth";
 import type {
   ServerProcessDiagnosticsEntry,
   ServerProcessResourceHistorySummary,
   ServerProcessSignal,
-} from "@t3tools/contracts/server";
+} from "@aterus/contracts/server";
 import { readEnvironmentScope, useEnvironmentScope } from "../../state/session";
 import { RefreshIcon } from "~/components/ui/refresh-icon";
 import {
@@ -25,7 +25,7 @@ import {
 import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
-} from "@t3tools/client-runtime/state/runtime";
+} from "@aterus/client-runtime/state/runtime";
 import { useRef, useState, type ReactNode } from "react";
 import { msg, T, useGT, useMessages, Var } from "gt-react";
 import { useFormattingLocale } from "../../i18n/I18nProvider";
@@ -943,7 +943,7 @@ function DiagnosticsSettingsBody() {
         toastManager.add({
           type: "info",
           title: gt`Process already exited`,
-          description: gt`The process is not a child of the T3 Server. It might already have exited.`,
+          description: gt`The process is not a child of the Aterus Server. It might already have exited.`,
         });
         return;
       }
@@ -1074,7 +1074,7 @@ function DiagnosticsSettingsBody() {
           <StatBlock
             label={gt`CPU Time`}
             value={resourceData ? formatCpuTime(resourceData.totalCpuSecondsApprox, m) : "..."}
-            tooltip={gt`Approximate active CPU time for the T3 server root process and its descendants during the selected window. It grows only while sampled processes use CPU and older samples leave as the window moves.`}
+            tooltip={gt`Approximate active CPU time for the Aterus server root process and its descendants during the selected window. It grows only while sampled processes use CPU and older samples leave as the window moves.`}
           />
           <StatBlock
             label={gt`Samples`}

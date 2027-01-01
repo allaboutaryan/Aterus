@@ -4,8 +4,8 @@ import {
   type PullRequestComment,
   type PullRequestCommit,
   type PullRequestConversationThread,
-} from "@t3tools/contracts/pullRequest";
-import { orderByTime } from "@t3tools/client-runtime/time-order";
+} from "@aterus/contracts/pullRequest";
+import { orderByTime } from "@aterus/client-runtime/time-order";
 
 export type ActivityEvent =
   | { readonly kind: "comment"; readonly key: string; readonly comment: PullRequestComment }

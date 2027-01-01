@@ -1,14 +1,14 @@
 import { useAtomValue } from "@effect/atom-react";
-import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
+import { errorDisplayMessage } from "@aterus/client-runtime/errors";
 import {
   type AtomCommandResult,
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
-} from "@t3tools/client-runtime/state/runtime";
-import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
-import type { ChatAttachment } from "@t3tools/contracts/chatAttachment";
-import type { ScopedThreadRef } from "@t3tools/contracts/environment";
-import type { ThreadGuestMessage, ThreadGuestShare } from "@t3tools/contracts/guestShare";
+} from "@aterus/client-runtime/state/runtime";
+import { AuthOrchestrationOperateScope } from "@aterus/contracts/auth";
+import type { ChatAttachment } from "@aterus/contracts/chatAttachment";
+import type { ScopedThreadRef } from "@aterus/contracts/environment";
+import type { ThreadGuestMessage, ThreadGuestShare } from "@aterus/contracts/guestShare";
 import * as Atom from "effect/reactivity/Atom";
 import { type M, useMessages, msg, useGT } from "gt-react-native";
 import { type ReactNode, useEffect, useMemo, useState } from "react";
@@ -71,7 +71,7 @@ export function ThreadGuestShareBar(props: {
   // Keyed by the expiry, so a replaced link (even one already expired) gets its own timer.
   const [expiredAt, setExpiredAt] = useState<string | null>(null);
   const expiresAt = share?.expiresAt;
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- arms a timer that flips the share label when the guest link expires
+  // oxlint-disable-next-line aterus/no-unreasoned-state-sync -- arms a timer that flips the share label when the guest link expires
   useEffect(() => {
     if (expiresAt === undefined) return;
     const timer = setTimeout(

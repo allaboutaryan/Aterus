@@ -17,13 +17,13 @@ import * as HttpApi from "effect/http-api/HttpApi";
 import * as HttpApiBuilder from "effect/http-api/HttpApiBuilder";
 import * as TestClock from "effect/testing/TestClock";
 
-import { RELAY_HOOK_DELIVERY_TYP, signRelayJwt } from "@t3tools/shared/relayJwt";
-import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
-import { EnvironmentHttpApi } from "@t3tools/contracts/environmentHttp";
+import { RELAY_HOOK_DELIVERY_TYP, signRelayJwt } from "@aterus/shared/relayJwt";
+import type { EnvironmentId } from "@aterus/contracts/baseSchemas";
+import { EnvironmentHttpApi } from "@aterus/contracts/environmentHttp";
 import {
   ScheduledTaskWebhookDeliveryId,
   ScheduledTaskError,
-} from "@t3tools/contracts/scheduledTask";
+} from "@aterus/contracts/scheduledTask";
 import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
 import { CLOUD_MINT_PUBLIC_KEY, RELAY_ISSUER_SECRET, RELAY_URL_SECRET } from "../cloud/config.ts";
 import * as ServerConfig from "../config.ts";
@@ -70,7 +70,7 @@ const relayProof = Effect.fn("relayProof")(function* (claims: {
     kid: claims.kid,
     payload: {
       iss: relayIssuer,
-      aud: `t3-env:${claims.environmentId}`,
+      aud: `aterus-env:${claims.environmentId}`,
       sub: claims.environmentId,
       jti: `proof:${claims.deliveryId}`,
       iat: now,
@@ -97,7 +97,7 @@ const makeWebhookRouteHarness = (
       PlatformNodeCrypto.layerSignature,
     );
     const layerConfig = ServerConfig.layerTest("/repo", {
-      prefix: "t3-webhook-route-",
+      prefix: "aterus-webhook-route-",
     }).pipe(Layer.provide(layerNode));
     const layerSecretStore = ServerSecretStore.layer.pipe(
       Layer.provide(layerConfig),
@@ -225,8 +225,8 @@ describe("webhook route", () => {
         const send = (path: string, headers: Record<string, string>) =>
           Effect.promise(() => handler(post(path, "{}", headers)));
         const relayHeaders = {
-          "x-t3-relay-delivery-id": "relay-1",
-          "x-t3-relay-received-at": receivedAt,
+          "x-aterus-relay-delivery-id": "relay-1",
+          "x-aterus-relay-received-at": receivedAt,
         };
         const forged = NodeCrypto.generateKeyPairSync("ed25519", {
           privateKeyEncoding: { format: "pem", type: "pkcs8" },
@@ -245,15 +245,18 @@ describe("webhook route", () => {
           hookId: "id",
           privateKey: forged.privateKey,
         });
-        yield* send("/api/hooks/id/tok", { ...relayHeaders, "x-t3-relay-delivery": proof });
+        yield* send("/api/hooks/id/tok", { ...relayHeaders, "x-aterus-relay-delivery": proof });
         yield* send("/api/hooks/id/tok", relayHeaders);
-        yield* send("/api/hooks/id/tok", { ...relayHeaders, "x-t3-relay-delivery": forgedProof });
         yield* send("/api/hooks/id/tok", {
           ...relayHeaders,
-          "x-t3-relay-delivery-id": "relay-2",
-          "x-t3-relay-delivery": proof,
+          "x-aterus-relay-delivery": forgedProof,
         });
-        yield* send("/api/hooks/other/tok", { ...relayHeaders, "x-t3-relay-delivery": proof });
+        yield* send("/api/hooks/id/tok", {
+          ...relayHeaders,
+          "x-aterus-relay-delivery-id": "relay-2",
+          "x-aterus-relay-delivery": proof,
+        });
+        yield* send("/api/hooks/other/tok", { ...relayHeaders, "x-aterus-relay-delivery": proof });
         expect(received.map((request) => request.relayDeliveryId)).toEqual([
           "relay-1",
           undefined,
@@ -275,7 +278,7 @@ describe("webhook route", () => {
         });
         const retried = yield* send("/api/hooks/id/tok", {
           ...relayHeaders,
-          "x-t3-relay-delivery": rotatedProof,
+          "x-aterus-relay-delivery": rotatedProof,
         });
         expect(retried.status).toBe(503);
         expect(received).toHaveLength(5);

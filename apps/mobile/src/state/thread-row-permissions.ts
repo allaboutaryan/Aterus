@@ -1,16 +1,16 @@
-import { offersLinkedEnvironments } from "@t3tools/client-runtime/link-request";
-import { sessionDeniesScope } from "@t3tools/client-runtime/state/session";
+import { offersLinkedEnvironments } from "@aterus/client-runtime/link-request";
+import { sessionDeniesScope } from "@aterus/client-runtime/state/session";
 import {
   AuthOrchestrationOperateScope,
   sessionGrantsScope,
   type AuthSessionState,
-} from "@t3tools/contracts/auth";
-import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
-import type { ServerConfig } from "@t3tools/contracts/server";
+} from "@aterus/contracts/auth";
+import type { EnvironmentId } from "@aterus/contracts/baseSchemas";
+import type { ServerConfig } from "@aterus/contracts/server";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
 
-import { canShareWithGuest } from "@t3tools/client-runtime/state/guest-share";
+import { canShareWithGuest } from "@aterus/client-runtime/state/guest-share";
 
 export interface ThreadRowPermissions {
   readonly canOperateThread: boolean;

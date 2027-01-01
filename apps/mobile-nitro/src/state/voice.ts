@@ -1,5 +1,5 @@
-import type { PreparedConnection } from "@t3tools/client-runtime/connection";
-import { createRuntimeCommand } from "@t3tools/client-runtime/state/runtime";
+import type { PreparedConnection } from "@aterus/client-runtime/connection";
+import { createRuntimeCommand } from "@aterus/client-runtime/state/runtime";
 import {
   cancelEnvironmentSpeechModelDownload,
   getCloudSpeechKeys,
@@ -16,18 +16,18 @@ import {
   transcribeEnvironmentPcm,
   unloadEnvironmentSpeechModel,
   VoiceTranscriptionError,
-} from "@t3tools/client-runtime/voice-input";
-import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
-import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
-import type { VoiceTranscriptionDestination } from "@t3tools/contracts/settings";
-import type { SettingsSecretValue } from "@t3tools/contracts/settingsSecretValue";
+} from "@aterus/client-runtime/voice-input";
+import { AuthOrchestrationOperateScope } from "@aterus/contracts/auth";
+import type { EnvironmentId } from "@aterus/contracts/baseSchemas";
+import type { VoiceTranscriptionDestination } from "@aterus/contracts/settings";
+import type { SettingsSecretValue } from "@aterus/contracts/settingsSecretValue";
 import {
   DEFAULT_SPEECH_TRANSCRIPTION_OPTIONS,
   type CloudSpeechModelId,
   type CloudSpeechProvider,
-} from "@t3tools/contracts/speech";
-import { voiceM4aMode, effectiveSpeechLanguage } from "@t3tools/shared/speech";
-import { T3Voice } from "app-t3voice";
+} from "@aterus/contracts/speech";
+import { voiceM4aMode, effectiveSpeechLanguage } from "@aterus/shared/speech";
+import { AterusVoice } from "app-t3voice";
 import * as Effect from "effect/Effect";
 import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import type * as HttpClient from "effect/http/HttpClient";
@@ -44,7 +44,7 @@ import {
   type VoiceGrant,
   writeVoiceGrant,
 } from "../features/voice/voiceGrantStorage.ts";
-import { translatableMessage } from "@t3tools/client-runtime/errors";
+import { translatableMessage } from "@aterus/client-runtime/errors";
 import { onAppStateChange } from "../platform/deviceSignals.ts";
 import { platformFetch } from "../platform/globals.ts";
 import { randomUUID } from "../platform/native.ts";
@@ -53,8 +53,8 @@ import { preferencesAtom } from "./preferences.ts";
 import { appAtomRegistry } from "./registry.ts";
 import { environmentSession, sessionHasScope } from "./server.ts";
 
-let nativeVoice: T3Voice | undefined;
-export const getNativeVoice = (): T3Voice => (nativeVoice ??= new T3Voice());
+let nativeVoice: AterusVoice | undefined;
+export const getNativeVoice = (): AterusVoice => (nativeVoice ??= new AterusVoice());
 
 const storedGrant = Atom.make(Effect.promise(readVoiceGrant)).pipe(
   Atom.keepAlive,

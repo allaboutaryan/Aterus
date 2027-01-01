@@ -1,9 +1,9 @@
-import { managedRuntimeModeDenial } from "@t3tools/client-runtime/contract-labels";
+import { managedRuntimeModeDenial } from "@aterus/client-runtime/contract-labels";
 import {
   clampManagedRuntimeMode,
   type ManagedPolicySummary,
-} from "@t3tools/contracts/managedPolicy";
-import type { RuntimeMode } from "@t3tools/contracts/providerPolicy";
+} from "@aterus/contracts/managedPolicy";
+import type { RuntimeMode } from "@aterus/contracts/providerPolicy";
 import { useGT, useMessages } from "gt-react-native";
 import { View } from "react-native";
 

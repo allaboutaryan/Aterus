@@ -9,27 +9,27 @@ import {
   ProviderThreadId,
   ProviderTurnId,
   ThreadId,
-} from "@t3tools/contracts/baseSchemas";
-import { ChatAttachmentId, type ChatAttachment } from "@t3tools/contracts/chatAttachment";
-import type { ModelSelection } from "@t3tools/contracts/modelSelection";
+} from "@aterus/contracts/baseSchemas";
+import { ChatAttachmentId, type ChatAttachment } from "@aterus/contracts/chatAttachment";
+import type { ModelSelection } from "@aterus/contracts/modelSelection";
 import {
   type OrchestrationV2ProviderThread,
   type OrchestrationV2ProviderTurn,
   type OrchestrationV2Subagent,
   type OrchestrationV2TurnItem,
   OrchestrationV2UserInputQuestion,
-} from "@t3tools/contracts/orchestrationV2";
-import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
-import * as McpProviderSessions from "@t3tools/provider-core/server/McpProviderSessions";
-import * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
-import type * as ProviderContinuationRequests from "@t3tools/provider-core/server/ProviderContinuationRequests";
-import * as ProviderHost from "@t3tools/provider-core/server/ProviderHost";
-import { PROMPT_SUGGESTION_INSTRUCTION } from "@t3tools/provider-core/server/promptSuggestion";
-import { handoffBudget } from "@t3tools/provider-core/server/handoffBudget";
-import * as AdapterHarness from "@t3tools/provider-testing/adapterHarness";
-import { AgentScope } from "@t3tools/shared/AgentScope";
-import * as HostProcess from "@t3tools/shared/HostProcess";
-import { compactDynamicToolOutput, toolOutputImages } from "@t3tools/shared/toolOutput";
+} from "@aterus/contracts/orchestrationV2";
+import { ProviderInstanceId } from "@aterus/contracts/providerInstance";
+import * as McpProviderSessions from "@aterus/provider-core/server/McpProviderSessions";
+import * as ProviderAdapter from "@aterus/provider-core/server/ProviderAdapter";
+import type * as ProviderContinuationRequests from "@aterus/provider-core/server/ProviderContinuationRequests";
+import * as ProviderHost from "@aterus/provider-core/server/ProviderHost";
+import { PROMPT_SUGGESTION_INSTRUCTION } from "@aterus/provider-core/server/promptSuggestion";
+import { handoffBudget } from "@aterus/provider-core/server/handoffBudget";
+import * as AdapterHarness from "@aterus/provider-testing/adapterHarness";
+import { AgentScope } from "@aterus/shared/AgentScope";
+import * as HostProcess from "@aterus/shared/HostProcess";
+import { compactDynamicToolOutput, toolOutputImages } from "@aterus/shared/toolOutput";
 import * as Cause from "effect/Cause";
 import * as DateTime from "effect/DateTime";
 import * as Deferred from "effect/Deferred";
@@ -667,7 +667,7 @@ describe("PiAdapter", () => {
   );
 
   piTest(
-    "stops provider-initiated work that has no T3 turn owner",
+    "stops provider-initiated work that has no Aterus turn owner",
     Effect.gen(function* () {
       const { fake, harness } = yield* openPi();
       yield* fake.emit(pi.agentStart);
@@ -713,7 +713,7 @@ describe("PiAdapter", () => {
         Effect.provideService(AgentScope, {
           ...AgentScope.defaultValue(),
           wrap: ({ command, args }) =>
-            Effect.succeed({ command, args, unit: "t3code-pi-test.scope" }),
+            Effect.succeed({ command, args, unit: "aterus-pi-test.scope" }),
           stop: (unit) =>
             Effect.sync(() => void stopped.push({ unit, processReleased })).pipe(
               Effect.andThen(Deferred.succeed(scopeStopped, undefined)),
@@ -722,7 +722,7 @@ describe("PiAdapter", () => {
         }),
       );
       assert.deepStrictEqual(stopped, [
-        { unit: "t3code-pi-test.scope", processReleased: exit === "session" },
+        { unit: "aterus-pi-test.scope", processReleased: exit === "session" },
       ]);
     }).pipe(Effect.provide(layerTest)),
   );
@@ -742,7 +742,7 @@ describe("PiAdapter", () => {
   );
 
   piTest(
-    "injects the T3 MCP extension and bearer when a session exists",
+    "injects the Aterus MCP extension and bearer when a session exists",
     Effect.gen(function* () {
       yield* (yield* McpProviderSessions.McpProviderSessions).set({
         environmentId: EnvironmentId.make("environment-pi-mcp"),
@@ -756,16 +756,16 @@ describe("PiAdapter", () => {
       const { fake } = yield* openPiSession();
       const { args, env } = fake.lastSpawn();
       const extensions = args.flatMap((arg, i) => (arg === "--extension" ? [args[i + 1]] : []));
-      assert.isTrue(extensions.some((file) => file?.endsWith("pi-t3-mcp-extension.ts")));
+      assert.isTrue(extensions.some((file) => file?.endsWith("pi-aterus-mcp-extension.ts")));
       assert.notInclude(args, "--no-extensions");
       // A thread's long-lived process keeps Pi's startup model refresh unless the user opts out.
       assert.notInclude(args, "--offline");
       assert.isUndefined(env.PI_OFFLINE);
       assert.deepInclude(env, {
-        T3_MCP_URL: "http://127.0.0.1:43123/mcp",
-        T3_MCP_BEARER_TOKEN: "secret-pi-token",
-        T3_PI_RUNTIME_MODE: "full-access",
-        T3CODE_THREAD_ID: THREAD_ID,
+        ATERUS_MCP_URL: "http://127.0.0.1:43123/mcp",
+        ATERUS_MCP_BEARER_TOKEN: "secret-pi-token",
+        ATERUS_PI_RUNTIME_MODE: "full-access",
+        ATERUS_THREAD_ID: THREAD_ID,
       });
     }),
   );
@@ -1531,7 +1531,7 @@ describe("PiAdapter", () => {
         { type: "text", text: "first" },
         { type: "text", text: "second" },
       ];
-      const preview = { server: "t3-code", tool: "preview_snapshot" };
+      const preview = { server: "aterus-code", tool: "preview_snapshot" };
       const cases = [
         [
           "read",
@@ -1545,7 +1545,7 @@ describe("PiAdapter", () => {
           { content, structuredContent: structured },
         ],
         [
-          "mcp__t3-code__preview_snapshot",
+          "mcp__aterus-code__preview_snapshot",
           {
             content,
             structuredContent: { content, structuredContent: { threadId: "child-thread" } },
@@ -1564,7 +1564,7 @@ describe("PiAdapter", () => {
           { content, structuredContent: { content: ["domain content"], ready: true } },
         ],
         [
-          "mcp__t3-code__preview_snapshot",
+          "mcp__aterus-code__preview_snapshot",
           { content: twoText, structuredContent: { content: twoText }, details: preview },
           { content: twoText },
         ],
@@ -1683,7 +1683,9 @@ describe("PiAdapter", () => {
         const bridge = yield* Effect.promise(() =>
           loadMcpBridge({ modern: true, result: { content, structuredContent: metadata } }),
         );
-        const tool = bridge.tools.find((entry) => entry.name === "mcp__t3-code__preview_snapshot")!;
+        const tool = bridge.tools.find(
+          (entry) => entry.name === "mcp__aterus-code__preview_snapshot",
+        )!;
         const result = yield* Effect.promise(() => tool.execute("screenshot", {}));
         assert.deepEqual(result.structuredContent, { content, structuredContent: metadata });
 
@@ -2416,7 +2418,7 @@ describe("PiAdapter", () => {
       );
       assert.deepEqual(forkedEntries(), ["u3"]);
 
-      // An adopted wake precedes its T3 turn, but follows turn 1 and its steer.
+      // An adopted wake precedes its Aterus turn, but follows turn 1 and its steer.
       fake.queueEntries(UNCAPTURED_TREE);
       yield* rollBackToFirst(uncapturedTurns(id));
       assert.deepEqual(forkedEntries(), ["u3", "u2"]);
@@ -3384,7 +3386,7 @@ describe("PiAdapter", () => {
       assert.lengthOf(extensions, 2);
       // OpenAI keys its cache on the session id, so the copy's requests carry the live one.
       assert.equal(
-        forkFake.lastSpawn().env["T3_PI_CACHE_SESSION_ID"],
+        forkFake.lastSpawn().env["ATERUS_PI_CACHE_SESSION_ID"],
         "00000000-0000-4000-8000-000000000002",
       );
       assert.isTrue(extensions.some((arg) => arg.endsWith("suggestion-guard.ts")));
@@ -4030,7 +4032,7 @@ describe("PiRpc framing", () => {
       const push = (text: string) =>
         Queue.offer(stdout, new TextEncoder().encode(text)).pipe(Effect.asVoid);
       yield* push(
-        '{"id":"t3-0","type":"response","command":"get_entries","success":true,"data":{"entries":[{"text":"',
+        '{"id":"aterus-0","type":"response","command":"get_entries","success":true,"data":{"entries":[{"text":"',
       );
       const chunk = new TextEncoder().encode("x".repeat(8 * 1024 * 1024));
       for (let i = 0; i < 32; i++) yield* Queue.offer(stdout, chunk);

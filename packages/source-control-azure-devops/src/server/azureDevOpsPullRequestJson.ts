@@ -1,12 +1,12 @@
 import {
   trimOptionalString as trimmed,
   normalizeRefName,
-} from "@t3tools/source-control-core/server/pullRequestUtils";
+} from "@aterus/source-control-core/server/pullRequestUtils";
 import * as Cause from "effect/Cause";
 import * as Exit from "effect/Exit";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
-import { GitRefName, TrimmedNonEmptyString } from "@t3tools/contracts/baseSchemas";
+import { GitRefName, TrimmedNonEmptyString } from "@aterus/contracts/baseSchemas";
 import type {
   PullRequestActor,
   PullRequestCheck,
@@ -15,8 +15,8 @@ import type {
   PullRequestMergeMethod,
   PullRequestMergeability,
   PullRequestState,
-} from "@t3tools/contracts/pullRequest";
-import { decodeJsonResult } from "@t3tools/shared/schemaJson";
+} from "@aterus/contracts/pullRequest";
+import { decodeJsonResult } from "@aterus/shared/schemaJson";
 
 import { azureDevOpsPullRequestWebUrl } from "./azureDevOpsPullRequests.ts";
 

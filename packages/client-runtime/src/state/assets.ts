@@ -3,15 +3,15 @@ import type {
   AssetCreateUrlResult,
   AssetImageDimensions,
   AssetResource,
-} from "@t3tools/contracts/assets";
-import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
-import type { ProjectCloneSnapshot } from "@t3tools/contracts/projectClone";
-import { mediaMimeTypeFromExtension } from "@t3tools/shared/mediaPreview";
-import { isWindowsAbsolutePath } from "@t3tools/shared/path";
+} from "@aterus/contracts/assets";
+import { EnvironmentId } from "@aterus/contracts/baseSchemas";
+import type { ProjectCloneSnapshot } from "@aterus/contracts/projectClone";
+import { mediaMimeTypeFromExtension } from "@aterus/shared/mediaPreview";
+import { isWindowsAbsolutePath } from "@aterus/shared/path";
 import {
   getProjectFaviconResourceKey,
   isProjectFaviconFallbackUrl,
-} from "@t3tools/shared/projectFavicon";
+} from "@aterus/shared/projectFavicon";
 import * as Cause from "effect/Cause";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";

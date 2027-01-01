@@ -1,11 +1,11 @@
-import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
-import type { EnvironmentMachineKind } from "@t3tools/contracts/environment";
+import type { EnvironmentId } from "@aterus/contracts/baseSchemas";
+import type { EnvironmentMachineKind } from "@aterus/contracts/environment";
 import {
   USAGE_CONTRACT_VERSION,
   UsageProviderKind,
   type UsageSummary,
-} from "@t3tools/contracts/usage";
-import type { WrappedHistory } from "@t3tools/contracts/wrapped";
+} from "@aterus/contracts/usage";
+import type { WrappedHistory } from "@aterus/contracts/wrapped";
 import * as Schema from "effect/Schema";
 
 import { type ComputerUsage, usageByComputer } from "./usageMerge.ts";
@@ -14,9 +14,9 @@ export interface WrappedMachine {
   readonly id: string;
   readonly label: string;
   readonly kind: EnvironmentMachineKind;
-  /** API-price USD of what T3 Code ran. */
-  readonly t3Usd: number;
-  /** API-price USD in every tool, or T3 Code's alone when nothing else could be read. */
+  /** API-price USD of what Aterus ran. */
+  readonly aterusUsd: number;
+  /** API-price USD in every tool, or Aterus's alone when nothing else could be read. */
   readonly usd: number;
   readonly countsOtherTools: boolean;
   /** False when more was spent there than could be counted, which also makes the share wrong. */
@@ -26,7 +26,7 @@ export interface WrappedMachine {
 export interface WrappedMachines {
   /** Most first. */
   readonly list: ReadonlyArray<WrappedMachine>;
-  readonly t3Usd: number;
+  readonly aterusUsd: number;
   readonly usd: number;
   readonly countsOtherTools: boolean;
   /** False when a machine is missing here or has more than could be counted. */
@@ -44,9 +44,9 @@ export interface WrappedMachineSource {
   readonly hasUnreadAgents: boolean;
 }
 
-/** What T3 Code ran as the history shows it, or all of it for a provider whose sessions have no known id. */
-const knownUsd = (spend: { readonly usd: number; readonly t3Usd: number } | undefined) =>
-  spend === undefined ? 0 : spend.t3Usd > 0 ? spend.t3Usd : spend.usd;
+/** What Aterus ran as the history shows it, or all of it for a provider whose sessions have no known id. */
+const knownUsd = (spend: { readonly usd: number; readonly aterusUsd: number } | undefined) =>
+  spend === undefined ? 0 : spend.aterusUsd > 0 ? spend.aterusUsd : spend.usd;
 
 const NOT_READ: ComputerUsage["spend"] = new Map();
 
@@ -61,16 +61,16 @@ function usageProviderOf(driver: string): UsageProviderKind | null {
   return isUsageProvider(provider) ? provider : null;
 }
 
-/** When T3 Code first stored what a turn cost. Earlier spend has no T3 Code side to compare. */
+/** When Aterus first stored what a turn cost. Earlier spend has no Aterus side to compare. */
 export const wrappedSpendSince = (histories: ReadonlyArray<WrappedHistory>): number | null => {
   const starts = histories.flatMap(({ spend }) => (spend && spend.since > 0 ? [spend.since] : []));
   return starts.length === 0 ? null : Math.min(...starts);
 };
 
 /**
- * What each computer spent. A provider's history on disk includes the sessions T3 Code ran, so the
+ * What each computer spent. A provider's history on disk includes the sessions Aterus ran, so the
  * larger of the two counts, never their sum. It also has the subagents those sessions started,
- * which T3 Code's own turns lack, while the turns have sessions since deleted from disk.
+ * which Aterus's own turns lack, while the turns have sessions since deleted from disk.
  */
 export function wrappedMachines(
   sources: ReadonlyArray<WrappedMachineSource>,
@@ -110,12 +110,12 @@ export function wrappedMachines(
         const provider = usageProviderOf(driver);
         inT3.set(provider, (inT3.get(provider) ?? 0) + usd);
       }
-      let t3Usd = 0;
+      let aterusUsd = 0;
       let usd = 0;
       for (const provider of new Set([...inT3.keys(), ...spend.keys()])) {
         const onDisk = provider === null ? undefined : spend.get(provider);
-        const ran = Math.max(inT3.get(provider) ?? 0, onDisk?.t3Usd ?? 0);
-        t3Usd += ran;
+        const ran = Math.max(inT3.get(provider) ?? 0, onDisk?.aterusUsd ?? 0);
+        aterusUsd += ran;
         usd += Math.max(ran, onDisk?.usd ?? 0);
       }
       // One computer can run several servers. It goes by the name of the one used most.
@@ -125,7 +125,7 @@ export function wrappedMachines(
         id: busiest,
         label,
         kind,
-        t3Usd,
+        aterusUsd,
         usd,
         countsOtherTools: spend.size > 0,
         isComplete:
@@ -134,7 +134,7 @@ export function wrappedMachines(
             ({ environmentId, hasUnreadAgents }) =>
               hasUnreadAgents && environmentIds.includes(environmentId),
           ) &&
-          // History that lacks what T3 Code itself ran was deleted or not read, and so may be the rest.
+          // History that lacks what Aterus itself ran was deleted or not read, and so may be the rest.
           Array.from(inT3).every(
             ([provider, ran]) =>
               provider === null ||
@@ -148,10 +148,10 @@ export function wrappedMachines(
   if (list.length === 0) return undefined;
   return {
     list,
-    t3Usd: list.reduce((total, { t3Usd }) => total + t3Usd, 0),
+    aterusUsd: list.reduce((total, { aterusUsd }) => total + aterusUsd, 0),
     usd: list.reduce((total, { usd }) => total + usd, 0),
     countsOtherTools: list.some(({ countsOtherTools }) => countsOtherTools),
-    // An older T3 Code cannot say what its turns cost.
+    // An older Aterus cannot say what its turns cost.
     isComplete:
       list.every(({ isComplete }) => isComplete) &&
       sources.every(({ history }) => history.spend !== undefined),

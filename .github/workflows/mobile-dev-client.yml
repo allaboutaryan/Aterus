@@ -70,7 +70,7 @@ permissions:
 jobs:
   android:
     name: Android ${{ matrix.abi }}${{ matrix.app == 'nitro' && ' (Nitro)' || '' }}
-    if: github.repository == 'pingdotgg/t3code' && (github.event_name != 'workflow_dispatch' || inputs.platform == 'android')
+    if: github.repository == 'allaboutaryan/Aterus' && (github.event_name != 'workflow_dispatch' || inputs.platform == 'android')
     runs-on: blacksmith-32vcpu-ubuntu-2404
     timeout-minutes: 45
     strategy:
@@ -138,7 +138,7 @@ jobs:
 
       - name: Prepare build directories
         run: |
-          cache="$HOME/.cache/t3-android-dev-client"
+          cache="$HOME/.cache/aterus-android-dev-client"
           {
             echo "GRADLE_USER_HOME=$cache/gradle"
             echo "CCACHE_DIR=$cache/ccache"
@@ -159,7 +159,7 @@ jobs:
         uses: useblacksmith/stickydisk@3f6be1451e3cad893b778bc93495c80452a5da26 # v1.7.2
         with:
           key: ${{ github.repository }}-android-dev-client-${{ matrix.app == 'nitro' && 'nitro-' || '' }}${{ matrix.abi }}
-          path: ~/.cache/t3-android-dev-client
+          path: ~/.cache/aterus-android-dev-client
 
       - name: Configure Gradle and ccache
         run: |
@@ -179,14 +179,14 @@ jobs:
         uses: ./.github/actions/setup-ci-deps
         with:
           task-cache-read-token: ${{ secrets.T3_TASK_CACHE_READ_TOKEN }}
-          install-args: --filter=@t3tools/${{ matrix.app == 'nitro' && 'mobile-nitro' || 'mobile' }}... --filter=@t3tools/scripts...
+          install-args: --filter=@aterus/${{ matrix.app == 'nitro' && 'mobile-nitro' || 'mobile' }}... --filter=@aterus/scripts...
 
-      - name: Cache T3Markdown vendor
+      - name: Cache AterusMarkdown vendor
         if: matrix.app == 'nitro'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: apps/mobile-nitro/Modules/T3Markdown/vendor
-          key: nitro-t3markdown-vendor-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('apps/mobile-nitro/Modules/T3Markdown/scripts/vendor.sh', 'apps/mobile/deps/react-native-enriched-markdown-*.tgz', 'apps/mobile/assets/link-icons/**', 'apps/mobile/assets/file-icons/**') }}
+          path: apps/mobile-nitro/Modules/AterusMarkdown/vendor
+          key: nitro-t3markdown-vendor-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('apps/mobile-nitro/Modules/AterusMarkdown/scripts/vendor.sh', 'apps/mobile/deps/react-native-enriched-markdown-*.tgz', 'apps/mobile/assets/link-icons/**', 'apps/mobile/assets/file-icons/**') }}
 
       - name: Setup Java
         uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5.7.0
@@ -211,7 +211,7 @@ jobs:
           import { homedir } from "node:os";
           import { join } from "node:path";
           const { endpoint } = JSON.parse(readFileSync(".task-cache.json", "utf8"));
-          const directory = join(homedir(), ".config/t3-task-cache");
+          const directory = join(homedir(), ".config/aterus-task-cache");
           mkdirSync(directory, { recursive: true, mode: 0o700 });
           writeFileSync(
             join(directory, "credentials.json"),
@@ -242,7 +242,7 @@ jobs:
 
   ios:
     name: iOS simulator${{ matrix.app == 'nitro' && ' (Nitro)' || '' }}
-    if: github.repository == 'pingdotgg/t3code' && (github.event_name != 'workflow_dispatch' || inputs.platform == 'ios')
+    if: github.repository == 'allaboutaryan/Aterus' && (github.event_name != 'workflow_dispatch' || inputs.platform == 'ios')
     runs-on: blacksmith-12vcpu-macos-27
     timeout-minutes: 60
     strategy:
@@ -318,16 +318,16 @@ jobs:
         uses: ./.github/actions/setup-ci-deps
         with:
           task-cache-read-token: ${{ secrets.T3_TASK_CACHE_READ_TOKEN }}
-          install-args: --filter=@t3tools/${{ matrix.app == 'nitro' && 'mobile-nitro' || 'mobile' }}... --filter=@t3tools/scripts...
+          install-args: --filter=@aterus/${{ matrix.app == 'nitro' && 'mobile-nitro' || 'mobile' }}... --filter=@aterus/scripts...
           # Same as Nitro CD: this store saves about 3s and takes about 18s to save.
           save-pnpm-store: ${{ matrix.app != 'nitro' }}
 
-      - name: Cache T3Markdown vendor
+      - name: Cache AterusMarkdown vendor
         if: matrix.app == 'nitro'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: apps/mobile-nitro/Modules/T3Markdown/vendor
-          key: nitro-t3markdown-vendor-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('apps/mobile-nitro/Modules/T3Markdown/scripts/vendor.sh', 'apps/mobile/deps/react-native-enriched-markdown-*.tgz', 'apps/mobile/assets/link-icons/**', 'apps/mobile/assets/file-icons/**') }}
+          path: apps/mobile-nitro/Modules/AterusMarkdown/vendor
+          key: nitro-t3markdown-vendor-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('apps/mobile-nitro/Modules/AterusMarkdown/scripts/vendor.sh', 'apps/mobile/deps/react-native-enriched-markdown-*.tgz', 'apps/mobile/assets/link-icons/**', 'apps/mobile/assets/file-icons/**') }}
 
       # Only this login can write to the cache; pull requests never get it.
       - id: login
@@ -345,7 +345,7 @@ jobs:
           import { homedir } from "node:os";
           import { join } from "node:path";
           const { endpoint } = JSON.parse(readFileSync(".task-cache.json", "utf8"));
-          const directory = join(homedir(), ".config/t3-task-cache");
+          const directory = join(homedir(), ".config/aterus-task-cache");
           mkdirSync(directory, { recursive: true, mode: 0o700 });
           writeFileSync(
             join(directory, "credentials.json"),

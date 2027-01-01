@@ -1,14 +1,14 @@
 import { useAtomValue } from "@effect/atom-react";
-import { formatCompactRelativeTime } from "@t3tools/client-runtime/relative-time";
+import { formatCompactRelativeTime } from "@aterus/client-runtime/relative-time";
 import {
   changeThreadSwipe,
   hasDefaultThreadSwipes,
   DEFAULT_THREAD_SWIPES,
   THREAD_SWIPE_ACTIONS,
-} from "@t3tools/client-runtime/state/thread-list";
-import type { ThreadListProvider } from "@t3tools/client-runtime/state/thread-list-environments";
-import { resolveThreadProviderInstance } from "@t3tools/client-runtime/state/thread-provider-instance";
-import { resolveThreadActivityTimestamp } from "@t3tools/client-runtime/state/thread-sort";
+} from "@aterus/client-runtime/state/thread-list";
+import type { ThreadListProvider } from "@aterus/client-runtime/state/thread-list-environments";
+import { resolveThreadProviderInstance } from "@aterus/client-runtime/state/thread-provider-instance";
+import { resolveThreadActivityTimestamp } from "@aterus/client-runtime/state/thread-sort";
 import {
   findSidebarRowToken,
   insertSidebarRowSpacer,
@@ -27,13 +27,13 @@ import {
   type SidebarRowLayout,
   type SidebarRowLine,
   type SidebarRowToken,
-} from "@t3tools/client-runtime/thread-row-layout";
+} from "@aterus/client-runtime/thread-row-layout";
 import {
   previewThreads,
   seededPreviewRandom,
-} from "@t3tools/client-runtime/thread-row-preview-threads";
-import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
-import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+} from "@aterus/client-runtime/thread-row-preview-threads";
+import { EnvironmentId } from "@aterus/contracts/baseSchemas";
+import { ProviderDriverKind, ProviderInstanceId } from "@aterus/contracts/providerInstance";
 import { msg } from "gt-i18n";
 import { Fragment, useEffect, useMemo, useState } from "react";
 import { Text, View } from "nitro-ui-renderer";

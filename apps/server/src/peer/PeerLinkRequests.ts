@@ -12,29 +12,29 @@ import {
   type NodeId,
   type RunId,
   type ThreadId,
-} from "@t3tools/contracts/baseSchemas";
+} from "@aterus/contracts/baseSchemas";
 import type {
   OrchestrationV2Notification,
   OrchestrationV2TurnItem,
-} from "@t3tools/contracts/orchestrationV2";
+} from "@aterus/contracts/orchestrationV2";
 import {
   type OrchestratorMcpEnvironmentLinkInput,
   type OrchestratorMcpEnvironmentLinkResult,
   OrchestratorMcpFailure,
-} from "@t3tools/contracts/orchestratorMcp";
+} from "@aterus/contracts/orchestratorMcp";
 import {
   type PeerLink,
   type PeerLinkRequestAnswerInput,
   PeerLinkError,
   PeerLinkRequestError,
-} from "@t3tools/contracts/peerLink";
+} from "@aterus/contracts/peerLink";
 import * as Context from "effect/Context";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
-import * as KeyedLock from "@t3tools/shared/KeyedLock";
+import * as KeyedLock from "@aterus/shared/KeyedLock";
 
 import * as McpInvocationContext from "../mcp/McpInvocationContext.ts";
 import * as ThreadManagementService from "../orchestration-v2/ThreadManagementService.ts";
@@ -85,7 +85,7 @@ export class PeerLinkRequests extends Context.Service<
       input: PeerLinkRequestAnswerInput,
     ) => Effect.Effect<void, PeerLinkRequestError>;
   }
->()("t3/peer/PeerLinkRequests") {}
+>()("aterus/peer/PeerLinkRequests") {}
 
 const make = Effect.gen(function* () {
   const threadManagement = yield* ThreadManagementService.ThreadManagementService;

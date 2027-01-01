@@ -1,10 +1,10 @@
-import { type AccessPairingLink } from "@t3tools/client-runtime/environment-access";
-import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
-import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { type AccessPairingLink } from "@aterus/client-runtime/environment-access";
+import { thrownErrorMessage } from "@aterus/client-runtime/errors";
+import type { EnvironmentId } from "@aterus/contracts/baseSchemas";
 import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
-} from "@t3tools/client-runtime/state/runtime";
+} from "@aterus/client-runtime/state/runtime";
 import { type M, msg, T, useGT, useMessages, Var } from "gt-react";
 import { useState } from "react";
 
@@ -57,7 +57,7 @@ export function ConnectDeviceApprovalSettings({
   };
 
   return (
-    <SettingsSection id="connect-devices" title={gt`T3 Connect devices`}>
+    <SettingsSection id="connect-devices" title={gt`Aterus Connect devices`}>
       {requests.map((request) => {
         const connectRequest = request.connectDeviceRequest;
         if (!connectRequest) return null;

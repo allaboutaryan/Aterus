@@ -1,7 +1,7 @@
 import {
   ASSISTANT_CITATION_MAX_COMMENT_LENGTH,
   type AssistantCitation,
-} from "@t3tools/contracts/assistantCitations";
+} from "@aterus/contracts/assistantCitations";
 import { T, useGT, Var } from "gt-react";
 import {
   use,
@@ -75,7 +75,7 @@ export function AssistantCitationCommentEditor({
   const localInputRef = useRef<HTMLTextAreaElement | null>(null);
   const textareaRef = inputRef ?? localInputRef;
   const mountedRef = useRef(true);
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- tracks mount state so a queued dictation callback does not dispatch into an editor that already closed during a thread switch
+  // oxlint-disable-next-line aterus/no-unreasoned-state-sync -- tracks mount state so a queued dictation callback does not dispatch into an editor that already closed during a thread switch
   useEffect(() => {
     mountedRef.current = true;
     return () => {
@@ -107,7 +107,7 @@ export function AssistantCitationCommentEditor({
     onTextChange: updateComment,
   });
   const setupOpen = speech.setup.open;
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- keeps the citation popover open while the voice setup dialog owns focus
+  // oxlint-disable-next-line aterus/no-unreasoned-state-sync -- keeps the citation popover open while the voice setup dialog owns focus
   useEffect(() => {
     onVoiceSetupOpenChange?.(setupOpen);
     return () => onVoiceSetupOpenChange?.(false);

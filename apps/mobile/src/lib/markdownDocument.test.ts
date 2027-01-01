@@ -13,12 +13,12 @@ const render = (markdown: string) =>
 describe("bare URLs", () => {
   it.each([
     [
-      "参考链接：https://github.com/pingdotgg/t3code",
-      "参考链接：<https://github.com/pingdotgg/t3code>",
+      "参考链接：https://github.com/allaboutaryan/Aterus",
+      "参考链接：<https://github.com/allaboutaryan/Aterus>",
     ],
     [
-      "详见 https://github.com/pingdotgg/t3code，这里有说明",
-      "详见 <https://github.com/pingdotgg/t3code>，这里有说明",
+      "详见 https://github.com/allaboutaryan/Aterus，这里有说明",
+      "详见 <https://github.com/allaboutaryan/Aterus>，这里有说明",
     ],
     [
       "Preview: https://demo--app.example.xyz/path.",

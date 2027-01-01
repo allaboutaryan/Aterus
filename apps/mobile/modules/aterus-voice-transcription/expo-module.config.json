@@ -1,0 +1,10 @@
+{
+  "platforms": ["apple", "android"],
+  "apple": {
+    "modules": ["AterusVoiceTranscriptionModule"],
+    "podspecPath": "ios/AterusVoiceTranscription.podspec"
+  },
+  "android": {
+    "modules": ["expo.modules.t3voicetranscription.AterusVoiceTranscriptionModule"]
+  }
+}

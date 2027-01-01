@@ -1,13 +1,13 @@
 import { useAtomValue } from "@effect/atom-react";
-import { composerModelMentionsToPlainText } from "@t3tools/client-runtime/composer-model-mentions";
-import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
-import { graphemePrefix } from "@t3tools/shared/graphemes";
+import { composerModelMentionsToPlainText } from "@aterus/client-runtime/composer-model-mentions";
+import type { EnvironmentId } from "@aterus/contracts/baseSchemas";
+import { graphemePrefix } from "@aterus/shared/graphemes";
 import { mSource, msg, T, useGT, useMessages, Var, plural, part } from "gt-react";
 import { BookmarkIcon, FileIcon, FileTextIcon } from "lucide-react";
 import { memo, useEffect, useEffectEvent, useRef, useState, type RefObject } from "react";
-import { assistantCitationsToPlainText } from "@t3tools/shared/assistantCitations";
-import { replaceComposerContextReferences } from "@t3tools/shared/composerContextReferences";
-import { composerFileLinksToPlainText } from "@t3tools/shared/composerInlineTokens";
+import { assistantCitationsToPlainText } from "@aterus/shared/assistantCitations";
+import { replaceComposerContextReferences } from "@aterus/shared/composerContextReferences";
+import { composerFileLinksToPlainText } from "@aterus/shared/composerInlineTokens";
 
 import { RelativeTime } from "../RelativeTime";
 import type { MessageResolver } from "~/i18n/messages";
@@ -272,7 +272,7 @@ export const ComposerStashMenu = memo(function ComposerStashMenu(props: {
     if (!textbox?.contains(view.document.activeElement)) drawer.focus({ preventScroll: true });
   });
 
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- registers the drawer's form, moves initial focus when opened from outside the composer and subscribes capture-phase listeners
+  // oxlint-disable-next-line aterus/no-unreasoned-state-sync -- registers the drawer's form, moves initial focus when opened from outside the composer and subscribes capture-phase listeners
   useEffect(() => {
     const drawer = drawerRef.current;
     if (drawer) drawerForms.set(drawer, composerFormRef);

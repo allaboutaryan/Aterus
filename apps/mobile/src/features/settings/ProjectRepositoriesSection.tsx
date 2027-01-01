@@ -1,15 +1,15 @@
 import {
   appendTrackedFolders,
   suggestedTrackedFolders,
-} from "@t3tools/client-runtime/state/projects";
+} from "@aterus/client-runtime/state/projects";
 import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
-} from "@t3tools/client-runtime/state/runtime";
-import type { EnvironmentProject } from "@t3tools/client-runtime/state/shell";
-import { AuthFilesystemReadScope, AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
-import { PROJECT_TRACKED_FOLDERS_MAX, type ProjectTrackedFolder } from "@t3tools/contracts/project";
-import type { WorkspaceFolderState } from "@t3tools/contracts/workspaceFolders";
+} from "@aterus/client-runtime/state/runtime";
+import type { EnvironmentProject } from "@aterus/client-runtime/state/shell";
+import { AuthFilesystemReadScope, AuthOrchestrationOperateScope } from "@aterus/contracts/auth";
+import { PROJECT_TRACKED_FOLDERS_MAX, type ProjectTrackedFolder } from "@aterus/contracts/project";
+import type { WorkspaceFolderState } from "@aterus/contracts/workspaceFolders";
 import { msg, T, useGT, useMessages, type Msg } from "gt-react-native";
 import { useState } from "react";
 import { Pressable } from "react-native";
@@ -160,7 +160,7 @@ export function ProjectRepositoriesSection(props: {
                 onPress={() => remove(folder)}
                 className="rounded-full border border-border bg-card px-3 py-1.5 disabled:opacity-40"
               >
-                <Text className="font-t3-medium text-xs text-danger-foreground">
+                <Text className="font-aterus-medium text-xs text-danger-foreground">
                   <T context="verb, removes a folder from the project">Remove</T>
                 </Text>
               </Pressable>

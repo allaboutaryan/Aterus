@@ -18,13 +18,13 @@ import type {
   IssueTemplate,
   IssueViewerPermissions,
   StandaloneIssueTrackerDescriptor,
-} from "@t3tools/contracts/issue";
+} from "@aterus/contracts/issue";
 import {
   IssueTrackerError,
   type IssueInvolvementFilter,
   type StandaloneIssueTrackerApi,
   type TrackerIssueSummary,
-} from "@t3tools/source-control-core/server/IssueTracker";
+} from "@aterus/source-control-core/server/IssueTracker";
 
 import { LINEAR_HOST, parseLinearIssueUrl } from "../shared/issueUrl.ts";
 import * as LinearApi from "./LinearApi.ts";

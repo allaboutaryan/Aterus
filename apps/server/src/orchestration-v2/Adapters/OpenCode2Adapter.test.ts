@@ -11,38 +11,38 @@ import {
   RunAttemptId,
   RunId,
   ThreadId,
-} from "@t3tools/contracts/baseSchemas";
+} from "@aterus/contracts/baseSchemas";
 import {
   ChatAttachmentId,
   ChatFileAttachment,
   ChatImageAttachment,
-} from "@t3tools/contracts/chatAttachment";
-import type { ModelSelection } from "@t3tools/contracts/modelSelection";
+} from "@aterus/contracts/chatAttachment";
+import type { ModelSelection } from "@aterus/contracts/modelSelection";
 import type {
   OrchestrationV2ProviderFailure,
   OrchestrationV2ProviderThread,
   OrchestrationV2ProviderTurn,
   ProviderReplayEntry,
-} from "@t3tools/contracts/orchestrationV2";
-import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
-import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
-import { PROVIDER_RETRY_BUDGET_MS } from "@t3tools/provider-core/server/failure";
-import * as McpProviderSessions from "@t3tools/provider-core/server/McpProviderSessions";
-import * as ProviderContinuationRequests from "@t3tools/provider-core/server/ProviderContinuationRequests";
-import { buildRuntimeInstructions } from "@t3tools/provider-core/server/runtimeInstructions";
+} from "@aterus/contracts/orchestrationV2";
+import { ProviderInstanceId } from "@aterus/contracts/providerInstance";
+import * as IdAllocator from "@aterus/provider-core/server/IdAllocator";
+import { PROVIDER_RETRY_BUDGET_MS } from "@aterus/provider-core/server/failure";
+import * as McpProviderSessions from "@aterus/provider-core/server/McpProviderSessions";
+import * as ProviderContinuationRequests from "@aterus/provider-core/server/ProviderContinuationRequests";
+import { buildRuntimeInstructions } from "@aterus/provider-core/server/runtimeInstructions";
 import {
   OPENCODE_2_STILL_STOPPING,
   OPENCODE_PROVIDER,
-  t3McpServerName,
-} from "@t3tools/provider-opencode/testing";
-import * as AdapterHarness from "@t3tools/provider-testing/adapterHarness";
-import { makeProviderReplayGate } from "@t3tools/provider-testing/replayGate";
-import { T3_MCP_TOOL_NAMES } from "@t3tools/shared/t3McpToolPresentation";
+  aterusMcpServerName,
+} from "@aterus/provider-opencode/testing";
+import * as AdapterHarness from "@aterus/provider-testing/adapterHarness";
+import { makeProviderReplayGate } from "@aterus/provider-testing/replayGate";
+import { ATERUS_MCP_TOOL_NAMES } from "@aterus/shared/aterusMcpToolPresentation";
 import {
   htmlRenderFromToolItem,
   sentMessageFromToolItem,
   toolOutputImages,
-} from "@t3tools/shared/toolOutput";
+} from "@aterus/shared/toolOutput";
 import * as Cause from "effect/Cause";
 import * as DateTime from "effect/DateTime";
 import * as Deferred from "effect/Deferred";
@@ -127,8 +127,8 @@ const ev = (
 });
 
 const externalMcpRules = [
-  rule("t3-code-*", "*", "deny"),
-  rule("t3-code-c26f2f1fb6fbbcc2_*", "*", "allow"),
+  rule("aterus-code-*", "*", "deny"),
+  rule("aterus-code-c26f2f1fb6fbbcc2_*", "*", "allow"),
   rule("t3u-*", "*", "deny"),
 ];
 const automationRules = [
@@ -138,11 +138,11 @@ const automationRules = [
   rule("automation_resume", "*", "deny"),
   rule("automation_delete", "*", "deny"),
 ];
-// Only a server T3 started lacks the desktop window OpenCode's browser tools need.
+// Only a server Aterus started lacks the desktop window OpenCode's browser tools need.
 const browserRule = rule("browser", "*", "deny");
 const mcpRules = [...externalMcpRules, browserRule, ...automationRules];
 const externalT3Rules = [rule("*", "*", "allow"), ...externalMcpRules];
-const t3Rules = [rule("*", "*", "allow"), ...mcpRules];
+const aterusRules = [rule("*", "*", "allow"), ...mcpRules];
 const buildPaths = [
   rule("external_directory", "/home/.local/share/opencode/tool-output/*", "allow"),
 ];
@@ -156,7 +156,7 @@ const supervisedRules = [
 const sessionInfo = (ov: Record<string, unknown> = {}) => ({
   id: SESSION,
   title: TITLE,
-  permissions: t3Rules,
+  permissions: aterusRules,
   projectID: "global",
   model: defaultModel,
   cost: 0,
@@ -407,7 +407,7 @@ const withInstructions = (
         ...entries.slice(0, at),
         ...req("session.instructions.entry.put", {
           sessionID: SESSION,
-          key: "t3-code",
+          key: "aterus-code",
           value: "<any>",
         }),
         ...entries.slice(at),
@@ -527,7 +527,7 @@ const openResumed = Effect.fn("openResumed")(function* (
       ...reqData(
         "session.get",
         { sessionID: SESSION },
-        sessionInfo({ permissions: opts?.external ? externalT3Rules : t3Rules }),
+        sessionInfo({ permissions: opts?.external ? externalT3Rules : aterusRules }),
       ),
       ...openRequests(),
       ...(opts?.external ? [] : activeSeq()),
@@ -857,7 +857,7 @@ it.layer(testLayer)("OpenCode2 adapter", (it) => {
             { sessionID: SESSION },
             sessionInfo({ permissions: planRules }),
           ),
-          ...req("session.update", { sessionID: SESSION, permissions: t3Rules }),
+          ...req("session.update", { sessionID: SESSION, permissions: aterusRules }),
           ...req("session.switchAgent", { sessionID: SESSION, agent: "build" }),
           ...promptSeq(),
           execOk(),
@@ -1983,7 +1983,7 @@ it.layer(testLayer)("OpenCode2 adapter", (it) => {
     }),
   );
 
-  it.effect("moves session on worktree change and forgets thread when deleted outside T3", () =>
+  it.effect("moves session on worktree change and forgets thread when deleted outside Aterus", () =>
     Effect.gen(function* () {
       const target = "/work/opencode2-feature";
       const h = yield* openHarness(
@@ -2070,7 +2070,7 @@ it.layer(testLayer)("OpenCode2 adapter", (it) => {
       assert.equal(ended.status, "failed");
       assert.equal(
         ended.failure?.message,
-        "OpenCode is waiting on a request T3 Code couldn't answer.",
+        "OpenCode is waiting on a request Aterus couldn't answer.",
       );
       assert.equal(response._tag, s.outcome);
     }),
@@ -3455,7 +3455,7 @@ it.layer(testLayer)("OpenCode2 adapter", (it) => {
     "keeps MCP %s as a dynamic tool through its lifecycle",
     (toolName) =>
       Effect.gen(function* () {
-        const name = toolName === "html_preview" ? `t3-code-web_${toolName}` : toolName;
+        const name = toolName === "html_preview" ? `aterus-code-web_${toolName}` : toolName;
         const input = { html: "<p>Preview</p>" };
         const { harness, thread } = yield* openResumed([
           ...promptSeq(),
@@ -3591,7 +3591,7 @@ it.layer(testLayer)("OpenCode2 adapter", (it) => {
       Effect.gen(function* () {
         const mcp = yield* McpProviderSessions.McpProviderSessions;
         yield* Effect.addFinalizer(() => mcp.clear(threadId));
-        const server = "t3-code-c26f2f1fb6fbbcc2";
+        const server = "aterus-code-c26f2f1fb6fbbcc2";
         const pages = [
           { html: "<p>orbits</p>", title: "Orbits", height: 480 },
           { html: "<p>scale</p>", title: "Scale", height: 1490 },
@@ -3668,7 +3668,7 @@ it.layer(testLayer)("OpenCode2 adapter", (it) => {
                 tc("search", { query: "html" }),
                 tc(`${server}.html_preview`, { html: pages[0]!.html, width: 728 }),
                 tc(`${server}.html_render`, pages[0]!),
-                tc("t3-code-thread_other.html_render", pages[1]!),
+                tc("aterus-code-thread_other.html_render", pages[1]!),
                 tc(`${server}.html_render`, pages[1]!),
               ],
               truncated: false,
@@ -3802,13 +3802,13 @@ it.layer(testLayer)("OpenCode2 adapter", (it) => {
   );
 
   it.effect(
-    "re-registers T3 MCP each turn, drops instructions on failure, and names servers within limits",
+    "re-registers Aterus MCP each turn, drops instructions on failure, and names servers within limits",
     () =>
       Effect.gen(function* () {
         const mcp = yield* McpProviderSessions.McpProviderSessions;
         yield* Effect.addFinalizer(() => mcp.clear(threadId));
         yield* setMcpSession(mcp);
-        const server = "t3-code-c26f2f1fb6fbbcc2";
+        const server = "aterus-code-c26f2f1fb6fbbcc2";
         const addT3 = out("mcp.add", {
           server,
           "location[directory]": WORK,
@@ -3831,7 +3831,7 @@ it.layer(testLayer)("OpenCode2 adapter", (it) => {
             reply("mcp.add", { status: 500, body: { message: "MCP unavailable" } }),
             ...req("session.instructions.entry.put", {
               sessionID: SESSION,
-              key: "t3-code",
+              key: "aterus-code",
               value: buildRuntimeInstructions({ harness: "OpenCode", model: bigPickle.model }),
             }),
             ...promptSeq(),
@@ -3854,23 +3854,23 @@ it.layer(testLayer)("OpenCode2 adapter", (it) => {
           "thread:project:ce04e4e2-6c29-4ff0-a1d7-b089dd63e258:d3b2d715-c4a1-4b63-bb65-1634c3a3a8c5",
           "d4ecfe87-382d-47a5-80cc-e86859fc985e",
         ];
-        const names = yield* Effect.forEach(ids, t3McpServerName);
+        const names = yield* Effect.forEach(ids, aterusMcpServerName);
         for (const name of names) {
-          assert.match(name, /^t3-code-[0-9a-f]{16}$/);
-          for (const tool of T3_MCP_TOOL_NAMES) assert.isAtMost(`${name}_${tool}`.length, 64);
+          assert.match(name, /^aterus-code-[0-9a-f]{16}$/);
+          for (const tool of ATERUS_MCP_TOOL_NAMES) assert.isAtMost(`${name}_${tool}`.length, 64);
         }
         assert.equal(new Set(names).size, ids.length);
-        assert.equal(names[0], "t3-code-63abb5df2b188bdd");
-        assert.equal(yield* t3McpServerName(threadId), server);
+        assert.equal(names[0], "aterus-code-63abb5df2b188bdd");
+        assert.equal(yield* aterusMcpServerName(threadId), server);
       }),
   );
 
-  it.effect("reconnects T3 MCP that OpenCode left failed before prompting", () =>
+  it.effect("reconnects Aterus MCP that OpenCode left failed before prompting", () =>
     Effect.gen(function* () {
       const mcp = yield* McpProviderSessions.McpProviderSessions;
       yield* Effect.addFinalizer(() => mcp.clear(threadId));
       yield* setMcpSession(mcp);
-      const target = { server: "t3-code-c26f2f1fb6fbbcc2", "location[directory]": WORK };
+      const target = { server: "aterus-code-c26f2f1fb6fbbcc2", "location[directory]": WORK };
       const { thread } = yield* openResumed(
         [
           // OpenCode ignores an unchanged config, so the add succeeds and the server stays failed.
@@ -3888,7 +3888,7 @@ it.layer(testLayer)("OpenCode2 adapter", (it) => {
           ...listMcp(target.server, "failed"),
           ...req("session.instructions.entry.put", {
             sessionID: SESSION,
-            key: "t3-code",
+            key: "aterus-code",
             value: buildRuntimeInstructions({ harness: "OpenCode", model: bigPickle.model }),
           }),
           ...promptSeq(),
@@ -3902,12 +3902,12 @@ it.layer(testLayer)("OpenCode2 adapter", (it) => {
     }),
   );
 
-  it.effect("registers T3 MCP where the agent moved its session", () =>
+  it.effect("registers Aterus MCP where the agent moved its session", () =>
     Effect.gen(function* () {
       const mcp = yield* McpProviderSessions.McpProviderSessions;
       yield* Effect.addFinalizer(() => mcp.clear(threadId));
       yield* setMcpSession(mcp);
-      const server = "t3-code-c26f2f1fb6fbbcc2";
+      const server = "aterus-code-c26f2f1fb6fbbcc2";
       const moved = "/work/opencode2-moved";
       const addT3 = (directory: string) => [
         ...req("mcp.add", { server, "location[directory]": directory, config: "<any>" }),
@@ -3936,12 +3936,12 @@ it.layer(testLayer)("OpenCode2 adapter", (it) => {
     }),
   );
 
-  it.effect("registers T3 MCP where the session moved while the event stream was down", () =>
+  it.effect("registers Aterus MCP where the session moved while the event stream was down", () =>
     Effect.gen(function* () {
       const mcp = yield* McpProviderSessions.McpProviderSessions;
       yield* Effect.addFinalizer(() => mcp.clear(threadId));
       yield* setMcpSession(mcp);
-      const server = "t3-code-c26f2f1fb6fbbcc2";
+      const server = "aterus-code-c26f2f1fb6fbbcc2";
       const moved = "/work/opencode2-moved";
       const addT3 = (directory: string) => [
         ...req("mcp.add", { server, "location[directory]": directory, config: "<any>" }),
@@ -4046,12 +4046,12 @@ it.layer(testLayer)("OpenCode2 adapter", (it) => {
           ...addMcp("docs"),
           ...addMcp("docs_wiki"),
           ...listMcp(uMcp("docs"), "disabled"),
-          // Still up from before T3 restarted. Connecting it would restart it.
+          // Still up from before Aterus restarted. Connecting it would restart it.
           ...listMcp(uMcp("docs_wiki"), "connected"),
           ...req("mcp.connect", { server: uMcp("docs"), "location[directory]": WORK }),
           ...req("session.instructions.entry.put", {
             sessionID: SESSION,
-            key: "t3-code",
+            key: "aterus-code",
             value: "<any>",
           }),
           ...promptSeq(),
@@ -4141,7 +4141,7 @@ it.layer(testLayer)("OpenCode2 adapter", (it) => {
             ...req("mcp.connect", target("gamma")),
             ...req("session.instructions.entry.put", {
               sessionID: SESSION,
-              key: "t3-code",
+              key: "aterus-code",
               value: "<any>",
             }),
             ...promptSeq(),
@@ -4181,7 +4181,7 @@ it.layer(testLayer)("OpenCode2 adapter", (it) => {
     (external) =>
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem;
-        const attachmentsDir = yield* fs.makeTempDirectoryScoped({ prefix: "t3 oc2 #images-" });
+        const attachmentsDir = yield* fs.makeTempDirectoryScoped({ prefix: "aterus oc2 #images-" });
         const [screenshot, chart, missing, unsupported] = [
           imgAttach("12345678", "screen shot.png"),
           imgAttach("abcdefab", "chart.webp", "image/webp"),
@@ -4263,7 +4263,7 @@ it.layer(testLayer)("OpenCode2 adapter", (it) => {
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem;
         const attachmentsDir = yield* fs.makeTempDirectoryScoped({
-          prefix: "t3-oc2-stopped-image-",
+          prefix: "aterus-oc2-stopped-image-",
         });
         const image = imgAttach("12345678", "screen.png");
         const path = resolveAttachmentPath({ attachmentsDir, attachment: image })!;
@@ -4369,7 +4369,7 @@ it.layer(testLayer)("OpenCode2 adapter", (it) => {
   it.effect("does not prompt after Stop when a steer waits on the adapter lock", () =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
-      const attachmentsDir = yield* fs.makeTempDirectoryScoped({ prefix: "t3-oc2-stop-lock-" });
+      const attachmentsDir = yield* fs.makeTempDirectoryScoped({ prefix: "aterus-oc2-stop-lock-" });
       const image = imgAttach("12345678", "screen.png");
       const path = resolveAttachmentPath({ attachmentsDir, attachment: image })!;
       yield* fs.writeFileString(path, "data");
@@ -4977,7 +4977,7 @@ it.layer(testLayer)("OpenCode2 adapter", (it) => {
         ...promptSeq("<any>", "msg_recorded_turn_a", SESSION),
         ...req("session.instructions.entry.put", {
           sessionID: OTHER,
-          key: "t3-code",
+          key: "aterus-code",
           value: "<any>",
         }),
         ...promptSeq("<any>", "msg_recorded_turn_b", OTHER),
@@ -5018,8 +5018,8 @@ it.layer(testLayer)("OpenCode2 adapter", (it) => {
             sessionID: FORK,
             permissions: [
               rule("*", "*", "allow"),
-              rule("t3-code-*", "*", "deny"),
-              rule("t3-code-7c81f4ba96860743_*", "*", "allow"),
+              rule("aterus-code-*", "*", "deny"),
+              rule("aterus-code-7c81f4ba96860743_*", "*", "allow"),
               rule("t3u-*", "*", "deny"),
               browserRule,
               ...automationRules,

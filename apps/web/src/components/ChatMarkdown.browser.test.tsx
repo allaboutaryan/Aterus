@@ -1,6 +1,6 @@
-import { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
-import { DEFAULT_READ_ALOUD_SETTINGS } from "@t3tools/contracts/readAloud";
-import { readAloudText } from "@t3tools/shared/read-aloud";
+import { EnvironmentId, ThreadId } from "@aterus/contracts/baseSchemas";
+import { DEFAULT_READ_ALOUD_SETTINGS } from "@aterus/contracts/readAloud";
+import { readAloudText } from "@aterus/shared/read-aloud";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { type ReactElement } from "react";
 import { createPortal } from "react-dom";
@@ -12,7 +12,7 @@ import "../index.css";
 
 import { filesystemEnvironment } from "../state/filesystem";
 import { hostRightPanel, useRightPanelStore } from "../rightPanelStore";
-import { setMarkdownTaskChecked } from "@t3tools/shared/markdownTaskEdits";
+import { setMarkdownTaskChecked } from "@aterus/shared/markdownTaskEdits";
 import { HostImageUrlContext } from "./chat/hostImageUrl";
 import { markdownTree } from "../markdown/wordsHast";
 
@@ -23,7 +23,7 @@ const { workspaceSearch, filesystemMetadata } = vi.hoisted(() => ({
 const parsedSources = vi.hoisted(() => [] as string[]);
 const resolvedFaviconUrls = vi.hoisted(() => new Set<string>());
 const nativeFileDrag = vi.hoisted(() => ({ enabled: false }));
-vi.mock(import("@t3tools/shared/favicon"), async (original) => {
+vi.mock(import("@aterus/shared/favicon"), async (original) => {
   const actual = await original();
   return {
     ...actual,
@@ -57,7 +57,7 @@ vi.mock(import("../markdown/wordsHast"), async (original) => {
 });
 
 const modelMentionScans = vi.hoisted(() => ({ count: 0 }));
-vi.mock(import("@t3tools/client-runtime/composer-model-mentions"), async (original) => {
+vi.mock(import("@aterus/client-runtime/composer-model-mentions"), async (original) => {
   const actual = await original();
   return {
     ...actual,
@@ -115,7 +115,7 @@ vi.mock(import("../state/server"), async (original) => {
   };
 });
 vi.mock(import("../state/session"), async (original) => {
-  const { AuthStandardClientScopes } = await import("@t3tools/contracts/auth");
+  const { AuthStandardClientScopes } = await import("@aterus/contracts/auth");
   const granted = new Set<string>(AuthStandardClientScopes);
   const hasScope = (environmentId: unknown, scope: string) =>
     environmentId !== null && granted.has(scope);
@@ -215,7 +215,7 @@ const readAloudMath = vi.hoisted(() => ({
   words: undefined as ((tex: string) => string | undefined) | undefined,
 }));
 vi.mock(import("../speech/readAloud"), async () => {
-  const { createReadAloudController } = await import("@t3tools/client-runtime/read-aloud");
+  const { createReadAloudController } = await import("@aterus/client-runtime/read-aloud");
   return {
     warmReadAloud: () => {},
     readAloudController: createReadAloudController(
@@ -249,7 +249,7 @@ import {
   serializeTableElementForChat,
   serializeTableElementToCsv,
   serializeTableElementToHtml,
-} from "@t3tools/shared/markdownClipboard";
+} from "@aterus/shared/markdownClipboard";
 import { readAloudController } from "../speech/readAloud";
 import {
   jumpReadAloudOnClick,
@@ -259,7 +259,7 @@ import {
 
 it("paints the block and the repeated word being read aloud, and clears them on stop", async () => {
   const markdown =
-    "Status amber complete.\n\nStatus cedar complete.\n\n- The cat saw the **cat** nap.\n  - nested cat\n\nThen:\n\n1. The server starts.\n\n   The server stops.\n\n- Check the logs.\n  > Check the docs.\n\nSources:\n\n- See https://github.com/pingdotgg/t3code\n  - Nested child one\n  - More on GitHub\n- > Quoted alpha words.";
+    "Status amber complete.\n\nStatus cedar complete.\n\n- The cat saw the **cat** nap.\n  - nested cat\n\nThen:\n\n1. The server starts.\n\n   The server stops.\n\n- Check the logs.\n  > Check the docs.\n\nSources:\n\n- See https://github.com/allaboutaryan/Aterus\n  - Nested child one\n  - More on GitHub\n- > Quoted alpha words.";
   const reply = (isStreaming: boolean) => (
     <div ref={readAloudHighlightRoot("reply")}>
       <ChatMarkdown
@@ -288,51 +288,52 @@ it("paints the block and the repeated word being read aloud, and clears them on 
   for (const word of ["amber", "cedar"]) {
     const start = spoken.indexOf(word);
     await act(() => readAloudWords.emit({ start, end: start + word.length }));
-    expect(painted("t3-read-aloud-block")).toEqual([`Status ${word} complete.`]);
-    expect(painted("t3-read-aloud-word")).toEqual([word]);
+    expect(painted("aterus-read-aloud-block")).toEqual([`Status ${word} complete.`]);
+    expect(painted("aterus-read-aloud-word")).toEqual([word]);
   }
   const second = spoken.indexOf("cat nap");
   await act(() => readAloudWords.emit({ start: second, end: second + 3 }));
-  expect(painted("t3-read-aloud-word")).toEqual(["cat"]);
+  expect(painted("aterus-read-aloud-word")).toEqual(["cat"]);
   expect(
-    [...(CSS.highlights.get("t3-read-aloud-word") ?? [])][0]?.startContainer.parentElement?.tagName,
+    [...(CSS.highlights.get("aterus-read-aloud-word") ?? [])][0]?.startContainer.parentElement
+      ?.tagName,
   ).toBe("STRONG");
-  expect(painted("t3-read-aloud-block")).toEqual(["The cat saw the cat nap."]);
+  expect(painted("aterus-read-aloud-block")).toEqual(["The cat saw the cat nap."]);
   // Only the list item has a range; its second paragraph must not light the first.
   const stops = spoken.indexOf("The server stops");
   await act(() => readAloudWords.emit({ start: stops, end: stops + 3 }));
-  expect(painted("t3-read-aloud-block")).toEqual(["The server stops."]);
-  expect([...(CSS.highlights.get("t3-read-aloud-word") ?? [])][0]?.startContainer.textContent).toBe(
-    "The server stops.",
-  );
+  expect(painted("aterus-read-aloud-block")).toEqual(["The server stops."]);
+  expect(
+    [...(CSS.highlights.get("aterus-read-aloud-word") ?? [])][0]?.startContainer.textContent,
+  ).toBe("The server stops.");
   // A tight item shows its words bare, so a quote under it must not take them.
   const logs = spoken.indexOf("Check the logs");
   await act(() => readAloudWords.emit({ start: logs, end: logs + 5 }));
-  expect(painted("t3-read-aloud-block")).toEqual(["Check the logs."]);
+  expect(painted("aterus-read-aloud-block")).toEqual(["Check the logs."]);
   // The quote under it is its own block, though only the item has a range.
   const docs = spoken.indexOf("Check the docs");
   await act(() => readAloudWords.emit({ start: docs, end: docs + 5 }));
-  expect(painted("t3-read-aloud-block")).toEqual(["Check the docs."]);
-  expect([...(CSS.highlights.get("t3-read-aloud-word") ?? [])][0]?.startContainer.textContent).toBe(
-    "Check the docs.",
-  );
+  expect(painted("aterus-read-aloud-block")).toEqual(["Check the docs."]);
+  expect(
+    [...(CSS.highlights.get("aterus-read-aloud-word") ?? [])][0]?.startContainer.textContent,
+  ).toBe("Check the docs.");
   // A link spoken by name shows no "on" or "GitHub"; the sublist under it must not take them.
   const on = spoken.indexOf("on GitHub");
   await act(() => readAloudWords.emit({ start: on, end: on + 2 }));
-  expect(painted("t3-read-aloud-block").map((block) => block.trim())).toEqual([
-    "See https://github.com/pingdotgg/t3code",
+  expect(painted("aterus-read-aloud-block").map((block) => block.trim())).toEqual([
+    "See https://github.com/allaboutaryan/Aterus",
   ]);
-  expect(painted("t3-read-aloud-word")).toEqual([]);
+  expect(painted("aterus-read-aloud-word")).toEqual([]);
   // An item that starts with a quote shows no words of its own; the quote's are found.
   const alpha = spoken.indexOf("alpha");
   await act(() => readAloudWords.emit({ start: alpha, end: alpha + 5 }));
-  expect(painted("t3-read-aloud-block")).toEqual(["Quoted alpha words."]);
-  expect(painted("t3-read-aloud-word")).toEqual(["alpha"]);
+  expect(painted("aterus-read-aloud-block")).toEqual(["Quoted alpha words."]);
+  expect(painted("aterus-read-aloud-word")).toEqual(["alpha"]);
   readAloudController.stop();
   await reading;
   expect(marked()).toBe(false);
-  expect(painted("t3-read-aloud-word")).toEqual([]);
-  expect(painted("t3-read-aloud-block")).toEqual([]);
+  expect(painted("aterus-read-aloud-word")).toEqual([]);
+  expect(painted("aterus-read-aloud-block")).toEqual([]);
 });
 
 it("reads from a clicked block or a selected point only while that reply is read", async () => {
@@ -395,7 +396,7 @@ it("highlights the words of a block whose last word renders as a chip or with a 
   const spoken = readAloudText(markdown, true);
   const painted = async (word: string, at = spoken.indexOf(word)) => {
     await act(() => readAloudWords.emit({ start: at, end: at + word.length }));
-    return [...(CSS.highlights.get("t3-read-aloud-word") ?? [])].map(
+    return [...(CSS.highlights.get("aterus-read-aloud-word") ?? [])].map(
       (range) =>
         `${range.startContainer.parentElement?.closest("sup") ? "mark " : ""}${String(range)}`,
     );
@@ -430,7 +431,7 @@ it("highlights and seeks words on either side of raw <br> tags", async () => {
   const fixAt = spoken.indexOf("Fix");
   expect(fixAt).toBeGreaterThan(-1);
   await act(() => readAloudWords.emit({ start: fixAt, end: fixAt + 3 }));
-  expect([...(CSS.highlights.get("t3-read-aloud-word") ?? [])].map(String)).toEqual(["Fix"]);
+  expect([...(CSS.highlights.get("aterus-read-aloud-word") ?? [])].map(String)).toEqual(["Fix"]);
   const cell = screen.getByText("Fix lint", { exact: false }).element();
   const fixNode = [...cell.childNodes].find((node) => node.textContent?.includes("Fix"));
   expect(fixNode && readAloudSourceAt("reply", markdown, fixNode, 0)).toBe(markdown.indexOf("Fix"));
@@ -457,7 +458,7 @@ it.each([
   expect(spoken).toBe("Open app.ts line 12 then L, the next line of app.ts in src.");
   const painted = async (at: number, word: string) => {
     await act(() => readAloudWords.emit({ start: at, end: at + word.length }));
-    return [...(CSS.highlights.get("t3-read-aloud-word") ?? [])].map(
+    return [...(CSS.highlights.get("aterus-read-aloud-word") ?? [])].map(
       (range) =>
         `${range.startContainer.parentElement?.closest("code, .chat-markdown-file-link") ? "path" : "prose"}: ${String(range)}`,
     );
@@ -491,10 +492,12 @@ it("highlights an inline-code path inside a link label as written", async () => 
   expect(spoken).toBe("See /tmp/a.ts then a.ts.");
   const pathAt = spoken.indexOf("/tmp/a.ts");
   await act(() => readAloudWords.emit({ start: pathAt, end: pathAt + "/tmp/a.ts".length }));
-  expect([...(CSS.highlights.get("t3-read-aloud-word") ?? [])].map(String)).toEqual(["/tmp/a.ts"]);
+  expect([...(CSS.highlights.get("aterus-read-aloud-word") ?? [])].map(String)).toEqual([
+    "/tmp/a.ts",
+  ]);
   const fileAt = spoken.lastIndexOf("a.ts");
   await act(() => readAloudWords.emit({ start: fileAt, end: fileAt + "a.ts".length }));
-  expect([...(CSS.highlights.get("t3-read-aloud-word") ?? [])].map(String)).toEqual(["a.ts"]);
+  expect([...(CSS.highlights.get("aterus-read-aloud-word") ?? [])].map(String)).toEqual(["a.ts"]);
   readAloudController.stop();
   await reading;
 });
@@ -524,7 +527,7 @@ it("finds a paragraph whose last word is a rendered formula, not an earlier head
   const spoken = readAloudText(markdown, true, { math: readAloudMath.words });
   const at = spoken.indexOf("The aligner");
   await act(() => readAloudWords.emit({ start: at, end: at + 3 }));
-  const word = [...(CSS.highlights.get("t3-read-aloud-word") ?? [])][0];
+  const word = [...(CSS.highlights.get("aterus-read-aloud-word") ?? [])][0];
   expect(String(word)).toBe("The");
   expect(word?.startContainer.parentElement?.tagName).toBe("P");
 
@@ -537,9 +540,9 @@ it("finds a paragraph whose last word is a rendered formula, not an earlier head
     );
   expect(tinted("word")).toEqual(["\\hat{y}_i"]);
   expect(tinted("block")).toHaveLength(3);
-  expect([...(CSS.highlights.get("t3-read-aloud-word") ?? [])]).toEqual([]);
+  expect([...(CSS.highlights.get("aterus-read-aloud-word") ?? [])]).toEqual([]);
   const svgs = [...document.querySelectorAll("svg")];
-  for (const painted of CSS.highlights.get("t3-read-aloud-block") ?? [])
+  for (const painted of CSS.highlights.get("aterus-read-aloud-block") ?? [])
     expect(svgs.some((svg) => (painted as Range).intersectsNode(svg))).toBe(false);
   readAloudController.stop();
   await reading;
@@ -571,7 +574,7 @@ it("tints a block formula while its words are spoken", async () => {
   const after = spoken.indexOf("that.");
   await act(() => readAloudWords.emit({ start: after, end: after + 4 }));
   expect(document.querySelector('[data-read-aloud="word"]')).toBeNull();
-  expect([...(CSS.highlights.get("t3-read-aloud-word") ?? [])].map(String)).toEqual(["that"]);
+  expect([...(CSS.highlights.get("aterus-read-aloud-word") ?? [])].map(String)).toEqual(["that"]);
   readAloudController.stop();
   await reading;
   readAloudMath.words = undefined;
@@ -1519,10 +1522,10 @@ describe("ChatMarkdown copy", () => {
     {
       label: "a non-drive backslash in a theme image",
       theme: "dark",
-      markdown: String.raw`See <picture><source media="(prefers-color-scheme: dark)" srcset="dir\.t3\shot.png"><img src="fallback.png" alt="Shot"></picture> now.`,
-      copy: String.raw`![Shot](dir\\.t3\\shot.png)`,
-      pastedCopy: "![Shot](dir%5C.t3%5Cshot.png)",
-      target: String.raw`/tmp/project/dir\.t3\shot.png`,
+      markdown: String.raw`See <picture><source media="(prefers-color-scheme: dark)" srcset="dir\.aterus\shot.png"><img src="fallback.png" alt="Shot"></picture> now.`,
+      copy: String.raw`![Shot](dir\\.aterus\\shot.png)`,
+      pastedCopy: "![Shot](dir%5C.aterus%5Cshot.png)",
+      target: String.raw`/tmp/project/dir\.aterus\shot.png`,
     },
   ];
 

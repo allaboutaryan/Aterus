@@ -1,6 +1,6 @@
-import { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
-import type { DeviceServiceState } from "@t3tools/contracts/device";
-import type { ScopedThreadRef } from "@t3tools/contracts/environment";
+import { EnvironmentId, ThreadId } from "@aterus/contracts/baseSchemas";
+import type { DeviceServiceState } from "@aterus/contracts/device";
+import type { ScopedThreadRef } from "@aterus/contracts/environment";
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vite-plus/test";
 

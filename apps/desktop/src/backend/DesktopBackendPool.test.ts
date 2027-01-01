@@ -1,5 +1,5 @@
-import { SERVER_EXIT_CODE_STATE_DIR_OWNED } from "@t3tools/contracts/desktopBootstrap";
-import * as NetService from "@t3tools/shared/Net";
+import { SERVER_EXIT_CODE_STATE_DIR_OWNED } from "@aterus/contracts/desktopBootstrap";
+import * as NetService from "@aterus/shared/Net";
 import { assert, describe, it } from "@effect/vitest";
 import * as Deferred from "effect/Deferred";
 import * as Duration from "effect/Duration";
@@ -106,7 +106,7 @@ const runningConfig = {
     mode: "desktop",
     noBrowser: true,
     port: 3774,
-    t3Home: "/tmp/t3",
+    aterusHome: "/tmp/aterus",
     host: "127.0.0.1",
     desktopBootstrapToken: "token",
     tailscaleServeEnabled: false,
@@ -150,7 +150,7 @@ function layerPool(
           runningUnderArm64Translation: false,
         }).pipe(
           Layer.provide(
-            Layer.mergeAll(Path.layer, DesktopConfig.layerTest({ T3CODE_HOME: "/test-home" })),
+            Layer.mergeAll(Path.layer, DesktopConfig.layerTest({ ATERUS_HOME: "/test-home" })),
           ),
           Layer.orDie,
         ),
@@ -267,7 +267,7 @@ const makeUpdateMarkerFixture = () =>
         mode: "desktop",
         noBrowser: true,
         port: 3774,
-        t3Home: "/test-home",
+        aterusHome: "/test-home",
         host: "127.0.0.1",
         desktopBootstrapToken: "token",
         tailscaleServeEnabled: false,
@@ -388,18 +388,18 @@ describe("DesktopBackendPool", () => {
       }),
   );
 
-  it.effect("names the WSL distro's T3 home when a WSL primary finds it owned", () =>
+  it.effect("names the WSL distro's Aterus home when a WSL primary finds it owned", () =>
     Effect.gen(function* () {
       const errorBox = yield* Deferred.make<string>();
       yield* Effect.gen(function* () {
         yield* (yield* (yield* DesktopBackendPool.DesktopBackendPool).primary).start;
         const message = yield* Deferred.await(errorBox);
-        assert.include(message, '--base-dir "/home/me/.t3"');
+        assert.include(message, '--base-dir "/home/me/.aterus"');
         assert.notInclude(message, "/test-home");
       }).pipe(
         Effect.provide(
           layerPool(Ref.makeUnsafe("WSL (Ubuntu)"), {
-            config: { ...runningConfig, runningDistro: "Ubuntu", wslT3Home: "/home/me/.t3" },
+            config: { ...runningConfig, runningDistro: "Ubuntu", wslT3Home: "/home/me/.aterus" },
             fileSystem: {
               exists: () => Effect.succeed(true),
               readFileString: (path) => Effect.die(`read the desktop home's ${path}`),

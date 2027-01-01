@@ -1,6 +1,6 @@
-import { decodeUndeclaredUtf8Html } from "@t3tools/client-runtime/file-preview";
-import { filePreviewKind, hostPreviewMimeTypeFromExtension } from "@t3tools/shared/filePreview";
-import { isSvgAttachment } from "@t3tools/shared/image";
+import { decodeUndeclaredUtf8Html } from "@aterus/client-runtime/file-preview";
+import { filePreviewKind, hostPreviewMimeTypeFromExtension } from "@aterus/shared/filePreview";
+import { isSvgAttachment } from "@aterus/shared/image";
 import * as Base64 from "effect/encoding/Base64";
 
 /**

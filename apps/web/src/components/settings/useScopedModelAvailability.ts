@@ -1,9 +1,9 @@
-import type { ModelSelection } from "@t3tools/contracts/modelSelection";
-import type { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import type { ModelSelection } from "@aterus/contracts/modelSelection";
+import type { ProviderDriverKind, ProviderInstanceId } from "@aterus/contracts/providerInstance";
 import {
   isProviderCheckoutInvestigationCapable,
   type ServerProvider,
-} from "@t3tools/contracts/server";
+} from "@aterus/contracts/server";
 import {
   type ClientSettings,
   DEFAULT_SERVER_SETTINGS,
@@ -11,7 +11,7 @@ import {
   type ServerSettingsPatch,
   textGeneratorForSelection,
   type UnifiedSettings,
-} from "@t3tools/contracts/settings";
+} from "@aterus/contracts/settings";
 import * as Equal from "effect/Equal";
 import { useGT } from "gt-react";
 

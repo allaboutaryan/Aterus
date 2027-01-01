@@ -1,5 +1,5 @@
-import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
-import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import { EnvironmentId } from "@aterus/contracts/baseSchemas";
+import { ProviderInstanceId } from "@aterus/contracts/providerInstance";
 import { expect, it } from "vite-plus/test";
 
 import { previewThreads, seededPreviewRandom } from "./threadRowPreviewThreads.ts";

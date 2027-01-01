@@ -1,15 +1,15 @@
-import * as AzureDevOps from "@t3tools/source-control-azure-devops/shared/definition";
-import * as Bitbucket from "@t3tools/source-control-bitbucket/shared/definition";
-import * as BitbucketDataCenter from "@t3tools/source-control-bitbucket-data-center/shared/definition";
-import { makeSourceControlDefinitionRegistry } from "@t3tools/source-control-core/shared/definition";
-import * as CursorOrigin from "@t3tools/source-control-cursor-origin/shared/definition";
-import * as Forgejo from "@t3tools/source-control-forgejo/shared/definition";
-import * as GitCafe from "@t3tools/source-control-gitcafe/shared/definition";
-import * as GitHub from "@t3tools/source-control-github/shared/definition";
-import * as GitLab from "@t3tools/source-control-gitlab/shared/definition";
-import * as TanStackSource from "@t3tools/source-control-tanstack-source/shared/definition";
+import * as AzureDevOps from "@aterus/source-control-azure-devops/shared/definition";
+import * as Bitbucket from "@aterus/source-control-bitbucket/shared/definition";
+import * as BitbucketDataCenter from "@aterus/source-control-bitbucket-data-center/shared/definition";
+import { makeSourceControlDefinitionRegistry } from "@aterus/source-control-core/shared/definition";
+import * as CursorOrigin from "@aterus/source-control-cursor-origin/shared/definition";
+import * as Forgejo from "@aterus/source-control-forgejo/shared/definition";
+import * as GitCafe from "@aterus/source-control-gitcafe/shared/definition";
+import * as GitHub from "@aterus/source-control-github/shared/definition";
+import * as GitLab from "@aterus/source-control-gitlab/shared/definition";
+import * as TanStackSource from "@aterus/source-control-tanstack-source/shared/definition";
 
-export { canonicalizePullRequestUrl as canonicalizeGitCafePullRequestUrl } from "@t3tools/source-control-gitcafe/shared/definition";
+export { canonicalizePullRequestUrl as canonicalizeGitCafePullRequestUrl } from "@aterus/source-control-gitcafe/shared/definition";
 
 /**
  * GitHub comes first as the client default for unknown hosts. GitCafe, TanStack Source and Origin

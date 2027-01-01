@@ -225,30 +225,30 @@ describe("scoreThreadSearch", () => {
   it("ranks a title holding the words above the app's own branch prefix and project name", () => {
     const busy = { activityAt: NOW, opens: { openedAt: NOW, score: 6, picks: [] } };
     expect(
-      rankTitles("t3 connect", [
+      rankTitles("aterus connect", [
         thread("Diagnose Connect provisioning failures", {
           ...busy,
-          branch: "t3/diagnose-connect",
-          projectTitle: "t3code",
+          branch: "aterus/diagnose-connect",
+          projectTitle: "aterus",
         }),
-        thread("T3 Connect Tunnel Lifecycle Review", { projectTitle: "t3code" }),
+        thread("Aterus Connect Tunnel Lifecycle Review", { projectTitle: "aterus" }),
       ])[0],
-    ).toBe("T3 Connect Tunnel Lifecycle Review");
+    ).toBe("Aterus Connect Tunnel Lifecycle Review");
     expect(
-      rankTitles("t3code", [
-        thread("Fix sidebar lag", { ...busy, projectTitle: "t3code", branch: "t3code/sidebar" }),
-        thread("T3 Code vs Gemini Token Volume", { projectTitle: "slophouse" }),
+      rankTitles("aterus", [
+        thread("Fix sidebar lag", { ...busy, projectTitle: "aterus", branch: "aterus/sidebar" }),
+        thread("Aterus vs Gemini Token Volume", { projectTitle: "slophouse" }),
       ])[0],
-    ).toBe("T3 Code vs Gemini Token Volume");
+    ).toBe("Aterus vs Gemini Token Volume");
   });
 
   it("matches pull request numbers, branches, and projects with every token somewhere", () => {
     const subject = thread("Trim model lists", {
-      branch: "t3/trim-mcp-models",
-      projectTitle: "t3code",
+      branch: "aterus/trim-mcp-models",
+      projectTitle: "aterus",
       pullRequests: [{ number: 22889, title: "Smaller MCP payloads" }],
     });
-    for (const query of ["#22889", "22889", "trim mcp", "payloads t3code", "models trim"]) {
+    for (const query of ["#22889", "22889", "trim mcp", "payloads aterus", "models trim"]) {
       expect(scoreThreadSearch(foldSearchQuery(query), subject, NOW), query).not.toBeNull();
     }
     expect(scoreThreadSearch("trim lakebed", subject, NOW)).toBeNull();
@@ -265,8 +265,8 @@ describe("scoreThreadSearch", () => {
       [],
     );
     // Words with digits still forgive one.
-    expect(rankTitles("t3coed", [thread("t3code perf audit"), thread("Other")])).toEqual([
-      "t3code perf audit",
+    expect(rankTitles("t3coed", [thread("aterus perf audit"), thread("Other")])).toEqual([
+      "aterus perf audit",
     ]);
     expect(rankTitles("oath2", [thread("Fix oauth2 redirect")])).toEqual(["Fix oauth2 redirect"]);
     // A typo beats a mid-word accident: "ilde" is "idle", not the middle of "Builder".
@@ -372,7 +372,7 @@ describe("scoreThreadSearch beyond Latin text and titles", () => {
     // A query folded elsewhere may hold stray spaces.
     expect(scoreThreadSearch('" lag"', thread("Fix sidebar lag"), NOW)).not.toBeNull();
     const subject = thread("Trim model lists", {
-      branch: "t3/cleanup-payloads",
+      branch: "aterus/cleanup-payloads",
       pullRequests: [{ number: 22889, title: "Smaller MCP payloads" }],
     });
     expect(
@@ -384,7 +384,7 @@ describe("scoreThreadSearch beyond Latin text and titles", () => {
     });
     expect(scoreThreadSearch(foldSearchQuery('"payloads mcp"'), subject, NOW)).toBeNull();
     // A branch or pull request pasted in quotes still finds its thread.
-    for (const query of ['"t3/cleanup-payloads"', '"#22889"', '"pr 22889"']) {
+    for (const query of ['"aterus/cleanup-payloads"', '"#22889"', '"pr 22889"']) {
       expect(scoreThreadSearch(foldSearchQuery(query), subject, NOW), query).not.toBeNull();
     }
     expect(scoreSearchTerms(foldSearchQuery('"pull requests"'), ["Open pull requests"])).not.toBe(
@@ -528,7 +528,7 @@ describe("scoreThreadSearch with heavy use and loose input", () => {
       ],
     });
     for (const query of [
-      "t3code#22889",
+      "aterus#22889",
       "github.com/pingdotgg/t3code/pull/22889",
       "https://github.com/pingdotgg/t3code/pull/22889/files",
       "5fe6f59c",
@@ -538,7 +538,7 @@ describe("scoreThreadSearch with heavy use and loose input", () => {
     }
     expect(scoreThreadSearch("github.com", subject, NOW)).toBeNull();
     // A number is never cut short.
-    for (const query of ["github.com/pingdotgg/t3code/pull/2288", "t3code#2288"]) {
+    for (const query of ["github.com/pingdotgg/t3code/pull/2288", "aterus#2288"]) {
       expect(scoreThreadSearch(foldSearchQuery(query), subject, NOW), query).toBeNull();
     }
   });
@@ -557,17 +557,20 @@ describe("scoreThreadSearch with heavy use and loose input", () => {
     const issue = (displayKey: string, url: string) => ({
       displayKey,
       title: "Crash on start",
-      scope: "pingdotgg/t3code",
+      scope: "allaboutaryan/Aterus",
       url,
     });
     const linked = [
       thread("Shipped it", {
-        pullRequests: [pullRequest("pingdotgg/t3code", 22889, `${url}/files`)],
+        pullRequests: [pullRequest("allaboutaryan/Aterus", 22889, `${url}/files`)],
       }),
       thread("Crash report", { issues: [issue("#22889", `${issueUrl}#top`)] }),
     ];
     const others = [
-      thread("Longer number", { ...busy, pullRequests: [pullRequest("pingdotgg/t3code", 228890)] }),
+      thread("Longer number", {
+        ...busy,
+        pullRequests: [pullRequest("allaboutaryan/Aterus", 228890)],
+      }),
       thread("Repo named issues", { pullRequests: [pullRequest("acme/issues", 7)] }),
       thread("Linear work", {
         issues: [issue("ENG-41", "https://linear.app/acme/issue/ENG-41/x")],
@@ -708,9 +711,9 @@ describe("lifecycle, automated-thread demotion, and project path helpers", () =>
   });
 
   it("trims home directory prefixes from project search paths without leaking usernames or dropping middle folders", () => {
-    expect(projectSearchPathTerm("/Users/theo/code/t3code")).toBe("code/t3code");
+    expect(projectSearchPathTerm("/Users/theo/code/aterus")).toBe("code/aterus");
     expect(projectSearchPathTerm("/Users/theo")).toBe("");
-    expect(projectSearchPathTerm("/home/theo/t3code")).toBe("t3code");
+    expect(projectSearchPathTerm("/home/theo/aterus")).toBe("aterus");
     expect(projectSearchPathTerm("/home/theo")).toBe("");
     expect(projectSearchPathTerm("/var/home/theo/app")).toBe("app");
     expect(projectSearchPathTerm("/mnt/c/Users/theo/app")).toBe("app");

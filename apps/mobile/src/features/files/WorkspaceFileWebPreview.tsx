@@ -1,5 +1,5 @@
 import { useAtomValue } from "@effect/atom-react";
-import { decodeUndeclaredUtf8Html } from "@t3tools/client-runtime/file-preview";
+import { decodeUndeclaredUtf8Html } from "@aterus/client-runtime/file-preview";
 import * as Effect from "effect/Effect";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
@@ -166,7 +166,7 @@ function DocumentWebPreview(
           {loadProgress > 0 && loadProgress < 1 ? <LoadingStrip progress={loadProgress} /> : null}
           {loadError ? (
             <View className="border-b border-border bg-card px-4 py-2">
-              <Text className="text-xs font-t3-bold text-foreground">
+              <Text className="text-xs font-aterus-bold text-foreground">
                 <T>Preview failed</T>
               </Text>
               <Text className="mt-0.5 text-xs leading-snug text-foreground-muted">{loadError}</Text>

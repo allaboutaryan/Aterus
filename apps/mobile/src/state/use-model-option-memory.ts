@@ -1,8 +1,8 @@
 import {
   rememberModelOptions as rememberInMemory,
   withRememberedModelOptions as withOptionsFromMemory,
-} from "@t3tools/client-runtime/model-option-memory";
-import type { ModelSelection } from "@t3tools/contracts/modelSelection";
+} from "@aterus/client-runtime/model-option-memory";
+import type { ModelSelection } from "@aterus/contracts/modelSelection";
 
 import { appAtomRegistry } from "./atom-registry";
 import { modelOptionMemoryAtom, schedulePersistComposerState } from "./use-composer-drafts";

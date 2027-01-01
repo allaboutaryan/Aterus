@@ -1,8 +1,8 @@
-import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
+import { errorDisplayMessage } from "@aterus/client-runtime/errors";
 import { useAtomMount, useAtomSubscribe } from "@effect/atom-react";
-import { executeAtomQuery } from "@t3tools/client-runtime/state/runtime";
-import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
-import { ProjectListEntriesError, type ProjectEntry } from "@t3tools/contracts/project";
+import { executeAtomQuery } from "@aterus/client-runtime/state/runtime";
+import type { EnvironmentId } from "@aterus/contracts/baseSchemas";
+import { ProjectListEntriesError, type ProjectEntry } from "@aterus/contracts/project";
 import * as Cause from "effect/Cause";
 import * as Schema from "effect/Schema";
 import { useLayoutEffect, useRef, useState } from "react";
@@ -183,7 +183,7 @@ export function useFileTreeEntries(input: {
   const { target } = directories;
   const requestsByTarget = useRef(new WeakMap<object, ReturnType<typeof createRequests>>());
   // Cancel the old target before consumers' passive effects start new directory loads.
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- loads the root and aborts the old target's directory requests before consumers start new loads
+  // oxlint-disable-next-line aterus/no-unreasoned-state-sync -- loads the root and aborts the old target's directory requests before consumers start new loads
   useLayoutEffect(() => {
     const requests = getRequests(requestsByTarget.current, target);
     requests.active = true;

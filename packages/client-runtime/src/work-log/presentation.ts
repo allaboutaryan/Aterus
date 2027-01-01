@@ -1,46 +1,46 @@
-import type { AssetImageDimensions, AssetResource } from "@t3tools/contracts/assets";
-import type { ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { AssetImageDimensions, AssetResource } from "@aterus/contracts/assets";
+import type { ThreadId } from "@aterus/contracts/baseSchemas";
 import {
   isOrchestrationV2WorkActive,
   type OrchestrationV2TurnItem,
-} from "@t3tools/contracts/orchestrationV2";
+} from "@aterus/contracts/orchestrationV2";
 import {
   isToolLifecycleItemType,
   type RuntimeItemStatus,
   type ToolActivitySource,
   type ToolActivitySurface,
   type ToolActivityIcon,
-} from "@t3tools/contracts/providerRuntime";
-import type { ToolCallVisibility } from "@t3tools/contracts/settings";
+} from "@aterus/contracts/providerRuntime";
+import type { ToolCallVisibility } from "@aterus/contracts/settings";
 import {
   resolveT3McpSummaryAction,
   resolveT3McpToolDefinition,
-  type T3McpToolDefinition,
-  type T3McpToolSummaryAction,
-} from "@t3tools/shared/t3McpToolPresentation";
-import { classifyMarkdownImageSource } from "@t3tools/client-runtime/markdown-images";
-import { formatConjunctionList } from "@t3tools/client-runtime/list-format";
-import { resolveMediaSource } from "@t3tools/client-runtime/media-source";
-import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
-import { viewedImageMarkdownSource } from "@t3tools/shared/markdownLinks";
-import { viewedImagePreviewPath } from "@t3tools/shared/mediaPreview";
-import { formatTokens } from "@t3tools/shared/usageFormat";
+  type AterusMcpToolDefinition,
+  type AterusMcpToolSummaryAction,
+} from "@aterus/shared/aterusMcpToolPresentation";
+import { classifyMarkdownImageSource } from "@aterus/client-runtime/markdown-images";
+import { formatConjunctionList } from "@aterus/client-runtime/list-format";
+import { resolveMediaSource } from "@aterus/client-runtime/media-source";
+import { sourceControlClients } from "@aterus/client-runtime/source-control-clients";
+import { viewedImageMarkdownSource } from "@aterus/shared/markdownLinks";
+import { viewedImagePreviewPath } from "@aterus/shared/mediaPreview";
+import { formatTokens } from "@aterus/shared/usageFormat";
 import {
   classifyToolActivity,
   collectToolFilePaths,
   fileChangeOperation,
   formatSearchToolLabel,
-} from "@t3tools/shared/toolActivity";
-import { toolOutputIndicatesFailure } from "@t3tools/shared/toolOutput";
+} from "@aterus/shared/toolActivity";
+import { toolOutputIndicatesFailure } from "@aterus/shared/toolOutput";
 
 import {
   summarizeT3ToolCalls,
-  t3ToolOutcomeLabel,
-  t3ToolResultIndicatesFailure,
-  type T3ToolSummaryCall,
-} from "@t3tools/client-runtime/t3ToolSummary";
+  aterusToolOutcomeLabel,
+  aterusToolResultIndicatesFailure,
+  type AterusToolSummaryCall,
+} from "@aterus/client-runtime/aterusToolSummary";
 import { mSource, msg, plural, part } from "gt-i18n";
-import { t3ToolSentence } from "./t3ToolSentences.ts";
+import { aterusToolSentence } from "./aterusToolSentences.ts";
 import type { M } from "gt-i18n";
 
 export type WorkLogToolLifecycleStatus = RuntimeItemStatus | "stopped" | "idle";
@@ -171,7 +171,7 @@ export function providerErrorPresentation(
 }
 
 export interface WorkLogPresentationEntry {
-  readonly questionAnswer?: import("@t3tools/contracts/providerPolicy").UserInputAttachmentAnswerPayload;
+  readonly questionAnswer?: import("@aterus/contracts/providerPolicy").UserInputAttachmentAnswerPayload;
   readonly id: string;
   readonly createdAt: string;
   readonly label: string;
@@ -256,7 +256,7 @@ function workEntryToolOutput(
     : (data?.output ?? data?.result ?? data?.rawOutput ?? data?.content);
 }
 
-function t3ToolStatusKey(status: string | undefined) {
+function aterusToolStatusKey(status: string | undefined) {
   return status === "inProgress" ||
     status === "completed" ||
     status === "failed" ||
@@ -267,7 +267,7 @@ function t3ToolStatusKey(status: string | undefined) {
 }
 
 function resolveT3McpToolPresentation(
-  definition: T3McpToolDefinition | null,
+  definition: AterusMcpToolDefinition | null,
   status: string | undefined,
   data: unknown,
   resolve: M,
@@ -299,9 +299,9 @@ function resolveT3McpToolPresentation(
     number > 0
       ? number
       : null;
-  const sentence = t3ToolSentence(definition.labels);
-  const statusKey = t3ToolStatusKey(status);
-  // A tool added to the shared table after `t3ToolSentences.ts` was generated.
+  const sentence = aterusToolSentence(definition.labels);
+  const statusKey = aterusToolStatusKey(status);
+  // A tool added to the shared table after `aterusToolSentences.ts` was generated.
   const [action, running, completed] = definition.labels;
   const fallbackVerb =
     status === "inProgress"
@@ -411,7 +411,7 @@ export function resolveWorkEntryToolPresentation(
     workEntryToolInput(entry),
   );
   const output = workEntryToolOutput(entry);
-  const failed = definition !== null && t3ToolResultIndicatesFailure(output);
+  const failed = definition !== null && aterusToolResultIndicatesFailure(output);
   const status = entry.toolLifecycleStatus ?? fallbackStatus;
   const presentation = resolveT3McpToolPresentation(
     definition,
@@ -422,7 +422,7 @@ export function resolveWorkEntryToolPresentation(
   if (definition === null || presentation === null || failed || status !== "completed") {
     return presentation;
   }
-  const outcomeLabel = t3ToolOutcomeLabel(
+  const outcomeLabel = aterusToolOutcomeLabel(
     definition.summaryAction,
     { input: workEntryToolInput(entry), output, outcome: "completed" },
     resolve,
@@ -460,7 +460,7 @@ function workEntryIndicatesToolFailureFromOutput(
   if (!workLogEntryIsToolLike(entry) || entry.itemType === "reasoning") return false;
   if (
     resolveT3McpToolDefinition(workEntryToolName(entry)) &&
-    t3ToolResultIndicatesFailure(workEntryToolOutput(entry))
+    aterusToolResultIndicatesFailure(workEntryToolOutput(entry))
   ) {
     return true;
   }
@@ -940,7 +940,7 @@ function joinClauses(items: ReadonlyArray<string>, resolve: M, locale = "en"): s
   return formatConjunctionList(items, locale, resolve);
 }
 
-function t3ToolSummaryCall(entry: WorkLogPresentationEntry): T3ToolSummaryCall {
+function aterusToolSummaryCall(entry: WorkLogPresentationEntry): AterusToolSummaryCall {
   return {
     input: workEntryToolInput(entry),
     output: workEntryToolOutput(entry),
@@ -955,7 +955,7 @@ function t3ToolSummaryCall(entry: WorkLogPresentationEntry): T3ToolSummaryCall {
   };
 }
 
-function summaryActionPriority(action: ToolGroupAction | T3McpToolSummaryAction): number {
+function summaryActionPriority(action: ToolGroupAction | AterusMcpToolSummaryAction): number {
   switch (action) {
     case "command":
     case "edit":
@@ -1034,35 +1034,35 @@ export function summarizeToolGroup(
   }
   entries = summarizedSteps(toolEntries);
   const groups = new Map<
-    ToolGroupAction | T3McpToolSummaryAction,
+    ToolGroupAction | AterusMcpToolSummaryAction,
     {
       action: ToolGroupAction;
-      t3Action: T3McpToolSummaryAction | null;
+      aterusAction: AterusMcpToolSummaryAction | null;
       entries: WorkLogPresentationEntry[];
     }
   >();
   const sources = new Map<string, ToolActivitySource>();
   for (const entry of entries) {
-    const t3Action = resolveT3McpSummaryAction(
+    const aterusAction = resolveT3McpSummaryAction(
       workEntryToolName(entry),
-      t3ToolSummaryCall(entry).input,
+      aterusToolSummaryCall(entry).input,
     );
-    if (entry.toolSource && t3Action === null) {
+    if (entry.toolSource && aterusAction === null) {
       sources.set(entry.toolSource.key, entry.toolSource);
       continue;
     }
     const action = toolGroupAction(entry);
-    const key = t3Action ?? action;
+    const key = aterusAction ?? action;
     const group = groups.get(key);
     if (group) group.entries.push(entry);
-    else groups.set(key, { action, t3Action, entries: [entry] });
+    else groups.set(key, { action, aterusAction, entries: [entry] });
   }
   const summaries = [...groups].map(([action, group], index) => ({
     index,
     count: group.entries.length,
     priority: summaryActionPriority(action),
-    ...(group.t3Action
-      ? summarizeT3ToolCalls(group.t3Action, group.entries.map(t3ToolSummaryCall), resolve)
+    ...(group.aterusAction
+      ? summarizeT3ToolCalls(group.aterusAction, group.entries.map(aterusToolSummaryCall), resolve)
       : {
           label: toolGroupActionLabel(
             group.action,

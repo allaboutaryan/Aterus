@@ -1,12 +1,12 @@
-import { resolveEnvironmentMachineKind } from "@t3tools/contracts/server";
+import { resolveEnvironmentMachineKind } from "@aterus/contracts/server";
 import { ENVIRONMENT_MACHINE_SYMBOLS } from "../../components/EnvironmentMachineSymbol";
 import { msg, T, useGT, useMessages, Var, type Msg } from "gt-react-native";
 import { useNavigation } from "@react-navigation/native";
 import { SettingsRow } from "./components/SettingsRow";
-import { AuthSettingsWriteScope } from "@t3tools/contracts/auth";
-import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
-import type { ThreadEnvMode, WorktreeSubmodules } from "@t3tools/contracts/environment";
-import { isManagedSettingPath } from "@t3tools/contracts/managedPolicy";
+import { AuthSettingsWriteScope } from "@aterus/contracts/auth";
+import type { EnvironmentId } from "@aterus/contracts/baseSchemas";
+import type { ThreadEnvMode, WorktreeSubmodules } from "@aterus/contracts/environment";
+import { isManagedSettingPath } from "@aterus/contracts/managedPolicy";
 import {
   codexMcpToolApprovalKey,
   PROJECT_SCOPED_SERVER_SETTING_KEYS,
@@ -15,7 +15,7 @@ import {
   type ServerSettings,
   type ServerSettingsPatch,
   type ProjectScopedServerSettingKey,
-} from "@t3tools/contracts/settings";
+} from "@aterus/contracts/settings";
 import { readEnvironmentScope, useEnvironmentsWithScope } from "../../state/session";
 import { ScreenScrollView as ScrollView } from "../../components/ui/ScreenScrollView";
 import { AppText as Text } from "../../components/ui/AppText";
@@ -53,12 +53,12 @@ import {
 import { PullRequestGlyph } from "../pull-requests/pullRequestGlyphs";
 import { AutoSettleSettingsRows } from "./ThreadSettingsSections";
 import {
-  T3_TOOLS_TITLE,
+  ATERUS_TOOLS_TITLE,
   alwaysAllowedCount,
   projectToolApprovals,
   revokeToolApprovalWrites,
   supportsSharedSettingsSync,
-} from "@t3tools/client-runtime/state/shared-settings";
+} from "@aterus/client-runtime/state/shared-settings";
 
 type SettingsPage = "threads" | "source-control" | "worktrees" | "maintenance";
 
@@ -97,7 +97,7 @@ const SUBMODULE_CHOICES: ReadonlyArray<{
   {
     mode: null,
     label: msg({ context: "use the inherited value" })`Inherit`,
-    description: msg("Use the repository's t3.json, or initialize recursively."),
+    description: msg("Use the repository's aterus.json, or initialize recursively."),
   },
   {
     mode: "recursive",
@@ -124,7 +124,7 @@ const WORKSPACE_CHOICES: ReadonlyArray<{
   {
     mode: null,
     label: msg({ context: "use the inherited value" })`Inherit`,
-    description: msg("Use the repository's t3.json, or the current checkout."),
+    description: msg("Use the repository's aterus.json, or the current checkout."),
   },
   {
     mode: "local",
@@ -449,7 +449,7 @@ function ServerSettingsDetail(props: { readonly page: SettingsPage }) {
                       accessibilityRole="button"
                       accessibilityState={{ expanded: approvalsOpen }}
                       accessibilityLabel={[
-                        m(T3_TOOLS_TITLE),
+                        m(ATERUS_TOOLS_TITLE),
                         m(alwaysAllowedCount(rememberedApprovals.length)),
                       ].join(", ")}
                       className="min-h-14 flex-row items-center gap-3 px-4 py-3 active:opacity-60"
@@ -461,7 +461,7 @@ function ServerSettingsDetail(props: { readonly page: SettingsPage }) {
                         tintColorClassName="accent-icon"
                       />
                       <Text textRole="body" className="flex-1 text-foreground">
-                        {m(T3_TOOLS_TITLE)}
+                        {m(ATERUS_TOOLS_TITLE)}
                       </Text>
                       <Text
                         textRole="footnote"
@@ -505,7 +505,7 @@ function ServerSettingsDetail(props: { readonly page: SettingsPage }) {
                                   void writeSettings(targets, revokeToolApprovalWrites([entry]))
                                 }
                               >
-                                <Text className="text-sm font-t3-medium text-primary-text">{gt`Revoke`}</Text>
+                                <Text className="text-sm font-aterus-medium text-primary-text">{gt`Revoke`}</Text>
                               </Pressable>
                             </View>
                           );
@@ -733,7 +733,11 @@ const AGENT_FEEDBACK_CHOICES: ReadonlyArray<{
   readonly label: string;
   readonly description: string;
 }> = [
-  { mode: "off", label: msg("Off"), description: msg("Agents send no feedback to the T3 team.") },
+  {
+    mode: "off",
+    label: msg("Off"),
+    description: msg("Agents send no feedback to the Aterus team."),
+  },
   {
     mode: "on-request",
     label: msg("When I ask"),
@@ -742,7 +746,7 @@ const AGENT_FEEDBACK_CHOICES: ReadonlyArray<{
   {
     mode: "auto",
     label: msg("Automatic"),
-    description: msg("Agents also report T3 Code problems they hit on their own."),
+    description: msg("Agents also report Aterus problems they hit on their own."),
   },
 ];
 
@@ -803,9 +807,9 @@ function AgentFeedbackSection({
       })}
       <Text className="px-2 text-sm text-foreground-muted">
         <T>
-          Reports go to the T3 team. A report you ask for is shown to you first in a card, with an
-          outline of recent turns. Turn on Include the conversation there to add the messages of the
-          turns the report is about.
+          Reports go to the Aterus team. A report you ask for is shown to you first in a card, with
+          an outline of recent turns. Turn on Include the conversation there to add the messages of
+          the turns the report is about.
         </T>
       </Text>
     </View>

@@ -1,4 +1,4 @@
-import { OrchestratorMcpFailure } from "@t3tools/contracts/orchestratorMcp";
+import { OrchestratorMcpFailure } from "@aterus/contracts/orchestratorMcp";
 import * as Effect from "effect/Effect";
 
 import {

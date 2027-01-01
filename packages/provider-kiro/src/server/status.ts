@@ -1,12 +1,12 @@
-import { loadProviderModule } from "@t3tools/provider-core/server/lazyAdapter";
-import { resolveProviderProbeTimeoutMs } from "@t3tools/provider-core/server/snapshotProbe";
-import type { ModelCapabilities, ProviderOptionDescriptor } from "@t3tools/contracts/model";
-import { ProviderDriverKind } from "@t3tools/contracts/providerInstance";
-import type { ServerProviderAuth, ServerProviderModel } from "@t3tools/contracts/server";
+import { loadProviderModule } from "@aterus/provider-core/server/lazyAdapter";
+import { resolveProviderProbeTimeoutMs } from "@aterus/provider-core/server/snapshotProbe";
+import type { ModelCapabilities, ProviderOptionDescriptor } from "@aterus/contracts/model";
+import { ProviderDriverKind } from "@aterus/contracts/providerInstance";
+import type { ServerProviderAuth, ServerProviderModel } from "@aterus/contracts/server";
 import type { KiroSettings } from "../settings.ts";
-import * as HostProcess from "@t3tools/shared/HostProcess";
-import { createModelCapabilities } from "@t3tools/shared/model";
-import { resolveSpawnCommand } from "@t3tools/shared/shell";
+import * as HostProcess from "@aterus/shared/HostProcess";
+import { createModelCapabilities } from "@aterus/shared/model";
+import { resolveSpawnCommand } from "@aterus/shared/shell";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
@@ -28,7 +28,7 @@ import {
   type ServerProviderDraft,
   providerProbeEnvironment,
   spawnAndCollect,
-} from "@t3tools/provider-core/server/snapshotProbe";
+} from "@aterus/provider-core/server/snapshotProbe";
 
 const KIRO_DRIVER_KIND = ProviderDriverKind.make("kiro");
 const KIRO_PRESENTATION = {
@@ -101,7 +101,7 @@ export const buildInitialKiroProviderSnapshot = Effect.fn(
     auth: { status: "unknown" },
     message: settings.enabled
       ? "Checking Kiro CLI availability..."
-      : "Kiro is disabled in T3 Code settings.",
+      : "Kiro is disabled in Aterus settings.",
   });
 });
 
@@ -346,7 +346,7 @@ const probeKiroAgents = Effect.fn("KiroProvider.probeKiroAgents")(function* (
     settings,
     environment,
     cwd: yield* HostProcess.WorkingDirectory,
-    clientInfo: { name: "t3-code-provider-probe", version: "0.0.0" },
+    clientInfo: { name: "aterus-code-provider-probe", version: "0.0.0" },
   });
   yield* runtime.initialize();
   return kiroAgentDescriptor(yield* runtime.request("_kiro/config/template", {}));
@@ -363,7 +363,7 @@ export const checkKiroProviderStatus = Effect.fn("checkKiroProviderStatus")(func
       version: null,
       status: "warning",
       auth: { status: "unknown" },
-      message: "Kiro is disabled in T3 Code settings.",
+      message: "Kiro is disabled in Aterus settings.",
     });
   }
 

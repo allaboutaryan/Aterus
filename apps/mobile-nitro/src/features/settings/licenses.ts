@@ -1,4 +1,4 @@
-import { foldSearchText } from "@t3tools/shared/path";
+import { foldSearchText } from "@aterus/shared/path";
 import { msg, type Msg } from "gt-i18n";
 
 import type { MessageResolver } from "../../i18n/messages.ts";
@@ -103,7 +103,7 @@ export const NITRO_LICENSES: ReadonlyArray<LicenseEntry> = [
     version: "1.2.0-t3.20",
     license: "MIT",
     source: "https://github.com/juliusmarminge/enriched-markdown",
-    noticeText: mitNotice("Copyright (c) Software Mansion and T3 Code contributors"),
+    noticeText: mitNotice("Copyright (c) Software Mansion and Aterus contributors"),
   },
   {
     key: "ratex@0.1.15",
@@ -132,7 +132,7 @@ export const NITRO_LICENSES: ReadonlyArray<LicenseEntry> = [
   {
     key: "apple-speech-t3voice",
     name: "Apple Speech engine (adapted from @react-native-ai/apple)",
-    version: msg`vendored in ${{ module: "T3Voice" }}`,
+    version: msg`vendored in ${{ module: "AterusVoice" }}`,
     license: "MIT",
     source: "https://github.com/callstackincubator/ai",
     noticeText: mitNotice("Copyright (c) Callstack"),

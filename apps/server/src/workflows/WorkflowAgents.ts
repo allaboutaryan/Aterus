@@ -1,10 +1,10 @@
 // oxlint-disable-next-line effecttsgo/node-builtin-import -- Effect's Digest is effectful; a sync hash keeps agentMessageId a plain function.
 import * as NodeCrypto from "node:crypto";
 
-import type { ModelSelection } from "@t3tools/contracts/modelSelection";
-import type { OrchestrationV2ThreadLaunchWorkspaceStrategy } from "@t3tools/contracts/orchestrationV2";
-import type { ProviderInteractionMode, RuntimeMode } from "@t3tools/contracts/providerPolicy";
-import { isWindowsDrivePath } from "@t3tools/shared/path";
+import type { ModelSelection } from "@aterus/contracts/modelSelection";
+import type { OrchestrationV2ThreadLaunchWorkspaceStrategy } from "@aterus/contracts/orchestrationV2";
+import type { ProviderInteractionMode, RuntimeMode } from "@aterus/contracts/providerPolicy";
+import { isWindowsDrivePath } from "@aterus/shared/path";
 import * as Context from "effect/Context";
 import type * as Duration from "effect/Duration";
 import type * as Effect from "effect/Effect";
@@ -129,4 +129,4 @@ export class WorkflowAgents extends Context.Service<
       options?: { readonly once?: boolean },
     ) => Effect.Effect<"stopped" | "ended", WorkflowAgentError>;
   }
->()("t3/workflows/WorkflowAgents") {}
+>()("aterus/workflows/WorkflowAgents") {}

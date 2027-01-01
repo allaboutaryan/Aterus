@@ -1,11 +1,11 @@
 import { useAtomValue } from "@effect/atom-react";
-import { compactBranchLabel, resolveCheckoutBranch } from "@t3tools/client-runtime/checkout-branch";
-import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
-import type { ThreadOutline } from "@t3tools/client-runtime/state/models";
-import { runAtomCommand } from "@t3tools/client-runtime/state/runtime";
-import { resolveMergeBackTargetThreadId } from "@t3tools/client-runtime/state/thread-relationships";
-import { resolveLatestMergeBackRun } from "@t3tools/client-runtime/state/thread-workflows";
-import { resolveQuickAction } from "@t3tools/client-runtime/state/vcs";
+import { compactBranchLabel, resolveCheckoutBranch } from "@aterus/client-runtime/checkout-branch";
+import { sourceControlClients } from "@aterus/client-runtime/source-control-clients";
+import type { ThreadOutline } from "@aterus/client-runtime/state/models";
+import { runAtomCommand } from "@aterus/client-runtime/state/runtime";
+import { resolveMergeBackTargetThreadId } from "@aterus/client-runtime/state/thread-relationships";
+import { resolveLatestMergeBackRun } from "@aterus/client-runtime/state/thread-workflows";
+import { resolveQuickAction } from "@aterus/client-runtime/state/vcs";
 import {
   linkedPullRequestMenuIcon,
   linkedPullRequestMenuTitle,
@@ -13,9 +13,9 @@ import {
   selectInlineLinkedPullRequests,
   threadPullRequestKeyOf,
   truncateEnd,
-} from "@t3tools/client-runtime/thread-pull-requests";
-import type { ScopedThreadRef } from "@t3tools/contracts/environment";
-import type { VcsStatusResult } from "@t3tools/contracts/git";
+} from "@aterus/client-runtime/thread-pull-requests";
+import type { ScopedThreadRef } from "@aterus/contracts/environment";
+import type { VcsStatusResult } from "@aterus/contracts/git";
 import { msg, plural, part, select } from "gt-i18n";
 import { useRef } from "react";
 import type { StackNavigationProp } from "nitro-ui-navigation";

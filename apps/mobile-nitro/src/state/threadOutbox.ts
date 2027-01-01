@@ -1,29 +1,29 @@
-import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
-import { scopedThreadKey } from "@t3tools/client-runtime/environment";
-import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
-import { currentThreadGroup } from "@t3tools/client-runtime/state/thread-groups";
-import { asLaunchingThread } from "@t3tools/client-runtime/state/thread-inbox";
-import { provideAtomRuntime, runAtomCommand } from "@t3tools/client-runtime/state/runtime";
+import { errorDisplayMessage } from "@aterus/client-runtime/errors";
+import { scopedThreadKey } from "@aterus/client-runtime/environment";
+import type { EnvironmentThreadShell } from "@aterus/client-runtime/state/shell";
+import { currentThreadGroup } from "@aterus/client-runtime/state/thread-groups";
+import { asLaunchingThread } from "@aterus/client-runtime/state/thread-inbox";
+import { provideAtomRuntime, runAtomCommand } from "@aterus/client-runtime/state/runtime";
 import {
   pendingThreadCreationShell,
   resolveThreadOutboxDeliveryAction,
   shouldRetryThreadOutboxDelivery,
   threadOutboxRetryDelayMs,
-} from "@t3tools/client-runtime/state/thread-outbox";
-import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
+} from "@aterus/client-runtime/state/thread-outbox";
+import { AuthOrchestrationOperateScope } from "@aterus/contracts/auth";
 import {
   CommandId,
   EnvironmentId,
   MessageId,
   ProjectId,
   ThreadId,
-} from "@t3tools/contracts/baseSchemas";
-import type { ChatAttachment } from "@t3tools/contracts/chatAttachment";
-import { OrchestrationMessageContext } from "@t3tools/contracts/composerContext";
-import { ModelSelection } from "@t3tools/contracts/modelSelection";
-import { ThreadGroup } from "@t3tools/contracts/orchestrationV2";
-import { ProviderInteractionMode, RuntimeMode } from "@t3tools/contracts/providerPolicy";
-import { restoreAttachmentOnlyBootstrapPrompt } from "@t3tools/shared/composerContextReferences";
+} from "@aterus/contracts/baseSchemas";
+import type { ChatAttachment } from "@aterus/contracts/chatAttachment";
+import { OrchestrationMessageContext } from "@aterus/contracts/composerContext";
+import { ModelSelection } from "@aterus/contracts/modelSelection";
+import { ThreadGroup } from "@aterus/contracts/orchestrationV2";
+import { ProviderInteractionMode, RuntimeMode } from "@aterus/contracts/providerPolicy";
+import { restoreAttachmentOnlyBootstrapPrompt } from "@aterus/shared/composerContextReferences";
 import * as Cause from "effect/Cause";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
@@ -34,7 +34,7 @@ import { msg } from "gt-i18n";
 import { connectionAtomRuntime } from "../connection/runtime.ts";
 import { OutboxPairings } from "../connection/storage.ts";
 import { m as mNow } from "../i18n/messages.ts";
-import { t3Platform } from "../platform/native.ts";
+import { aterusPlatform } from "../platform/native.ts";
 import { discardAttachmentFiles, SavedDraftAttachment } from "./attachmentCache.ts";
 import { unsentAttachmentsAtom, uploadAttachmentsForSend } from "./composerAttachments.ts";
 import { environmentShell } from "./environments.ts";
@@ -234,7 +234,7 @@ function publishOutbox(chats: ReadonlyArray<QueuedNewChat>) {
 }
 
 async function writeOutbox(chats: ReadonlyArray<QueuedNewChat>): Promise<void> {
-  await t3Platform().writeCacheFile(OUTBOX_FILE, encodeFile({ chats }));
+  await aterusPlatform().writeCacheFile(OUTBOX_FILE, encodeFile({ chats }));
   if (pendingDiskCleanup) {
     discardAttachmentFiles(pendingDiskCleanup);
     pendingDiskCleanup = undefined;
@@ -517,7 +517,7 @@ function readPairings() {
  * resolves false and is retried by the next send, so the saved file is never overwritten unread.
  */
 export function startThreadOutbox(): Promise<boolean> {
-  started ??= t3Platform()
+  started ??= aterusPlatform()
     .readCacheFile(OUTBOX_FILE)
     .then(
       async (raw) => {

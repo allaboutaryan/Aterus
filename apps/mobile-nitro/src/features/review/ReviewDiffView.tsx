@@ -1,4 +1,4 @@
-import { T3ReviewDiffView } from "app-t3reviewdiff";
+import { AterusReviewDiffView } from "app-t3reviewdiff";
 import { type Ref, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
 import { registerView, type SharedViewProps, viewPropsSetters } from "nitro-ui-renderer";
 
@@ -36,11 +36,11 @@ interface NativeProps extends SharedViewProps {
 
 declare module "nitro-ui-renderer" {
   interface ViewDefinitionMap {
-    T3ReviewDiffView: { view: T3ReviewDiffView; props: NativeProps };
+    AterusReviewDiffView: { view: AterusReviewDiffView; props: NativeProps };
   }
 }
 
-const NativeReviewDiff = registerView("T3ReviewDiffView", () => new T3ReviewDiffView(), {
+const NativeReviewDiff = registerView("AterusReviewDiffView", () => new AterusReviewDiffView(), {
   ...viewPropsSetters,
   contentInsetTop: (view, value) => {
     view.contentInsetTop = value ?? 0;
@@ -135,7 +135,7 @@ export function ReviewDiffView(
   const dark = theme.appearance === "dark";
   const insets = useSafeArea("top");
   const bottomInset = useBottomInset();
-  const [view, setView] = useState<T3ReviewDiffView | null>(null);
+  const [view, setView] = useState<AterusReviewDiffView | null>(null);
   const events = useRef<ReviewDiffEvents>(props);
   // Native events read the latest handlers.
   useEffect(() => {
@@ -192,7 +192,7 @@ export function ReviewDiffView(
     highlightingEvents.current = highlighting;
   });
   // Stable, so a re-render does not detach and re-attach the view's listeners.
-  const [attach] = useState(() => (native: T3ReviewDiffView | null) => {
+  const [attach] = useState(() => (native: AterusReviewDiffView | null) => {
     if (native === null) return;
     setView(native);
     native.setOnVisibleFileChange((fileId) =>

@@ -178,7 +178,7 @@ function AgentActivity(
   // Widget taps target the containing app, so its production scheme is safe in every build.
   const rowDeepLink = (row: AgentActivityRowProps | undefined): string | null =>
     row && row.deepLink.startsWith("/") && !row.deepLink.startsWith("//")
-      ? `t3code://${row.deepLink.slice(1)}`
+      ? `aterus://${row.deepLink.slice(1)}`
       : null;
   const deepLink = rowDeepLink(attentionRow ?? row0);
   const linkModifiers = deepLink ? [widgetURL(deepLink)] : [];
@@ -268,7 +268,7 @@ function AgentActivity(
     <HStack
       modifiers={[frame({ width: height * 1.5, height }), foregroundStyle(color), ...modifiers]}
     >
-      <Image assetName="T3Mark" modifiers={[resizable()]} />
+      <Image assetName="AterusMark" modifiers={[resizable()]} />
     </HStack>
   );
 
@@ -384,12 +384,12 @@ function AgentActivity(
       >
         {attentionRow
           ? attentionRow.phase === "waiting_for_approval"
-            ? // oxlint-disable-next-line t3code/no-untranslated-copy -- fallback for a Live Activity without translated text
+            ? // oxlint-disable-next-line aterus/no-untranslated-copy -- fallback for a Live Activity without translated text
               (text?.approval ?? "Approval")
-            : // oxlint-disable-next-line t3code/no-untranslated-copy -- fallback for a Live Activity without translated text
+            : // oxlint-disable-next-line aterus/no-untranslated-copy -- fallback for a Live Activity without translated text
               (text?.input ?? "Input")
           : failedRow
-            ? // oxlint-disable-next-line t3code/no-untranslated-copy -- fallback for a Live Activity without translated text
+            ? // oxlint-disable-next-line aterus/no-untranslated-copy -- fallback for a Live Activity without translated text
               (text?.failed ?? "Failed")
             : activeLabel}
       </Text>

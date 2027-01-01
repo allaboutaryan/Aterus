@@ -1,15 +1,15 @@
 import { HOSTED_APP_CHANNEL } from "~/branding";
 import { isElectron } from "~/env";
 import { isMacPlatform, isWindowsPlatform, normalizeSearchText } from "~/lib/utils";
-import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
-import { STATIC_KEYBINDING_COMMANDS, type KeybindingCommand } from "@t3tools/contracts/keybindings";
-import { languageSearchTerms } from "@t3tools/client-runtime/locales";
-import type { EnvironmentConnectionPhase } from "@t3tools/client-runtime/connection";
+import type { EnvironmentId } from "@aterus/contracts/baseSchemas";
+import { STATIC_KEYBINDING_COMMANDS, type KeybindingCommand } from "@aterus/contracts/keybindings";
+import { languageSearchTerms } from "@aterus/client-runtime/locales";
+import type { EnvironmentConnectionPhase } from "@aterus/client-runtime/connection";
 import {
   sourceControlClients,
   type SourceControlDefinition,
-} from "@t3tools/client-runtime/source-control-clients";
-import { DEFAULT_KEYBINDINGS } from "@t3tools/shared/keybindings";
+} from "@aterus/client-runtime/source-control-clients";
+import { DEFAULT_KEYBINDINGS } from "@aterus/shared/keybindings";
 import * as Schema from "effect/Schema";
 import { mSource, msg, useMessages, type Msg } from "gt-react";
 import { TYPOGRAPHY_ADVANCED_STORAGE_KEY } from "../../appearanceFonts";
@@ -645,7 +645,7 @@ const SETTINGS_SEARCH_ITEMS = [
     title: msg("Guest links"),
     to: "/settings/labs",
     scope: "environment-defaults",
-    searchTerms: [msg("beta share guest invite link teammate watch t3 connect tunnel")],
+    searchTerms: [msg("beta share guest invite link teammate watch aterus connect tunnel")],
   },
   {
     id: "workflows-beta",
@@ -902,7 +902,7 @@ const SETTINGS_SEARCH_ITEMS = [
   },
   {
     id: "host-request-notifications",
-    title: msg("T3 Connect join requests"),
+    title: msg("Aterus Connect join requests"),
     to: "/settings/general",
     desktopOnly: true,
     searchTerms: [msg("Notifications"), msg("Add machine")],
@@ -1093,7 +1093,7 @@ const SETTINGS_SEARCH_ITEMS = [
     scope: "project-defaults",
     searchTerms: [
       msg({ context: "settings section about creating worktrees" })`Creation`,
-      msg("git submodule init recursive top-level none worktree t3.json"),
+      msg("git submodule init recursive top-level none worktree aterus.json"),
     ],
   },
   {
@@ -1200,7 +1200,7 @@ const SETTINGS_SEARCH_ITEMS = [
   },
   {
     id: "cli-command",
-    title: msg("t3 command"),
+    title: msg("aterus command"),
     to: "/settings/about",
     searchTerms: [msg("cli terminal shell path install command line")],
     desktopOnly: true,
@@ -1259,7 +1259,7 @@ const SETTINGS_SEARCH_ITEMS = [
     scope: "environment-defaults",
     agentFeedbackOnly: true,
     searchTerms: [
-      msg("report bug problem t3 team send feedback agents tools automatic when i ask"),
+      msg("report bug problem aterus team send feedback agents tools automatic when i ask"),
     ],
   },
   {
@@ -1491,7 +1491,7 @@ const SETTINGS_SEARCH_ITEMS = [
   },
   {
     id: "pull-request-links-open-in-app",
-    title: msg("Open pull requests in T3 Code"),
+    title: msg("Open pull requests in Aterus"),
     to: "/settings/diffs",
     searchTerms: [
       `pr commit links ${SOURCE_CONTROL_HOST_LABELS} browser external click default pull request view panel`,
@@ -1639,7 +1639,9 @@ const SETTINGS_SEARCH_ITEMS = [
     title: msg("Actions"),
     to: "/settings/projects",
     scope: "project-defaults",
-    searchTerms: [msg("commands scripts setup run dev server checkout worktree t3.json import")],
+    searchTerms: [
+      msg("commands scripts setup run dev server checkout worktree aterus.json import"),
+    ],
   },
   {
     id: "project-repositories",
@@ -1699,12 +1701,12 @@ const SETTINGS_SEARCH_ITEMS = [
     wslAvailableOnly: true,
   },
   {
-    id: "t3-connect",
+    id: "aterus-connect",
     localEnvironmentOnly: true,
-    title: msg("T3 Connect"),
+    title: msg("Aterus Connect"),
     to: "/settings/access",
     targetId: "access-settings",
-    searchTerms: [msg("managed tunnel cloud other devices remote tunnels limit t3 chat")],
+    searchTerms: [msg("managed tunnel cloud other devices remote tunnels limit aterus chat")],
     desktopOnly: true,
     cloudOnly: true,
   },
@@ -1722,7 +1724,7 @@ const SETTINGS_SEARCH_ITEMS = [
     to: "/settings/access",
     targetId: "access-settings",
     searchTerms: [
-      msg("t3 connect devices approve deny trust revoke pairing code security account"),
+      msg("aterus connect devices approve deny trust revoke pairing code security account"),
     ],
     cloudOnly: true,
     managedTunnelOnly: true,
@@ -1733,7 +1735,7 @@ const SETTINGS_SEARCH_ITEMS = [
     title: msg("Hold webhooks while offline"),
     to: "/settings/access",
     targetId: "access-settings",
-    searchTerms: [msg("webhook automations offline queue mailbox t3 connect")],
+    searchTerms: [msg("webhook automations offline queue mailbox aterus connect")],
     cloudOnly: true,
     managedTunnelOnly: true,
   },
@@ -1777,7 +1779,7 @@ const SETTINGS_SEARCH_ITEMS = [
     id: "remote-environments",
     title: msg("Environments"),
     to: "/settings/connections",
-    searchTerms: [msg("add pair backend host code ssh config agent tunnel saved t3 connect")],
+    searchTerms: [msg("add pair backend host code ssh config agent tunnel saved aterus connect")],
   },
   {
     id: "load-balancing",

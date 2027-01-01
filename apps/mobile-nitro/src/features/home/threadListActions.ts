@@ -1,18 +1,18 @@
-import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
-import { threadRuntimeCanArchive } from "@t3tools/client-runtime/state/models";
-import { runAtomCommand } from "@t3tools/client-runtime/state/runtime";
-import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
-import { getThreadListOrderedSection } from "@t3tools/client-runtime/state/thread-list";
+import { errorDisplayMessage } from "@aterus/client-runtime/errors";
+import { threadRuntimeCanArchive } from "@aterus/client-runtime/state/models";
+import { runAtomCommand } from "@aterus/client-runtime/state/runtime";
+import type { EnvironmentThreadShell } from "@aterus/client-runtime/state/shell";
+import { getThreadListOrderedSection } from "@aterus/client-runtime/state/thread-list";
 import {
   createPendingThreadOrder,
   createThreadMovePlanner,
   threadDropLifecycle,
   type ThreadMoveDestination,
-} from "@t3tools/client-runtime/state/thread-order";
-import { canSnooze, resolveCustomSnooze } from "@t3tools/client-runtime/state/thread-settled";
-import { pinOrderKeyBetween } from "@t3tools/client-runtime/state/thread-sort";
-import * as ThreadUndo from "@t3tools/client-runtime/state/thread-undo";
-import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
+} from "@aterus/client-runtime/state/thread-order";
+import { canSnooze, resolveCustomSnooze } from "@aterus/client-runtime/state/thread-settled";
+import { pinOrderKeyBetween } from "@aterus/client-runtime/state/thread-sort";
+import * as ThreadUndo from "@aterus/client-runtime/state/thread-undo";
+import { AuthOrchestrationOperateScope } from "@aterus/contracts/auth";
 import * as Cause from "effect/Cause";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { msg, part, plural } from "gt-i18n";

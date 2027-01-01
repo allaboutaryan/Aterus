@@ -36,7 +36,7 @@ inputs:
     required: false
     default: ""
   google-services-json:
-    description: Firebase config for com.t3tools.nitrotrial. Empty builds without push.
+    description: Firebase config for com.aterus.nitrotrial. Empty builds without push.
     required: false
     default: ""
 
@@ -51,7 +51,7 @@ runs:
     - name: Prepare Android build cache
       shell: bash
       run: |
-        cache="$HOME/.cache/t3-nitro-android-apk"
+        cache="$HOME/.cache/aterus-nitro-android-apk"
         {
           echo "GRADLE_USER_HOME=$cache/gradle"
           echo "CCACHE_DIR=$cache/ccache"
@@ -66,7 +66,7 @@ runs:
       uses: useblacksmith/stickydisk@3f6be1451e3cad893b778bc93495c80452a5da26 # v1.7.2
       with:
         key: ${{ github.repository }}-nitro-android-apk
-        path: ~/.cache/t3-nitro-android-apk
+        path: ~/.cache/aterus-nitro-android-apk
 
     - name: Configure Gradle and ccache
       shell: bash
@@ -90,17 +90,17 @@ runs:
       uses: ./.github/actions/setup-ci-deps
       with:
         task-cache-read-token: ${{ inputs.task-cache-read-token }}
-        install-args: --filter=@t3tools/mobile-nitro...
+        install-args: --filter=@aterus/mobile-nitro...
 
-    - name: Cache T3Markdown vendor
+    - name: Cache AterusMarkdown vendor
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
-        path: apps/mobile-nitro/Modules/T3Markdown/vendor
-        key: nitro-t3markdown-vendor-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('apps/mobile-nitro/Modules/T3Markdown/scripts/vendor.sh', 'apps/mobile/deps/react-native-enriched-markdown-*.tgz', 'apps/mobile/assets/link-icons/**', 'apps/mobile/assets/file-icons/**') }}
+        path: apps/mobile-nitro/Modules/AterusMarkdown/vendor
+        key: nitro-t3markdown-vendor-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('apps/mobile-nitro/Modules/AterusMarkdown/scripts/vendor.sh', 'apps/mobile/deps/react-native-enriched-markdown-*.tgz', 'apps/mobile/assets/link-icons/**', 'apps/mobile/assets/file-icons/**') }}
 
     - name: Prepare native Android project
       shell: bash
-      run: vp run --filter @t3tools/mobile-nitro prepare:native
+      run: vp run --filter @aterus/mobile-nitro prepare:native
 
     - name: Write the Firebase config
       if: inputs.google-services-json != ''

@@ -1,6 +1,6 @@
-import { ProjectId } from "@t3tools/contracts/baseSchemas";
-import type { VcsStatusResult } from "@t3tools/contracts/git";
-import { SourceControlProviderKind } from "@t3tools/contracts/sourceControl";
+import { ProjectId } from "@aterus/contracts/baseSchemas";
+import type { VcsStatusResult } from "@aterus/contracts/git";
+import { SourceControlProviderKind } from "@aterus/contracts/sourceControl";
 import { describe, expect, it } from "@effect/vitest";
 
 import {
@@ -47,7 +47,7 @@ describe("resolveDisplayedThreadPr", () => {
   const mergedPr = mergedFeaturePr();
   const linkedPullRequest = {
     projectId: ProjectId.make("project-1"),
-    repository: "pingdotgg/t3code",
+    repository: "allaboutaryan/Aterus",
     number: 42,
     url: "https://github.com/pingdotgg/t3code/pull/42",
   };
@@ -89,7 +89,7 @@ describe("resolveDisplayedThreadPr", () => {
     const branchPr = { ...mergedPr, state: "open" as const };
     const dismissed = {
       host: "github.com",
-      repository: "pingdotgg/t3code",
+      repository: "allaboutaryan/Aterus",
       number: branchPr.number,
       url: branchPr.url,
       source: "stack-dismissed" as const,

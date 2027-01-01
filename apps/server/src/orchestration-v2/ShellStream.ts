@@ -1,9 +1,9 @@
-import type { ApplicationStoredEvent } from "@t3tools/contracts/applicationEvent";
-import type { ProjectId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { ApplicationStoredEvent } from "@aterus/contracts/applicationEvent";
+import type { ProjectId, ThreadId } from "@aterus/contracts/baseSchemas";
 import {
   type OrchestrationProjectShell,
   OrchestrationProjectShell as ProjectShellSchema,
-} from "@t3tools/contracts/orchestrationProject";
+} from "@aterus/contracts/orchestrationProject";
 import {
   type OrchestrationV2OlderSettledCount,
   type OrchestrationV2OlderSettledThreads,
@@ -17,9 +17,9 @@ import {
   isLiveSubagentShell,
   isMovedThreadId,
   isOlderSettledThreadShell,
-} from "@t3tools/contracts/orchestrationV2";
-import { turnItemCanChangeUserWait } from "@t3tools/shared/agentAwareness";
-import * as NodeSqliteClient from "@t3tools/shared/nodeSqliteClient";
+} from "@aterus/contracts/orchestrationV2";
+import { turnItemCanChangeUserWait } from "@aterus/shared/agentAwareness";
+import * as NodeSqliteClient from "@aterus/shared/nodeSqliteClient";
 // oxlint-disable-next-line effecttsgo/node-builtin-import -- a synchronous digest of a few project rows.
 import * as NodeCrypto from "node:crypto";
 import type * as Arr from "effect/Array";

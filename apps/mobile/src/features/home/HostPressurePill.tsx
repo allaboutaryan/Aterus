@@ -1,6 +1,6 @@
 import { useAtomValue } from "@effect/atom-react";
 import { useNavigation } from "@react-navigation/native";
-import { scopeThreadRef } from "@t3tools/client-runtime/environment";
+import { scopeThreadRef } from "@aterus/client-runtime/environment";
 import {
   canHideHostPressureUntilClear,
   type HostPressureHide,
@@ -10,18 +10,18 @@ import {
   hostPressureTitle,
   macOSMemoryMessage,
   shownHostPressureKinds,
-} from "@t3tools/client-runtime/host-pressure-dismissals";
-import { hostReportsMoveBlockers, threadCanMoveNow } from "@t3tools/client-runtime/state/peerLinks";
-import { isAtomCommandInterrupted } from "@t3tools/client-runtime/state/runtime";
-import type { EnvironmentId, RunId } from "@t3tools/contracts/baseSchemas";
+} from "@aterus/client-runtime/host-pressure-dismissals";
+import { hostReportsMoveBlockers, threadCanMoveNow } from "@aterus/client-runtime/state/peerLinks";
+import { isAtomCommandInterrupted } from "@aterus/client-runtime/state/runtime";
+import type { EnvironmentId, RunId } from "@aterus/contracts/baseSchemas";
 import {
   HOST_PRESSURE_KINDS,
   hostPressureRanking,
   type HostPressure,
   type HostPressureAgent,
   type HostPressureKind,
-} from "@t3tools/contracts/resourceTelemetry";
-import { formatBytes } from "@t3tools/shared/formatBytes";
+} from "@aterus/contracts/resourceTelemetry";
+import { formatBytes } from "@aterus/shared/formatBytes";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { useGT, useMessages } from "gt-react-native";
 import { createContext, type ReactNode, use, useState } from "react";
@@ -194,7 +194,7 @@ function HideOption(props: { readonly label: string; readonly onPress: () => voi
       onPress={props.onPress}
       className="active:opacity-70"
     >
-      <AppText textRole="footnote" className="font-t3-medium text-primary-text">
+      <AppText textRole="footnote" className="font-aterus-medium text-primary-text">
         {props.label}
       </AppText>
     </Pressable>
@@ -213,7 +213,7 @@ function SingleMachineDetails(props: {
       {props.entry.kinds.map((kind) => (
         <View key={kind} className="gap-1">
           {props.entry.kinds.length > 1 ? (
-            <AppText textRole="footnote" className="font-t3-medium text-foreground">
+            <AppText textRole="footnote" className="font-aterus-medium text-foreground">
               {m(hostPressureTitle(kind, props.machineName))}
             </AppText>
           ) : null}
@@ -253,7 +253,7 @@ function MachinesDetails(props: {
       {props.strained.map((entry) => (
         <View key={entry.environmentId} className="gap-2 border-t border-border pt-2">
           <View className="gap-0.5">
-            <AppText textRole="footnote" className="font-t3-medium text-foreground">
+            <AppText textRole="footnote" className="font-aterus-medium text-foreground">
               {entry.label}
             </AppText>
             {kinds.length > 1 ? (
@@ -360,7 +360,7 @@ function HostPressureAgentRow(props: {
           }}
           className="min-h-[44px] min-w-[44px] items-center justify-center active:opacity-70"
         >
-          <AppText textRole="footnote" className="font-t3-medium text-foreground">
+          <AppText textRole="footnote" className="font-aterus-medium text-foreground">
             {gt`Move`}
           </AppText>
         </Pressable>
@@ -387,7 +387,7 @@ function HostPressureAgentRow(props: {
           }}
           className={`min-h-[44px] justify-center active:opacity-70 ${stopping ? "opacity-50" : ""}`}
         >
-          <AppText textRole="footnote" className="font-t3-medium text-danger-foreground">
+          <AppText textRole="footnote" className="font-aterus-medium text-danger-foreground">
             {stopping ? gt`Stopping...` : gt`Force stop`}
           </AppText>
         </Pressable>

@@ -1,9 +1,9 @@
 import { msg } from "gt-i18n";
 import { detailFromError, translatableDetail } from "../errors/translatable.ts";
-import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
-import type { ExecutionEnvironmentDescriptor } from "@t3tools/contracts/environment";
-import type { DesktopSshEnvironmentTarget } from "@t3tools/contracts/ipc";
-import { resolveRemotePairingTarget } from "@t3tools/shared/remote";
+import type { EnvironmentId } from "@aterus/contracts/baseSchemas";
+import type { ExecutionEnvironmentDescriptor } from "@aterus/contracts/environment";
+import type { DesktopSshEnvironmentTarget } from "@aterus/contracts/ipc";
+import { resolveRemotePairingTarget } from "@aterus/shared/remote";
 import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
@@ -74,7 +74,7 @@ export interface SshConnectionInput {
 
 export interface DirectPairingInput {
   readonly environmentId: EnvironmentId;
-  /** A route T3 Connect found (`isRelayLearnedRoute`). */
+  /** A route Aterus Connect found (`isRelayLearnedRoute`). */
   readonly routeId: string;
 }
 
@@ -99,9 +99,9 @@ export class ConnectionOnboarding extends Context.Service<
       ConnectionAttemptError | Persistence.ConnectionPersistenceError
     >;
     /**
-     * Pairs this device with an address T3 Connect found, using a code the host mints over the
+     * Pairs this device with an address Aterus Connect found, using a code the host mints over the
      * live Connect session and binds to this device's key. The host lists the new session like
-     * any paired device; a T3 Connect sign-out removes it from this device.
+     * any paired device; a Aterus Connect sign-out removes it from this device.
      */
     readonly pairDirectly: (
       input: DirectPairingInput,
@@ -115,7 +115,7 @@ export class ConnectionOnboarding extends Context.Service<
       readonly environmentId: EnvironmentId;
     }) => Effect.Effect<boolean>;
   }
->()("@t3tools/client-runtime/connection/onboarding/ConnectionOnboarding") {}
+>()("@aterus/client-runtime/connection/onboarding/ConnectionOnboarding") {}
 
 const resolvePairingTarget = Effect.fn("clientRuntime.connection.onboarding.resolvePairingTarget")(
   function* (input: PairingConnectionInput) {
@@ -280,7 +280,7 @@ const pairDirectlyConnection = Effect.fn("clientRuntime.connection.onboarding.pa
       learned?._tag !== "BearerConnectionProfile"
     ) {
       return yield* directPairingError(
-        msg("Only an address T3 Connect found can be paired directly."),
+        msg("Only an address Aterus Connect found can be paired directly."),
       );
     }
     const mintCode = Effect.gen(function* () {
@@ -297,12 +297,12 @@ const pairDirectlyConnection = Effect.fn("clientRuntime.connection.onboarding.pa
       );
       if (!signsInThroughConnect(active)) {
         return yield* directPairingError(
-          msg("Connect to this environment through T3 Connect before pairing directly."),
+          msg("Connect to this environment through Aterus Connect before pairing directly."),
         );
       }
       if (!supportsDirectPairing(prepared.descriptor)) {
         return yield* directPairingError(
-          msg("Update T3 Code on this environment to pair directly."),
+          msg("Update Aterus on this environment to pair directly."),
         );
       }
       return yield* executeConnectedEnvironmentHttpRequest({
@@ -358,12 +358,12 @@ const pairDirectlyConnection = Effect.fn("clientRuntime.connection.onboarding.pa
       profile: new BearerConnectionProfile({
         ...paired.profile,
         ...(learned.network === undefined ? {} : { network: learned.network }),
-        pairedOver: "t3-connect",
+        pairedOver: "aterus-connect",
       }),
     });
     const directPairing = { generation, routeId: input.routeId };
     if (!(yield* registry.register(registration, { directPairing }))) {
-      return yield* directPairingError(msg("You signed out of T3 Connect while pairing."));
+      return yield* directPairingError(msg("You signed out of Aterus Connect while pairing."));
     }
   },
 );

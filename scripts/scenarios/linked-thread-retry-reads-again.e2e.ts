@@ -3,9 +3,9 @@ import { expect } from "e2e";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 
-import { T3_HOME } from "../e2e.config.ts";
+import { ATERUS_HOME } from "../e2e.config.ts";
 import { SECOND_HOME, startSecondServer } from "./second-server.ts";
-import { environmentId, makeState, rpcClient, runPromise, test, WEB } from "./t3.ts";
+import { environmentId, makeState, rpcClient, runPromise, test, WEB } from "./aterus.ts";
 
 const decodePairing = Schema.decodeEffect(
   Schema.fromJsonString(Schema.Struct({ credential: Schema.String })),
@@ -14,15 +14,15 @@ const decodePairing = Schema.decodeEffect(
 test(
   "Try again immediately reads a linked thread once it is reachable",
   WEB,
-  async ({ t3, app, browser, screen }) => {
-    await t3.project("primary");
+  async ({ aterus, app, browser, screen }) => {
+    await aterus.project("primary");
     const origin = app.baseUrl ?? "";
     const server = startSecondServer(origin);
     try {
       const { host } = await server.ready;
       await runPromise(
         Effect.gen(function* () {
-          const primary = yield* rpcClient(T3_HOME, origin);
+          const primary = yield* rpcClient(ATERUS_HOME, origin);
           const pairing = yield* makeState(SECOND_HOME).cli([
             "auth",
             "pairing",
@@ -89,7 +89,7 @@ test(
         };
       });
 
-      await t3.open(`/linked/${via}/${linked}/${thread.threadId}`);
+      await aterus.open(`/linked/${via}/${linked}/${thread.threadId}`);
       await screen.getByRole("button", "Try again", { exact: true }).tap();
       await app.screenshot("after-trying-again");
       // The automatic retry waits 15 seconds. This checks the user's explicit retry.

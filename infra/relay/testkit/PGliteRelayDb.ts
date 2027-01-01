@@ -28,7 +28,7 @@ const TxDepth = Context.Reference<number>("effect/sql/SqlClient/TransactionConne
 
 // Separate from `TxDepth` so helpers that strip `effect/sql/SqlClient/TransactionConnection*`
 // (like `CloudflareApiPause`) do not self-deadlock trying to re-acquire the single-connection lock.
-const HoldsLock = Context.Reference<boolean>("t3code-relay/testkit/PGliteRelayDb/HoldsLock", {
+const HoldsLock = Context.Reference<boolean>("aterus-relay/testkit/PGliteRelayDb/HoldsLock", {
   defaultValue: () => false,
 });
 

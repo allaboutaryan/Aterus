@@ -1,5 +1,5 @@
 import { assert, describe, it } from "@effect/vitest";
-import { CommandId, EventId, ProjectId } from "@t3tools/contracts/baseSchemas";
+import { CommandId, EventId, ProjectId } from "@aterus/contracts/baseSchemas";
 import * as DateTime from "effect/DateTime";
 import * as Result from "effect/Result";
 

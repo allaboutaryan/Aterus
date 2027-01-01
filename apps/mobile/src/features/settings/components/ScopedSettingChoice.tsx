@@ -2,9 +2,9 @@ import {
   environmentWriteFailure,
   type MatrixEnvironment,
   writeToEnvironments,
-} from "@t3tools/client-runtime/environment-matrix";
-import { type ChoiceTarget, scopedChoice } from "@t3tools/client-runtime/scoped-choice";
-import type { AtomCommandResult } from "@t3tools/client-runtime/state/runtime";
+} from "@aterus/client-runtime/environment-matrix";
+import { type ChoiceTarget, scopedChoice } from "@aterus/client-runtime/scoped-choice";
+import type { AtomCommandResult } from "@aterus/client-runtime/state/runtime";
 import { msg, useGT, useMessages } from "gt-react-native";
 import { useState } from "react";
 import { Pressable } from "react-native";

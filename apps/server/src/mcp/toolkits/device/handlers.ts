@@ -1,4 +1,4 @@
-import type { ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { ThreadId } from "@aterus/contracts/baseSchemas";
 import {
   type DeviceError,
   type DeviceHostId,
@@ -9,10 +9,10 @@ import {
   type DeviceSummary,
   DeviceToolUnavailableError,
   LOCAL_DEVICE_HOST_ID,
-} from "@t3tools/contracts/device";
-import { splitsSurrogatePair } from "@t3tools/shared/assistantCitations";
-import { backgroundWorkHoldsCompletion } from "@t3tools/shared/orchestrationV2PendingBackgroundWork";
-import * as HostProcess from "@t3tools/shared/HostProcess";
+} from "@aterus/contracts/device";
+import { splitsSurrogatePair } from "@aterus/shared/assistantCitations";
+import { backgroundWorkHoldsCompletion } from "@aterus/shared/orchestrationV2PendingBackgroundWork";
+import * as HostProcess from "@aterus/shared/HostProcess";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as DeviceService from "../../../device/DeviceService.ts";
@@ -95,7 +95,7 @@ function agentDeviceQuickStart(
     "Each device_open returns its own command; opening another device does not retarget this one.",
     ...(target === ""
       ? [
-          "The command is removed when the device closes or T3 Code restarts. If it is missing, call device_open again.",
+          "The command is removed when the device closes or Aterus restarts. If it is missing, call device_open again.",
         ]
       : []),
     platformNotes,
@@ -105,7 +105,7 @@ function agentDeviceQuickStart(
 const requireDeviceAccess = McpInvocationContext.requireThreadMcpCapability("device").pipe(
   Effect.mapError(
     () =>
-      // oxlint-disable-next-line t3code/require-error-cause -- tool failure is encoded to the agent; this instruction replaces the capability denial
+      // oxlint-disable-next-line aterus/require-error-cause -- tool failure is encoded to the agent; this instruction replaces the capability denial
       new DeviceToolUnavailableError({
         reason:
           "Agent device access is turned off for this environment. Ask the user to turn on the Device hub and Agent device access in Settings > Integrations > Devices; it applies when the agent session next starts, such as in a new thread.",

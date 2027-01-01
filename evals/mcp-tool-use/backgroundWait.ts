@@ -1,5 +1,5 @@
 /**
- * T3's real `t3_background_wait` handler and ThreadManagementService over a Claude session.
+ * Aterus's real `t3_background_wait` handler and ThreadManagementService over a Claude session.
  * Only the adapter is the eval's: like Claude's, it matches task IDs against the session's
  * running background work, which the case lists in `world.backgroundTasks`.
  */
@@ -8,20 +8,20 @@ import {
   ProviderSessionId,
   ProviderThreadId,
   ThreadId,
-} from "@t3tools/contracts/baseSchemas";
+} from "@aterus/contracts/baseSchemas";
 import type {
   OrchestrationV2ProviderThread,
   OrchestrationV2ThreadProjection,
-} from "@t3tools/contracts/orchestrationV2";
-import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
-import type * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
+} from "@aterus/contracts/orchestrationV2";
+import { ProviderDriverKind, ProviderInstanceId } from "@aterus/contracts/providerInstance";
+import type * as ProviderAdapter from "@aterus/provider-core/server/ProviderAdapter";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as References from "effect/References";
 import * as McpSchema from "effect/ai/McpSchema";
-// oxlint-disable-next-line t3code/no-raw-mcp-registration -- the eval calls the tool McpHttpServer registered and registers none.
+// oxlint-disable-next-line aterus/no-raw-mcp-registration -- the eval calls the tool McpHttpServer registered and registers none.
 import * as McpServer from "effect/ai/McpServer";
 
 import * as McpHttpServer from "../../apps/server/src/mcp/McpHttpServer.ts";
@@ -49,7 +49,7 @@ const providerSessionId = ProviderSessionId.make("provider-session:mcp-tool-use-
 const providerInstanceId = ProviderInstanceId.make("claudeAgent");
 const driver = ProviderDriverKind.make("claudeAgent");
 
-/** Calls T3's `t3_background_wait` with `running` as the session's running background task IDs. */
+/** Calls Aterus's `t3_background_wait` with `running` as the session's running background task IDs. */
 export const makeBackgroundWait = Effect.fn("evaluateMcpToolUse.makeBackgroundWait")(function* (
   running: ReadonlyArray<string>,
 ) {
@@ -119,7 +119,7 @@ export const makeBackgroundWait = Effect.fn("evaluateMcpToolUse.makeBackgroundWa
   // The registry keeps each tool's handler; its public type lists only definitions.
   const tools = Context.get(context, McpServer.McpServer).tools as ReadonlyArray<Entry>;
   const entry = tools.find((tool) => tool.tool.name === "t3_background_wait");
-  if (entry === undefined) return yield* Effect.die(new Error("T3 has no t3_background_wait."));
+  if (entry === undefined) return yield* Effect.die(new Error("Aterus has no t3_background_wait."));
   const scope: McpInvocationContext.McpThreadInvocationScope = {
     environmentId: EnvironmentId.make("00000000-0000-4000-8000-0000000000e0"),
     requestNamespace: "mcp-tool-use-eval",
@@ -153,7 +153,7 @@ export const makeBackgroundWait = Effect.fn("evaluateMcpToolUse.makeBackgroundWa
       .flatMap((part) => (part.type === "text" ? [part.text] : []))
       .join("\n");
     if (text === "Tool execution failed due to an internal server error.") {
-      return yield* Effect.die(new Error("t3_background_wait hit a defect in T3 or the eval."));
+      return yield* Effect.die(new Error("t3_background_wait hit a defect in Aterus or the eval."));
     }
     return { text, isError: result.isError === true };
   });

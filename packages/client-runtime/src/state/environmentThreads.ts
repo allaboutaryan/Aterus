@@ -1,12 +1,12 @@
 import { mSource, msg } from "gt-i18n";
 import type { M } from "gt-i18n";
-import { EnvironmentAuthorizationError } from "@t3tools/contracts/auth";
+import { EnvironmentAuthorizationError } from "@aterus/contracts/auth";
 import type {
   RunId,
   EnvironmentId as EnvironmentIdType,
   ThreadId as ThreadIdType,
-} from "@t3tools/contracts/baseSchemas";
-import type { ScopedThreadRef } from "@t3tools/contracts/environment";
+} from "@aterus/contracts/baseSchemas";
+import type { ScopedThreadRef } from "@aterus/contracts/environment";
 import {
   isOrchestrationV2WorkActive,
   ORCHESTRATION_V2_WS_METHODS,
@@ -17,9 +17,9 @@ import {
   type OrchestrationV2ThreadStreamItem,
   type OrchestrationV2ThreadTextDelta,
   type OrchestrationV2TurnItem,
-} from "@t3tools/contracts/orchestrationV2";
-import { boundedSnapshotProjection } from "@t3tools/shared/orchestrationV2BoundedSnapshot";
-import { pendingBackgroundTurnItems } from "@t3tools/shared/orchestrationV2PendingBackgroundWork";
+} from "@aterus/contracts/orchestrationV2";
+import { boundedSnapshotProjection } from "@aterus/shared/orchestrationV2BoundedSnapshot";
+import { pendingBackgroundTurnItems } from "@aterus/shared/orchestrationV2PendingBackgroundWork";
 import * as Cause from "effect/Cause";
 import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";
@@ -2008,7 +2008,7 @@ export class EnvironmentThreads extends Context.Service<
      */
     readonly saveLatestPage: (ref: ScopedThreadRef) => Effect.Effect<void>;
   }
->()("@t3tools/client-runtime/state/environmentThreads") {}
+>()("@aterus/client-runtime/state/environmentThreads") {}
 
 const make = Effect.gen(function* () {
   const registry = yield* EnvironmentRegistry.EnvironmentRegistry;

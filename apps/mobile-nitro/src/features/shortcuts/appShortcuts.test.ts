@@ -1,4 +1,4 @@
-import { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import { EnvironmentId, ThreadId } from "@aterus/contracts/baseSchemas";
 import { describe, expect, it, vi } from "vite-plus/test";
 import {
   buildAppShortcutItems,
@@ -30,9 +30,9 @@ describe("appShortcuts", () => {
     let list: ReadonlyArray<RecentThreadShortcut> = [];
     list = withRecentThreadShortcut(list, thread("e1", "t1", "First"));
     list = withRecentThreadShortcut(list, thread("e1", "t2", "Second"));
-    list = withRecentThreadShortcut(list, thread("e1", "t3", "Third"));
+    list = withRecentThreadShortcut(list, thread("e1", "aterus", "Third"));
     list = withRecentThreadShortcut(list, thread("e1", "t4", "Fourth"));
-    expect(list.map((t) => t.threadId)).toEqual(["t4", "t3", "t2"]);
+    expect(list.map((t) => t.threadId)).toEqual(["t4", "aterus", "t2"]);
 
     list = withRecentThreadShortcut(list, thread("e1", "t2", ""));
     expect(list[0]).toEqual(thread("e1", "t2", "Second"));

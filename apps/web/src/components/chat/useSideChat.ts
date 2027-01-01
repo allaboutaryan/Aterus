@@ -1,18 +1,18 @@
 import { useMessages, msg } from "gt-react";
-import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
+import { thrownErrorMessage } from "@aterus/client-runtime/errors";
 
-import { CommandId, type ThreadId } from "@t3tools/contracts/baseSchemas";
-import type { ScopedThreadRef } from "@t3tools/contracts/environment";
-import type { ModelSelection } from "@t3tools/contracts/modelSelection";
-import type { RuntimeMode } from "@t3tools/contracts/providerPolicy";
-import { scopeThreadRef } from "@t3tools/client-runtime/environment";
-import type { StartThreadTurnInput } from "@t3tools/client-runtime/operations";
+import { CommandId, type ThreadId } from "@aterus/contracts/baseSchemas";
+import type { ScopedThreadRef } from "@aterus/contracts/environment";
+import type { ModelSelection } from "@aterus/contracts/modelSelection";
+import type { RuntimeMode } from "@aterus/contracts/providerPolicy";
+import { scopeThreadRef } from "@aterus/client-runtime/environment";
+import type { StartThreadTurnInput } from "@aterus/client-runtime/operations";
 import {
   type AtomCommandResult,
   isAtomCommandInterrupted,
   isAtomCommandOutcomeUnknown,
   squashAtomCommandFailure,
-} from "@t3tools/client-runtime/state/runtime";
+} from "@aterus/client-runtime/state/runtime";
 import {
   FORGET_SIDE_CHAT_ATTEMPT,
   FORGET_SIDE_CHAT_WARNING,
@@ -20,7 +20,7 @@ import {
   makeUnconfirmedSideChatForks,
   sideChatHasStarted,
   sideChatTurnKey,
-} from "@t3tools/client-runtime/unconfirmed-side-chat-fork";
+} from "@aterus/client-runtime/unconfirmed-side-chat-fork";
 import { useRef } from "react";
 
 import { newMessageId, newThreadId, randomUUID } from "~/lib/utils";
@@ -136,7 +136,7 @@ export function useSideChat(input: {
         commandId,
         sourceThreadId: threadRef.threadId,
         targetThreadId,
-        // oxlint-disable-next-line t3code/no-untranslated-copy -- stored on the server as the thread title, shared by every viewer
+        // oxlint-disable-next-line aterus/no-untranslated-copy -- stored on the server as the thread title, shared by every viewer
         title: "Side chat",
       },
     });

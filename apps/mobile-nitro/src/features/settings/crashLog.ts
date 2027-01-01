@@ -17,7 +17,7 @@ export interface StartupCrashStorage {
 }
 
 const loadPlatform = () =>
-  import("../../platform/native.ts").then(({ t3Platform }) => t3Platform());
+  import("../../platform/native.ts").then(({ aterusPlatform }) => aterusPlatform());
 
 const nativeStorage: StartupCrashStorage = {
   readCacheFile: async (path) => (await loadPlatform()).readCacheFile(path),

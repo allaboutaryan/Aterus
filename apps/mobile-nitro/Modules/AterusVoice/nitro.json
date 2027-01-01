@@ -1,0 +1,12 @@
+{
+  "environment": "bare",
+  "cxxNamespace": ["app", "t3voice"],
+  "apple": {
+    "moduleName": "AterusVoice"
+  },
+  "android": {
+    "namespace": ["app", "t3voice"],
+    "cxxLibName": "AterusVoice"
+  },
+  "ignorePaths": ["**/node_modules", "**/.build", "**/.swiftpm"]
+}

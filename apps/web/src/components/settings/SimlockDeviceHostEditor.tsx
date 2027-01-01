@@ -1,12 +1,9 @@
-import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
+import { thrownErrorMessage } from "@aterus/client-runtime/errors";
 import { useAtomValue } from "@effect/atom-react";
 import { useId, useState, type ReactNode } from "react";
-import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
-import type { SimlockDeviceHostConfig } from "@t3tools/contracts/device";
-import {
-  isSecretReference,
-  type SettingsSecretValue,
-} from "@t3tools/contracts/settingsSecretValue";
+import type { EnvironmentId } from "@aterus/contracts/baseSchemas";
+import type { SimlockDeviceHostConfig } from "@aterus/contracts/device";
+import { isSecretReference, type SettingsSecretValue } from "@aterus/contracts/settingsSecretValue";
 import * as Cause from "effect/Cause";
 import * as Option from "effect/Option";
 import * as AsyncResult from "effect/reactivity/AsyncResult";

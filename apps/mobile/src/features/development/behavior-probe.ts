@@ -153,10 +153,9 @@ function scanTree() {
         expanded?: boolean;
       }>;
       if (data.some((entry) => entry?.type?.startsWith("list-"))) {
-        const { resolveThreadListStatus } =
-          require("@t3tools/client-runtime/state/thread-list") as {
-            resolveThreadListStatus: (thread: unknown) => string;
-          };
+        const { resolveThreadListStatus } = require("@aterus/client-runtime/state/thread-list") as {
+          resolveThreadListStatus: (thread: unknown) => string;
+        };
         homeList = data.map((entry) => ({
           type: String(entry.type),
           ...(entry.item?.thread?.id
@@ -240,7 +239,7 @@ function snapshot() {
   const { environmentThreadShells } = require("../../state/threads") as {
     environmentThreadShells: { threadShellsAtom: Atom };
   };
-  const { resolveThreadListStatus } = require("@t3tools/client-runtime/state/thread-list") as {
+  const { resolveThreadListStatus } = require("@aterus/client-runtime/state/thread-list") as {
     resolveThreadListStatus: (thread: unknown) => string;
   };
   const shells = readAtom<ReadonlyArray<{ id: string; environmentId: string }>>(
@@ -330,7 +329,7 @@ Object.assign(globalThis, {
     state: () => JSON.stringify(snapshot()),
     /** Removes these saved environments (and their cached threads) through the app's own command. */
     async forgetEnvironments(ids: ReadonlyArray<string>) {
-      const { runAtomCommand } = require("@t3tools/client-runtime/state/runtime") as {
+      const { runAtomCommand } = require("@aterus/client-runtime/state/runtime") as {
         runAtomCommand: (
           registry: unknown,
           command: unknown,

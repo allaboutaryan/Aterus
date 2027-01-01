@@ -1,5 +1,5 @@
 {
-  "name": "@t3tools/state-key",
+  "name": "@aterus/state-key",
   "private": true,
   "type": "module",
   "scripts": {

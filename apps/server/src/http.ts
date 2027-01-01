@@ -2,33 +2,33 @@ import * as NodeZlib from "node:zlib";
 
 import * as NodeHttpServerRequest from "@effect/platform-node/NodeHttpServerRequest";
 import * as Mime from "effect/http/Mime";
-import { AuthOrchestrationOperateScope, AuthOrchestrationReadScope } from "@t3tools/contracts/auth";
-import { PROVIDER_SEND_TURN_MAX_FILE_BYTES } from "@t3tools/contracts/chatAttachment";
-import { EnvironmentHttpApi } from "@t3tools/contracts/environmentHttp";
-import { isDevProxiedPath } from "@t3tools/shared/devProxy";
+import { AuthOrchestrationOperateScope, AuthOrchestrationReadScope } from "@aterus/contracts/auth";
+import { PROVIDER_SEND_TURN_MAX_FILE_BYTES } from "@aterus/contracts/chatAttachment";
+import { EnvironmentHttpApi } from "@aterus/contracts/environmentHttp";
+import { isDevProxiedPath } from "@aterus/shared/devProxy";
 import {
   injectMcpAppCookieBootstrap,
   injectMcpAppDocumentBootstrap,
   injectMcpAppThemeBootstrap,
   MCP_APP_MAX_HTML_BYTES,
-} from "@t3tools/shared/mcpApp";
+} from "@aterus/shared/mcpApp";
 import {
   FILE_PREVIEW_SCROLL_SCRIPT,
   HTML_RENDER_ESCAPE_SCRIPT,
   HTML_RENDER_FULLSCREEN_PARAM,
   HTML_RENDER_SELECTION_PARAM,
   HTML_RENDER_SELECTION_SCRIPT,
-} from "@t3tools/shared/htmlRender";
-import { hostPreviewMimeTypeFromExtension } from "@t3tools/shared/filePreview";
-import { mediaMimeTypeFromExtension } from "@t3tools/shared/mediaPreview";
+} from "@aterus/shared/htmlRender";
+import { hostPreviewMimeTypeFromExtension } from "@aterus/shared/filePreview";
+import { mediaMimeTypeFromExtension } from "@aterus/shared/mediaPreview";
 import {
   DESKTOP_READINESS_CHALLENGE_MAX_LENGTH,
   DESKTOP_READINESS_CHALLENGE_PARAM,
   DESKTOP_READINESS_PROOF_PATH,
   desktopReadinessProof,
-} from "@t3tools/shared/desktopReadinessProof";
-import { decodeOtlpTraceRecords } from "@t3tools/shared/observability";
-import * as HttpObservability from "@t3tools/shared/httpObservability";
+} from "@aterus/shared/desktopReadinessProof";
+import { decodeOtlpTraceRecords } from "@aterus/shared/observability";
+import * as HttpObservability from "@aterus/shared/httpObservability";
 import * as ByteSize from "effect/ByteSize";
 import * as Context from "effect/Context";
 import * as Digest from "effect/crypto/Digest";
@@ -348,7 +348,7 @@ export const assetFileResponse = Effect.fn("assetFileResponse")(function* (
     const info = yield* fs.stat(asset.path);
     const modifiedAt = Option.getOrUndefined(info.mtime);
     if (modifiedAt !== undefined) {
-      // The page is the file plus the script, so a T3 update that changes the script must miss.
+      // The page is the file plus the script, so a Aterus update that changes the script must miss.
       const scriptHash = Hash.string(asset.htmlRenderScript).toString(16);
       headers.ETag = weakFileEtag(info.size, modifiedAt.getTime(), `${scriptHash}-`);
     }

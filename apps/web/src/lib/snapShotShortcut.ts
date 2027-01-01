@@ -1,13 +1,13 @@
-import { canWhenClauseMatch } from "@t3tools/client-runtime/keybinding-when";
-import type { KeybindingShortcut, KeybindingWhenNode } from "@t3tools/contracts/keybindings";
+import { canWhenClauseMatch } from "@aterus/client-runtime/keybinding-when";
+import type { KeybindingShortcut, KeybindingWhenNode } from "@aterus/contracts/keybindings";
 import {
   isModifierPairShortcut,
   snapShotModifierPairLabel,
   snapShotShortcutModifierPair,
   type SnapShotModifier,
   type SnapShotShortcut,
-} from "@t3tools/contracts/settings";
-import { parseKeybindingShortcut } from "@t3tools/shared/keybindings";
+} from "@aterus/contracts/settings";
+import { parseKeybindingShortcut } from "@aterus/shared/keybindings";
 
 import { formatShortcutKeyLabel, formatShortcutLabel, shortcutConflictKey } from "../keybindings";
 import { isMacPlatform, isWindowsPlatform } from "./utils";
@@ -75,7 +75,7 @@ function modifierKeyLabel(modifier: SnapShotModifier, platform: string): string 
     if (modifier === "control") return "⌃";
     return "⌥";
   }
-  // oxlint-disable-next-line t3code/no-untranslated-copy -- key names stay English
+  // oxlint-disable-next-line aterus/no-untranslated-copy -- key names stay English
   if (modifier === "meta") return isWindowsPlatform(platform) ? "⊞" : "Super";
   return modifier === "control" ? "Ctrl" : "Alt";
 }

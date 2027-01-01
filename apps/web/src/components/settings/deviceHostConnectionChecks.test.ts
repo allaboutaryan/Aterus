@@ -1,7 +1,7 @@
 import * as Option from "effect/Option";
 import { describe, expect, it } from "vite-plus/test";
-import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
-import type { DeviceHostSummary } from "@t3tools/contracts/device";
+import { EnvironmentId } from "@aterus/contracts/baseSchemas";
+import type { DeviceHostSummary } from "@aterus/contracts/device";
 import {
   checkDeviceHostConnections,
   parseDeviceHostDraft,

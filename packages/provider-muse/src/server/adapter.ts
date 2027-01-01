@@ -1,7 +1,7 @@
 import { MspError, type ProcessExit, type SendUserTurnOptions } from "@muse-code/sdk";
-import type { NodeId, PlanId, RuntimeRequestId, ThreadId } from "@t3tools/contracts/baseSchemas";
-import { MUSE_DEFAULT_MODEL } from "@t3tools/contracts/model";
-import type { ModelSelection } from "@t3tools/contracts/modelSelection";
+import type { NodeId, PlanId, RuntimeRequestId, ThreadId } from "@aterus/contracts/baseSchemas";
+import { MUSE_DEFAULT_MODEL } from "@aterus/contracts/model";
+import type { ModelSelection } from "@aterus/contracts/modelSelection";
 import type {
   OrchestrationV2AppThread,
   OrchestrationV2ConversationMessage,
@@ -15,14 +15,14 @@ import type {
   OrchestrationV2TurnItemStatus,
   OrchestrationV2TurnItem,
   OrchestrationV2PlanStep,
-} from "@t3tools/contracts/orchestrationV2";
-import { ProviderDriverKind, type ProviderInstanceId } from "@t3tools/contracts/providerInstance";
-import type { ProviderApprovalDecision } from "@t3tools/contracts/providerPolicy";
-import type { ServerProviderModel } from "@t3tools/contracts/server";
+} from "@aterus/contracts/orchestrationV2";
+import { ProviderDriverKind, type ProviderInstanceId } from "@aterus/contracts/providerInstance";
+import type { ProviderApprovalDecision } from "@aterus/contracts/providerPolicy";
+import type { ServerProviderModel } from "@aterus/contracts/server";
 import type { MuseSettings } from "../settings.ts";
-import { imageMimeTypeFromBytes } from "@t3tools/shared/image";
-import { trackAgentProcess, AgentScope, createScopeStopper } from "@t3tools/shared/AgentScope";
-import { getModelSelectionStringOptionValue } from "@t3tools/shared/model";
+import { imageMimeTypeFromBytes } from "@aterus/shared/image";
+import { trackAgentProcess, AgentScope, createScopeStopper } from "@aterus/shared/AgentScope";
+import { getModelSelectionStringOptionValue } from "@aterus/shared/model";
 import * as Cause from "effect/Cause";
 import * as DateTime from "effect/DateTime";
 import * as Deferred from "effect/Deferred";
@@ -34,11 +34,11 @@ import * as Semaphore from "effect/Semaphore";
 import * as Scope from "effect/Scope";
 import * as Stream from "effect/Stream";
 
-import * as ProviderHost from "@t3tools/provider-core/server/ProviderHost";
-import * as McpProviderSession from "@t3tools/provider-core/server/mcpSession";
-import * as McpProviderSessions from "@t3tools/provider-core/server/McpProviderSessions";
-import { T3_CODE_BROWSER_TOOL_INSTRUCTIONS } from "@t3tools/provider-core/server/orchestrationInstructions";
-import { buildRuntimeInstructions } from "@t3tools/provider-core/server/runtimeInstructions";
+import * as ProviderHost from "@aterus/provider-core/server/ProviderHost";
+import * as McpProviderSession from "@aterus/provider-core/server/mcpSession";
+import * as McpProviderSessions from "@aterus/provider-core/server/McpProviderSessions";
+import { ATERUS_CODE_BROWSER_TOOL_INSTRUCTIONS } from "@aterus/provider-core/server/orchestrationInstructions";
+import { buildRuntimeInstructions } from "@aterus/provider-core/server/runtimeInstructions";
 import { museModelCapabilities, resolveMuseReasoningEffort } from "./modelCatalog.ts";
 import {
   MuseApproval,
@@ -74,29 +74,29 @@ import {
   type createMuseSdkHost,
   type MuseSdkHost,
 } from "./sdk.ts";
-import type * as ProviderEventLoggers from "@t3tools/provider-core/server/ProviderEventLoggers";
-import type { ManagedServerProvider } from "@t3tools/provider-core/server/snapshot";
+import type * as ProviderEventLoggers from "@aterus/provider-core/server/ProviderEventLoggers";
+import type { ManagedServerProvider } from "@aterus/provider-core/server/snapshot";
 import {
   providerMessageTextWithAttachmentPaths,
   isProviderNativeImageAttachment,
-} from "@t3tools/provider-core/server/attachmentPrompt";
-import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
-import * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
+} from "@aterus/provider-core/server/attachmentPrompt";
+import * as IdAllocator from "@aterus/provider-core/server/IdAllocator";
+import * as ProviderAdapter from "@aterus/provider-core/server/ProviderAdapter";
 import {
   backgroundWorkNotification,
   type BackgroundWorkReport,
-} from "@t3tools/provider-core/server/notification";
-import type * as ProviderContinuationRequests from "@t3tools/provider-core/server/ProviderContinuationRequests";
+} from "@aterus/provider-core/server/notification";
+import type * as ProviderContinuationRequests from "@aterus/provider-core/server/ProviderContinuationRequests";
 import {
   makeProviderFailure,
   makeProviderRetryTurnItem,
-} from "@t3tools/provider-core/server/failure";
+} from "@aterus/provider-core/server/failure";
 import {
   makeSubagentChildThread,
   makeSubagentConversationArtifacts,
   subagentThreadTitle,
-} from "@t3tools/provider-core/server/subagentProjection";
-import { turnScopedSelectionTransition } from "@t3tools/provider-core/server/selectionTransition";
+} from "@aterus/provider-core/server/subagentProjection";
+import { turnScopedSelectionTransition } from "@aterus/provider-core/server/selectionTransition";
 import { isMuseCommand, museItemStatus, museToolPresentation } from "./itemPresentation.ts";
 
 const MUSE_PROVIDER = ProviderDriverKind.make("muse");
@@ -1108,7 +1108,7 @@ export const makeMuseAdapter = Effect.fn("makeMuseAdapter")(function* (
       });
       /**
        * A workflow child's approval is runless: the turn that started the workflow
-       * may end long before the child asks, and T3 keeps a runless request on the
+       * may end long before the child asks, and Aterus keeps a runless request on the
        * thread until Muse settles it.
        */
       const publishRequest = Effect.fnUntraced(function* (native: PendingRequest["native"]) {
@@ -1236,7 +1236,7 @@ export const makeMuseAdapter = Effect.fn("makeMuseAdapter")(function* (
                   required: true,
                 })),
               };
-        // Muse does not propagate allowAll to workflow children; T3 answers for them.
+        // Muse does not propagate allowAll to workflow children; Aterus answers for them.
         const autoApprove = child && input.runtimePolicy.runtimeMode === "full-access";
         const entry: PendingRequest = {
           native,
@@ -1659,7 +1659,7 @@ export const makeMuseAdapter = Effect.fn("makeMuseAdapter")(function* (
             const row: MuseRetryRow = {
               method,
               nativeId: turn.retries[index]?.nativeId ?? `retry:${retry.sourceRange.first.id}`,
-              // Muse counts the first request as attempt 1; T3 counts retries.
+              // Muse counts the first request as attempt 1; Aterus counts retries.
               retry: {
                 attempt: retry.attempt,
                 maxAttempts: Math.max(1, retry.maxAttempts - 1),
@@ -1719,7 +1719,7 @@ export const makeMuseAdapter = Effect.fn("makeMuseAdapter")(function* (
             ...options.environment,
             ...ProviderAdapter.runtimePolicyEnvironment(input.runtimePolicy),
             // PortScanner.AGENT_THREAD_ENV, as a literal because this package cannot reach apps/server.
-            T3CODE_THREAD_ID: input.threadId,
+            ATERUS_THREAD_ID: input.threadId,
           },
           mcpSession,
         );
@@ -1894,8 +1894,8 @@ export const makeMuseAdapter = Effect.fn("makeMuseAdapter")(function* (
           const config = mcpSession
             ? {
                 mcpServers: {
-                  // Muse's required default fails runs if T3 tools are unreachable; make them optional.
-                  "t3-code": {
+                  // Muse's required default fails runs if Aterus tools are unreachable; make them optional.
+                  "aterus-code": {
                     transport: "streamableHttp",
                     mode: "optional",
                     url: mcpSession.endpoint,
@@ -2161,7 +2161,9 @@ export const makeMuseAdapter = Effect.fn("makeMuseAdapter")(function* (
                         reasoningEffort: effort,
                         runtimePolicy: turnInput.runtimePolicy,
                       }) +
-                      (hasBrowserTools ? `\n${T3_CODE_BROWSER_TOOL_INSTRUCTIONS.trim()}\n` : ""),
+                      (hasBrowserTools
+                        ? `\n${ATERUS_CODE_BROWSER_TOOL_INSTRUCTIONS.trim()}\n`
+                        : ""),
                   },
                   ...parts,
                 ],
@@ -2464,7 +2466,7 @@ export const makeMuseAdapter = Effect.fn("makeMuseAdapter")(function* (
               driver: MUSE_PROVIDER,
               providerThreadId: args.providerThread.id,
               checkpointId: args.target.checkpointId,
-              cause: "Muse Code does not support conversation rollback in T3 Code.",
+              cause: "Muse Code does not support conversation rollback in Aterus.",
             }),
           ),
         forkThread: (args) =>
@@ -2472,7 +2474,7 @@ export const makeMuseAdapter = Effect.fn("makeMuseAdapter")(function* (
             new ProviderAdapter.ProviderAdapterForkThreadError({
               driver: MUSE_PROVIDER,
               providerThreadId: args.sourceProviderThread.id,
-              cause: "Muse Code does not support native forks in T3 Code.",
+              cause: "Muse Code does not support native forks in Aterus.",
             }),
           ),
       };

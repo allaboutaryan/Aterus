@@ -1,29 +1,29 @@
-import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
+import { thrownErrorMessage } from "@aterus/client-runtime/errors";
 import {
   canImportAcpSession,
   canSignOutOfAcpAgent,
   createAcpSessionList,
   EMPTY_ACP_SESSION_LIST,
   needsAcpSessionImport,
-} from "@t3tools/client-runtime/acp-sessions";
+} from "@aterus/client-runtime/acp-sessions";
 import type {
   AcpRegistryConfigurableProvider,
   AcpRegistrySession,
-} from "@t3tools/contracts/acpRegistry";
+} from "@aterus/contracts/acpRegistry";
 import {
   AuthOrchestrationOperateScope,
   AuthProvidersManageScope,
   AuthOrchestrationReadScope,
-} from "@t3tools/contracts/auth";
-import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
-import type { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
-import type { ServerProvider } from "@t3tools/contracts/server";
+} from "@aterus/contracts/auth";
+import type { EnvironmentId, ProjectId } from "@aterus/contracts/baseSchemas";
+import type { ProviderInstanceId } from "@aterus/contracts/providerInstance";
+import type { ServerProvider } from "@aterus/contracts/server";
 import { useEnvironmentScope, readEnvironmentScope } from "~/state/session";
 import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
   type AtomCommandResult,
-} from "@t3tools/client-runtime/state/runtime";
+} from "@aterus/client-runtime/state/runtime";
 import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { type M, msg, T, useGT, useMessages } from "gt-react";
 
@@ -128,7 +128,7 @@ function InstanceSessionManagement(
   const { projectId } = props;
   const selectedProject = props.projects.find((project) => project.id === projectId);
   const projectGeneration = useRef(0);
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Late continuations must not act on a replaced project scope.
+  // oxlint-disable-next-line aterus/no-unreasoned-state-sync -- Late continuations must not act on a replaced project scope.
   useLayoutEffect(() => {
     return () => {
       projectGeneration.current += 1;
@@ -358,7 +358,7 @@ function InstanceSessionManagement(
     <div className="grid gap-3">
       <SettingsRow
         title={gt`Native sessions`}
-        description={gt`Resume agent-owned conversations as T3 threads.`}
+        description={gt`Resume agent-owned conversations as Aterus threads.`}
         status={
           canList && props.projects.length === 0
             ? gt`Add a project before importing sessions.`

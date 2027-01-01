@@ -1,5 +1,5 @@
-import { resolvePullRequestDetailChecks } from "@t3tools/client-runtime/pull-request-checks";
-import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
+import { resolvePullRequestDetailChecks } from "@aterus/client-runtime/pull-request-checks";
+import { sourceControlClients } from "@aterus/client-runtime/source-control-clients";
 import { changeRequestTermKind } from "../pullRequest/changeRequestTerm";
 import { T, useGT, useMessages, Var, select, plural, part as gtPart } from "gt-react";
 import { useFormattingLocale } from "~/i18n/I18nProvider";
@@ -7,10 +7,10 @@ import { PullRequestChangeBreakdownRows } from "../pullRequest/PullRequestChange
 import { ThreadDetailsControl } from "./ThreadDetailsControl";
 import { preloadPullRequestDetailPanel } from "./rightPanelSurfacePreload";
 import { PullRequestGlyph } from "../pullRequest/pullRequestIcons";
-import { selectEnvironmentQueryData } from "@t3tools/client-runtime/state/runtime";
-import type { EnvironmentProject } from "@t3tools/client-runtime/state/shell";
-import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
-import type { PullRequestRef } from "@t3tools/contracts/pullRequest";
+import { selectEnvironmentQueryData } from "@aterus/client-runtime/state/runtime";
+import type { EnvironmentProject } from "@aterus/client-runtime/state/shell";
+import type { EnvironmentId, ProjectId } from "@aterus/contracts/baseSchemas";
+import type { PullRequestRef } from "@aterus/contracts/pullRequest";
 import {
   ArrowUpRightIcon,
   EyeIcon,
@@ -44,7 +44,7 @@ import {
   resolvePullRequestMergeMethod,
   resolveThreadPanelPullRequestAction,
 } from "../pullRequest/pullRequestDetail.logic";
-import { allowedPullRequestMergeMethods } from "@t3tools/client-runtime/pull-request-actions";
+import { allowedPullRequestMergeMethods } from "@aterus/client-runtime/pull-request-actions";
 import { PullRequestChecksPopover } from "../pullRequest/PullRequestChecksPopover";
 import {
   pullRequestChecksState,

@@ -5,12 +5,12 @@ import {
   NodeId,
   RunId,
   ThreadId,
-} from "@t3tools/contracts/baseSchemas";
-import type { VcsStatusResult } from "@t3tools/contracts/git";
+} from "@aterus/contracts/baseSchemas";
+import type { VcsStatusResult } from "@aterus/contracts/git";
 import type {
   OrchestrationV2Checkpoint,
   OrchestrationV2CheckpointScope,
-} from "@t3tools/contracts/orchestrationV2";
+} from "@aterus/contracts/orchestrationV2";
 import * as DateTime from "effect/DateTime";
 import { describe, expect, it } from "vite-plus/test";
 
@@ -74,7 +74,7 @@ function checkpoint(
     parentCheckpointId: null,
     ordinalWithinScope: ordinal,
     appRunOrdinal: null,
-    ref: CheckpointRef.make(`refs/t3/${id}`),
+    ref: CheckpointRef.make(`refs/aterus/${id}`),
     status: "ready",
     files: [],
     capturedAt: now,

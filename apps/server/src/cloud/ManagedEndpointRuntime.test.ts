@@ -1,7 +1,7 @@
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { describe, expect, it } from "@effect/vitest";
-import * as HostProcess from "@t3tools/shared/HostProcess";
+import * as HostProcess from "@aterus/shared/HostProcess";
 import * as ConfigProvider from "effect/ConfigProvider";
 import * as Context from "effect/Context";
 import * as Deferred from "effect/Deferred";
@@ -26,7 +26,7 @@ import * as ChildProcess from "effect/process/ChildProcess";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 import * as HttpClient from "effect/http/HttpClient";
 import * as HttpClientResponse from "effect/http/HttpClientResponse";
-import * as RelayClient from "@t3tools/shared/relayClient";
+import * as RelayClient from "@aterus/shared/relayClient";
 
 import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
 import * as ServerConfig from "../config.ts";
@@ -41,7 +41,7 @@ const layerRelayClientAvailable = Layer.unwrap(
     const path = yield* Path.Path;
     const platform = yield* HostProcess.Platform;
     const arch = yield* HostProcess.Architecture;
-    const baseDir = yield* fs.makeTempDirectoryScoped({ prefix: "t3-relay-client-available-" });
+    const baseDir = yield* fs.makeTempDirectoryScoped({ prefix: "aterus-relay-client-available-" });
     const executablePath = path.join(
       baseDir,
       "tools",
@@ -87,7 +87,9 @@ const decodeLogEntry = Schema.decodeUnknownSync(
 );
 
 const emptySecretStoreLayer = ServerSecretStore.layer.pipe(
-  Layer.provide(ServerConfig.layerTest(process.cwd(), { prefix: "t3-managed-endpoint-secrets-" })),
+  Layer.provide(
+    ServerConfig.layerTest(process.cwd(), { prefix: "aterus-managed-endpoint-secrets-" }),
+  ),
   Layer.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)),
   Layer.orDie,
 );
@@ -105,7 +107,7 @@ const runtimeDependencies = <E = never>(
     relayClientLayer,
     secretStoreLayer,
     RelayClientLedger.layerTest,
-    ServerConfig.layerTest(process.cwd(), { prefix: "t3-managed-endpoint-" }),
+    ServerConfig.layerTest(process.cwd(), { prefix: "aterus-managed-endpoint-" }),
   ).pipe(Layer.provideMerge(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)));
 
 const buildCloudManagedEndpointRuntime = <E = never>(
@@ -485,7 +487,9 @@ describe("CloudManagedEndpointRuntime", () => {
       Effect.gen(function* () {
         const context = yield* Layer.build(
           ServerSecretStore.layer.pipe(
-            Layer.provide(ServerConfig.layerTest(process.cwd(), { prefix: "t3-transport-test-" })),
+            Layer.provide(
+              ServerConfig.layerTest(process.cwd(), { prefix: "aterus-transport-test-" }),
+            ),
             Layer.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)),
           ),
         );
@@ -717,7 +721,7 @@ describe("CloudManagedEndpointRuntime", () => {
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
       for (const rotationBlocked of [false, true]) {
-        const baseDir = yield* fs.makeTempDirectoryScoped({ prefix: "t3-relay-client-log-" });
+        const baseDir = yield* fs.makeTempDirectoryScoped({ prefix: "aterus-relay-client-log-" });
         const logPath = path.join(baseDir, "userdata", "logs", "relay-client.ndjson");
         const existingLog = "x".repeat(1024 * 1024);
         if (rotationBlocked) {
@@ -984,19 +988,19 @@ describe("CloudManagedEndpointRuntime", () => {
         providerKind: "cloudflare_tunnel",
         connectorToken: "token-1",
         tunnelId: "tunnel-1",
-        tunnelName: "t3-code-env-1",
+        tunnelName: "aterus-code-env-1",
       });
       yield* runtime.applyConfig({
         providerKind: "cloudflare_tunnel",
         connectorToken: "token-1",
         tunnelId: "tunnel-1",
-        tunnelName: "t3-code-env-1",
+        tunnelName: "aterus-code-env-1",
       });
       yield* runtime.applyConfig({
         providerKind: "cloudflare_tunnel",
         connectorToken: "token-2",
         tunnelId: "tunnel-1",
-        tunnelName: "t3-code-env-1",
+        tunnelName: "aterus-code-env-1",
       });
       const stopped = yield* runtime.applyConfig(null);
 

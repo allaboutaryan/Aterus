@@ -4,17 +4,17 @@ import {
   AuthTerminalReadScope,
   AuthTerminalOperateScope,
   sessionGrantsScope,
-} from "@t3tools/contracts/auth";
-import { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
-import { type TerminalWriteInput, DEFAULT_TERMINAL_ID } from "@t3tools/contracts/terminal";
+} from "@aterus/contracts/auth";
+import { EnvironmentId, ThreadId } from "@aterus/contracts/baseSchemas";
+import { type TerminalWriteInput, DEFAULT_TERMINAL_ID } from "@aterus/contracts/terminal";
 import {
   createTerminalPasteSession,
   hostPlatformFromOs,
   resolveModifiedTerminalInput,
   type HostPlatform,
   type PendingModifier,
-} from "@t3tools/client-runtime/mobile-terminal-input";
-import { type KnownTerminalSession } from "@t3tools/client-runtime/state/terminal";
+} from "@aterus/client-runtime/mobile-terminal-input";
+import { type KnownTerminalSession } from "@aterus/client-runtime/state/terminal";
 import { SymbolView } from "../../components/ui/AppSymbol";
 import { AppBar } from "../../components/ui/AppBar";
 import { useNativeColumnLayoutMetrics } from "../../native/native-layout-metrics";

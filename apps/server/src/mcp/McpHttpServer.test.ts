@@ -2,15 +2,15 @@ import { expect, it } from "@effect/vitest";
 import * as NodeHttpServer from "@effect/platform-node/NodeHttpServer";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import { EnvironmentId, EventId, ProjectId, ThreadId } from "@t3tools/contracts/baseSchemas";
-import { DeviceId } from "@t3tools/contracts/device";
-import { OrchestratorMcpFailure } from "@t3tools/contracts/orchestratorMcp";
-import { PreviewTabId } from "@t3tools/contracts/preview";
-import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
-import { ProviderInteractionMode, RuntimeMode } from "@t3tools/contracts/providerPolicy";
-import * as McpProviderSessions from "@t3tools/provider-core/server/McpProviderSessions";
-import * as NetService from "@t3tools/shared/Net";
-import * as SourceControlRateLimit from "@t3tools/source-control-core/server/SourceControlRateLimit";
+import { EnvironmentId, EventId, ProjectId, ThreadId } from "@aterus/contracts/baseSchemas";
+import { DeviceId } from "@aterus/contracts/device";
+import { OrchestratorMcpFailure } from "@aterus/contracts/orchestratorMcp";
+import { PreviewTabId } from "@aterus/contracts/preview";
+import { ProviderInstanceId } from "@aterus/contracts/providerInstance";
+import { ProviderInteractionMode, RuntimeMode } from "@aterus/contracts/providerPolicy";
+import * as McpProviderSessions from "@aterus/provider-core/server/McpProviderSessions";
+import * as NetService from "@aterus/shared/Net";
+import * as SourceControlRateLimit from "@aterus/source-control-core/server/SourceControlRateLimit";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
 import * as Deferred from "effect/Deferred";
@@ -203,7 +203,9 @@ const layerTest = McpHttpServer.layerPreviewToolkit.pipe(
   Layer.provideMerge(McpHttpServer.layerInProcessMcpServer),
   Layer.provideMerge(McpToolAccessTestkit.liveThreadsLayer),
   Layer.provideMerge(PreviewAutomationBroker.layer),
-  Layer.provideMerge(ServerConfig.layerTest(process.cwd(), { prefix: "t3-mcp-http-server-test-" })),
+  Layer.provideMerge(
+    ServerConfig.layerTest(process.cwd(), { prefix: "aterus-mcp-http-server-test-" }),
+  ),
   Layer.provideMerge(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)),
 );
 
@@ -313,7 +315,7 @@ const layerRecordingTools = (calls: Array<unknown>) => {
   ).pipe(
     Layer.provideMerge(McpHttpServer.layerInProcessMcpServer),
     Layer.provide(layerLiveThreadShell),
-    Layer.provide(makeLayerMcpSupport("t3-mcp-http-server-test-")),
+    Layer.provide(makeLayerMcpSupport("aterus-mcp-http-server-test-")),
     Layer.provideMerge(NodeServices.layer),
   );
 };
@@ -668,7 +670,7 @@ it.effect("bounds large ARIA trees without dropping every server locator", () =>
     Effect.gen(function* () {
       const accessibilityTree = Array.from(
         { length: 2_000 },
-        (_, index) => `- button "删除 ${index}" [ref=t3-snapshot-e${index}]`,
+        (_, index) => `- button "删除 ${index}" [ref=aterus-snapshot-e${index}]`,
       ).join("\n");
       const visibleText = Array.from({ length: 700 }, (_, index) => `Row ${index} value`).join(
         "\n",
@@ -685,7 +687,7 @@ it.effect("bounds large ARIA trees without dropping every server locator", () =>
         visibleText: string;
       };
       expect(metadata.visibleText.slice(0, 1_000)).toBe(visibleText.slice(0, 1_000));
-      expect(metadata.accessibilityTree).toContain("[ref=t3-snapshot-e0]");
+      expect(metadata.accessibilityTree).toContain("[ref=aterus-snapshot-e0]");
       expect(metadata.accessibilityTree.length).toBeLessThan(accessibilityTree.length);
       const body = result.content[1];
       expect(Buffer.byteLength(body?.type === "text" ? body.text : "", "utf8")).toBeLessThanOrEqual(
@@ -1050,7 +1052,7 @@ it.effect("admits provider and OAuth client credentials and points only clients 
         ),
         Layer.provide(ServerHttp.layerBrowserApiCors),
         Layer.provide(
-          ServerConfig.layerTest(process.cwd(), { prefix: "t3-mcp-origin-test-" }).pipe(
+          ServerConfig.layerTest(process.cwd(), { prefix: "aterus-mcp-origin-test-" }).pipe(
             Layer.provide(NodeServices.layer),
           ),
         ),
@@ -1173,7 +1175,9 @@ it.effect("accepts case-insensitive MCP bearer schemes and diagnoses rejected cr
     Layer.provide(ServerSecretStore.layer),
     Layer.provideMerge(ManagedPolicy.layerTest()),
     Layer.provideMerge(ServerEnvironment.layerIdentity),
-    Layer.provide(ServerConfig.layerTest(process.cwd(), { prefix: "t3-mcp-auth-header-test-" })),
+    Layer.provide(
+      ServerConfig.layerTest(process.cwd(), { prefix: "aterus-mcp-auth-header-test-" }),
+    ),
     Layer.provideMerge(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)),
   );
   return Effect.scoped(
@@ -1290,7 +1294,9 @@ it.effect("gives outside clients an upload URL on the origin their request reach
         Layer.provide(
           AssetSigner.layer.pipe(
             Layer.provideMerge(ServerSecretStore.layer),
-            Layer.provideMerge(ServerConfig.layerTest(process.cwd(), { prefix: "t3-mcp-upload-" })),
+            Layer.provideMerge(
+              ServerConfig.layerTest(process.cwd(), { prefix: "aterus-mcp-upload-" }),
+            ),
             Layer.provideMerge(DocumentText.layer),
             Layer.provideMerge(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)),
           ),
@@ -1368,7 +1374,7 @@ it.effect("offers agent feedback tools only while the setting is on, to every cl
         capabilities: new Set(["orchestration"]),
       });
       const agentToken = agentIssued.config.authorizationHeader.slice("Bearer ".length);
-      // Any OAuth client can register under the label `t3 feedback` signs in with.
+      // Any OAuth client can register under the label `aterus feedback` signs in with.
       const cliScope: McpInvocationContext.McpInvocationScope = {
         environmentId,
         requestNamespace: "cliToken",
@@ -1477,7 +1483,7 @@ it.effect("offers agent feedback tools only while the setting is on, to every cl
       expect(yield* found).toEqual([]);
       for (const token of [agentToken, "cliToken"]) {
         expect(yield* listed(token)).toEqual([]);
-        // `t3 feedback` turns exactly this answer into the feedback-off message.
+        // `aterus feedback` turns exactly this answer into the feedback-off message.
         expect(yield* report(token)).toMatchObject({
           error: { code: -32602, message: "Tool 't3_feedback' not found" },
         });
@@ -1494,7 +1500,7 @@ it.effect(
         const registryContext = yield* Layer.build(layerSessionRegistry);
         const registry = Context.get(registryContext, McpSessionRegistry.McpSessionRegistry);
         const supportContext = yield* Layer.build(
-          makeLayerPullRequestsSupport("t3-mcp-pr-list-", (projectId) =>
+          makeLayerPullRequestsSupport("aterus-mcp-pr-list-", (projectId) =>
             Effect.succeed(projectId !== "project-noForgeToken"),
           ),
         );
@@ -1597,7 +1603,7 @@ it.effect("waits on a thread's unanswered forge lookup once, not once per MCP re
       const registry = Context.get(registryContext, McpSessionRegistry.McpSessionRegistry);
       // A `gh auth token` stuck on the secret service never hands back an answer in time.
       const supportContext = yield* Layer.build(
-        makeLayerPullRequestsSupport("t3-mcp-pr-hung-", () =>
+        makeLayerPullRequestsSupport("aterus-mcp-pr-hung-", () =>
           Effect.suspend(() => {
             lookups += 1;
             return lookups === 1
@@ -1684,7 +1690,7 @@ it.effect("waits on a thread's unanswered forge lookup once, not once per MCP re
 );
 
 it.effect(
-  "narrows an OAuth client's modes to the T3-Mode-Limit it sends, and never widens them",
+  "narrows an OAuth client's modes to the Aterus-Mode-Limit it sends, and never widens them",
   () =>
     Effect.scoped(
       Effect.gen(function* () {
@@ -1693,7 +1699,7 @@ it.effect(
           environmentId,
           requestNamespace: "client:linked",
           thread: undefined,
-          client: { sessionId: "linked", label: "T3 Code · laptop", access: "auto" },
+          client: { sessionId: "linked", label: "Aterus · laptop", access: "auto" },
           capabilities: new Set(["orchestration"]),
           issuedAt: 1,
         };
@@ -1762,13 +1768,13 @@ it.effect(
             ]),
           ),
         );
-        /** Starts a thread as the client, with `limit` as T3-Mode-Limit; the HTTP status or the outcome. */
+        /** Starts a thread as the client, with `limit` as Aterus-Mode-Limit; the HTTP status or the outcome. */
         const start = (limit: string | undefined, args: Record<string, string> = {}) =>
           Effect.gen(function* () {
             const headers = {
               accept: "application/json, text/event-stream",
               authorization: `Bearer ${clientToken}`,
-              ...(limit === undefined ? {} : { "t3-mode-limit": limit }),
+              ...(limit === undefined ? {} : { "aterus-mode-limit": limit }),
             };
             const initialize = yield* httpClient.post("/mcp", {
               headers,
@@ -1857,7 +1863,7 @@ it.effect("tool_search for pull_request finds the tools that create and merge on
   }),
 );
 
-// regression: #64624 Qwen Code's own tool_search answers for T3's and only finds listed tools.
+// regression: #64624 Qwen Code's own tool_search answers for Aterus's and only finds listed tools.
 it("lists t3_submit_output to a proxying client before any search", () => {
   const exposure = McpToolExposure.make(
     () => [],
@@ -1975,7 +1981,7 @@ it.effect("lists optional tools to a deferring client only after tool_search loa
       ).pipe(
         Layer.provide(layerDevice),
         Layer.provide(layerLiveThreadShell),
-        Layer.provide(makeLayerMcpSupport("t3-mcp-proxy-test-")),
+        Layer.provide(makeLayerMcpSupport("aterus-mcp-proxy-test-")),
         Layer.provide(Layer.succeedContext(registryContext)),
       );
       yield* HttpRouter.serve(serverLayer, { disableListenLog: true, disableLogger: true }).pipe(
@@ -1987,7 +1993,7 @@ it.effect("lists optional tools to a deferring client only after tool_search loa
           const headers = {
             accept: "application/json, text/event-stream",
             authorization: `Bearer ${token}`,
-            ...(exposure === undefined ? {} : { "t3-tool-exposure": exposure }),
+            ...(exposure === undefined ? {} : { "aterus-tool-exposure": exposure }),
           };
           const initialize = yield* httpClient.post("/mcp", {
             headers,

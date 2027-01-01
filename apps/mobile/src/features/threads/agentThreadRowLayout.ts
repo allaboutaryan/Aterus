@@ -1,5 +1,5 @@
-import { runAtomCommand } from "@t3tools/client-runtime/state/runtime";
-import { newestAgentSidebarRowLayout } from "@t3tools/client-runtime/thread-row-layout";
+import { runAtomCommand } from "@aterus/client-runtime/state/runtime";
+import { newestAgentSidebarRowLayout } from "@aterus/client-runtime/thread-row-layout";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 
 import type { Preferences } from "../../persistence/mobile-preferences";

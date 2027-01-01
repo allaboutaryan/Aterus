@@ -1,6 +1,6 @@
 import type { PreviewCard as PreviewCardPrimitive } from "@base-ui/react/preview-card";
-import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
-import type { IssueDetail, IssueRef } from "@t3tools/contracts/issue";
+import type { EnvironmentId } from "@aterus/contracts/baseSchemas";
+import type { IssueDetail, IssueRef } from "@aterus/contracts/issue";
 import { T, Var } from "gt-react";
 import { useRef, useState, type ComponentPropsWithoutRef, type ReactElement } from "react";
 

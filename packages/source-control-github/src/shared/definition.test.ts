@@ -1,4 +1,4 @@
-import { recognizeRemoteWith } from "@t3tools/source-control-core/shared/definition";
+import { recognizeRemoteWith } from "@aterus/source-control-core/shared/definition";
 import { describe, expect, it } from "vite-plus/test";
 
 import { definition } from "./definition.ts";
@@ -7,11 +7,11 @@ const parse = (url: string) => definition.parseChangeRequestUrl(new URL(url));
 
 describe("GitHub change request URLs", () => {
   it("reads a pull request on any host, lower-casing host and repository", () => {
-    expect(parse("https://github.com/T3Tools/T3Code/pull/123/files?w=1#diff")).toEqual({
+    expect(parse("https://github.com/AterusTools/Aterus/pull/123/files?w=1#diff")).toEqual({
       host: "github.com",
-      repository: "t3tools/t3code",
+      repository: "aterus/aterus",
       number: 123,
-      repositoryUrl: "https://github.com/T3Tools/T3Code",
+      repositoryUrl: "https://github.com/AterusTools/Aterus",
     });
     expect(parse("https://GHE.Example.com:8443/acme/web/pull/42/")).toEqual({
       host: "ghe.example.com",
@@ -64,7 +64,7 @@ describe("GitHub change request URLs", () => {
     expect(candidate("https://code.github.example.com/acme/web/issues/42")).toBe(
       "https://code.github.example.com/acme/web/pull/42",
     );
-    expect(candidate("https://github.com/pingdotgg/t3code/issues/not-a-number")).toBeNull();
+    expect(candidate("https://github.com/allaboutaryan/Aterus/issues/not-a-number")).toBeNull();
     expect(candidate("https://code.example.test/acme/web/issues/42")).toBeNull();
   });
 });
@@ -74,14 +74,14 @@ describe("GitHub commit URLs", () => {
 
   it("reads pull request changes commit URLs and rejects ranges or files paths", () => {
     const sha = "0123456789abcdef0123456789abcdef01234567";
-    expect(parseCommit(`https://github.com/t3tools/t3code/pull/42/changes/${sha}`)).toEqual({
+    expect(parseCommit(`https://github.com/aterus/aterus/pull/42/changes/${sha}`)).toEqual({
       host: "github.com",
-      repository: "t3tools/t3code",
+      repository: "aterus/aterus",
       sha,
     });
     for (const url of [
-      `https://github.com/t3tools/t3code/pull/42/changes/${sha}..${sha}`,
-      `https://github.com/t3tools/t3code/pull/42/files/${sha}`,
+      `https://github.com/aterus/aterus/pull/42/changes/${sha}..${sha}`,
+      `https://github.com/aterus/aterus/pull/42/files/${sha}`,
     ]) {
       expect(parseCommit(url), url).toBeNull();
     }

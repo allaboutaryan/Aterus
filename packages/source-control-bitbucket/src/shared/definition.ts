@@ -1,7 +1,7 @@
-import { TrimmedString } from "@t3tools/contracts/baseSchemas";
-import { makeProviderSettingsSchema } from "@t3tools/contracts/settings";
-import { SettingsSecretValue } from "@t3tools/contracts/settingsSecretValue";
-import { SourceControlProviderKind } from "@t3tools/contracts/sourceControl";
+import { TrimmedString } from "@aterus/contracts/baseSchemas";
+import { makeProviderSettingsSchema } from "@aterus/contracts/settings";
+import { SettingsSecretValue } from "@aterus/contracts/settingsSecretValue";
+import { SourceControlProviderKind } from "@aterus/contracts/sourceControl";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 import {
@@ -14,8 +14,8 @@ import {
   parseCommitPath,
   repositoryUrlFromPagePath,
   projectChangeRequestHost,
-} from "@t3tools/source-control-core/shared/definition";
-import { parseUrl } from "@t3tools/shared/url";
+} from "@aterus/source-control-core/shared/definition";
+import { parseUrl } from "@aterus/shared/url";
 import { icon } from "./icon.ts";
 
 const safeShellArgument = /^[A-Za-z0-9._/@+=,-]+$/;
@@ -159,7 +159,7 @@ export const definition = defineSourceControl({
     headRepositoryNameWithOwner &&
     repositoryName.test(headRepositoryNameWithOwner) &&
     safeShellArgument.test(headBranch)
-      ? `git clone --single-branch --branch ${headBranch} https://bitbucket.org/${headRepositoryNameWithOwner}.git t3code-pr-${number}`
+      ? `git clone --single-branch --branch ${headBranch} https://bitbucket.org/${headRepositoryNameWithOwner}.git aterus-pr-${number}`
       : null,
   authorProfileUrl: () => null,
   reviewSummaryRequired: () => false,

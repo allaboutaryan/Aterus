@@ -1,10 +1,10 @@
-import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { EnvironmentId } from "@aterus/contracts/baseSchemas";
 import {
   DEFAULT_READ_ALOUD_SETTINGS,
   EMPTY_SPEECH_SYNTHESIS_CATALOG,
   READ_ALOUD_LABELS,
   type ReadAloudSettings,
-} from "@t3tools/contracts/readAloud";
+} from "@aterus/contracts/readAloud";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Option from "effect/Option";
 import { act, type ReactNode } from "react";
@@ -108,7 +108,7 @@ vi.mock("../../components/ui/Button", () => ({
 vi.mock("../read-aloud/playback", () => ({
   readAloudController: { subscribe: () => () => {}, getSnapshot: () => mocks.playback, stop() {} },
 }));
-vi.mock("@t3tools/client-runtime/voice-input", () => ({
+vi.mock("@aterus/client-runtime/voice-input", () => ({
   getSpeechSynthesisModels: () => "catalog",
   getCloudSpeechKeys: () => "keys",
   setCloudSpeechKey: () => "key",

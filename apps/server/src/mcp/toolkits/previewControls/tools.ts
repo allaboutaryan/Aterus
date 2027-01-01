@@ -1,7 +1,7 @@
-import { NonNegativeInt } from "@t3tools/contracts/baseSchemas";
-import { clampedPositiveInt, OrchestratorMcpFailure } from "@t3tools/contracts/orchestratorMcp";
-import { PreviewListResult, PreviewTabId } from "@t3tools/contracts/preview";
-import { PreviewAutomationError } from "@t3tools/contracts/previewAutomation";
+import { NonNegativeInt } from "@aterus/contracts/baseSchemas";
+import { clampedPositiveInt, OrchestratorMcpFailure } from "@aterus/contracts/orchestratorMcp";
+import { PreviewListResult, PreviewTabId } from "@aterus/contracts/preview";
+import { PreviewAutomationError } from "@aterus/contracts/previewAutomation";
 import * as Schema from "effect/Schema";
 import * as McpSchema from "effect/ai/McpSchema";
 import * as Tool from "effect/ai/Tool";

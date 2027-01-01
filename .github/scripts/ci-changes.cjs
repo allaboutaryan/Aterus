@@ -21,26 +21,26 @@ const RUNS_EVERYTHING = [
 // Includes cross-package reads absent from package.json dependencies.
 const EXTRA_OWNERS = [
   // Vite configs and tsconfigs of these apps import scripts/lib directly.
-  [/^scripts\/lib\//, ["@t3tools/desktop", "@t3tools/mobile", "@t3tools/web", "t3"]],
+  [/^scripts\/lib\//, ["@aterus/desktop", "@aterus/mobile", "@aterus/web", "t3"]],
   // scripts/build-desktop-artifact.ts reads the GNOME extension manifest.
-  [/^apps\/desktop\/gnome-extension\//, ["@t3tools/scripts"]],
-  [/^native\/browser-secret\//, ["@t3tools/desktop"]],
-  [/^native\/kde-snap-shot\//, ["@t3tools/desktop"]],
-  [/^native\/libghostty-vt\//, ["@t3tools/web", "@t3tools/mobile-nitro"]],
+  [/^apps\/desktop\/gnome-extension\//, ["@aterus/scripts"]],
+  [/^native\/browser-secret\//, ["@aterus/desktop"]],
+  [/^native\/kde-snap-shot\//, ["@aterus/desktop"]],
+  [/^native\/libghostty-vt\//, ["@aterus/web", "@aterus/mobile-nitro"]],
   // apps/server/src/cloud/ConnectReachability.test.ts checks the guide's headings.
-  [/^docs\/user\/t3-connect-troubleshooting\.md$/, ["t3"]],
+  [/^docs\/user\/aterus-connect-troubleshooting\.md$/, ["t3"]],
   // apps/mobile-nitro imports/bundles/symlinks shared catalogs, assets, browser streams, and native sources from apps/mobile.
-  [/^apps\/mobile\/gt\.config\.json$/, ["@t3tools/mobile-nitro"]],
-  [/^apps\/mobile\/src\/i18n\/translations\//, ["@t3tools/mobile-nitro"]],
-  [/^apps\/mobile\/assets\//, ["@t3tools/mobile-nitro"]],
+  [/^apps\/mobile\/gt\.config\.json$/, ["@aterus/mobile-nitro"]],
+  [/^apps\/mobile\/src\/i18n\/translations\//, ["@aterus/mobile-nitro"]],
+  [/^apps\/mobile\/assets\//, ["@aterus/mobile-nitro"]],
   [
     /^apps\/mobile\/src\/features\/(browser\/preview-stream|devices\/device-stream)\.browser\.ts$/,
-    ["@t3tools/mobile-nitro"],
+    ["@aterus/mobile-nitro"],
   ],
-  [/^apps\/mobile\/modules\/(t3-highlights|t3-terminal)\//, ["@t3tools/mobile-nitro"]],
+  [/^apps\/mobile\/modules\/(aterus-highlights|aterus-terminal)\//, ["@aterus/mobile-nitro"]],
   [
-    /^apps\/mobile\/modules\/t3-preview-tunnel\/ios\/T3SocksListener\.swift$/,
-    ["@t3tools/mobile-nitro"],
+    /^apps\/mobile\/modules\/aterus-preview-tunnel\/ios\/AterusSocksListener\.swift$/,
+    ["@aterus/mobile-nitro"],
   ],
 ];
 const RUST = /^native\/(resource-monitor|kde-snap-shot|hyprland-snap-shot)\//;
@@ -49,24 +49,24 @@ const RUST = /^native\/(resource-monitor|kde-snap-shot|hyprland-snap-shot)\//;
 const TEST_ONLY_DEPS = {
   // Evals import the server's source to test its real model-facing text, and each client's search
   // order to test where results land.
-  "@t3tools/evals": [
+  "@aterus/evals": [
     "t3",
-    "@t3tools/client-runtime",
-    "@t3tools/mobile",
-    "@t3tools/mobile-nitro",
-    "@t3tools/web",
+    "@aterus/client-runtime",
+    "@aterus/mobile",
+    "@aterus/mobile-nitro",
+    "@aterus/web",
   ],
-  "@t3tools/provider-pi": ["@t3tools/client-runtime"],
-  "@t3tools/scripts": [
-    "@t3tools/desktop",
-    "@t3tools/mobile",
-    "@t3tools/web",
+  "@aterus/provider-pi": ["@aterus/client-runtime"],
+  "@aterus/scripts": [
+    "@aterus/desktop",
+    "@aterus/mobile",
+    "@aterus/web",
     "t3",
-    "@t3tools/provider-cursor",
+    "@aterus/provider-cursor",
   ],
 };
 // The server bundles the web build without importing it.
-const BUILD_ONLY_DEPS = { t3: ["@t3tools/web"] };
+const BUILD_ONLY_DEPS = { t3: ["@aterus/web"] };
 
 const MOBILE_NATIVE =
   /^apps\/mobile\/.*\.(swift|kt|kts)$|^apps\/mobile\/(\.swiftlint\.yml|detekt\.yml|\.editorconfig|Brewfile)$|^scripts\/mobile-native-static-check\.ts$|^package\.json$|^\.github\/workflows\/ci\.yml$|^\.github\/scripts\/ci-changes\.cjs$|^\.github\/actions\/ci-changes\//s;
@@ -86,30 +86,30 @@ const DESKTOP_LAUNCH = [
   /^scripts\/(smoke-desktop-app\.ts|fixtures\/desktop-launch\/)/,
 ];
 
-const OWN_TEST_JOB = new Set(["t3", "@t3tools/web", "@t3tools/monorepo"]);
+const OWN_TEST_JOB = new Set(["t3", "@aterus/web", "@aterus/monorepo"]);
 // Packages whose `test` task lives in vite.config.ts (for Vite+ caching) rather than package.json scripts.
 const VITE_TASK_TEST_PACKAGES = new Set([
-  "@t3tools/client-runtime",
-  "@t3tools/contracts",
-  "@t3tools/desktop",
-  "@t3tools/evals",
-  "@t3tools/mobile",
-  "@t3tools/oxlint-plugin-t3code",
-  "@t3tools/provider-acp",
-  "@t3tools/provider-core",
-  "@t3tools/provider-cursor",
-  "@t3tools/provider-fx",
-  "@t3tools/provider-kiro",
-  "@t3tools/provider-muse",
-  "@t3tools/provider-opencode",
-  "@t3tools/provider-pi",
-  "@t3tools/provider-testing",
-  "@t3tools/shared",
-  "@t3tools/source-control-github",
-  "@t3tools/source-control-gitlab",
-  "@t3tools/source-control-tanstack-source",
+  "@aterus/client-runtime",
+  "@aterus/contracts",
+  "@aterus/desktop",
+  "@aterus/evals",
+  "@aterus/mobile",
+  "@aterus/oxlint-plugin-aterus",
+  "@aterus/provider-acp",
+  "@aterus/provider-core",
+  "@aterus/provider-cursor",
+  "@aterus/provider-fx",
+  "@aterus/provider-kiro",
+  "@aterus/provider-muse",
+  "@aterus/provider-opencode",
+  "@aterus/provider-pi",
+  "@aterus/provider-testing",
+  "@aterus/shared",
+  "@aterus/source-control-github",
+  "@aterus/source-control-gitlab",
+  "@aterus/source-control-tanstack-source",
   "effect-acp",
-  "t3code-relay",
+  "aterus-relay",
 ]);
 
 function readWorkspace() {
@@ -159,7 +159,7 @@ function ownersOf(file, roots) {
   if (path.posix.basename(file) === "package.json") return null;
   if (RUNS_EVERYTHING.some((pattern) => pattern.test(file))) return null;
   // scripts/build-desktop-artifact.test.ts reads the crates' sources.
-  if (RUST.test(file)) return ["@t3tools/scripts", ...extra];
+  if (RUST.test(file)) return ["@aterus/scripts", ...extra];
 
   let end = file.lastIndexOf("/");
   while (end > 0) {
@@ -203,7 +203,7 @@ function decide(files, packages, full) {
         }
       }
     }
-    scriptsChanged = affected.has("@t3tools/scripts");
+    scriptsChanged = affected.has("@aterus/scripts");
     for (const [name, deps] of Object.entries(TEST_ONLY_DEPS)) {
       if (deps.some((dep) => affected.has(dep))) affected.add(name);
     }
@@ -222,12 +222,12 @@ function decide(files, packages, full) {
   return {
     affected: [...affected].sort(),
     outputs: {
-      build: has("@t3tools/desktop") || has("t3") || has("@t3tools/web") || desktopLaunch,
+      build: has("@aterus/desktop") || has("t3") || has("@aterus/web") || desktopLaunch,
       desktop_launch: desktopLaunch,
       test: tested.length > 0,
       // Empty means every package the Test job covers.
       test_packages: everything ? "" : tested.map((pkg) => pkg.name).join(" "),
-      test_web: has("@t3tools/web"),
+      test_web: has("@aterus/web"),
       test_server: has("t3"),
       rust: everything || rust,
       release_smoke: scriptsChanged,

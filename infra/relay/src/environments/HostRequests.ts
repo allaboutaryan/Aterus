@@ -10,15 +10,15 @@ import {
   type RelayHostRequestObserved,
   RelayHostRequestStatus,
   RelayEnvironmentLinkProofPayload,
-} from "@t3tools/contracts/relay";
-import { hostKeyThumbprint, hostRequestAddressDigest } from "@t3tools/shared/hostRequest";
+} from "@aterus/contracts/relay";
+import { hostKeyThumbprint, hostRequestAddressDigest } from "@aterus/shared/hostRequest";
 import {
   decodeRelayJwt,
   normalizeRelayIssuer,
   RELAY_HOST_REQUEST_TYP,
   RELAY_LINK_PROOF_TYP,
   verifyRelayJwt,
-} from "@t3tools/shared/relayJwt";
+} from "@aterus/shared/relayJwt";
 import { and, eq, gt, inArray, lt, lte, notInArray, or, sql } from "drizzle-orm";
 import * as Arr from "effect/Array";
 import * as Context from "effect/Context";
@@ -133,7 +133,7 @@ export class HostRequestDirectoryError extends Schema.TaggedError<HostRequestDir
 export class HostRequestRateLimiter extends Context.Service<
   HostRequestRateLimiter,
   { readonly allowCreate: (key: string) => Effect.Effect<boolean> }
->()("t3code-relay/environments/HostRequests/HostRequestRateLimiter") {}
+>()("aterus-relay/environments/HostRequests/HostRequestRateLimiter") {}
 
 export const layerAllowAllRateLimiter = Layer.succeed(HostRequestRateLimiter, {
   allowCreate: Effect.fn("HostRequestRateLimiter.allowCreate")(() => Effect.succeed(true)),
@@ -188,7 +188,7 @@ export class HostRequestStore extends Context.Service<
       cutoff: string,
     ) => Effect.Effect<number, HostRequestPersistenceError>;
   }
->()("t3code-relay/environments/HostRequests/HostRequestStore") {}
+>()("aterus-relay/environments/HostRequests/HostRequestStore") {}
 
 const persistence =
   (operation: string) =>
@@ -383,7 +383,7 @@ export class AccountAddresses extends Context.Service<
       userId: string,
     ) => Effect.Effect<ReadonlyArray<string>, HostRequestDirectoryError>;
   }
->()("t3code-relay/environments/HostRequests/AccountAddresses") {}
+>()("aterus-relay/environments/HostRequests/AccountAddresses") {}
 
 export const layerAccountAddresses = Layer.effect(
   AccountAddresses,
@@ -501,7 +501,7 @@ export class HostRequests extends Context.Service<
     }) => Effect.Effect<RelayHostRequest, HostRequestError | HostRequestDirectoryError>;
     readonly pruneExpired: Effect.Effect<number, HostRequestPersistenceError>;
   }
->()("t3code-relay/environments/HostRequests") {}
+>()("aterus-relay/environments/HostRequests") {}
 
 const decodeCreatePayload = Schema.decodeUnknownEffect(RelayHostRequestCreateProofPayload);
 const decodeLinkPayload = Schema.decodeUnknownEffect(RelayEnvironmentLinkProofPayload);
@@ -538,7 +538,7 @@ const make = Effect.gen(function* () {
       publicKey,
       token,
       typ: RELAY_HOST_REQUEST_TYP,
-      issuer: `t3-env:${environmentId}`,
+      issuer: `aterus-env:${environmentId}`,
       audience,
       maxTokenAge: `${HOST_PROOF_MAX_AGE_SECONDS} seconds`,
     }).pipe(Effect.provideService(Signature.Signature, signature), Effect.mapError(invalidProof));
@@ -647,7 +647,7 @@ const make = Effect.gen(function* () {
           sha256,
           encoder.encode(Redacted.value(config.apnsDeliveryJobSigningSecret)),
           encoder.encode(
-            `t3-host-request-network-v1:${addressDigest}:${requestNetwork(input.clientIp)}`,
+            `aterus-host-request-network-v1:${addressDigest}:${requestNetwork(input.clientIp)}`,
           ),
         ),
       );
@@ -730,7 +730,7 @@ const make = Effect.gen(function* () {
         publicKey: row.environmentPublicKey,
         token: input.proof,
         typ: RELAY_LINK_PROOF_TYP,
-        issuer: `t3-env:${row.environmentId}`,
+        issuer: `aterus-env:${row.environmentId}`,
         audience,
       }).pipe(Effect.provideService(Signature.Signature, signature), Effect.mapError(invalidProof));
       const challenge = yield* relayTokens.verifyLinkChallenge({

@@ -6,8 +6,8 @@ import {
   toolRowNote,
   toolsLoading,
   type ToolsEnvironment,
-} from "@t3tools/client-runtime/tools-matrix";
-import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+} from "@aterus/client-runtime/tools-matrix";
+import type { EnvironmentId } from "@aterus/contracts/baseSchemas";
 import { useIsFocused, useNavigation } from "@react-navigation/native";
 import { useGT, useMessages } from "gt-react-native";
 import { useEffect, useState } from "react";
@@ -151,14 +151,14 @@ export function useAddedServerSignIn(
       });
     }
   }
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- a timer ends a request no report answers
+  // oxlint-disable-next-line aterus/no-unreasoned-state-sync -- a timer ends a request no report answers
   useEffect(() => {
     if (added === null) return;
     const timer = setTimeout(() => setAdded(null), ADDED_SIGN_IN_LIMIT_MS);
     return () => clearTimeout(timer);
   }, [added]);
   const unshown = signingIn !== null && !signingIn.shown ? signingIn.request : null;
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- a sheet the system never presented reports nothing, so a timer gives up on it
+  // oxlint-disable-next-line aterus/no-unreasoned-state-sync -- a sheet the system never presented reports nothing, so a timer gives up on it
   useEffect(() => {
     if (unshown === null) return;
     const timer = setTimeout(() => setSigningIn(null), ADDED_SIGN_IN_LIMIT_MS);

@@ -1,9 +1,9 @@
-import { CommandId, EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import { CommandId, EnvironmentId, ProjectId, ThreadId } from "@aterus/contracts/baseSchemas";
 import {
   OrchestrationV2ThreadShellJson,
   type OrchestrationV2ShellSnapshot,
-} from "@t3tools/contracts/orchestrationV2";
-import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+} from "@aterus/contracts/orchestrationV2";
+import { ProviderInstanceId } from "@aterus/contracts/providerInstance";
 import { describe, expect, it } from "@effect/vitest";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
@@ -190,7 +190,7 @@ describe("stored shell cache decoding", () => {
       parentThreadId: null,
       relationshipToParent: null,
     },
-    branch: "t3/feature",
+    branch: "aterus/feature",
     titleRegeneration: null,
     providerInstanceHistory: [PROVIDER_INSTANCE_ID],
     pendingBackgroundTasks: [],

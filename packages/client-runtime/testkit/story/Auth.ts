@@ -1,4 +1,4 @@
-import { EnvironmentId, type ClientConnectionMethod } from "@t3tools/contracts/baseSchemas";
+import { EnvironmentId, type ClientConnectionMethod } from "@aterus/contracts/baseSchemas";
 import { expect } from "@effect/vitest";
 import * as Clock from "effect/Clock";
 import * as Deferred from "effect/Deferred";
@@ -80,7 +80,7 @@ const takeCountSnapshot = (state: ClientStoryState, ref: HostRef): CountSnapshot
   const host = state.host(ref);
   const byPath = (path: string) => host.httpRequests.filter((r) => r.pathname === path).length;
   return {
-    descriptorFetches: byPath("/.well-known/t3/environment"),
+    descriptorFetches: byPath("/.well-known/aterus/environment"),
     wsTicketFetches: byPath("/api/auth/websocket-ticket/rpc"),
     tokenExchanges: byPath("/oauth/token"),
     hostHttpRequests: host.httpRequests.length,

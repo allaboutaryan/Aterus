@@ -1,4 +1,4 @@
-import { T3CHAT_PLAN_TUNNEL_LIMITS } from "@t3tools/contracts/relay";
+import { AterusCHAT_PLAN_TUNNEL_LIMITS } from "@aterus/contracts/relay";
 import { TriangleAlertIcon } from "lucide-react";
 import { mSource, msg, T, useGT } from "gt-react";
 import type { ReactNode } from "react";
@@ -13,25 +13,25 @@ import { Skeleton } from "../ui/skeleton";
 // Above this, one slot per tunnel is too thin to read, so the bar fills instead.
 const MAX_SEGMENTS = 10;
 
-export const T3CHAT_SUBSCRIPTION_URL = "https://t3.chat/settings/subscription";
+export const AterusCHAT_SUBSCRIPTION_URL = "https://t3.chat/settings/subscription";
 
 /** Components pass `useMessages()` so the copy follows a language switch. */
 export function tunnelUpgradeCopy(
   upgrade: Exclude<ManagedTunnelUpgrade, null>,
   resolve: MessageResolver = mSource,
 ): string {
-  const { pro, premier } = T3CHAT_PLAN_TUNNEL_LIMITS;
+  const { pro, premier } = AterusCHAT_PLAN_TUNNEL_LIMITS;
   switch (upgrade) {
     case "link":
       return resolve(
-        msg`Link T3 Chat Pro for up to ${{ pro }} tunnels, or Premier for up to ${{ premier }}.`,
+        msg`Link Aterus Chat Pro for up to ${{ pro }} tunnels, or Premier for up to ${{ premier }}.`,
       );
     case "pro":
       return resolve(
-        msg`Upgrade to T3 Chat Pro for up to ${{ pro }} tunnels, or Premier for up to ${{ premier }}.`,
+        msg`Upgrade to Aterus Chat Pro for up to ${{ pro }} tunnels, or Premier for up to ${{ premier }}.`,
       );
     case "premier":
-      return resolve(msg`Upgrade to T3 Chat Premier for up to ${{ premier }} tunnels.`);
+      return resolve(msg`Upgrade to Aterus Chat Premier for up to ${{ premier }} tunnels.`);
   }
 }
 
@@ -72,7 +72,7 @@ export function TunnelUsageMeter({
       </div>
       <div
         role="meter"
-        aria-label={gt`T3 Connect tunnels in use`}
+        aria-label={gt`Aterus Connect tunnels in use`}
         aria-valuemin={0}
         aria-valuemax={limit}
         aria-valuenow={used}
@@ -112,14 +112,14 @@ export function TunnelLimitAlert({
   const action =
     upgrade === "link" && onLinkT3Chat ? (
       <Button size="sm" onClick={onLinkT3Chat}>
-        <T>Link T3 Chat</T>
+        <T>Link Aterus Chat</T>
       </Button>
     ) : upgrade === "pro" || upgrade === "premier" ? (
       <Button
         size="sm"
-        render={<a href={T3CHAT_SUBSCRIPTION_URL} target="_blank" rel="noopener noreferrer" />}
+        render={<a href={AterusCHAT_SUBSCRIPTION_URL} target="_blank" rel="noopener noreferrer" />}
       >
-        <T>Upgrade on T3 Chat</T>
+        <T>Upgrade on Aterus Chat</T>
       </Button>
     ) : onManageTunnels ? (
       <Button size="sm" variant="outline" onClick={onManageTunnels}>
@@ -134,9 +134,9 @@ export function TunnelLimitAlert({
       </AlertTitle>
       <AlertDescription>
         {upgrade === "link"
-          ? gt`Switch to Tailscale or get more tunnels by linking your T3 Chat sub (sorry!)`
+          ? gt`Switch to Tailscale or get more tunnels by linking your Aterus Chat sub (sorry!)`
           : upgrade
-            ? gt`Switch to Tailscale or get more tunnels by upgrading your T3 Chat sub (sorry!)`
+            ? gt`Switch to Tailscale or get more tunnels by upgrading your Aterus Chat sub (sorry!)`
             : gt`Switch to Tailscale or deregister an environment you no longer use (sorry!)`}
       </AlertDescription>
       {action ? <AlertAction>{action}</AlertAction> : null}

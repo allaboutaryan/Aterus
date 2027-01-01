@@ -2,34 +2,34 @@ import { RegistryContext, useAtomValue } from "@effect/atom-react";
 import {
   collectComposerModelMentions,
   composerModelMentionsToPlainText,
-} from "@t3tools/client-runtime/composer-model-mentions";
-import { queuedRunEditBlockedReason } from "@t3tools/client-runtime/queued-run-edit";
-import { atomCommandFailureMessage } from "@t3tools/client-runtime/state/runtime";
-import { queuedRunMoves } from "@t3tools/client-runtime/state/thread-workflows";
+} from "@aterus/client-runtime/composer-model-mentions";
+import { queuedRunEditBlockedReason } from "@aterus/client-runtime/queued-run-edit";
+import { atomCommandFailureMessage } from "@aterus/client-runtime/state/runtime";
+import { queuedRunMoves } from "@aterus/client-runtime/state/thread-workflows";
 import {
   resolveUserMessagePresentation,
   withoutVoiceReferences,
-} from "@t3tools/client-runtime/user-message";
-import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
+} from "@aterus/client-runtime/user-message";
+import { AuthOrchestrationOperateScope } from "@aterus/contracts/auth";
 import type {
   EnvironmentId,
   RunId,
   ScheduledTaskId,
   ThreadId,
-} from "@t3tools/contracts/baseSchemas";
-import { assistantCitationsToPlainText } from "@t3tools/shared/assistantCitations";
+} from "@aterus/contracts/baseSchemas";
+import { assistantCitationsToPlainText } from "@aterus/shared/assistantCitations";
 import {
   isAttachmentOnlyBootstrapPrompt,
   replaceComposerContextReferences,
   stripAttachmentOnlyBootstrapPrompt,
-} from "@t3tools/shared/composerContextReferences";
+} from "@aterus/shared/composerContextReferences";
 import {
   collectComposerInlineTokens,
   composerFileLinksToPlainText,
   restoreTrailingTokenSpace,
-} from "@t3tools/shared/composerInlineTokens";
-import { markdownMathRanges } from "@t3tools/shared/markdownMath";
-import { T3UIKit } from "app-t3uikit";
+} from "@aterus/shared/composerInlineTokens";
+import { markdownMathRanges } from "@aterus/shared/markdownMath";
+import { AterusUIKit } from "app-t3uikit";
 import * as Atom from "effect/reactivity/Atom";
 import { msg, plural, part } from "gt-i18n";
 import { useEffect, useRef, useState } from "react";
@@ -292,9 +292,9 @@ function ThreadQueue(props: { readonly target: QueueTarget }) {
                       environmentId={target.environmentId}
                       scheduledTaskId={presentation?.scheduledTaskId}
                     />
-                  ) : attribution === "t3code" ? (
+                  ) : attribution === "aterus" ? (
                     <Text fontSize={11} fontWeight="medium" color={theme.muted}>
-                      {m(msg("Sent by T3 Code"))}
+                      {m(msg("Sent by Aterus"))}
                     </Text>
                   ) : null}
                   <Text
@@ -395,8 +395,8 @@ function ThreadQueue(props: { readonly target: QueueTarget }) {
   );
 }
 
-let native: T3UIKit | undefined;
-const uikit = () => (native ??= new T3UIKit());
+let native: AterusUIKit | undefined;
+const uikit = () => (native ??= new AterusUIKit());
 let sheet: ViewController | undefined;
 
 /** Opens the native "Queued" sheet for a thread. Its React root is created once and reused. */

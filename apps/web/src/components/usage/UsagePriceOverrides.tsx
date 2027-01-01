@@ -1,6 +1,6 @@
 import { useAtomValue } from "@effect/atom-react";
-import { AuthSettingsWriteScope, sessionGrantsScope } from "@t3tools/contracts/auth";
-import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { AuthSettingsWriteScope, sessionGrantsScope } from "@aterus/contracts/auth";
+import type { EnvironmentId } from "@aterus/contracts/baseSchemas";
 import { ChevronDownIcon, PlusIcon, RotateCcwIcon, XIcon } from "lucide-react";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
@@ -12,7 +12,7 @@ import { environmentPresentations } from "../../state/presentation";
 import { serverEnvironment } from "../../state/server";
 import { environmentSession, readEnvironmentScope } from "../../state/session";
 import { useAtomCommand } from "../../state/use-atom-command";
-import type { EnvironmentUsageStatus } from "@t3tools/client-runtime/state/usage-selection";
+import type { EnvironmentUsageStatus } from "@aterus/client-runtime/state/usage-selection";
 import { Button } from "../ui/button";
 import {
   Dialog,

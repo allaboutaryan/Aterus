@@ -1,14 +1,14 @@
-import { canShareWithGuest } from "@t3tools/client-runtime/state/guest-share";
-import { threadRuntimeCanArchive } from "@t3tools/client-runtime/state/models";
-import { threadCanChangeProject } from "@t3tools/client-runtime/state/peerLinks";
-import { homeProjectGroupOrder } from "@t3tools/client-runtime/state/home-project-scopes";
+import { canShareWithGuest } from "@aterus/client-runtime/state/guest-share";
+import { threadRuntimeCanArchive } from "@aterus/client-runtime/state/models";
+import { threadCanChangeProject } from "@aterus/client-runtime/state/peerLinks";
+import { homeProjectGroupOrder } from "@aterus/client-runtime/state/home-project-scopes";
 import {
   sameProjectGroupOrder,
   sortProjectsByGroupOrder,
-} from "@t3tools/client-runtime/state/project-grouping";
-import { quietThreadShellList } from "@t3tools/client-runtime/state/threads";
+} from "@aterus/client-runtime/state/project-grouping";
+import { quietThreadShellList } from "@aterus/client-runtime/state/threads";
 import { RegistryContext, useAtomValue } from "@effect/atom-react";
-import { runAtomCommand } from "@t3tools/client-runtime/state/runtime";
+import { runAtomCommand } from "@aterus/client-runtime/state/runtime";
 import {
   claimThreadOpen,
   filterSearchableThreads,
@@ -17,11 +17,11 @@ import {
   threadSearchSubject,
   type EnvironmentThreadSearchMatch,
   type ShownOrder,
-} from "@t3tools/client-runtime/state/thread-search";
-import { pickTriageEnvironment } from "@t3tools/client-runtime/state/triage-target";
-import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
-import type { ScopedThreadRef } from "@t3tools/contracts/environment";
-import { THREAD_JUMP_KEYBINDING_COMMANDS } from "@t3tools/contracts/keybindings";
+} from "@aterus/client-runtime/state/thread-search";
+import { pickTriageEnvironment } from "@aterus/client-runtime/state/triage-target";
+import type { EnvironmentId } from "@aterus/contracts/baseSchemas";
+import type { ScopedThreadRef } from "@aterus/contracts/environment";
+import { THREAD_JUMP_KEYBINDING_COMMANDS } from "@aterus/contracts/keybindings";
 import {
   foldSearchQuery,
   isMessageWordMatch,
@@ -30,10 +30,10 @@ import {
   projectSearchPathTerm,
   rankMessageMatches,
   threadRecentUse,
-} from "@t3tools/shared/paletteSearch";
-import { searchMatchHintLabel } from "@t3tools/shared/paletteSearchCopy";
-import { POP_DIRECTIONAL_ISOLATE, textDirectionIsolate } from "@t3tools/shared/textDirection";
-import { T3UIKit } from "app-t3uikit";
+} from "@aterus/shared/paletteSearch";
+import { searchMatchHintLabel } from "@aterus/shared/paletteSearchCopy";
+import { POP_DIRECTIONAL_ISOLATE, textDirectionIsolate } from "@aterus/shared/textDirection";
+import { AterusUIKit } from "app-t3uikit";
 import * as Atom from "effect/reactivity/Atom";
 import { msg } from "gt-i18n";
 import {
@@ -961,8 +961,8 @@ const paletteThreadShellsAtom = quietThreadShellList(
   { followOpens: true },
 );
 
-let nativeUIKit: T3UIKit | undefined;
-const uikit = () => (nativeUIKit ??= new T3UIKit());
+let nativeUIKit: AterusUIKit | undefined;
+const uikit = () => (nativeUIKit ??= new AterusUIKit());
 let paletteController: ViewController | undefined;
 
 export function registerCommandPaletteCommandRunner(

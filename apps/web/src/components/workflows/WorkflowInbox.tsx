@@ -5,7 +5,7 @@ import { LegendList, type LegendListRef } from "@legendapp/list/react";
 import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
-} from "@t3tools/client-runtime/state/runtime";
+} from "@aterus/client-runtime/state/runtime";
 import {
   allWorkflowRunNodes,
   groupWorkflowRuns,
@@ -16,15 +16,15 @@ import {
   type WorkflowQuestionChoice,
   type WorkflowRunNode,
   withWorkflowRun,
-} from "@t3tools/client-runtime/workflows";
-import { scopeThreadRef } from "@t3tools/client-runtime/environment";
-import { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
+} from "@aterus/client-runtime/workflows";
+import { scopeThreadRef } from "@aterus/client-runtime/environment";
+import { EnvironmentId, ThreadId } from "@aterus/contracts/baseSchemas";
 import {
   type WorkflowRunReference,
   type WorkflowRunSubject,
   type WorkflowStep,
   WorkflowRequestError,
-} from "@t3tools/contracts/workflow";
+} from "@aterus/contracts/workflow";
 import { useMessages, part, plural, T, useGT, Var } from "gt-react";
 import {
   ArrowLeftIcon,
@@ -44,7 +44,7 @@ import { useStableCallback } from "../../hooks/useStableCallback";
 import { resolveShortcutCommand } from "../../keybindings";
 import { latinLetterKey } from "../../lib/surfaceShortcutKey";
 import { cn, isMacPlatform } from "../../lib/utils";
-import { formatRelativeTimeLabel } from "@t3tools/client-runtime/relative-time";
+import { formatRelativeTimeLabel } from "@aterus/client-runtime/relative-time";
 import { appAtomRegistry } from "../../rpc/atomRegistry";
 import { useEnvironmentQuery } from "../../state/query";
 import { primaryServerKeybindingsAtom, serverEnvironment } from "../../state/server";
@@ -100,7 +100,8 @@ const workflowReasonsAtom = Atom.family((_environmentId: EnvironmentId) =>
 const EVERY_KIND = "*";
 const EVERY_WORKFLOW = "";
 const SKELETON_ROWS = Array.from({ length: 14 }, (_, index) => index);
-const WORKFLOWS_GUIDE_URL = "https://github.com/pingdotgg/t3code/blob/main/docs/user/workflows.md";
+const WORKFLOWS_GUIDE_URL =
+  "https://github.com/allaboutaryan/Aterus/blob/main/docs/user/workflows.md";
 
 const isEditable = (target: EventTarget | null) =>
   target instanceof HTMLElement &&
@@ -906,7 +907,7 @@ export function WorkflowInbox({
           : null,
     );
   });
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- subscribes to document keys and focus for the list's shortcuts and their hints
+  // oxlint-disable-next-line aterus/no-unreasoned-state-sync -- subscribes to document keys and focus for the list's shortcuts and their hints
   useEffect(() => {
     // Focus that leaves for another element is told by that element's focusin.
     const later = (event: FocusEvent) => {
@@ -921,7 +922,7 @@ export function WorkflowInbox({
       document.removeEventListener("focusout", later);
     };
   }, []);
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- returns DOM focus to what opened a layer once the layer has closed and that element is no longer inert or hidden
+  // oxlint-disable-next-line aterus/no-unreasoned-state-sync -- returns DOM focus to what opened a layer once the layer has closed and that element is no longer inert or hidden
   useEffect(() => {
     const target = refocusUnderLinked.current;
     if (target === null || target.closest("[inert],[hidden]") !== null) return;
@@ -943,7 +944,7 @@ export function WorkflowInbox({
       void list.current.scrollIndexIntoView({ index: currentIndex, animated: false });
     }
   };
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- moves the DOM scroller only when the picked row changes
+  // oxlint-disable-next-line aterus/no-unreasoned-state-sync -- moves the DOM scroller only when the picked row changes
   useEffect(scrollToPick);
   const handleListLoad = () => {
     listLoaded.current = true;

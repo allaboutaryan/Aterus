@@ -1,4 +1,4 @@
-import { newProviderEnvironments, newProviderOptions } from "@t3tools/client-runtime/new-provider";
+import { newProviderEnvironments, newProviderOptions } from "@aterus/client-runtime/new-provider";
 import { useMessages, T, useGT } from "gt-react-native";
 import {
   type ProviderAccountRow,
@@ -6,7 +6,7 @@ import {
   providerRowNote,
   providerRowVersion,
   providersReadOnlyNote,
-} from "@t3tools/client-runtime/providers-matrix";
+} from "@aterus/client-runtime/providers-matrix";
 import { useNavigation } from "@react-navigation/native";
 import { useState } from "react";
 import { View } from "react-native";

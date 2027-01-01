@@ -1,28 +1,28 @@
 import { requireNativeModule } from "expo";
 import { getMessages, msg } from "gt-react-native";
-import { translatableError } from "@t3tools/client-runtime/errors";
-import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { translatableError } from "@aterus/client-runtime/errors";
+import type { EnvironmentId } from "@aterus/contracts/baseSchemas";
 import {
   PROVIDER_SEND_TURN_MAX_ATTACHMENTS,
   PROVIDER_SEND_TURN_MAX_FILE_BYTES,
   PROVIDER_SEND_TURN_MAX_IMAGE_BYTES,
-} from "@t3tools/contracts/chatAttachment";
+} from "@aterus/contracts/chatAttachment";
 import {
   type ComposerContextRecord,
   COMPOSER_CONTEXT_MAX_RECORDS,
-} from "@t3tools/contracts/composerContext";
-import type { ComposerContextClipboardFragment } from "@t3tools/contracts/composerContextClipboard";
+} from "@aterus/contracts/composerContext";
+import type { ComposerContextClipboardFragment } from "@aterus/contracts/composerContextClipboard";
 import {
   decodeComposerContextClipboardHtml,
   decodeComposerContextFragment,
   encodeComposerContextFragment,
-} from "@t3tools/shared/composerContextClipboard";
+} from "@aterus/shared/composerContextClipboard";
 import {
   threadContextsOutsideEnvironment,
   threadLinkContextReferences,
-} from "@t3tools/shared/composerContextReferences";
-import { executeAtomQuery, squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
-import { resolveAssetUrl } from "@t3tools/client-runtime/state/assets";
+} from "@aterus/shared/composerContextReferences";
+import { executeAtomQuery, squashAtomCommandFailure } from "@aterus/client-runtime/state/runtime";
+import { resolveAssetUrl } from "@aterus/client-runtime/state/assets";
 import * as Option from "effect/Option";
 import { appAtomRegistry } from "../state/atom-registry";
 import { assetEnvironment } from "../state/assets";
@@ -62,7 +62,7 @@ const nativeClipboard = () =>
       fragment: string,
       expectedText?: string,
     ) => Promise<void>;
-  }>("T3ComposerEditor");
+  }>("AterusComposerEditor");
 
 export function writeComposerContextClipboard(
   text: string,

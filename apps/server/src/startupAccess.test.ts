@@ -6,8 +6,8 @@ import type * as NodeOS from "node:os";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { describe, expect, it } from "@effect/vitest";
-import type { ServerDirectEndpoint } from "@t3tools/contracts/server";
-import * as HostProcess from "@t3tools/shared/HostProcess";
+import type { ServerDirectEndpoint } from "@aterus/contracts/server";
+import * as HostProcess from "@aterus/shared/HostProcess";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
@@ -224,7 +224,7 @@ describe("headlessServeOutput", () => {
     ).pipe(
       Layer.provide(
         ServerConfig.layerTest(process.cwd(), {
-          prefix: "t3code-startup-access-test-",
+          prefix: "aterus-startup-access-test-",
         }).pipe(Layer.provide(NodeServices.layer)),
       ),
     );
@@ -394,9 +394,9 @@ describe("headlessServeOutput", () => {
       expect(text).not.toContain("oken");
       expect(text).toBe(
         [
-          "T3 Code server is ready.",
+          "Aterus server is ready.",
           "Connection string: http://127.0.0.1:3773",
-          "Run `t3 pair` on this machine to connect a device.",
+          "Run `aterus pair` on this machine to connect a device.",
           "",
         ].join("\n"),
       );
@@ -406,10 +406,10 @@ describe("headlessServeOutput", () => {
     ),
   );
 
-  it.effect("names the service's T3 home in the pair command when it is not the default", () =>
+  it.effect("names the service's Aterus home in the pair command when it is not the default", () =>
     Effect.gen(function* () {
-      const { text } = yield* output(true, { baseDir: "/srv/t3 home" });
-      expect(text).toContain("Run `t3 pair --base-dir '/srv/t3 home'` on this machine");
+      const { text } = yield* output(true, { baseDir: "/srv/aterus home" });
+      expect(text).toContain("Run `aterus pair --base-dir '/srv/aterus home'` on this machine");
     }).pipe(Effect.provideService(HostProcess.HomeDirectory, "/home/tester")),
   );
 });

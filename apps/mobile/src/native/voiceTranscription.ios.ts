@@ -1,7 +1,7 @@
 import * as Schema from "effect/Schema";
 import { requireOptionalNativeModule } from "expo";
 import { getNativeLocales, msg } from "gt-react-native";
-import { translatableMessage } from "@t3tools/client-runtime/errors";
+import { translatableMessage } from "@aterus/client-runtime/errors";
 
 import {
   VoiceTranscriptionError,
@@ -9,7 +9,7 @@ import {
   type PreparedVoiceTranscription,
   type VoiceTranscriber,
   type VoiceTranscriptionOptions,
-} from "@t3tools/client-runtime/voice-input";
+} from "@aterus/client-runtime/voice-input";
 
 interface AppleSpeechModule {
   isAppleSpeechAvailable?: () => boolean;
@@ -17,7 +17,7 @@ interface AppleSpeechModule {
   transcribeWithAppleSpeech: (uri: string, locale: string) => Promise<string>;
 }
 
-const native = requireOptionalNativeModule<AppleSpeechModule>("T3VoiceTranscription");
+const native = requireOptionalNativeModule<AppleSpeechModule>("AterusVoiceTranscription");
 const isVoiceTranscriptionError = Schema.is(VoiceTranscriptionError);
 
 function wrapError(

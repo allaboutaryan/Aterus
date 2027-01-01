@@ -1,5 +1,5 @@
-import { deadlineAfter } from "@t3tools/client-runtime/clock";
-import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { deadlineAfter } from "@aterus/client-runtime/clock";
+import type { EnvironmentId } from "@aterus/contracts/baseSchemas";
 import { useState } from "react";
 
 import { useDeadlinePassed } from "./useDeadline";

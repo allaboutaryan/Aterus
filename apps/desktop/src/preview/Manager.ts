@@ -1,7 +1,7 @@
 // oxlint-disable-next-line effecttsgo/node-builtin-import -- FileSystem.copyFile cannot request an exclusive copy.
 import * as NodeFSP from "node:fs/promises";
 import * as NodeZlib from "node:zlib";
-import { PROVIDER_SEND_TURN_MAX_FILE_BYTES } from "@t3tools/contracts/chatAttachment";
+import { PROVIDER_SEND_TURN_MAX_FILE_BYTES } from "@aterus/contracts/chatAttachment";
 import {
   DesktopPreviewAnnotationVoiceEventSchema,
   DesktopPreviewRecordingInputSchema,
@@ -22,12 +22,12 @@ import {
   type DesktopPreviewRecordingInputEvent,
   type DesktopPreviewScreenshotArtifact,
   type DesktopPreviewTabDefaults,
-} from "@t3tools/contracts/ipc";
-import type { PreviewForwardedShortcut } from "@t3tools/contracts/keybindings";
-import type { PreviewAutomationLoadError } from "@t3tools/contracts/previewAutomation";
-import * as HostProcess from "@t3tools/shared/HostProcess";
-import { matchesKeybindingShortcut, resolveEventKeys } from "@t3tools/shared/keybindings";
-import { normalizePreviewUrl } from "@t3tools/shared/preview";
+} from "@aterus/contracts/ipc";
+import type { PreviewForwardedShortcut } from "@aterus/contracts/keybindings";
+import type { PreviewAutomationLoadError } from "@aterus/contracts/previewAutomation";
+import * as HostProcess from "@aterus/shared/HostProcess";
+import { matchesKeybindingShortcut, resolveEventKeys } from "@aterus/shared/keybindings";
+import { normalizePreviewUrl } from "@aterus/shared/preview";
 import { BrowserWindow, app, type Session, nativeImage, shell, webContents } from "electron";
 import * as Cause from "effect/Cause";
 import * as Clock from "effect/Clock";
@@ -2916,7 +2916,7 @@ const makeNativeOperations = Effect.fn("PreviewManager.makeOperations")(function
               });
             const world = (yield* send("Page.createIsolatedWorld", {
               frameId,
-              worldName: "t3-preview-still-image",
+              worldName: "aterus-preview-still-image",
             })) as { executionContextId?: number } | undefined;
             if (typeof world?.executionContextId !== "number")
               return yield* new PreviewOperationError({
@@ -4266,7 +4266,7 @@ export class PreviewManager extends Context.Service<
       listener: RecordingInputListener,
     ) => Effect.Effect<void, never, Scope.Scope>;
   }
->()("@t3tools/desktop/preview/Manager/PreviewManager") {}
+>()("@aterus/desktop/preview/Manager/PreviewManager") {}
 
 /** @public */
 export const make = Effect.gen(function* PreviewManagerMake() {

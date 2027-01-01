@@ -1,4 +1,4 @@
-import { graphemeSegmenter } from "@t3tools/shared/graphemes";
+import { graphemeSegmenter } from "@aterus/shared/graphemes";
 
 import {
   type GuestShareId,
@@ -14,14 +14,14 @@ import {
   ThreadId,
   TurnItemId,
   TrimmedNonEmptyString,
-} from "@t3tools/contracts/baseSchemas";
+} from "@aterus/contracts/baseSchemas";
 import {
   type ChatAttachment,
   PROVIDER_SEND_TURN_MAX_INPUT_CHARS,
-} from "@t3tools/contracts/chatAttachment";
-import { threadIssueKeysEqual } from "@t3tools/contracts/issue";
-import { managedRuntimeModeCeilingMessage } from "@t3tools/contracts/managedPolicy";
-import type { ModelSelection } from "@t3tools/contracts/modelSelection";
+} from "@aterus/contracts/chatAttachment";
+import { threadIssueKeysEqual } from "@aterus/contracts/issue";
+import { managedRuntimeModeCeilingMessage } from "@aterus/contracts/managedPolicy";
+import type { ModelSelection } from "@aterus/contracts/modelSelection";
 import {
   type OrchestrationV2ThreadLinkMetadata,
   type OrchestrationV2SearchThreadInput,
@@ -75,25 +75,25 @@ import {
   orchestrationV2RunWorkStartedAt,
   RUN_STOPPED_BY_USER_REASON,
   WORKSPACE_MISSING_ERROR_CODE,
-} from "@t3tools/contracts/orchestrationV2";
-import { orchestratorMcpQuestionBlocksSend } from "@t3tools/contracts/orchestratorMcp";
-import { ProviderInstanceId, type ProviderDriverKind } from "@t3tools/contracts/providerInstance";
+} from "@aterus/contracts/orchestrationV2";
+import { orchestratorMcpQuestionBlocksSend } from "@aterus/contracts/orchestratorMcp";
+import { ProviderInstanceId, type ProviderDriverKind } from "@aterus/contracts/providerInstance";
 import {
   ProviderInteractionMode,
   isRuntimeModeAbove,
   RuntimeMode,
-} from "@t3tools/contracts/providerPolicy";
+} from "@aterus/contracts/providerPolicy";
 import {
   type ServerSettings as ServerSettingsValue,
   resolveProviderInstanceEnabled,
   resolveProjectProviderInstanceEnabled,
-} from "@t3tools/contracts/settings";
+} from "@aterus/contracts/settings";
 import {
   type ThreadPullRequestLink,
   type ThreadPullRequestWatch,
   type PullRequestWatchUntil,
   ThreadLinkedPullRequest,
-} from "@t3tools/contracts/threadPullRequest";
+} from "@aterus/contracts/threadPullRequest";
 import {
   latestExecutedRun,
   latestRootProviderFailure,
@@ -102,8 +102,8 @@ import {
   usageLimitBlockedRun,
   usageLimitContinuationChain,
   usageLimitRecoveryResetAt,
-} from "@t3tools/shared/orchestrationV2ThreadError";
-import { canonicalizeGitCafePullRequestUrl } from "@t3tools/source-control-definitions/registry";
+} from "@aterus/shared/orchestrationV2ThreadError";
+import { canonicalizeGitCafePullRequestUrl } from "@aterus/source-control-definitions/registry";
 import { threadPullRequestsOf } from "../sourceControl/threadPullRequests.ts";
 import {
   normalizeThreadPullRequestKey,
@@ -111,11 +111,11 @@ import {
   threadPullRequestKeysEqual,
   legacyThreadPullRequestKey,
 } from "../sourceControl/threadPullRequests.ts";
-import * as KeyedLock from "@t3tools/shared/KeyedLock";
-import { threadToolOverridesEqual } from "@t3tools/shared/agentTools";
-import { modelSelectionsEqual } from "@t3tools/shared/model";
-import { countProjectMonogramGraphemes } from "@t3tools/shared/projectMonogram";
-import { expandAssistantCitationsForProvider } from "@t3tools/shared/assistantCitations";
+import * as KeyedLock from "@aterus/shared/KeyedLock";
+import { threadToolOverridesEqual } from "@aterus/shared/agentTools";
+import { modelSelectionsEqual } from "@aterus/shared/model";
+import { countProjectMonogramGraphemes } from "@aterus/shared/projectMonogram";
+import { expandAssistantCitationsForProvider } from "@aterus/shared/assistantCitations";
 import { modelSwitchSince } from "./modelSwitch.ts";
 import {
   contextBoundaryOrdinal,
@@ -135,13 +135,13 @@ import { outputRequestProblem } from "./runOutput.ts";
 import { BACKGROUND_WORK_REFUSALS, userFacingDispatchErrorMessage } from "./UserFacingErrors.ts";
 import * as WorktreeSetupTracker from "../project/WorktreeSetupTracker.ts";
 import { ServerActivation, withoutParentSpan } from "../serverActivation.ts";
-import { recordThreadOpen } from "@t3tools/shared/paletteSearch";
-import { isSlashCommand } from "@t3tools/shared/composerTrigger";
+import { recordThreadOpen } from "@aterus/shared/paletteSearch";
+import { isSlashCommand } from "@aterus/shared/composerTrigger";
 import {
   isAttachmentOnlyBootstrapPrompt,
   replaceComposerContextReferences,
-} from "@t3tools/shared/composerContextReferences";
-import { voiceMessageDuration } from "@t3tools/shared/speech";
+} from "@aterus/shared/composerContextReferences";
+import { voiceMessageDuration } from "@aterus/shared/speech";
 import {
   backgroundWorkHoldsCompletion,
   backgroundWorkNeedsUserAction,
@@ -149,7 +149,7 @@ import {
   hasPendingBackgroundSubagent,
   isPullRequestWatchTask,
   pendingBackgroundTurnItems,
-} from "@t3tools/shared/orchestrationV2PendingBackgroundWork";
+} from "@aterus/shared/orchestrationV2PendingBackgroundWork";
 import * as Cause from "effect/Cause";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
@@ -200,7 +200,7 @@ import {
   visibleConversationItems,
   visibleDeltaRunOrdinals,
 } from "./ContextHandoffService.ts";
-import { notificationTurnItem } from "@t3tools/provider-core/server/notification";
+import { notificationTurnItem } from "@aterus/provider-core/server/notification";
 import {
   cancelledBeforeStart,
   carriesAwaitedWorkOf,
@@ -235,7 +235,7 @@ import {
 import * as EffectOutbox from "./EffectOutbox.ts";
 import { withCommandMetrics } from "../observability/Metrics.ts";
 import type { OrchestrationEffectRequestV2, PendingOrchestrationEffectV2 } from "./EffectOutbox.ts";
-import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
+import * as IdAllocator from "@aterus/provider-core/server/IdAllocator";
 import * as ThreadCommandExecutor from "./ThreadCommandExecutor.ts";
 import {
   DispatchModeLimit,
@@ -266,8 +266,8 @@ import {
   type ShellSnapshotOptions,
 } from "./ProjectionStore.ts";
 import { ProviderAdapterRegistryV2 } from "./ProviderAdapterRegistry.ts";
-import * as ProviderContinuationRequests from "@t3tools/provider-core/server/ProviderContinuationRequests";
-import { makeProviderFailure } from "@t3tools/provider-core/server/failure";
+import * as ProviderContinuationRequests from "@aterus/provider-core/server/ProviderContinuationRequests";
+import { makeProviderFailure } from "@aterus/provider-core/server/failure";
 import * as RunExecutionService from "./RunExecutionService.ts";
 import { makeInterruptResultTurnItem } from "./runInterruptResult.ts";
 import { BackgroundCompactions } from "./BackgroundCompactionService.ts";
@@ -285,7 +285,7 @@ import {
   delegatedTaskReportRuns,
   monitorUpdateRunIds,
   subagentThreadTitle,
-} from "@t3tools/provider-core/server/subagentProjection";
+} from "@aterus/provider-core/server/subagentProjection";
 import {
   forkableSourceRunStatusError,
   isForkableSourceRunStatus,
@@ -293,7 +293,7 @@ import {
 } from "./ThreadForkService.ts";
 import { canShareGroup, newGroupFor } from "./threadGroups.ts";
 import { planThreadDeletion } from "./ThreadDeletion.ts";
-import type * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
+import type * as ProviderAdapter from "@aterus/provider-core/server/ProviderAdapter";
 import * as ServerSettings from "../serverSettings.ts";
 import { limitRecoveryCommand } from "./usageLimitRecovery.ts";
 
@@ -747,7 +747,7 @@ export interface OrchestratorV2Shape {
 }
 
 export class OrchestratorV2 extends Context.Service<OrchestratorV2, OrchestratorV2Shape>()(
-  "t3/orchestration-v2/Orchestrator/OrchestratorV2",
+  "aterus/orchestration-v2/Orchestrator/OrchestratorV2",
 ) {}
 
 /** Run ordinals can skip values: a queued run moves past newer runs when it starts. */
@@ -980,7 +980,7 @@ const WORKSPACE_PREPARATION_INPUT = "Preparing workspace";
 /** How long automatic settlement waits for a queued turn to start. */
 export const QUEUED_TURN_START_GRACE_MS = 2 * 60 * 1_000;
 const RUNTIME_REQUEST_DELIVERY_FAILED_MESSAGE =
-  "T3 Code could not confirm that your answer reached the agent. If the run stays stuck, stop it and try again.";
+  "Aterus could not confirm that your answer reached the agent. If the run stays stuck, stop it and try again.";
 
 function withoutPreparationResult(
   item: Extract<OrchestrationV2TurnItem, { readonly type: "command_execution" }>,
@@ -7893,7 +7893,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
     readonly text: string;
     readonly attachments: ReadonlyArray<ChatAttachment>;
     readonly context?:
-      | import("@t3tools/contracts/composerContext").OrchestrationMessageContext
+      | import("@aterus/contracts/composerContext").OrchestrationMessageContext
       | undefined;
     readonly createdBy: OrchestrationV2ConversationMessage["createdBy"];
     readonly creationSource: OrchestrationV2ConversationMessage["creationSource"];
@@ -13484,7 +13484,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
             : command.feedbackStatus === "sent"
               ? "completed"
               : "cancelled",
-          title: "Feedback for the T3 team",
+          title: "Feedback for the Aterus team",
           startedAt: existing?.startedAt ?? now,
           completedAt: pending ? null : now,
           updatedAt: now,

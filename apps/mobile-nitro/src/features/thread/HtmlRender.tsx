@@ -2,11 +2,11 @@ import {
   HTML_RENDER_CITE_HEIGHT,
   htmlRenderCitation,
   htmlRenderCiteTop,
-} from "@t3tools/client-runtime/html-render-citation";
+} from "@aterus/client-runtime/html-render-citation";
 import { insertComposerCitation, useComposerQuoteLocked } from "./Composer.tsx";
-import { ASSISTANT_CITATION_MAX_TEXT_LENGTH } from "@t3tools/contracts/assistantCitations";
-import type { AssetResource } from "@t3tools/contracts/assets";
-import type { EnvironmentId, ThreadId, TurnItemId } from "@t3tools/contracts/baseSchemas";
+import { ASSISTANT_CITATION_MAX_TEXT_LENGTH } from "@aterus/contracts/assistantCitations";
+import type { AssetResource } from "@aterus/contracts/assets";
+import type { EnvironmentId, ThreadId, TurnItemId } from "@aterus/contracts/baseSchemas";
 import {
   HTML_RENDER_NATIVE_SELECTION_SCRIPT,
   readHtmlRenderSelection,
@@ -16,8 +16,8 @@ import {
   htmlRenderThemeMessage,
   type HtmlRenderReference,
   type HtmlRenderTheme,
-} from "@t3tools/shared/htmlRender";
-import { themeColorWithAlpha } from "@t3tools/shared/mobileTheme";
+} from "@aterus/shared/htmlRender";
+import { themeColorWithAlpha } from "@aterus/shared/mobileTheme";
 import { msg } from "gt-i18n";
 import { useEffect, useRef, useState } from "react";
 import { type StackNavigationProp, useNavigation, useRoute } from "nitro-ui-navigation";
@@ -40,7 +40,7 @@ const ROW_BOTTOM_MARGIN = 8;
 const ACTION_ROW_HEIGHT = 32;
 const FULL_SCREEN_GUTTER = 16;
 
-const OVERFLOW_MESSAGE_TYPE = "t3-html-render-overflow";
+const OVERFLOW_MESSAGE_TYPE = "aterus-html-render-overflow";
 
 // apps/mobile's HtmlRenderWebView: an inline frame reports whether its page overflows, and only
 // then takes scroll gestures from the timeline.

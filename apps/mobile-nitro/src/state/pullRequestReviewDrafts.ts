@@ -3,7 +3,7 @@ import {
   EMPTY_REVIEW_DRAFT,
   pullRequestReviewKey,
   type ReviewDraft,
-} from "@t3tools/client-runtime/pull-request-review-drafts";
+} from "@aterus/client-runtime/pull-request-review-drafts";
 import { useAtomValue } from "@effect/atom-react";
 import * as Atom from "effect/reactivity/Atom";
 import { msg } from "gt-i18n";
@@ -11,7 +11,7 @@ import { useEffect } from "react";
 
 import { m as mNow } from "../i18n/messages.ts";
 import { onAppStateChange } from "../platform/deviceSignals.ts";
-import { t3Platform } from "../platform/native.ts";
+import { aterusPlatform } from "../platform/native.ts";
 import { appAtomRegistry } from "./registry.ts";
 
 /** apps/mobile's usePullRequestReviewDraft store, kept as a file beside the environment caches. */
@@ -33,7 +33,7 @@ let timer: ReturnType<typeof setTimeout> | undefined;
 let saved: Readonly<Record<string, ReviewDraft>> | undefined;
 
 function load() {
-  loading ??= t3Platform()
+  loading ??= aterusPlatform()
     .readCacheFile(DRAFTS_FILE)
     .then((raw) => {
       saved = decodeReviewDrafts(raw);
@@ -67,7 +67,7 @@ function flush(): Promise<boolean> {
       ),
     );
     try {
-      await t3Platform().writeCacheFile(DRAFTS_FILE, JSON.stringify({ version: 1, drafts }));
+      await aterusPlatform().writeCacheFile(DRAFTS_FILE, JSON.stringify({ version: 1, drafts }));
       saved = current.drafts;
       if (appAtomRegistry.get(state).error !== null)
         appAtomRegistry.set(state, { ...appAtomRegistry.get(state), error: null });

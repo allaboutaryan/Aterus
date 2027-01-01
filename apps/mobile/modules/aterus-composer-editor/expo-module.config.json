@@ -1,0 +1,9 @@
+{
+  "platforms": ["apple", "android"],
+  "apple": {
+    "modules": ["AterusComposerEditorModule"]
+  },
+  "android": {
+    "modules": ["expo.modules.t3composereditor.AterusComposerEditorModule"]
+  }
+}

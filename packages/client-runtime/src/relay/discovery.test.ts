@@ -1,9 +1,9 @@
-import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
-import { ORCHESTRATION_PROTOCOL_VERSION } from "@t3tools/contracts/environment";
+import { EnvironmentId } from "@aterus/contracts/baseSchemas";
+import { ORCHESTRATION_PROTOCOL_VERSION } from "@aterus/contracts/environment";
 import type {
   RelayClientEnvironmentRecord,
   RelayEnvironmentStatusResponse,
-} from "@t3tools/contracts/relay";
+} from "@aterus/contracts/relay";
 import { describe, expect, it } from "@effect/vitest";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
@@ -526,7 +526,7 @@ describe("RelayEnvironmentDiscovery", () => {
   );
 
   it.effect(
-    "sees a host updated in the background when its T3 Connect registration is unchanged",
+    "sees a host updated in the background when its Aterus Connect registration is unchanged",
     () =>
       Effect.gen(function* () {
         const harness = yield* makeHarness();

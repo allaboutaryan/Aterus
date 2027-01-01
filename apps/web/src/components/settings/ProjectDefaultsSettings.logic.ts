@@ -1,7 +1,7 @@
-import type { ProjectId } from "@t3tools/contracts/baseSchemas";
-import type { ModelSelection } from "@t3tools/contracts/modelSelection";
-import type { ServerProvider } from "@t3tools/contracts/server";
-import type { UnifiedSettings } from "@t3tools/contracts/settings";
+import type { ProjectId } from "@aterus/contracts/baseSchemas";
+import type { ModelSelection } from "@aterus/contracts/modelSelection";
+import type { ServerProvider } from "@aterus/contracts/server";
+import type { UnifiedSettings } from "@aterus/contracts/settings";
 import { mSource, msg } from "gt-react";
 
 import { resolveEffectiveDefaultModelSelection } from "../../modelSelection";

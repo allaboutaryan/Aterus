@@ -1,4 +1,4 @@
-import { threadSearchMatchKey } from "@t3tools/client-runtime/state/thread-search";
+import { threadSearchMatchKey } from "@aterus/client-runtime/state/thread-search";
 import {
   areAllVisibleThreadsSelected,
   beginThreadSelectionDelete,
@@ -11,11 +11,11 @@ import {
   threadSelectionKey,
   toggleSelectAllThreads,
   toggleThreadSelection,
-} from "@t3tools/client-runtime/state/thread-selection";
-import { presentThreadShell } from "@t3tools/client-runtime/state/models";
+} from "@aterus/client-runtime/state/thread-selection";
+import { presentThreadShell } from "@aterus/client-runtime/state/models";
 import * as DateTime from "effect/DateTime";
 import * as Schema from "effect/Schema";
-import { planPinnedReorder } from "@t3tools/client-runtime/state/thread-sort";
+import { planPinnedReorder } from "@aterus/client-runtime/state/thread-sort";
 import {
   createPendingThreadOrder,
   createThreadMovePlanner,
@@ -24,7 +24,7 @@ import {
   reconcilePendingThreadOrder,
   type PendingThreadOrder,
 } from "./threadOrder";
-import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
+import type { EnvironmentThreadShell } from "@aterus/client-runtime/state/shell";
 import {
   CommandId,
   EnvironmentId,
@@ -32,9 +32,9 @@ import {
   ProjectId,
   RunId,
   ThreadId,
-} from "@t3tools/contracts/baseSchemas";
-import { OrchestrationV2ThreadShell } from "@t3tools/contracts/orchestrationV2";
-import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+} from "@aterus/contracts/baseSchemas";
+import { OrchestrationV2ThreadShell } from "@aterus/contracts/orchestrationV2";
+import { ProviderInstanceId } from "@aterus/contracts/providerInstance";
 import type { MenuAction } from "@react-native-menu/menu";
 import { mSource } from "gt-react-native";
 import { describe, expect, it, vi } from "vite-plus/test";
@@ -52,7 +52,7 @@ import {
   resolveThreadListWokeAt,
   threadListRowsAreEqual,
   threadHasUnseenCompletion,
-} from "@t3tools/client-runtime/state/thread-list";
+} from "@aterus/client-runtime/state/thread-list";
 
 const environmentId = EnvironmentId.make("environment-1");
 const decodeThreadShell = Schema.decodeUnknownSync(OrchestrationV2ThreadShell);
@@ -1411,7 +1411,7 @@ describe("thread list search filtering and multi-environment metadata", () => {
       environmentId: null,
       searchQuery: "beebox compaction",
       now: NOW,
-      projectTitleByKey: new Map([[`${envBee}:${listed.projectId}`, "t3code"]]),
+      projectTitleByKey: new Map([[`${envBee}:${listed.projectId}`, "aterus"]]),
       environmentLabelById: new Map([
         [environmentId, "MacBook"],
         [envBee, "BeeBox"],

@@ -1,7 +1,7 @@
 import type {
   ThreadLinkedPullRequest,
   ThreadPullRequestKey,
-} from "@t3tools/contracts/threadPullRequest";
+} from "@aterus/contracts/threadPullRequest";
 
 /**
  * Frozen for migrations 050 and 064: the change request URL parsing and key normalization they

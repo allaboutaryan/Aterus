@@ -2,14 +2,14 @@ import {
   scopeProjectRef,
   scopeThreadRef,
   scopedThreadKey,
-} from "@t3tools/client-runtime/environment";
+} from "@aterus/client-runtime/environment";
 import {
   BearerConnectionCredential,
   BearerConnectionProfile,
   BearerConnectionRegistration,
   BearerConnectionTarget,
-} from "@t3tools/client-runtime/connection";
-import { runAtomCommand } from "@t3tools/client-runtime/state/runtime";
+} from "@aterus/client-runtime/connection";
+import { runAtomCommand } from "@aterus/client-runtime/state/runtime";
 import {
   EnvironmentId,
   EventId,
@@ -19,20 +19,20 @@ import {
   RunId,
   ThreadId,
   TurnItemId,
-} from "@t3tools/contracts/baseSchemas";
+} from "@aterus/contracts/baseSchemas";
 import {
   ORCHESTRATION_V2_WS_METHODS,
   type OrchestrationV2ProviderThread,
   type OrchestrationV2ThreadLaunchInput,
-} from "@t3tools/contracts/orchestrationV2";
-import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
-import { WS_METHODS } from "@t3tools/contracts/rpc";
-import { DEFAULT_CLIENT_SETTINGS } from "@t3tools/contracts/settings";
+} from "@aterus/contracts/orchestrationV2";
+import { ProviderDriverKind, ProviderInstanceId } from "@aterus/contracts/providerInstance";
+import { WS_METHODS } from "@aterus/contracts/rpc";
+import { DEFAULT_CLIENT_SETTINGS } from "@aterus/contracts/settings";
 import {
   COMPOSER_CONTEXT_CLIPBOARD_MIME,
   decodeComposerContextFragment,
-} from "@t3tools/shared/composerContextClipboard";
-import { formatComposerContextReference } from "@t3tools/shared/composerContextReferences";
+} from "@aterus/shared/composerContextClipboard";
+import { formatComposerContextReference } from "@aterus/shared/composerContextReferences";
 import type * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
 import * as Schema from "effect/Schema";
@@ -362,7 +362,7 @@ it("a waiting send follows Auto balance to another machine, but not a project sw
 
   using _files = answerRpc(WS_METHODS.projectsReadFile, () =>
     Effect.succeed({
-      relativePath: "t3.json",
+      relativePath: "aterus.json",
       contents: "",
       byteLength: 0,
       truncated: false,
@@ -1190,7 +1190,7 @@ it("pastes oversized local files as path chips in full access and keeps the limi
   }
   await vi.waitFor(() =>
     expect(readComposerDraftPrompt(threadRef)).toMatch(
-      /^check this \[note\.txt\]\(t3-context:\/\/v1\/file\/[^)]+\) \[Fight Night Round 3 \(USA\)\.7z\]\(\/tmp\/Fight%20Night%20Round%203%20%28USA%29\.7z\) please$/,
+      /^check this \[note\.txt\]\(aterus-context:\/\/v1\/file\/[^)]+\) \[Fight Night Round 3 \(USA\)\.7z\]\(\/tmp\/Fight%20Night%20Round%203%20%28USA%29\.7z\) please$/,
     ),
   );
   await act(() => {
@@ -1284,7 +1284,7 @@ it("a delegated thread names its source by the environment's current name in bot
   // The source was renamed after it delegated, and this client is connected to it.
   const delegated = {
     ...threadWithHistory("thread-delegated", 1),
-    linkOrigin: { sessionId: "session-source", label: "T3 Code · old-name", access: "full-access" },
+    linkOrigin: { sessionId: "session-source", label: "Aterus · old-name", access: "full-access" },
     delegatedFrom: {
       environmentId: ENVIRONMENT_ID,
       threadId: ThreadId.make("parent"),
@@ -1643,7 +1643,7 @@ async function openBootstrapThread(codex: Record<string, unknown>) {
   return stack.move();
 }
 
-// `t3` in a folder makes one empty thread there on Codex, whether or not Codex is installed.
+// `aterus` in a folder makes one empty thread there on Codex, whether or not Codex is installed.
 it("the empty thread the server made on Codex uses the agent that is set up", async () => {
   await using _app = await openBootstrapThread({
     ...CODEX_PROVIDER,

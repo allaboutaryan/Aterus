@@ -1,4 +1,4 @@
-import type { KeybindingCommand } from "@t3tools/contracts/keybindings";
+import type { KeybindingCommand } from "@aterus/contracts/keybindings";
 
 import { isContextMenuOpen } from "../contextMenuFallback";
 

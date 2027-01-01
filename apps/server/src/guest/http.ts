@@ -1,4 +1,4 @@
-import { isProviderSendTurnSupportedImageMimeType } from "@t3tools/contracts/chatAttachment";
+import { isProviderSendTurnSupportedImageMimeType } from "@aterus/contracts/chatAttachment";
 import {
   GUEST_ATTACHMENT_ROUTE,
   GUEST_COMMAND_OUTPUT_ROUTE,
@@ -14,13 +14,13 @@ import {
   GuestRedeemRequest,
   GuestSubmitRequest,
   guestSessionCookieName,
-} from "@t3tools/contracts/guestShare";
-import { GuestStreamEvent } from "@t3tools/contracts/guestStream";
+} from "@aterus/contracts/guestShare";
+import { GuestStreamEvent } from "@aterus/contracts/guestStream";
 import {
   OrchestrationV2CommandOutputFrame,
   OrchestrationV2GetTurnItemResult,
   OrchestrationV2ThreadHistoryPage,
-} from "@t3tools/contracts/orchestrationV2";
+} from "@aterus/contracts/orchestrationV2";
 import * as ByteSize from "effect/ByteSize";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
@@ -32,7 +32,7 @@ import * as HttpServerResponse from "effect/http/HttpServerResponse";
 import * as Multipart from "effect/http/Multipart";
 import * as HttpIncomingMessage from "effect/http/HttpIncomingMessage";
 
-import { htmlRenderFileName } from "@t3tools/shared/htmlRender";
+import { htmlRenderFileName } from "@aterus/shared/htmlRender";
 
 import { eventStreamResponse } from "../eventStreamResponse.ts";
 import { assetFileResponse, downloadContentDisposition } from "../http.ts";

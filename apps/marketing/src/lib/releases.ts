@@ -1,4 +1,4 @@
-const REPO = "pingdotgg/t3code";
+const REPO = "allaboutaryan/Aterus";
 
 export const RELEASES_URL = `https://github.com/${REPO}/releases`;
 export const NIGHTLY_RELEASES_URL = `${RELEASES_URL}?q=nightly&expanded=true`;
@@ -29,7 +29,7 @@ export interface Release {
 }
 
 function cacheKey(channel: ReleaseChannel) {
-  return `t3code-${channel}-release`;
+  return `aterus-${channel}-release`;
 }
 
 async function fetchJson<T>(url: string): Promise<T> {

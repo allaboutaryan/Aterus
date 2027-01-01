@@ -1,37 +1,37 @@
 import { getMessages, useMessages, msg } from "gt-react";
-import { trimMessageText } from "@t3tools/shared/model";
-import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
+import { trimMessageText } from "@aterus/shared/model";
+import { thrownErrorMessage } from "@aterus/client-runtime/errors";
 
 import { useAtomValue } from "@effect/atom-react";
 import {
   makeQueuedRunEditStore,
   makeQueuedRunsAtom,
   queuedRunEditBlockedReason,
-} from "@t3tools/client-runtime/queued-run-edit";
-import type { ComposerDispatchMode } from "@t3tools/client-runtime/state/composer-dispatch";
-import type { ThreadStructure } from "@t3tools/client-runtime/state/shell";
-import { deriveThreadQueueWorkflowState } from "@t3tools/client-runtime/state/thread-workflows";
-import type { EnvironmentId, MessageId, RunId, ThreadId } from "@t3tools/contracts/baseSchemas";
+} from "@aterus/client-runtime/queued-run-edit";
+import type { ComposerDispatchMode } from "@aterus/client-runtime/state/composer-dispatch";
+import type { ThreadStructure } from "@aterus/client-runtime/state/shell";
+import { deriveThreadQueueWorkflowState } from "@aterus/client-runtime/state/thread-workflows";
+import type { EnvironmentId, MessageId, RunId, ThreadId } from "@aterus/contracts/baseSchemas";
 import {
   PROVIDER_SEND_TURN_MAX_ATTACHMENTS,
   type ChatAttachment,
-} from "@t3tools/contracts/chatAttachment";
+} from "@aterus/contracts/chatAttachment";
 import type {
   ComposerContextRecord,
   EnvironmentContextRecord,
   ResponseContextRecord,
   OrchestrationMessageContext,
   ThreadContextRecord,
-} from "@t3tools/contracts/composerContext";
-import type { ScopedThreadRef } from "@t3tools/contracts/environment";
-import type { PreviewAnnotationPayload } from "@t3tools/contracts/ipc";
-import type { ModelSelection } from "@t3tools/contracts/modelSelection";
-import { scopedThreadKey } from "@t3tools/client-runtime/environment";
+} from "@aterus/contracts/composerContext";
+import type { ScopedThreadRef } from "@aterus/contracts/environment";
+import type { PreviewAnnotationPayload } from "@aterus/contracts/ipc";
+import type { ModelSelection } from "@aterus/contracts/modelSelection";
+import { scopedThreadKey } from "@aterus/client-runtime/environment";
 import {
   restoreAttachmentOnlyBootstrapPrompt,
   stripAttachmentOnlyBootstrapPrompt,
-} from "@t3tools/shared/composerContextReferences";
-import { restoreTrailingTokenSpace } from "@t3tools/shared/composerInlineTokens";
+} from "@aterus/shared/composerContextReferences";
+import { restoreTrailingTokenSpace } from "@aterus/shared/composerInlineTokens";
 import * as Atom from "effect/reactivity/Atom";
 import { useEffect, type RefObject } from "react";
 import { useAssetUrls } from "../../assets/assetUrls";
@@ -51,12 +51,12 @@ import {
   releaseDraftAttachments,
   startAttachmentUpload,
 } from "../../lib/attachmentUploadQueue";
-import { collectComposerPromptInlineTokens } from "@t3tools/client-runtime/composer-editor/mentions";
+import { collectComposerPromptInlineTokens } from "@aterus/client-runtime/composer-editor/mentions";
 import { buildMessageContext, isResponseContextRecord } from "../../lib/composerContextRecords";
 import {
   collectInlineContextIds,
   removeInlineContextReference,
-} from "@t3tools/client-runtime/composer-editor/inline-context-references";
+} from "@aterus/client-runtime/composer-editor/inline-context-references";
 import { readFileAsDataUrl } from "../../lib/imageCompression";
 import type { TerminalContextDraft } from "../../lib/terminalContext";
 import type { ComposerSubmissionIntent } from "../../composer-logic";
@@ -480,7 +480,7 @@ export function useQueuedRunEdit(input: {
     savedEditRun !== undefined &&
     serverProjection !== null &&
     queuedRunEditBlockedReason({ openQuestionCount }) !== null;
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- the saved draft and its message load from outside React
+  // oxlint-disable-next-line aterus/no-unreasoned-state-sync -- the saved draft and its message load from outside React
   useEffect(() => {
     if (savedEditRun === undefined || savedEditMessage === undefined) return;
     if (activeThreadId === null || resumeBlocked) return;

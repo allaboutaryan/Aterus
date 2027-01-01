@@ -1,5 +1,5 @@
 import { FilePasswordPrompt } from "../features/files/FilePasswordPrompt";
-import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
+import { errorDisplayMessage } from "@aterus/client-runtime/errors";
 import { useAtomRefresh, useAtomValue } from "@effect/atom-react";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
@@ -78,7 +78,7 @@ function PdfPreviewSession(props: {
   const refresh = useAtomRefresh(atom);
   const [retrying, setRetrying] = useState(false);
   const closed = useRef(false);
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- a retry that settles after the viewer closes must not start another download
+  // oxlint-disable-next-line aterus/no-unreasoned-state-sync -- a retry that settles after the viewer closes must not start another download
   useEffect(() => {
     closed.current = false;
     return () => {
@@ -104,7 +104,7 @@ function PdfPreviewSession(props: {
   const failure = failed ? Option.getOrNull(AsyncResult.error(prepared))?.cause : undefined;
   const notPdf = props.onNotPdf !== undefined && isFileResponseMismatch(failure);
   const onNotPdf = useEffectEvent(() => props.onNotPdf?.(failure));
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- hands a link that served a web page to the browser once
+  // oxlint-disable-next-line aterus/no-unreasoned-state-sync -- hands a link that served a web page to the browser once
   useEffect(() => {
     if (notPdf) onNotPdf();
   }, [notPdf]);

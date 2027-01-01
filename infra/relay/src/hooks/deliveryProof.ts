@@ -1,12 +1,12 @@
 // A held request is signed again on every delivery attempt, so it never carries a proof from a
 // mint key that environments retired while it waited in the inbox.
-import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
-import { RelayHookDeliveryProofPayload } from "@t3tools/contracts/relay";
+import { EnvironmentId } from "@aterus/contracts/baseSchemas";
+import { RelayHookDeliveryProofPayload } from "@aterus/contracts/relay";
 import {
   normalizeRelayIssuer,
   RELAY_HOOK_DELIVERY_HEADER,
   RELAY_HOOK_DELIVERY_TYP,
-} from "@t3tools/shared/relayJwt";
+} from "@aterus/shared/relayJwt";
 import * as Clock from "effect/Clock";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
@@ -52,7 +52,7 @@ export const signDeliveryProof = (
 ) =>
   sign(mint, {
     iss: normalizeRelayIssuer(input.issuer),
-    aud: `t3-env:${input.environmentId}`,
+    aud: `aterus-env:${input.environmentId}`,
     sub: input.environmentId,
     jti: input.jti,
     environmentId: EnvironmentId.make(input.environmentId),

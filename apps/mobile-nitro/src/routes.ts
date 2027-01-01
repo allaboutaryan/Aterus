@@ -1,23 +1,23 @@
-import type { ScheduledTaskTemplate } from "@t3tools/client-runtime/scheduled-task-templates";
-import type { IssueCandidatesTarget } from "@t3tools/client-runtime/state/issues";
-import type { DefaultBranchConfirmableAction } from "@t3tools/client-runtime/state/vcs";
-import type { AssetResource } from "@t3tools/contracts/assets";
+import type { ScheduledTaskTemplate } from "@aterus/client-runtime/scheduled-task-templates";
+import type { IssueCandidatesTarget } from "@aterus/client-runtime/state/issues";
+import type { DefaultBranchConfirmableAction } from "@aterus/client-runtime/state/vcs";
+import type { AssetResource } from "@aterus/contracts/assets";
 import type {
   EnvironmentId,
   MessageId,
   ProjectId,
   ThreadId,
   TurnItemId,
-} from "@t3tools/contracts/baseSchemas";
-import type { ThreadGroup } from "@t3tools/contracts/orchestrationV2";
-import type { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+} from "@aterus/contracts/baseSchemas";
+import type { ThreadGroup } from "@aterus/contracts/orchestrationV2";
+import type { ProviderInstanceId } from "@aterus/contracts/providerInstance";
 import type {
   PullRequestActor,
   PullRequestListEntry,
   PullRequestReviewPosition,
   PullRequestSummary,
-} from "@t3tools/contracts/pullRequest";
-import type { SourceControlProviderKind } from "@t3tools/contracts/sourceControl";
+} from "@aterus/contracts/pullRequest";
+import type { SourceControlProviderKind } from "@aterus/contracts/sourceControl";
 
 /** The root stack: just the tabs. `Tabs` params open a screen in a tab's stack. */
 export type RootRoutes = {
@@ -429,7 +429,7 @@ export type SettingsRoutes = {
   Legal: undefined;
   Labs: undefined;
   Archive: undefined;
-  /** apps/mobile's ConnectOnboarding: the account's environments, after a T3 Connect sign-in. */
+  /** apps/mobile's ConnectOnboarding: the account's environments, after a Aterus Connect sign-in. */
   ConnectOnboarding: undefined;
   /** Overflow navigation tabs opened from the top of Settings when not pinned to the tab bar. */
   OverflowChats: undefined;

@@ -1,16 +1,16 @@
-import { GuestShareId, MessageId, RunId, TurnItemId } from "@t3tools/contracts/baseSchemas";
+import { GuestShareId, MessageId, RunId, TurnItemId } from "@aterus/contracts/baseSchemas";
 import {
   GUEST_COMMAND_OUTPUT_ROUTE,
   GUEST_HISTORY_ROUTE,
   GUEST_RENDER_ROUTE,
-} from "@t3tools/contracts/guestShare";
-import { GuestStreamEvent, type GuestShareView } from "@t3tools/contracts/guestStream";
+} from "@aterus/contracts/guestShare";
+import { GuestStreamEvent, type GuestShareView } from "@aterus/contracts/guestStream";
 import {
   OrchestrationV2ThreadHistoryPage,
   type OrchestrationV2Run,
   type OrchestrationV2TurnItem,
-} from "@t3tools/contracts/orchestrationV2";
-import { ProviderDriverKind } from "@t3tools/contracts/providerInstance";
+} from "@aterus/contracts/orchestrationV2";
+import { ProviderDriverKind } from "@aterus/contracts/providerInstance";
 import * as DateTime from "effect/DateTime";
 import * as Schema from "effect/Schema";
 import { describe, expect, it, vi } from "vite-plus/test";
@@ -100,12 +100,12 @@ const items: ReadonlyArray<OrchestrationV2TurnItem> = [
   {
     ...itemBase("visual", 2),
     type: "dynamic_tool",
-    toolName: "mcp__t3-code__html_render",
+    toolName: "mcp__aterus-code__html_render",
     input: null,
     output: { htmlRender: { attachmentId: "thread-a-1", title: "Chart", height: 200 } },
   },
   reply("reply", 3, "All checks pass."),
-  // T3 Code sends this itself when a usage limit resets.
+  // Aterus sends this itself when a usage limit resets.
   {
     ...itemBase("resume", 4),
     type: "user_message",
@@ -213,14 +213,14 @@ describe("GuestPage", () => {
     await using screen = await render(<GuestPage />, { container });
 
     await expect.element(screen.getByText("All checks pass.")).toBeVisible();
-    // Screen readers name who wrote each message: the owner, the agent, then T3 Code itself.
+    // Screen readers name who wrote each message: the owner, the agent, then Aterus itself.
     await expect.element(screen.getByText("Continue where you left off.")).toBeInTheDocument();
     expect(
       screen
         .getByRole("heading", { level: 3 })
         .elements()
         .map((heading) => heading.textContent),
-    ).toEqual(["Owner", "T3 Code", "T3 Code"]);
+    ).toEqual(["Owner", "Aterus", "Aterus"]);
     // A finished turn folds its work, as it does for the owner; the command is inside.
     await userEvent.click(screen.getByRole("button", { name: /Worked for/ }));
     await expect.element(screen.getByText("vp run check:changed")).toBeVisible();

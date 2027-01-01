@@ -14,23 +14,23 @@ import {
   RunId,
   ThreadId,
   TurnItemId,
-} from "@t3tools/contracts/baseSchemas";
+} from "@aterus/contracts/baseSchemas";
 import type {
   OrchestrationV2Command,
   OrchestrationV2Run,
   OrchestrationV2TurnItem,
-} from "@t3tools/contracts/orchestrationV2";
-import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
-import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
-import * as McpProviderSessions from "@t3tools/provider-core/server/McpProviderSessions";
-import * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
-import * as ProviderContinuationRequests from "@t3tools/provider-core/server/ProviderContinuationRequests";
-import * as OpenCodeRuntime from "@t3tools/provider-opencode/server/OpenCodeRuntime";
-import * as OpenCode2Adapter from "@t3tools/provider-opencode/server/v2/adapter";
-import * as OpenCode2Client from "@t3tools/provider-opencode/server/v2/OpenCode2Client";
-import * as OpenCode2Server from "@t3tools/provider-opencode/server/v2/OpenCode2Server";
-import * as TestProviderHost from "@t3tools/provider-testing/TestProviderHost";
-import { AgentScope } from "@t3tools/shared/AgentScope";
+} from "@aterus/contracts/orchestrationV2";
+import { ProviderDriverKind, ProviderInstanceId } from "@aterus/contracts/providerInstance";
+import * as IdAllocator from "@aterus/provider-core/server/IdAllocator";
+import * as McpProviderSessions from "@aterus/provider-core/server/McpProviderSessions";
+import * as ProviderAdapter from "@aterus/provider-core/server/ProviderAdapter";
+import * as ProviderContinuationRequests from "@aterus/provider-core/server/ProviderContinuationRequests";
+import * as OpenCodeRuntime from "@aterus/provider-opencode/server/OpenCodeRuntime";
+import * as OpenCode2Adapter from "@aterus/provider-opencode/server/v2/adapter";
+import * as OpenCode2Client from "@aterus/provider-opencode/server/v2/OpenCode2Client";
+import * as OpenCode2Server from "@aterus/provider-opencode/server/v2/OpenCode2Server";
+import * as TestProviderHost from "@aterus/provider-testing/TestProviderHost";
+import { AgentScope } from "@aterus/shared/AgentScope";
 import * as DateTime from "effect/DateTime";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
@@ -331,7 +331,7 @@ it.effect.each([
         Effect.fail(
           new WorktreeRecreateError({
             worktreePath: "/worktrees/gone",
-            branch: "t3/gone",
+            branch: "aterus/gone",
             cause: new Error("branch_checked_out_in_worktree"),
           }),
         ),
@@ -351,7 +351,7 @@ it.effect.each([
       modelSelection,
       runtimeMode: "full-access",
       interactionMode: "default",
-      branch: "t3/gone",
+      branch: "aterus/gone",
       worktreePath: "/worktrees/gone",
       createdBy: "user",
       creationSource: "web",

@@ -2,10 +2,10 @@ import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Record from "effect/Record";
 import * as Schema from "effect/Schema";
-import type { ThreadId } from "@t3tools/contracts/baseSchemas";
-import { PROVIDER_SEND_TURN_MAX_FILE_BYTES } from "@t3tools/contracts/chatAttachment";
-import { OrchestratorMcpFailure } from "@t3tools/contracts/orchestratorMcp";
-import type { PreviewTabId } from "@t3tools/contracts/preview";
+import type { ThreadId } from "@aterus/contracts/baseSchemas";
+import { PROVIDER_SEND_TURN_MAX_FILE_BYTES } from "@aterus/contracts/chatAttachment";
+import { OrchestratorMcpFailure } from "@aterus/contracts/orchestratorMcp";
+import type { PreviewTabId } from "@aterus/contracts/preview";
 import {
   PREVIEW_RECORDING_STOP_TIMEOUT_MS,
   PreviewAutomationRecordingTransferError,
@@ -20,8 +20,8 @@ import {
   type PreviewAutomationSnapshot,
   type PreviewAutomationSnapshotMetadata,
   type PreviewAutomationStatus,
-} from "@t3tools/contracts/previewAutomation";
-import type { ToolActivityIcon } from "@t3tools/contracts/providerRuntime";
+} from "@aterus/contracts/previewAutomation";
+import type { ToolActivityIcon } from "@aterus/contracts/providerRuntime";
 
 import {
   parseAttachmentUuid,
@@ -57,7 +57,7 @@ const invoke = Effect.fn("PreviewToolkit.invoke")(function* <A>(
   tabId?: PreviewTabId,
 ): Effect.fn.Return<
   { result: A; toolIcon?: ToolActivityIcon },
-  import("@t3tools/contracts/previewAutomation").PreviewAutomationError,
+  import("@aterus/contracts/previewAutomation").PreviewAutomationError,
   McpInvocationContext.McpInvocationContext | PreviewAutomationBroker.PreviewAutomationBroker
 > {
   const scope = yield* McpInvocationContext.requireThreadMcpCapability("preview");

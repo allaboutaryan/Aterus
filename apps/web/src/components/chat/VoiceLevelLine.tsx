@@ -37,7 +37,7 @@ export function VoiceLevelLine(props: {
   const prefersReducedMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- draws each microphone level on the canvas as it arrives, without a React render
+  // oxlint-disable-next-line aterus/no-unreasoned-state-sync -- draws each microphone level on the canvas as it arrives, without a React render
   useEffect(() => {
     const canvas = canvasRef.current;
     const context = canvas?.getContext("2d");

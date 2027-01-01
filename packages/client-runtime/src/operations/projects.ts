@@ -1,28 +1,28 @@
 import type { EnvironmentConnectionPhase } from "../connection/presentation.ts";
-import type { CommandId, EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
-import { FilesystemBrowseError } from "@t3tools/contracts/filesystem";
-import type { ProjectMutation, ProjectTrackedFolder } from "@t3tools/contracts/project";
-import type { ServerConfig } from "@t3tools/contracts/server";
-import type { ServerSettings } from "@t3tools/contracts/settings";
+import type { CommandId, EnvironmentId, ProjectId } from "@aterus/contracts/baseSchemas";
+import { FilesystemBrowseError } from "@aterus/contracts/filesystem";
+import type { ProjectMutation, ProjectTrackedFolder } from "@aterus/contracts/project";
+import type { ServerConfig } from "@aterus/contracts/server";
+import type { ServerSettings } from "@aterus/contracts/settings";
 import {
   type SourceControlDiscoveryResult,
   type SourceControlRepositoryInfo,
   SourceControlProviderKind,
-} from "@t3tools/contracts/sourceControl";
+} from "@aterus/contracts/sourceControl";
 import {
   cloneUrlProtocol,
   cloneUrlRepositoryPath,
   isScpLikeCloneUrl,
   withoutScpQuery,
-} from "@t3tools/shared/cloneUrl";
+} from "@aterus/shared/cloneUrl";
 import {
   isAbsolutePath,
   isExplicitRelativePath,
   isHostPath,
   newProjectFolderName,
-} from "@t3tools/shared/path";
-import { parseUrl } from "@t3tools/shared/url";
-import { parseGitRemoteHost } from "@t3tools/source-control-core/shared/definition";
+} from "@aterus/shared/path";
+import { parseUrl } from "@aterus/shared/url";
+import { parseGitRemoteHost } from "@aterus/source-control-core/shared/definition";
 import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
 import * as Order from "effect/Order";

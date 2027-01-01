@@ -1,19 +1,19 @@
 import { expect } from "e2e";
 
-import { test, WEB } from "./t3.ts";
+import { test, WEB } from "./aterus.ts";
 
 test(
   "Going back from Pull Requests reveals the reopened thread in the sidebar",
   WEB,
-  async ({ t3, app, browser, screen }) => {
-    const project = await t3.project("first-project");
-    await t3.project("other-project");
-    const thread = await t3.thread({
+  async ({ aterus, app, browser, screen }) => {
+    const project = await aterus.project("first-project");
+    await aterus.project("other-project");
+    const thread = await aterus.thread({
       project,
       title: "First project conversation",
       messages: ["Resume earlier work"],
     });
-    await t3.open(thread);
+    await aterus.open(thread);
 
     const threadRow = browser.locator(`[data-sidebar-row$=":${thread.threadId}"]`);
     await threadRow.waitFor({ timeout: 120_000 });

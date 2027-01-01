@@ -1,14 +1,14 @@
 import type {
   ProviderApprovalOption,
   ProviderUserInputAnswers,
-} from "@t3tools/contracts/providerPolicy";
-import type { UserInputQuestion } from "@t3tools/contracts/providerRuntime";
-import { isWorkspaceImagePreviewPath } from "@t3tools/shared/filePreview";
-import { resolveT3McpToolId } from "@t3tools/shared/t3McpToolPresentation";
+} from "@aterus/contracts/providerPolicy";
+import type { UserInputQuestion } from "@aterus/contracts/providerRuntime";
+import { isWorkspaceImagePreviewPath } from "@aterus/shared/filePreview";
+import { resolveT3McpToolId } from "@aterus/shared/aterusMcpToolPresentation";
 import {
   MAX_TOOL_OUTPUT_IMAGE_BASE64_LENGTH,
   MAX_TOOL_OUTPUT_IMAGES,
-} from "@t3tools/shared/toolOutput";
+} from "@aterus/shared/toolOutput";
 import * as Option from "effect/Option";
 import * as Predicate from "effect/Predicate";
 import * as Schema from "effect/Schema";
@@ -18,19 +18,19 @@ import * as AcpWireSchema from "effect-acp/schema-v1";
 import {
   ACP_RAW_INPUT_PATH_KEYS,
   acpChangedPathsOfToolCall,
-} from "@t3tools/provider-acp/server/clientPolicy";
+} from "@aterus/provider-acp/server/clientPolicy";
 import type {
   AcpAdapterFlavor,
   AcpApprovalPresentation,
   AcpPromptSteerBoundary,
-} from "@t3tools/provider-acp/server/adapter";
-import { parseElicitationForm } from "@t3tools/provider-acp/server/elicitationForm";
+} from "@aterus/provider-acp/server/adapter";
+import { parseElicitationForm } from "@aterus/provider-acp/server/elicitationForm";
 import {
   extractMcpToolCallIdentity,
   extractPermissionFilePaths,
   type AcpPermissionRequest,
   type AcpToolCallState,
-} from "@t3tools/provider-acp/server/runtimeModel";
+} from "@aterus/provider-acp/server/runtimeModel";
 
 import {
   ANTIGRAVITY_EDIT_DIFF_OMITTED,
@@ -618,7 +618,7 @@ function antigravityClientReadPath(update: {
 
 /**
  * The agent never completes a subagent's `client_view_file` call, then fails every open call
- * with the next unrelated step error. Report reads T3 served as completed instead.
+ * with the next unrelated step error. Report reads Aterus served as completed instead.
  */
 export function makeAntigravityReadRepair() {
   type Outcome = "served" | "refused";
@@ -636,7 +636,7 @@ export function makeAntigravityReadRepair() {
     },
     /**
      * Each `fs/read_text_file` request answers the oldest open read of its path, in order.
-     * Returns the call a served read completes, so T3 can report it without waiting.
+     * Returns the call a served read completes, so Aterus can report it without waiting.
      */
     attempted: (path: string, served: boolean) => {
       const outcome = served ? "served" : "refused";
@@ -717,9 +717,9 @@ function stripAntigravityToolSummary(value: unknown): unknown {
 }
 
 /**
- * agy adds its own `toolSummary` to MCP call arguments. T3 records its MCP results under the
+ * agy adds its own `toolSummary` to MCP call arguments. Aterus records its MCP results under the
  * arguments it received, so the summary is dropped before the shared adapter matches them.
- * Untitled updates cannot be identified and are stripped too; titled non-T3 calls keep it.
+ * Untitled updates cannot be identified and are stripped too; titled non-Aterus calls keep it.
  */
 function withoutT3McpToolSummary(
   update: Extract<

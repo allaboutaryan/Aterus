@@ -14,13 +14,13 @@ import {
   ProviderSessionId,
   ThreadId,
   TurnItemId,
-} from "@t3tools/contracts/baseSchemas";
+} from "@aterus/contracts/baseSchemas";
 import {
   IssueSummariesInput,
   IssueSummary,
   IssueTrackerKind,
   type IssueRef,
-} from "@t3tools/contracts/issue";
+} from "@aterus/contracts/issue";
 import {
   ORCHESTRATION_V2_WS_METHODS,
   OrchestrationV2Command,
@@ -32,22 +32,22 @@ import {
   type OrchestrationV2ProviderCapabilities,
   type OrchestrationV2ProviderSession,
   type OrchestrationV2TurnItem,
-} from "@t3tools/contracts/orchestrationV2";
-import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+} from "@aterus/contracts/orchestrationV2";
+import { ProviderDriverKind, ProviderInstanceId } from "@aterus/contracts/providerInstance";
 import {
   PullRequestRef,
   PullRequestRefreshSignal,
   PullRequestSubscribeRefreshesInput,
   PullRequestSummary,
-} from "@t3tools/contracts/pullRequest";
-import { ReviewDiffPreviewInput, ReviewDiffPreviewResult } from "@t3tools/contracts/review";
-import { WS_METHODS } from "@t3tools/contracts/rpc";
+} from "@aterus/contracts/pullRequest";
+import { ReviewDiffPreviewInput, ReviewDiffPreviewResult } from "@aterus/contracts/review";
+import { WS_METHODS } from "@aterus/contracts/rpc";
 import {
   ServerLifecycleStreamEvent,
   type ServerConfig as ServerConfigType,
-} from "@t3tools/contracts/server";
-import { SourceControlProviderKind } from "@t3tools/contracts/sourceControl";
-import { MAX_SOCKET_ACK_WINDOW } from "@t3tools/shared/socketFrameParts";
+} from "@aterus/contracts/server";
+import { SourceControlProviderKind } from "@aterus/contracts/sourceControl";
+import { MAX_SOCKET_ACK_WINDOW } from "@aterus/shared/socketFrameParts";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as DateTime from "effect/DateTime";
 import * as Deferred from "effect/Deferred";
@@ -105,8 +105,8 @@ const CLIENT_WIRE_CEILINGS = {
   "thread-link-lookups-per-message": 1,
 } as const;
 
-const CLIENT_WIRE_REPORT_PATH_ENV = "T3CODE_CLIENT_WIRE_BENCHMARK_REPORT_PATH";
-const CLIENT_WIRE_RESULT_PATH_ENV = "T3CODE_CLIENT_WIRE_BENCHMARK_RESULT_PATH";
+const CLIENT_WIRE_REPORT_PATH_ENV = "ATERUS_CLIENT_WIRE_BENCHMARK_REPORT_PATH";
+const CLIENT_WIRE_RESULT_PATH_ENV = "ATERUS_CLIENT_WIRE_BENCHMARK_RESULT_PATH";
 
 const ENV_ID = EnvironmentId.make("environment-wire-efficiency");
 const PROJECT_ID = ProjectId.make("project-wire-efficiency");
@@ -490,7 +490,7 @@ function makeRichCommandProjection(): OrchestrationV2ThreadProjection {
     parentCheckpointId: null,
     ordinalWithinScope: 1,
     appRunOrdinal: 1,
-    ref: CheckpointRef.make("refs/t3/checkpoints/cp-1"),
+    ref: CheckpointRef.make("refs/aterus/checkpoints/cp-1"),
     status: "ready",
     files: Array.from({ length: 12 }, (_, index) => ({
       path: `src/changed-${index}.ts`,
@@ -839,10 +839,10 @@ const measurePullRequestUnrelatedRefreshRefetches = Effect.fn(
   const makeSummary = (number: number): PullRequestSummary => ({
     provider: SourceControlProviderKind.make("github"),
     projectId: PROJECT_ID,
-    repository: "t3tools/t3code",
+    repository: "aterus/aterus",
     number,
     title: `PR #${number}`,
-    url: `https://github.com/t3tools/t3code/pull/${number}`,
+    url: `https://github.com/aterus/aterus/pull/${number}`,
     state: "open",
     headBranch: `feat/pr-${number}`,
     baseBranch: "main",
@@ -884,7 +884,7 @@ const measurePullRequestUnrelatedRefreshRefetches = Effect.fn(
           const linkedSummaries = createLinkedPullRequestSummaryAtomFamily(runtime);
           const refs = prNumbers.map((number): PullRequestRef => ({
             projectId: PROJECT_ID,
-            repository: "t3tools/t3code",
+            repository: "aterus/aterus",
             number,
           }));
           const atoms = refs.map((input) => linkedSummaries({ environmentId: ENV_ID, input }));
@@ -909,7 +909,7 @@ const measurePullRequestUnrelatedRefreshRefetches = Effect.fn(
                   scope: {
                     projectId: PROJECT_ID,
                     projectIds: [PROJECT_ID],
-                    repositories: [{ host: "github.com", repository: "t3tools/t3code" }],
+                    repositories: [{ host: "github.com", repository: "aterus/aterus" }],
                     reference: refs[0],
                   },
                   reason: "mutation",

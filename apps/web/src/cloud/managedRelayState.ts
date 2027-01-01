@@ -11,23 +11,23 @@ import {
   managedRelaySessionAtom,
   readManagedRelaySnapshotState,
   unlinkManagedRelayT3Chat,
-} from "@t3tools/client-runtime/relay";
+} from "@aterus/client-runtime/relay";
 import {
   createAtomCommandScheduler,
   createRuntimeCommand,
   revalidateOnMount,
   runAtomCommand,
-} from "@t3tools/client-runtime/state/runtime";
+} from "@aterus/client-runtime/state/runtime";
 import {
   DEFAULT_MANAGED_TUNNEL_LIMIT,
-  T3CHAT_PLAN_TUNNEL_LIMITS,
+  AterusCHAT_PLAN_TUNNEL_LIMITS,
   type RelayClientDeviceRecord,
   type RelayClientEnvironmentRecord,
   type RelayHostRequest,
   type RelayT3ChatLinkResponse,
-} from "@t3tools/contracts/relay";
-import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
-import { deadlineAfter, secondTick } from "@t3tools/client-runtime/clock";
+} from "@aterus/contracts/relay";
+import type { EnvironmentId } from "@aterus/contracts/baseSchemas";
+import { deadlineAfter, secondTick } from "@aterus/client-runtime/clock";
 import * as Schema from "effect/Schema";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
@@ -98,7 +98,7 @@ export const unlinkManagedRelayT3ChatCommand = createRuntimeCommand(managedRelay
     unlinkManagedRelayT3Chat(registry, input),
 });
 
-const muteKey = (accountId: string) => `t3code:host-request-mute-until:${accountId}`;
+const muteKey = (accountId: string) => `aterus:host-request-mute-until:${accountId}`;
 const noticeState = Atom.family((accountId: string) =>
   Atom.make<HostRequestNoticeState>({
     mutedUntil: readLocalStorageValue(muteKey(accountId), 0, Schema.Finite),
@@ -195,7 +195,7 @@ export function useManagedRelayT3ChatLink() {
   const session = useAtomValue(managedRelaySessionAtom);
   const accountId = session?.accountId ?? null;
   const atom = accountId
-    ? managedRelayQueryManager.t3ChatLinkAtom(accountId)
+    ? managedRelayQueryManager.aterusChatLinkAtom(accountId)
     : EMPTY_T3CHAT_LINK_ATOM;
   const snapshot = readManagedRelaySnapshotState(useAtomValue(atom));
   const refresh = () => {
@@ -255,23 +255,23 @@ export function useManagedRelayDevices() {
   };
 }
 
-/** How this account can raise its tunnel cap: link T3 Chat, or upgrade the linked plan. */
+/** How this account can raise its tunnel cap: link Aterus Chat, or upgrade the linked plan. */
 export type ManagedTunnelUpgrade = "link" | "pro" | "premier" | null;
 
-// Mirrors the relay's cap: a manual override is exact, otherwise the T3 Chat plan raises the default.
-function managedTunnelCap(t3Chat: RelayT3ChatLinkResponse): {
+// Mirrors the relay's cap: a manual override is exact, otherwise the Aterus Chat plan raises the default.
+function managedTunnelCap(aterusChat: RelayT3ChatLinkResponse): {
   readonly limit: number;
   readonly upgrade: ManagedTunnelUpgrade;
 } {
-  if (t3Chat.maxTunnelsOverride !== undefined) {
-    return { limit: t3Chat.maxTunnelsOverride, upgrade: null };
+  if (aterusChat.maxTunnelsOverride !== undefined) {
+    return { limit: aterusChat.maxTunnelsOverride, upgrade: null };
   }
-  if (!t3Chat.available) return { limit: DEFAULT_MANAGED_TUNNEL_LIMIT, upgrade: null };
-  switch (t3Chat.link?.plan) {
+  if (!aterusChat.available) return { limit: DEFAULT_MANAGED_TUNNEL_LIMIT, upgrade: null };
+  switch (aterusChat.link?.plan) {
     case "premier":
-      return { limit: T3CHAT_PLAN_TUNNEL_LIMITS.premier, upgrade: null };
+      return { limit: AterusCHAT_PLAN_TUNNEL_LIMITS.premier, upgrade: null };
     case "pro":
-      return { limit: T3CHAT_PLAN_TUNNEL_LIMITS.pro, upgrade: "premier" };
+      return { limit: AterusCHAT_PLAN_TUNNEL_LIMITS.pro, upgrade: "premier" };
     case "free":
       return { limit: DEFAULT_MANAGED_TUNNEL_LIMIT, upgrade: "pro" };
     case undefined:
@@ -279,7 +279,7 @@ function managedTunnelCap(t3Chat: RelayT3ChatLinkResponse): {
   }
 }
 
-/** Refetches the account's environments and T3 Chat plan after a tunnel changes. */
+/** Refetches the account's environments and Aterus Chat plan after a tunnel changes. */
 export function refreshManagedTunnelUsage() {
   const accountId = appAtomRegistry.get(managedRelaySessionAtom)?.accountId;
   if (!accountId) return;
@@ -290,21 +290,22 @@ export function refreshManagedTunnelUsage() {
 /** Managed tunnels on this account and its cap. Null fields are still loading or failed. */
 export function useManagedTunnelUsage() {
   const environments = useManagedRelayEnvironments();
-  const t3Chat = useManagedRelayT3ChatLink();
+  const aterusChat = useManagedRelayT3ChatLink();
   const used =
     environments.accountId === null
       ? null
       : (environments.data?.filter(
           (environment) => environment.endpoint.providerKind === "cloudflare_tunnel",
         ).length ?? null);
-  const cap = t3Chat.accountId !== null && t3Chat.data ? managedTunnelCap(t3Chat.data) : null;
+  const cap =
+    aterusChat.accountId !== null && aterusChat.data ? managedTunnelCap(aterusChat.data) : null;
   const firstLoad = (query: { accountId: string | null; data: unknown; isPending: boolean }) =>
     query.accountId !== null && query.data === null && query.isPending;
   return {
     used,
     limit: cap?.limit ?? null,
     upgrade: cap?.upgrade ?? null,
-    loading: firstLoad(environments) || firstLoad(t3Chat),
+    loading: firstLoad(environments) || firstLoad(aterusChat),
     refresh: refreshManagedTunnelUsage,
   };
 }

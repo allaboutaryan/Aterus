@@ -1,13 +1,13 @@
-import { graphemePrefix } from "@t3tools/shared/graphemes";
-import { ProviderThreadId, RunId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import { graphemePrefix } from "@aterus/shared/graphemes";
+import { ProviderThreadId, RunId, ThreadId } from "@aterus/contracts/baseSchemas";
 import {
   type OrchestrationV2AppThread,
   type OrchestrationV2TurnItem,
   type OrchestrationV2Run,
   type OrchestrationV2ThreadProjection,
   OrchestrationV2ContextHandoff,
-} from "@t3tools/contracts/orchestrationV2";
-import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+} from "@aterus/contracts/orchestrationV2";
+import { ProviderInstanceId } from "@aterus/contracts/providerInstance";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
@@ -27,10 +27,10 @@ import {
   limitCommandOutput,
   renderHistory,
   selectHistory,
-} from "@t3tools/provider-core/server/handoffBudget";
-import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
-import { collectComposerContextReferences } from "@t3tools/shared/composerContextReferences";
-import { createOrchestrationV2TurnItemVisibility } from "@t3tools/shared/orchestrationV2Timeline";
+} from "@aterus/provider-core/server/handoffBudget";
+import * as IdAllocator from "@aterus/provider-core/server/IdAllocator";
+import { collectComposerContextReferences } from "@aterus/shared/composerContextReferences";
+import { createOrchestrationV2TurnItemVisibility } from "@aterus/shared/orchestrationV2Timeline";
 import { turnItemsSinceContextBoundary } from "./contextBoundary.ts";
 import type {
   HandoffHistoryItem,
@@ -113,7 +113,7 @@ export interface ContextHandoffServiceV2Shape {
 export class ContextHandoffServiceV2 extends Context.Service<
   ContextHandoffServiceV2,
   ContextHandoffServiceV2Shape
->()("t3/orchestration-v2/ContextHandoffService/ContextHandoffServiceV2") {}
+>()("aterus/orchestration-v2/ContextHandoffService/ContextHandoffServiceV2") {}
 
 function compactText(text: string, maxLength = 240): string {
   const compacted = text.replace(/\s+/g, " ").trim();

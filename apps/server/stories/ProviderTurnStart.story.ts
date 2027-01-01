@@ -1,8 +1,8 @@
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, describe, it } from "@effect/vitest";
-import { ProviderSessionId, type ThreadId } from "@t3tools/contracts/baseSchemas";
-import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
-import * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
+import { ProviderSessionId, type ThreadId } from "@aterus/contracts/baseSchemas";
+import { ProviderDriverKind, ProviderInstanceId } from "@aterus/contracts/providerInstance";
+import * as ProviderAdapter from "@aterus/provider-core/server/ProviderAdapter";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
@@ -43,7 +43,7 @@ describe("Spec: Provider turn startup", () => {
   it.effect("resends a message that failed on a missing workspace once the thread moves", () =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
-      const cwd = yield* fs.makeTempDirectoryScoped({ prefix: "t3-turn-start-moved-" });
+      const cwd = yield* fs.makeTempDirectoryScoped({ prefix: "aterus-turn-start-moved-" });
       const thread = Thread.ref("missing-workspace");
       yield* story(
         Story.when(Thread.create(thread, { worktreePath: `${cwd}/removed` })),
@@ -235,7 +235,7 @@ describe("Spec: Provider turn startup", () => {
     () =>
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem;
-        const cwd = yield* fs.makeTempDirectoryScoped({ prefix: "t3-turn-start-shared-" });
+        const cwd = yield* fs.makeTempDirectoryScoped({ prefix: "aterus-turn-start-shared-" });
         const concurrent = Story.make({
           name: "shared-checkout-start",
           providers: { codex: { driver: "codex" }, claude: { driver: "claudeAgent" } },

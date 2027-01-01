@@ -1,9 +1,9 @@
 import {
   formatProviderSubagentStatus,
   type ProviderSubagentStatus,
-} from "@t3tools/client-runtime/state/thread-execution";
-import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
-import { isOrchestrationV2WorkActive } from "@t3tools/contracts/orchestrationV2";
+} from "@aterus/client-runtime/state/thread-execution";
+import type { EnvironmentId, ThreadId } from "@aterus/contracts/baseSchemas";
+import { isOrchestrationV2WorkActive } from "@aterus/contracts/orchestrationV2";
 import { msg } from "gt-i18n";
 import { type StackNavigationProp, useNavigation } from "nitro-ui-navigation";
 import { MaskedView, Text, View } from "nitro-ui-renderer";
@@ -26,7 +26,7 @@ export function ProviderSubagentBar(props: {
   readonly effortLabel: string | null;
   readonly status: ProviderSubagentStatus | null;
   readonly onOpenParent: (() => void) | null;
-  /** Set for providers whose children T3 reads on demand instead of streaming. */
+  /** Set for providers whose children Aterus reads on demand instead of streaming. */
   readonly inspect: { readonly environmentId: EnvironmentId; readonly threadId: ThreadId } | null;
 }) {
   const theme = useTheme();

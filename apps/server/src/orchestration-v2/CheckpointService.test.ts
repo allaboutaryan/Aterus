@@ -8,13 +8,13 @@ import {
   ProviderThreadId,
   RunId,
   ThreadId,
-} from "@t3tools/contracts/baseSchemas";
-import type { OrchestrationV2CheckpointScope } from "@t3tools/contracts/orchestrationV2";
+} from "@aterus/contracts/baseSchemas";
+import type { OrchestrationV2CheckpointScope } from "@aterus/contracts/orchestrationV2";
 import {
   VcsProcessExitError,
   VcsProcessTimeoutError,
   VcsUnsupportedOperationError,
-} from "@t3tools/contracts/vcs";
+} from "@aterus/contracts/vcs";
 import * as Cause from "effect/Cause";
 import * as DateTime from "effect/DateTime";
 import * as Deferred from "effect/Deferred";
@@ -26,7 +26,7 @@ import * as Ref from "effect/Ref";
 import * as TestClock from "effect/testing/TestClock";
 
 import * as CheckpointService from "./CheckpointService.ts";
-import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
+import * as IdAllocator from "@aterus/provider-core/server/IdAllocator";
 import {
   checkpointStoreTestLayer,
   makeCheckpointScope,

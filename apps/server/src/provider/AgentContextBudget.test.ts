@@ -1,11 +1,11 @@
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { expect, it } from "@effect/vitest";
-import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
-import * as McpProviderSessions from "@t3tools/provider-core/server/McpProviderSessions";
-import * as SecretResolverCore from "@t3tools/secret-provider-core/server/SecretResolver";
-import * as FeatureFlags from "@t3tools/shared/FeatureFlags";
-import * as SourceControlRateLimit from "@t3tools/source-control-core/server/SourceControlRateLimit";
+import { ProviderInstanceId } from "@aterus/contracts/providerInstance";
+import * as McpProviderSessions from "@aterus/provider-core/server/McpProviderSessions";
+import * as SecretResolverCore from "@aterus/secret-provider-core/server/SecretResolver";
+import * as FeatureFlags from "@aterus/shared/FeatureFlags";
+import * as SourceControlRateLimit from "@aterus/source-control-core/server/SourceControlRateLimit";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
@@ -74,7 +74,7 @@ import * as ProjectCloneTracker from "../project/ProjectCloneTracker.ts";
 import * as ProjectEnrichmentService from "../project/ProjectEnrichmentService.ts";
 import * as ProjectFaviconResolver from "../project/ProjectFaviconResolver.ts";
 import * as RepositoryIdentityResolver from "../project/RepositoryIdentityResolver.ts";
-import * as T3ProjectFileLoader from "../project/T3ProjectFileLoader.ts";
+import * as AterusProjectFileLoader from "../project/AterusProjectFileLoader.ts";
 import * as WorktreeSetupTracker from "../project/WorktreeSetupTracker.ts";
 import * as PullRequestProviderRegistry from "../pullRequest/PullRequestProviderRegistry.ts";
 import * as PullRequestReadCache from "../pullRequest/PullRequestReadCache.ts";
@@ -189,14 +189,14 @@ const layerBase = Layer.mergeAll(
   SqlitePersistence.layerMemory,
   BackgroundPolicy.layer.pipe(Layer.provide(layerHostPowerMonitor)),
   SecretResolverCore.layer({ drivers: [], secretProviders: Effect.succeed({}) }),
-  ServerConfig.layerTest(process.cwd(), { prefix: "t3-agent-context-budget-" }),
+  ServerConfig.layerTest(process.cwd(), { prefix: "aterus-agent-context-budget-" }),
 ).pipe(Layer.provideMerge(layerRoot));
 
 const layerSecrets = Layer.mergeAll(
   ServerSecretStore.layer,
   VcsProcess.layer,
   WorkspacePaths.layer,
-  T3ProjectFileLoader.layer,
+  AterusProjectFileLoader.layer,
 ).pipe(Layer.provideMerge(layerBase));
 
 const layerIdentityAndStores = Layer.mergeAll(
@@ -324,7 +324,7 @@ const claudeSystemAppend = () => {
     nativeThreadId: "context-budget",
     resume: false,
     cwd: null,
-    mcpServers: { "t3-code": { type: "http", url: "http://127.0.0.1/mcp" } },
+    mcpServers: { "aterus-code": { type: "http", url: "http://127.0.0.1/mcp" } },
   });
   return typeof systemPrompt === "object" && "append" in systemPrompt ? systemPrompt.append : "";
 };

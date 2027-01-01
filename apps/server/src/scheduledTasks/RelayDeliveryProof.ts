@@ -1,10 +1,10 @@
 // Trust relay headers only with a mint-key-signed proof; otherwise handle the webhook as a direct request.
-import { RelayHookDeliveryProofPayload } from "@t3tools/contracts/relay";
+import { RelayHookDeliveryProofPayload } from "@aterus/contracts/relay";
 import {
   normalizeRelayIssuer,
   RELAY_HOOK_DELIVERY_HEADER,
   RELAY_HOOK_DELIVERY_TYP,
-} from "@t3tools/shared/relayJwt";
+} from "@aterus/shared/relayJwt";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -45,7 +45,7 @@ export class RelayDeliveryProof extends Context.Service<
       readonly hookId: string;
     }) => Effect.Effect<RelayDelivery>;
   }
->()("t3/scheduledTasks/RelayDeliveryProof") {}
+>()("aterus/scheduledTasks/RelayDeliveryProof") {}
 
 const make = Effect.gen(function* () {
   const secrets = yield* ServerSecretStore.ServerSecretStore;
@@ -54,8 +54,8 @@ const make = Effect.gen(function* () {
   const verify: RelayDeliveryProof["Service"]["verify"] = Effect.fn("webhook.verifyRelayDelivery")(
     function* (input) {
       const proof = input.headers[RELAY_HOOK_DELIVERY_HEADER];
-      const deliveryId = input.headers["x-t3-relay-delivery-id"];
-      const receivedAt = input.headers["x-t3-relay-received-at"];
+      const deliveryId = input.headers["x-aterus-relay-delivery-id"];
+      const receivedAt = input.headers["x-aterus-relay-received-at"];
       if (proof === undefined || deliveryId === undefined || receivedAt === undefined) {
         return direct;
       }
@@ -70,7 +70,7 @@ const make = Effect.gen(function* () {
         token: proof,
         typ: RELAY_HOOK_DELIVERY_TYP,
         issuer: normalizeRelayIssuer(relayIssuer.value),
-        audience: `t3-env:${environmentId}`,
+        audience: `aterus-env:${environmentId}`,
         maxTokenAge: MAX_PROOF_AGE,
       });
       if (payload._tag === "Unavailable") return payload;

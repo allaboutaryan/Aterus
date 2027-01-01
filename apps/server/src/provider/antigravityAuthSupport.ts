@@ -1,11 +1,11 @@
 // oxlint-disable-next-line effecttsgo/node-builtin-import -- Effect's symlink has no type argument, and Windows needs a junction to link without elevation.
 import * as NodeFSP from "node:fs/promises";
 
-import type { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
-import type { AntigravityAuthMethod } from "@t3tools/contracts/settings";
-import { writeFileStringAtomically } from "@t3tools/shared/atomicWrite";
-import * as HostProcess from "@t3tools/shared/HostProcess";
-import { resolveNodeExecutable, nodeRuntimeUnavailableMessage } from "@t3tools/shared/nodeRuntime";
+import type { ProviderInstanceId } from "@aterus/contracts/providerInstance";
+import type { AntigravityAuthMethod } from "@aterus/contracts/settings";
+import { writeFileStringAtomically } from "@aterus/shared/atomicWrite";
+import * as HostProcess from "@aterus/shared/HostProcess";
+import { resolveNodeExecutable, nodeRuntimeUnavailableMessage } from "@aterus/shared/nodeRuntime";
 import * as Digest from "effect/crypto/Digest";
 import * as Effect from "effect/Effect";
 import * as Hex from "effect/encoding/Hex";
@@ -19,8 +19,8 @@ import * as ChildProcess from "effect/process/ChildProcess";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 import * as AcpErrors from "effect-acp/errors";
 
-import { collectUint8StreamText } from "@t3tools/provider-core/server/collectStreamText";
-import type * as AcpSessionRuntime from "@t3tools/provider-acp/server/AcpSessionRuntime";
+import { collectUint8StreamText } from "@aterus/provider-core/server/collectStreamText";
+import type * as AcpSessionRuntime from "@aterus/provider-acp/server/AcpSessionRuntime";
 import {
   antigravityUserSkillDirectories,
   resolveAntigravityUserHome,
@@ -59,7 +59,7 @@ const browserHelperSource =
   `process.stderr.on("error",()=>process.exit(0)).write(` +
   `"${ANTIGRAVITY_AUTH_BROWSER_MARKER}"+JSON.stringify(process.argv[1])+"\\n",` +
   `()=>process.exit(0))`;
-const browserPreflightUrl = "https://example.invalid/t3-antigravity-browser-preflight";
+const browserPreflightUrl = "https://example.invalid/aterus-antigravity-browser-preflight";
 
 const removedEnvironmentKeys = new Set([
   "GEMINI_API_KEY",
@@ -428,7 +428,7 @@ const syncAntigravityUserSkillsConfig = Effect.fn("syncAntigravityUserSkillsConf
           );
       if (current !== undefined && current !== "" && current !== desired) {
         const legacyCopy = yield* fs
-          .readFileString(path.join(input.profileDirectory, ".t3-rule-copies.json"))
+          .readFileString(path.join(input.profileDirectory, ".aterus-rule-copies.json"))
           .pipe(
             Effect.map(
               (text) => Option.getOrUndefined(decodeRuleCopies(text))?.["config/skills.json"],
@@ -469,7 +469,7 @@ const syncAntigravityUserSkillsConfig = Effect.fn("syncAntigravityUserSkillsConf
           Effect.gen(function* () {
             const tempPath = yield* fs.makeTempFileScoped({
               directory: path.dirname(profileSkillsJson),
-              prefix: "t3-skills-",
+              prefix: "aterus-skills-",
             });
             yield* fs.writeFileString(tempPath, desired);
             yield* fs.rename(tempPath, profileSkillsJson);
@@ -579,7 +579,7 @@ const copyAntigravityUserConfigFiles = Effect.fn("copyAntigravityUserConfigFiles
   }): Effect.fn.Return<void, never, FileSystem.FileSystem | Path.Path> {
     const fs = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
-    const manifestPath = path.join(input.profileDirectory, ".t3-rule-copies.json");
+    const manifestPath = path.join(input.profileDirectory, ".aterus-rule-copies.json");
     const readOptional = (file: string) =>
       fs.readFileString(file).pipe(Effect.orElseSucceed((): string | undefined => undefined));
     const manifestText = yield* readOptional(manifestPath);
@@ -677,7 +677,7 @@ export const prepareAntigravityProfile = Effect.fn("prepareAntigravityProfile")(
     helperExecutable.includes("%s")
   ) {
     return yield* authSupportError(
-      "The T3 runtime path cannot be used to suppress Antigravity browser launches.",
+      "The Aterus runtime path cannot be used to suppress Antigravity browser launches.",
     );
   }
 

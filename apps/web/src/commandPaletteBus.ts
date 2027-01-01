@@ -1,5 +1,5 @@
-import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
-import type { PullRequestLinkedThreadsResult } from "@t3tools/contracts/pullRequest";
+import type { EnvironmentId } from "@aterus/contracts/baseSchemas";
+import type { PullRequestLinkedThreadsResult } from "@aterus/contracts/pullRequest";
 
 import type { DraftId } from "./composerDraftStore";
 import {

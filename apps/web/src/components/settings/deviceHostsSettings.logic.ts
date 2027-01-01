@@ -1,8 +1,8 @@
-import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
-import type { SshDeviceHostConfig } from "@t3tools/contracts/device";
+import type { EnvironmentId } from "@aterus/contracts/baseSchemas";
+import type { SshDeviceHostConfig } from "@aterus/contracts/device";
 import { msg } from "gt-react";
 
-import { translatableError } from "@t3tools/client-runtime/errors";
+import { translatableError } from "@aterus/client-runtime/errors";
 
 export interface DeviceHostEnvironment {
   readonly environmentId: EnvironmentId;

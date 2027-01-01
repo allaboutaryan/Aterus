@@ -1,7 +1,7 @@
 import * as NodeV8 from "node:v8";
 import * as NodeVM from "node:vm";
 
-import type { BackgroundScope } from "@t3tools/contracts/background";
+import type { BackgroundScope } from "@aterus/contracts/background";
 import {
   type VcsStatusLocalResult,
   type VcsStatusRemoteResult,
@@ -9,8 +9,8 @@ import {
   type VcsStatusStreamEvent,
   GitCommandError,
   GitManagerError,
-} from "@t3tools/contracts/git";
-import { SourceControlProviderKind } from "@t3tools/contracts/sourceControl";
+} from "@aterus/contracts/git";
+import { SourceControlProviderKind } from "@aterus/contracts/sourceControl";
 import { assert, it, describe } from "@effect/vitest";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
@@ -29,7 +29,7 @@ import * as Scope from "effect/Scope";
 import * as References from "effect/References";
 import * as Stream from "effect/Stream";
 import * as TestClock from "effect/testing/TestClock";
-import { applyGitStatusStreamEvent } from "@t3tools/shared/git";
+import { applyGitStatusStreamEvent } from "@aterus/shared/git";
 
 import * as VcsAutomaticFetchInterval from "./VcsAutomaticFetchInterval.ts";
 import * as VcsStatusBroadcaster from "./VcsStatusBroadcaster.ts";
@@ -40,7 +40,7 @@ import * as GitVcsDriver from "./GitVcsDriver.ts";
 import * as VcsDriverRegistry from "./VcsDriverRegistry.ts";
 import * as VcsProcess from "./VcsProcess.ts";
 import * as ServerConfig from "../config.ts";
-import { symlinksSupported } from "@t3tools/shared/testing/symlinks";
+import { symlinksSupported } from "@aterus/shared/testing/symlinks";
 
 const TEST_EPOCH = DateTime.makeUnsafe("1970-01-01T00:00:00.000Z");
 
@@ -861,10 +861,10 @@ describe("VcsStatusBroadcaster", () => {
         const fileSystem = yield* FileSystem.FileSystem;
         const path = yield* Path.Path;
         const realDir = yield* fileSystem.makeTempDirectoryScoped({
-          prefix: "t3-vcs-auto-pull-real-",
+          prefix: "aterus-vcs-auto-pull-real-",
         });
         const linkParent = yield* fileSystem.makeTempDirectoryScoped({
-          prefix: "t3-vcs-auto-pull-link-",
+          prefix: "aterus-vcs-auto-pull-link-",
         });
         configuredWorkspaceRoot = path.join(linkParent, "repo-link");
         yield* fileSystem.symlink(realDir, configuredWorkspaceRoot);
@@ -881,7 +881,7 @@ describe("VcsStatusBroadcaster", () => {
   it.effect("waits for an automatic pull before pulling manually in the same checkout", () => {
     const driverLayer = GitVcsDriver.layer.pipe(
       Layer.provide(VcsProcess.layer),
-      Layer.provide(ServerConfig.layerTest(process.cwd(), { prefix: "t3-overlapping-pull-" })),
+      Layer.provide(ServerConfig.layerTest(process.cwd(), { prefix: "aterus-overlapping-pull-" })),
       Layer.provideMerge(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)),
     );
 
@@ -1241,7 +1241,7 @@ describe("VcsStatusBroadcaster", () => {
       remoteInvalidationCalls: 0,
       beforeRemoteStatus: Effect.flatMap(References.TracerSpanAnnotations, (annotations) =>
         Effect.sync(() => {
-          routineReads.push(annotations["t3.trace.routine"] === true);
+          routineReads.push(annotations["aterus.trace.routine"] === true);
         }),
       ),
     };
@@ -2118,7 +2118,7 @@ NodeV8.setFlagsFromString("--expose-gc");
 const collectGarbage = NodeVM.runInNewContext("gc") as () => void;
 // WeakRefs created in a job keep their targets alive until it ends.
 const eventLoopTurn = Effect.promise(
-  // oxlint-disable-next-line t3code/no-real-time-wait-in-tests -- a zero-delay macrotask boundary that ends the job holding the WeakRef targets, not a wait for time
+  // oxlint-disable-next-line aterus/no-real-time-wait-in-tests -- a zero-delay macrotask boundary that ends the job holding the WeakRef targets, not a wait for time
   () => new Promise<void>((resolve) => setImmediate(resolve)),
 );
 

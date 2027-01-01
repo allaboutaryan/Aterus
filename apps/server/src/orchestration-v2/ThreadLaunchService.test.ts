@@ -1,7 +1,7 @@
 import { assert, it } from "@effect/vitest";
-import type * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
-import { CommandId, MessageId, ProjectId, ThreadId } from "@t3tools/contracts/baseSchemas";
-import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import type * as ProviderAdapter from "@aterus/provider-core/server/ProviderAdapter";
+import { CommandId, MessageId, ProjectId, ThreadId } from "@aterus/contracts/baseSchemas";
+import { ProviderDriverKind, ProviderInstanceId } from "@aterus/contracts/providerInstance";
 import * as Cause from "effect/Cause";
 import * as DateTime from "effect/DateTime";
 import * as Deferred from "effect/Deferred";
@@ -79,7 +79,7 @@ const makeLaunchFixture = (options: LaunchFixtureOptions) => {
 
   const setupCalls: Array<ProjectSetupScriptRunner.ProjectSetupScriptRunnerInput> = [];
   const base = McpToolkitSupport.makeMcpTestBaseLayer({
-    prefix: "t3-launch-test-",
+    prefix: "aterus-launch-test-",
     name: "thread-launch",
     baseDir: options.workspaceRoot,
     adapterRegistry: ProviderAdapterRegistry.layerFromAdapters([codexAdapter]),
@@ -472,10 +472,10 @@ it.live(
         const path = yield* Path.Path;
         const ran = path.join(tmp, "ran");
         yield* fs.writeFileString(
-          path.join(repo, "t3.json"),
+          path.join(repo, "aterus.json"),
           JSON.stringify({
             worktreeLayout: {
-              create: `echo create >> "${ran}" && git worktree add -q -b "$T3_WORKTREE_BRANCH" "$T3_WORKTREE_PROJECT_PATH"`,
+              create: `echo create >> "${ran}" && git worktree add -q -b "$ATERUS_WORKTREE_BRANCH" "$ATERUS_WORKTREE_PROJECT_PATH"`,
             },
           }),
         );
@@ -485,7 +485,7 @@ it.live(
           thread: null,
         };
         const layerGit = GitVcsDriver.layer.pipe(
-          Layer.provideMerge(ServerConfig.layerTest(repo, { prefix: "t3-launch-layout-" })),
+          Layer.provideMerge(ServerConfig.layerTest(repo, { prefix: "aterus-launch-layout-" })),
           Layer.provideMerge(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)),
         );
         const layerTaskFolders = layerTaskFoldersWithGit(state).pipe(
@@ -769,7 +769,7 @@ const launchInExistingTaskFolder = <E>(
       const fixture = makeLaunchFixture({ workspaceRoot: repo });
       yield* Effect.gen(function* () {
         const folders = yield* TaskFolders.TaskFolders;
-        const branch = "t3/aaaa1111";
+        const branch = "aterus/aaaa1111";
         const plan = yield* folders.plan({ projectId });
         assert(plan !== null);
         const { taskFolder } = yield* folders.create({
@@ -872,10 +872,10 @@ it.live("a chosen thread or task title names the branch without asking a model",
         return yield* preparationSettled(launched.threadId);
       });
       const parent = yield* launch("first", "Expired sessions");
-      assert.equal(parent.thread.branch, "t3/expired-sessions");
+      assert.equal(parent.thread.branch, "aterus/expired-sessions");
       assert.equal(
         (yield* launch("second", "Expired sessions")).thread.branch,
-        "t3/expired-sessions-1",
+        "aterus/expired-sessions-1",
       );
       // The start of the prompt was not chosen, so the model still names it.
       assert.equal((yield* launch("prompt", "Fix the login")).thread.branch, "generated-branch");
@@ -904,7 +904,7 @@ it.live("a chosen thread or task title names the branch without asking a model",
         yield* launches.prepareRun({ commandId, threadId: child.threadId, runId: child.id });
         return (yield* preparationSettled(child.threadId)).thread.branch;
       });
-      assert.equal(yield* delegate("titled", "Session length"), "t3/session-length");
+      assert.equal(yield* delegate("titled", "Session length"), "aterus/session-length");
       assert.equal(yield* delegate("untitled"), "generated-branch-1");
     }).pipe(Effect.provide(makeLaunchFixture({ workspaceRoot: repo }).layer)),
   ),
@@ -942,7 +942,7 @@ it.live("a custom generated branch name that is taken gets a free suffix", () =>
 it.live("refuses a new worktree whose explicit branch already exists", () =>
   withGitRepo("launch-branch-exists-", ({ tmp, repo, git }) =>
     Effect.gen(function* () {
-      const temporaryBranch = "t3code/0b5e7a1c-3f2d-4e8a-9b6c-1d2e3f4a5b6c";
+      const temporaryBranch = "aterus/0b5e7a1c-3f2d-4e8a-9b6c-1d2e3f4a5b6c";
       const command = (args: ReadonlyArray<string>) =>
         git.execute({ operation: "launch-test", cwd: repo, args });
       yield* command(["branch", "feature/idle"]);
@@ -1018,7 +1018,7 @@ it.live(
           thread: null,
         };
         const layerGit = GitVcsDriver.layer.pipe(
-          Layer.provideMerge(ServerConfig.layerTest(umbrella, { prefix: "t3-launch-many-" })),
+          Layer.provideMerge(ServerConfig.layerTest(umbrella, { prefix: "aterus-launch-many-" })),
           Layer.provideMerge(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)),
         );
         const layerTaskFolders = layerTaskFoldersWithGit(state).pipe(
@@ -1045,7 +1045,7 @@ it.live(
             );
             // A layout command chooses its own checkouts from an empty selection.
             yield* fs.writeFileString(
-              path.join(umbrella, "t3.json"),
+              path.join(umbrella, "aterus.json"),
               JSON.stringify({ worktreeLayout: { create: "true" } }),
             );
             assert.isUndefined(
@@ -1088,7 +1088,7 @@ it.live(
           thread: null,
         };
         const layerGit = GitVcsDriver.layer.pipe(
-          Layer.provideMerge(ServerConfig.layerTest(umbrella, { prefix: "t3-launch-broken-" })),
+          Layer.provideMerge(ServerConfig.layerTest(umbrella, { prefix: "aterus-launch-broken-" })),
           Layer.provideMerge(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)),
         );
         const layerTaskFolders = layerTaskFoldersWithGit(state).pipe(

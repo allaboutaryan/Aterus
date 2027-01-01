@@ -1,7 +1,7 @@
-import type { CustomModelSetting, ModelCapabilities } from "@t3tools/contracts/model";
-import type { ProviderDriverKind } from "@t3tools/contracts/providerInstance";
-import type { RuntimeMode } from "@t3tools/contracts/providerPolicy";
-import type { ServerProviderUsageLimits } from "@t3tools/contracts/providerUsageLimits";
+import type { CustomModelSetting, ModelCapabilities } from "@aterus/contracts/model";
+import type { ProviderDriverKind } from "@aterus/contracts/providerInstance";
+import type { RuntimeMode } from "@aterus/contracts/providerPolicy";
+import type { ServerProviderUsageLimits } from "@aterus/contracts/providerUsageLimits";
 import type {
   ServerProvider,
   ServerProviderAuth,
@@ -10,15 +10,15 @@ import type {
   ServerProviderModel,
   ServerProviderUpdateRequiredModel,
   ServerProviderState,
-} from "@t3tools/contracts/server";
+} from "@aterus/contracts/server";
 import * as Effect from "effect/Effect";
 import * as PlatformError from "effect/PlatformError";
 import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
 import * as ChildProcess from "effect/process/ChildProcess";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
-import { readCustomModelEntries } from "@t3tools/shared/model";
-import * as HostProcess from "@t3tools/shared/HostProcess";
+import { readCustomModelEntries } from "@aterus/shared/model";
+import * as HostProcess from "@aterus/shared/HostProcess";
 import { createProviderVersionAdvisory } from "./maintenanceResolver.ts";
 import { collectUint8StreamText } from "./collectStreamText.ts";
 
@@ -49,7 +49,7 @@ export const resolveProviderProbeTimeoutMs = (
   defaultTimeoutMs: number,
   environment: NodeJS.ProcessEnv = process.env,
 ): number => {
-  const timeoutMs = Number(environment[`T3CODE_${provider.toUpperCase()}_PROBE_TIMEOUT_MS`]);
+  const timeoutMs = Number(environment[`ATERUS_${provider.toUpperCase()}_PROBE_TIMEOUT_MS`]);
   // Overrides only extend: callers nest these deadlines and size optional work inside them
   // against the defaults. Node timers overflow above a signed 32-bit delay.
   return Number.isInteger(timeoutMs) && timeoutMs > defaultTimeoutMs && timeoutMs <= 2_147_483_647

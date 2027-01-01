@@ -1,5 +1,5 @@
 // oxlint-disable effecttsgo/node-builtin-import -- a one-off generator script, not app code.
-// Writes the Pierre icons that native Android chrome (T3UIKit's menus) draws for SF Symbol names:
+// Writes the Pierre icons that native Android chrome (AterusUIKit's menus) draws for SF Symbol names:
 // one vector drawable per icon from @pierre/icons' v2 set, or from src/ui/icons/pierre-custom for
 // glyphs Pierre doesn't draw yet, and the SF name → drawable table Kotlin reads. Run after the
 // table or an icon changes:
@@ -20,7 +20,7 @@ const svgDirectory = NodePath.join(app, "src/ui/icons/pierre-android");
 const jsFile = NodePath.join(app, "src/ui/icons/pierreSymbols.ts");
 const kotlinFile = NodePath.join(
   app,
-  "Modules/T3UIKit/android/src/main/java/com/margelo/nitro/app/t3uikit/PierreSymbols.kt",
+  "Modules/AterusUIKit/android/src/main/java/com/margelo/nitro/app/t3uikit/PierreSymbols.kt",
 );
 
 // SF Symbol name → Pierre v2 icon. Names Pierre has no glyph for come from pierre-custom.
@@ -368,7 +368,7 @@ function vectorDrawable(svgSource: string, flip: Flip, rotate: number, pad = PAD
   };
   collect(svg);
   // Pierre lets badges overflow the 24 grid (overflow="visible") and a vector drawable clips to
-  // its viewport, so every icon gets the same margin; T3Menu sizes icons for it (ICON_PAD).
+  // its viewport, so every icon gets the same margin; AterusMenu sizes icons for it (ICON_PAD).
   const paddedWidth = width! + 2 * pad;
   const paddedHeight = height! + 2 * pad;
   // Tinted at runtime like the other ic_t3_* drawables, so the paths are drawn white.
@@ -385,7 +385,7 @@ function vectorDrawable(svgSource: string, flip: Flip, rotate: number, pad = PAD
   );
 }
 
-/** Margin around Pierre's 24 grid; T3Menu's ICON_PAD and Icon.tsx read it as PIERRE_ICON_PAD. */
+/** Margin around Pierre's 24 grid; AterusMenu's ICON_PAD and Icon.tsx read it as PIERRE_ICON_PAD. */
 const PAD = 3;
 
 type Flip = { readonly x: boolean; readonly y: boolean };

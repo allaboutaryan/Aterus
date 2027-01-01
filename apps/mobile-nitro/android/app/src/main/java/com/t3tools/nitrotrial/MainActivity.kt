@@ -1,4 +1,4 @@
-package com.t3tools.nitrotrial
+package com.aterus.nitrotrial
 
 import android.content.Intent
 import android.os.Build
@@ -81,9 +81,9 @@ class MainActivity : NitroActivity() {
       if (
         url.startsWith("t3nitro://") ||
         url.startsWith("t3nitro-dev://") ||
-        url.startsWith("t3code://") ||
-        url.startsWith("t3code-dev://") ||
-        url.startsWith("t3code-preview://") ||
+        url.startsWith("aterus://") ||
+        url.startsWith("aterus-dev://") ||
+        url.startsWith("aterus-preview://") ||
         url.startsWith("https://app.t3.codes")
       ) {
         HybridT3Platform.handleOpenURL(url)

@@ -2,7 +2,7 @@ import * as DocumentText from "../provider/DocumentText.ts";
 import * as NodeHttpServer from "@effect/platform-node/NodeHttpServer";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import type { AuthMcpClientAccess } from "@t3tools/contracts/auth";
+import type { AuthMcpClientAccess } from "@aterus/contracts/auth";
 import {
   CommandId,
   EventId,
@@ -17,18 +17,18 @@ import {
   RunId,
   ThreadId,
   TurnItemId,
-} from "@t3tools/contracts/baseSchemas";
-import type { RepositoryIdentity } from "@t3tools/contracts/environment";
-import type { ModelSelection } from "@t3tools/contracts/modelSelection";
+} from "@aterus/contracts/baseSchemas";
+import type { RepositoryIdentity } from "@aterus/contracts/environment";
+import type { ModelSelection } from "@aterus/contracts/modelSelection";
 import type {
   OrchestrationV2ProviderTurn,
   OrchestrationV2Run,
   OrchestrationV2TurnItem,
-} from "@t3tools/contracts/orchestrationV2";
-import type { OrchestratorMcpThreadReadInput } from "@t3tools/contracts/orchestratorMcp";
-import type { Project } from "@t3tools/contracts/project";
-import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
-import type { ServerProvider } from "@t3tools/contracts/server";
+} from "@aterus/contracts/orchestrationV2";
+import type { OrchestratorMcpThreadReadInput } from "@aterus/contracts/orchestratorMcp";
+import type { Project } from "@aterus/contracts/project";
+import { ProviderDriverKind, ProviderInstanceId } from "@aterus/contracts/providerInstance";
+import type { ServerProvider } from "@aterus/contracts/server";
 import { expect, it } from "@effect/vitest";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
@@ -65,9 +65,9 @@ import * as EventSink from "../orchestration-v2/EventSink.ts";
 import * as EventStore from "../orchestration-v2/EventStore.ts";
 import * as Orchestrator from "../orchestration-v2/Orchestrator.ts";
 import * as ProjectionStore from "../orchestration-v2/ProjectionStore.ts";
-import type * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
+import type * as ProviderAdapter from "@aterus/provider-core/server/ProviderAdapter";
 import * as ProviderAdapterRegistry from "../orchestration-v2/ProviderAdapterRegistry.ts";
-import * as ProviderContinuationRequests from "@t3tools/provider-core/server/ProviderContinuationRequests";
+import * as ProviderContinuationRequests from "@aterus/provider-core/server/ProviderContinuationRequests";
 import * as ThreadLaunch from "../orchestration-v2/ThreadLaunchService.ts";
 import * as ThreadManagement from "../orchestration-v2/ThreadManagementService.ts";
 import * as SqlitePersistence from "../persistence/Sqlite.ts";
@@ -653,7 +653,7 @@ const boxToolkitLayer = (thread: BoxThread, options?: BoxOptions) => {
       },
     );
     const layerConfig = ServerConfig.layerTest(process.cwd(), {
-      prefix: "t3-remote-delegation-box-",
+      prefix: "aterus-remote-delegation-box-",
     }).pipe(Layer.provide(NodeServices.layer));
     const layerBoxSecrets = ServerSecretStore.layer.pipe(
       Layer.provideMerge(layerConfig),
@@ -970,7 +970,7 @@ const makeLaptop = (
       Layer.provide(NodeCrypto.layer),
       Layer.provideMerge(layerThreads),
       Layer.provide(
-        ServerConfig.layerTest(process.cwd(), { prefix: "t3-remote-delegation-laptop-" }).pipe(
+        ServerConfig.layerTest(process.cwd(), { prefix: "aterus-remote-delegation-laptop-" }).pipe(
           Layer.provide(NodeServices.layer),
         ),
       ),
@@ -1230,7 +1230,7 @@ it.effect("a task delegated to the box wakes the laptop's parent when it ends th
       expect(yield* Ref.get(thread.launched)).toBe(delegated.remoteChild.threadId);
       // Its link opens the thread there, so the parent can mention it like any other.
       expect(delegated.link).toBe(
-        `[Laptop parent](t3-thread://v2/${box.environmentId}/${delegated.remoteChild.threadId})`,
+        `[Laptop parent](aterus-thread://v2/${box.environmentId}/${delegated.remoteChild.threadId})`,
       );
       // ...naming the parent here, so the thread there links back to it.
       expect(yield* Ref.get(thread.delegatedFrom)).toEqual({
@@ -2749,7 +2749,7 @@ it.effect("delegations stay in the peer project root unless worktree isolation i
       const fileSystem = yield* FileSystem.FileSystem;
       const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
       const repo = yield* fileSystem.makeTempDirectoryScoped({
-        prefix: "t3-remote-delegation-repo-",
+        prefix: "aterus-remote-delegation-repo-",
       });
       const runGit = (args: ReadonlyArray<string>) =>
         spawner

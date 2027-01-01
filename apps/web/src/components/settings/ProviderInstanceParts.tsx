@@ -5,20 +5,20 @@ import {
   providerInstanceName,
   readProviderConfigText,
   withProviderEnabled,
-} from "@t3tools/client-runtime/provider-instance-settings";
+} from "@aterus/client-runtime/provider-instance-settings";
 import {
   getProviderInstanceSummary,
   installedProviderVersion,
   providerStatusTone,
-} from "@t3tools/client-runtime/provider-status";
+} from "@aterus/client-runtime/provider-status";
 import {
   hasProviderCompatibilityWarning,
   providerVersionState,
-} from "@t3tools/client-runtime/provider-update";
-import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
-import type { ProviderInstanceConfig } from "@t3tools/contracts/providerInstance";
-import type { ServerProvider } from "@t3tools/contracts/server";
-import { resolveProviderInstanceEnabled } from "@t3tools/contracts/settings";
+} from "@aterus/client-runtime/provider-update";
+import type { EnvironmentId } from "@aterus/contracts/baseSchemas";
+import type { ProviderInstanceConfig } from "@aterus/contracts/providerInstance";
+import type { ServerProvider } from "@aterus/contracts/server";
+import { resolveProviderInstanceEnabled } from "@aterus/contracts/settings";
 import { T, useGT } from "gt-react";
 import { CheckIcon, DownloadIcon, LayersIcon } from "lucide-react";
 

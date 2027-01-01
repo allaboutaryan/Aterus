@@ -2,10 +2,10 @@ import {
   AuthOrchestrationOperateScope,
   AuthPreviewOperateScope,
   AuthTerminalOperateScope,
-} from "@t3tools/contracts/auth";
-import type { ScopedThreadRef } from "@t3tools/contracts/environment";
-import { scopeThreadRef } from "@t3tools/client-runtime/environment";
-import { getTerminalLabel } from "@t3tools/shared/terminalLabelsCopy";
+} from "@aterus/contracts/auth";
+import type { ScopedThreadRef } from "@aterus/contracts/environment";
+import { scopeThreadRef } from "@aterus/client-runtime/environment";
+import { getTerminalLabel } from "@aterus/shared/terminalLabelsCopy";
 import { agentControlledBrowserCloseConfirmation } from "../components/ChatView.logic";
 import { useClosedViewStore } from "../closedViewStore";
 import { closePreviewSession } from "../components/preview/closePreviewSession";

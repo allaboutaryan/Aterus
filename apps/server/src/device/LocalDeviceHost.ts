@@ -7,16 +7,16 @@ import {
   type DeviceHostSummary,
   type DevicePlatform,
   type DevicePlatformAvailability,
-} from "@t3tools/contracts/device";
-// The hub runs at origin root; T3 strips its prefix and the Device panel derives stream URLs from it.
-import { waitForHttpReady } from "@t3tools/shared/httpReadiness";
-import * as HostProcess from "@t3tools/shared/HostProcess";
+} from "@aterus/contracts/device";
+// The hub runs at origin root; Aterus strips its prefix and the Device panel derives stream URLs from it.
+import { waitForHttpReady } from "@aterus/shared/httpReadiness";
+import * as HostProcess from "@aterus/shared/HostProcess";
 import {
   resolveNodeExecutable,
   type NodeRuntimeUnavailableError,
-} from "@t3tools/shared/nodeRuntime";
-import * as NetService from "@t3tools/shared/Net";
-import { isCommandAvailable } from "@t3tools/shared/shell";
+} from "@aterus/shared/nodeRuntime";
+import * as NetService from "@aterus/shared/Net";
+import { isCommandAvailable } from "@aterus/shared/shell";
 import * as Clock from "effect/Clock";
 import * as Deferred from "effect/Deferred";
 import * as Duration from "effect/Duration";
@@ -35,7 +35,7 @@ import * as HttpClient from "effect/http/HttpClient";
 import * as ChildProcess from "effect/process/ChildProcess";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 
-import { writeFileStringAtomically } from "@t3tools/shared/atomicWrite";
+import { writeFileStringAtomically } from "@aterus/shared/atomicWrite";
 import * as ServerConfig from "../config.ts";
 import * as ProcessRunner from "../processRunner.ts";
 import { releaseAgentDeviceSession } from "./AgentDeviceTarget.ts";

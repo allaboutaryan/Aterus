@@ -1,24 +1,24 @@
 import {
   DEFAULT_THREAD_SWIPES,
   ThreadSwipePreferences,
-} from "@t3tools/client-runtime/state/thread-list";
-import { ModelOptionMemory } from "@t3tools/client-runtime/model-option-memory";
-import { ReviewPromptHistory } from "@t3tools/client-runtime/app-store";
-import { HostPressureDismissal } from "@t3tools/client-runtime/host-pressure-dismissals";
+} from "@aterus/client-runtime/state/thread-list";
+import { ModelOptionMemory } from "@aterus/client-runtime/model-option-memory";
+import { ReviewPromptHistory } from "@aterus/client-runtime/app-store";
+import { HostPressureDismissal } from "@aterus/client-runtime/host-pressure-dismissals";
 import {
   PullRequestListControls,
   PullRequestSavedView,
-} from "@t3tools/client-runtime/pull-request-list";
-import { SavedViewIdentity } from "@t3tools/client-runtime/saved-views";
-import { readSearchQueryHistory } from "@t3tools/client-runtime/search-query-history";
-import { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
-import { IssueInvolvement, IssueListSort, IssueListState } from "@t3tools/contracts/issue";
-import { ModelSelection } from "@t3tools/contracts/modelSelection";
-import { PullRequestMergeMethod } from "@t3tools/contracts/pullRequest";
-import { SidebarProjectGroupingMode, ToolCallVisibility } from "@t3tools/contracts/settings";
+} from "@aterus/client-runtime/pull-request-list";
+import { SavedViewIdentity } from "@aterus/client-runtime/saved-views";
+import { readSearchQueryHistory } from "@aterus/client-runtime/search-query-history";
+import { EnvironmentId, ProjectId } from "@aterus/contracts/baseSchemas";
+import { IssueInvolvement, IssueListSort, IssueListState } from "@aterus/contracts/issue";
+import { ModelSelection } from "@aterus/contracts/modelSelection";
+import { PullRequestMergeMethod } from "@aterus/contracts/pullRequest";
+import { SidebarProjectGroupingMode, ToolCallVisibility } from "@aterus/contracts/settings";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
-import { MOBILE_THEME_IDS, type MobileThemeId } from "@t3tools/shared/mobileTheme";
+import { MOBILE_THEME_IDS, type MobileThemeId } from "@aterus/shared/mobileTheme";
 
 import { NAVIGATION_TAB_ORDER, type NavigationTab } from "../navigation/navigationTabs.ts";
 
@@ -288,7 +288,7 @@ const Preferences = Schema.Struct({
   threadListToggledGroups: Schema.Array(Schema.String),
   threadListSnoozedShelfExpanded: Schema.Boolean,
   threadListSettledShelfExpanded: Schema.Boolean,
-  /** Accounts that chose "Don't show this again" on the post-sign-in T3 Connect sheet. */
+  /** Accounts that chose "Don't show this again" on the post-sign-in Aterus Connect sheet. */
   connectOnboardingOptOutAccounts: Schema.Array(Schema.String),
   /** The chosen question kind filter on the Workflows Needs-you tab. */
   workflowQuestionKind: Schema.NullOr(Schema.String),
@@ -298,7 +298,7 @@ const Preferences = Schema.Struct({
   dismissedStoreUpdate: Schema.NullOr(Schema.String),
   openedWrapped2026: Schema.Boolean,
   reviewPrompt: Schema.NullOr(ReviewPromptHistory),
-  /** Per-environment watermark of T3 Connect devices already noticed on this phone. */
+  /** Per-environment watermark of Aterus Connect devices already noticed on this phone. */
   connectDevicesSeenThrough: Schema.Record(Schema.String, Schema.Number),
   /** apps/mobile's preferred microphone priority list. */
   microphones: Schema.Array(MicrophoneEntrySchema),
@@ -323,8 +323,8 @@ export type Preferences = typeof Preferences.Type;
 export const DEFAULT_PREFERENCES: Preferences = {
   language: "en",
   theme: "auto",
-  lightThemeId: "t3-code",
-  darkThemeId: "t3-code",
+  lightThemeId: "aterus-code",
+  darkThemeId: "aterus-code",
   toolCallVisibility: "showAll",
   fontId: null,
   monoFontId: "system",

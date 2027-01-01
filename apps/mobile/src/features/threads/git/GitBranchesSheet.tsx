@@ -1,6 +1,6 @@
-import { trimAsciiWhitespace } from "@t3tools/contracts/baseSchemas";
-import { resolveCheckoutBranch } from "@t3tools/client-runtime/checkout-branch";
-import { sanitizeNewRefName } from "@t3tools/shared/git";
+import { trimAsciiWhitespace } from "@aterus/contracts/baseSchemas";
+import { resolveCheckoutBranch } from "@aterus/client-runtime/checkout-branch";
+import { sanitizeNewRefName } from "@aterus/shared/git";
 import { useNavigation, type StaticScreenProps } from "@react-navigation/native";
 import { useGT } from "gt-react-native";
 import { useState } from "react";

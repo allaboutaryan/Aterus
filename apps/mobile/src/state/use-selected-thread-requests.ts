@@ -28,9 +28,9 @@ import {
 import { useAtomValue } from "@effect/atom-react";
 import { useRef, useState } from "react";
 
-import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
-import type { EnvironmentId, RuntimeRequestId, ThreadId } from "@t3tools/contracts/baseSchemas";
-import type { ProviderApprovalDecision } from "@t3tools/contracts/providerPolicy";
+import { AuthOrchestrationOperateScope } from "@aterus/contracts/auth";
+import type { EnvironmentId, RuntimeRequestId, ThreadId } from "@aterus/contracts/baseSchemas";
+import type { ProviderApprovalDecision } from "@aterus/contracts/providerPolicy";
 import {
   type PendingThreadRequests,
   type ThreadUserInputQuestion,
@@ -43,7 +43,7 @@ import {
   seedUserInputDraftAnswers,
   unsentCustomAnswers,
   userInputDraftKey,
-} from "@t3tools/client-runtime/state/thread-requests";
+} from "@aterus/client-runtime/state/thread-requests";
 import * as Atom from "effect/reactivity/Atom";
 
 import { environmentThreadDetails, threadEnvironment } from "./threads";
@@ -52,7 +52,7 @@ import {
   setPendingUserInputCustomAnswer,
   togglePendingUserInputOptionSelection,
   type PendingUserInputDraftAnswer,
-} from "@t3tools/client-runtime/state/pending-user-input";
+} from "@aterus/client-runtime/state/pending-user-input";
 import { appAtomRegistry } from "./atom-registry";
 import { useSelectedThreadPendingRequests } from "./use-thread-detail";
 import { useThreadSelection } from "./use-thread-selection";
@@ -425,7 +425,7 @@ export function useSelectedThreadRequests() {
     if (userInputResponsesInFlight.current.has(responseKey)) return;
     const attachmentsByQuestionId = new Map<
       string,
-      import("@t3tools/contracts/providerPolicy").UserInputAttachments[string]
+      import("@aterus/contracts/providerPolicy").UserInputAttachments[string]
     >();
     for (const question of activePendingUserInput.questions) {
       const key = questionAttachmentDraftKey(

@@ -1,9 +1,9 @@
-import { managedRuntimeModeDenial } from "@t3tools/client-runtime/contract-labels";
-import type { WorktreeSubmodules } from "@t3tools/contracts/environment";
-import type { ModelSelection } from "@t3tools/contracts/modelSelection";
-import { DEFAULT_SERVER_SETTINGS } from "@t3tools/contracts/settings";
-import { createModelSelection, pickModelSelection } from "@t3tools/shared/model";
-import { resolveProjectSettings } from "@t3tools/shared/projectSettings";
+import { managedRuntimeModeDenial } from "@aterus/client-runtime/contract-labels";
+import type { WorktreeSubmodules } from "@aterus/contracts/environment";
+import type { ModelSelection } from "@aterus/contracts/modelSelection";
+import { DEFAULT_SERVER_SETTINGS } from "@aterus/contracts/settings";
+import { createModelSelection, pickModelSelection } from "@aterus/shared/model";
+import { resolveProjectSettings } from "@aterus/shared/projectSettings";
 import { useNavigate } from "@tanstack/react-router";
 import { T, useGT, useMessages } from "gt-react";
 
@@ -243,7 +243,7 @@ export function ProjectDefaultsSettings({ category }: { category: ProjectSetting
       description={
         isProjectScope
           ? gt`Where new threads in this project start.`
-          : gt`Where new threads start. Projects and their t3.json can override it.`
+          : gt`Where new threads start. Projects and their aterus.json can override it.`
       }
       resetAction={
         !isProjectScope && settings.defaultThreadEnvMode !== null ? (
@@ -601,7 +601,7 @@ export function WorktreeSubmodulesRow() {
       description={
         isProjectScope
           ? gt`How new worktrees in this project populate git submodules.`
-          : gt`How new worktrees populate git submodules. Projects and their t3.json can override it.`
+          : gt`How new worktrees populate git submodules. Projects and their aterus.json can override it.`
       }
       resetAction={
         !isProjectScope && settings.worktreeSubmodules !== null ? (

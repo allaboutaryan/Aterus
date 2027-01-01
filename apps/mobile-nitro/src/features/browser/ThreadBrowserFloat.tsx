@@ -1,7 +1,7 @@
 import { useAtomValue } from "@effect/atom-react";
-import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
-import type { PreviewSessionSnapshot } from "@t3tools/contracts/preview";
-import { previewPdfAssetUrl } from "@t3tools/shared/preview";
+import type { EnvironmentId, ThreadId } from "@aterus/contracts/baseSchemas";
+import type { PreviewSessionSnapshot } from "@aterus/contracts/preview";
+import { previewPdfAssetUrl } from "@aterus/shared/preview";
 import { useState } from "react";
 import { View } from "nitro-ui-renderer";
 

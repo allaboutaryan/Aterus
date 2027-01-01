@@ -1,10 +1,10 @@
 import type {
   EnvironmentConnectionPhase,
   EnvironmentServerConfig,
-} from "@t3tools/client-runtime/connection";
-import { supportsSharedSettingsSync } from "@t3tools/client-runtime/state/shared-settings";
-import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
-import { isManagedSettingPath } from "@t3tools/contracts/managedPolicy";
+} from "@aterus/client-runtime/connection";
+import { supportsSharedSettingsSync } from "@aterus/client-runtime/state/shared-settings";
+import type { EnvironmentId, ProjectId } from "@aterus/contracts/baseSchemas";
+import { isManagedSettingPath } from "@aterus/contracts/managedPolicy";
 import {
   isNullableProjectSettingsOverride,
   MAX_SIDEBAR_AUTO_SETTLE_AFTER_DAYS,
@@ -13,11 +13,11 @@ import {
   type ProjectScopedServerSettingKey,
   type ServerSettings,
   type ServerSettingsPatch,
-} from "@t3tools/contracts/settings";
+} from "@aterus/contracts/settings";
 import {
   clearProjectSettingsOverrides,
   resolveProjectSettings,
-} from "@t3tools/shared/projectSettings";
+} from "@aterus/shared/projectSettings";
 import { msg } from "gt-i18n";
 
 import type { MessageResolver } from "../../i18n/messages.ts";

@@ -337,7 +337,7 @@ describe("Spec: Authorization, DPoP Renewal, and Relay Auth", () => {
         );
         expect(requests[exchange - 1]).toMatchObject({
           method: "GET",
-          url: `${lanEndpoint.httpBaseUrl}/.well-known/t3/environment`,
+          url: `${lanEndpoint.httpBaseUrl}/.well-known/aterus/environment`,
           cache: "no-store",
         });
         const cached = state.storage.dpopTokens.get(lanBox.environmentId);

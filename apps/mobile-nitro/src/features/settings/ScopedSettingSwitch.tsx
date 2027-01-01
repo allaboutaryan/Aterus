@@ -2,9 +2,9 @@ import {
   environmentWriteFailure,
   type MatrixEnvironment,
   writeToEnvironments,
-} from "@t3tools/client-runtime/environment-matrix";
-import { scopedSwitch, type SwitchTarget } from "@t3tools/client-runtime/scoped-switch";
-import type { AtomCommandResult } from "@t3tools/client-runtime/state/runtime";
+} from "@aterus/client-runtime/environment-matrix";
+import { scopedSwitch, type SwitchTarget } from "@aterus/client-runtime/scoped-switch";
+import type { AtomCommandResult } from "@aterus/client-runtime/state/runtime";
 import { useState } from "react";
 
 import { useMessages } from "../../i18n/messages.ts";

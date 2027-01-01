@@ -1,7 +1,7 @@
-import { formatFilePathForClipboard } from "@t3tools/client-runtime/media-actions";
-import { projectEntryPath, projectPanelPath } from "@t3tools/client-runtime/project-entry-path";
-import { resolvePathLinkTarget } from "@t3tools/shared/fileLinks";
-import { resolveFilesystemReadAccess } from "@t3tools/client-runtime/state/filesystem";
+import { formatFilePathForClipboard } from "@aterus/client-runtime/media-actions";
+import { projectEntryPath, projectPanelPath } from "@aterus/client-runtime/project-entry-path";
+import { resolvePathLinkTarget } from "@aterus/shared/fileLinks";
+import { resolveFilesystemReadAccess } from "@aterus/client-runtime/state/filesystem";
 import { environmentSession } from "../../state/session";
 import {
   StackActions,
@@ -15,23 +15,23 @@ import { Platform, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 import { useAtomValue } from "@effect/atom-react";
-import type { AssetResource } from "@t3tools/contracts/assets";
-import { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
-import { ProjectReadFileError, type ProjectReadFileResult } from "@t3tools/contracts/project";
+import type { AssetResource } from "@aterus/contracts/assets";
+import { EnvironmentId, ThreadId } from "@aterus/contracts/baseSchemas";
+import { ProjectReadFileError, type ProjectReadFileResult } from "@aterus/contracts/project";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Schema from "effect/Schema";
-import { FILE_COMMENT_SECTION_TITLE } from "@t3tools/shared/reviewCommentFormat";
-import { videoMimeType } from "@t3tools/shared/video";
+import { FILE_COMMENT_SECTION_TITLE } from "@aterus/shared/reviewCommentFormat";
+import { videoMimeType } from "@aterus/shared/video";
 import {
   filePreviewKind,
   isWorkspaceBrowserPreviewPath,
   isWorkspaceImagePreviewPath,
   mediaMimeTypeFromExtension,
-} from "@t3tools/shared/filePreview";
-import { mediaFileReference } from "@t3tools/client-runtime/media-reference";
+} from "@aterus/shared/filePreview";
+import { mediaFileReference } from "@aterus/client-runtime/media-reference";
 
 import { ScreenContent } from "../../components/ui/ScreenContent";
-import { filePreviewDelimiter, parseDelimitedPreview } from "@t3tools/shared/delimitedPreview";
+import { filePreviewDelimiter, parseDelimitedPreview } from "@aterus/shared/delimitedPreview";
 import { DelimitedFilePreview } from "./DelimitedFilePreview";
 import { AudioFilePreview } from "./AudioFilePreview";
 import { EpubFilePreview } from "./EpubFilePreview";
@@ -915,7 +915,7 @@ export function ThreadFileScreen(props: ThreadFileRouteScreenProps) {
     [canQuoteLines, fileContents, relativePath],
   );
   const [quotedToastCount, setQuotedToastCount] = useState(0);
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- auto-dismisses the quote confirmation toast after a short delay
+  // oxlint-disable-next-line aterus/no-unreasoned-state-sync -- auto-dismisses the quote confirmation toast after a short delay
   useEffect(() => {
     if (quotedToastCount === 0) return;
     const timer = setTimeout(() => setQuotedToastCount(0), 2200);

@@ -8,24 +8,24 @@ import {
   MessageId,
   ProjectId,
   ThreadId,
-} from "@t3tools/contracts/baseSchemas";
-import type { ModelSelection } from "@t3tools/contracts/modelSelection";
-import { isProviderNativeSubagentThread } from "@t3tools/contracts/orchestrationV2";
+} from "@aterus/contracts/baseSchemas";
+import type { ModelSelection } from "@aterus/contracts/modelSelection";
+import { isProviderNativeSubagentThread } from "@aterus/contracts/orchestrationV2";
 import {
   OrchestratorMcpDelegateTaskResult,
   OrchestratorMcpThreadInterruptResult,
   OrchestratorMcpThreadSendResult,
   OrchestratorMcpThreadReadPage,
-} from "@t3tools/contracts/orchestratorMcp";
-import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
-import type { ServerProvider } from "@t3tools/contracts/server";
-import * as McpProviderSessions from "@t3tools/provider-core/server/McpProviderSessions";
-import * as ProviderContinuationRequests from "@t3tools/provider-core/server/ProviderContinuationRequests";
+} from "@aterus/contracts/orchestratorMcp";
+import { ProviderDriverKind, ProviderInstanceId } from "@aterus/contracts/providerInstance";
+import type { ServerProvider } from "@aterus/contracts/server";
+import * as McpProviderSessions from "@aterus/provider-core/server/McpProviderSessions";
+import * as ProviderContinuationRequests from "@aterus/provider-core/server/ProviderContinuationRequests";
 import {
   decodeProviderReplayNdjson,
   materializeReplayTranscriptWorkspace,
-} from "@t3tools/provider-testing/replayTranscript";
-import { checkpointWorkspace } from "@t3tools/provider-testing/replayWorkspace";
+} from "@aterus/provider-testing/replayTranscript";
+import { checkpointWorkspace } from "@aterus/provider-testing/replayWorkspace";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as FetchHttpClient from "effect/http/FetchHttpClient";
@@ -157,7 +157,7 @@ describe("orchestrator MCP toolkit", () => {
       );
       const layerDatabase = SqlitePersistence.layerMemory.pipe(Layer.provide(NodeServices.layer));
       const layerConfig = ServerConfig.layerTest(process.cwd(), {
-        prefix: "t3-orchestrator-mcp-toolkit-",
+        prefix: "aterus-orchestrator-mcp-toolkit-",
       }).pipe(Layer.provide(NodeServices.layer));
       const layerSettings = ServerSettings.layerTest();
       const environmentId = EnvironmentId.make("environment:mcp-replay");

@@ -1,11 +1,11 @@
 import { mSource, msg } from "gt-i18n";
 import type { M } from "gt-i18n";
-import type { ChatAttachment } from "@t3tools/contracts/chatAttachment";
-import { assistantCitationsToPlainText } from "@t3tools/shared/assistantCitations";
-import { replaceComposerContextReferences } from "@t3tools/shared/composerContextReferences";
-import { composerFileLinksToPlainText } from "@t3tools/shared/composerInlineTokens";
-import { voiceMessageDuration } from "@t3tools/shared/speech";
-import { truncate } from "@t3tools/shared/String";
+import type { ChatAttachment } from "@aterus/contracts/chatAttachment";
+import { assistantCitationsToPlainText } from "@aterus/shared/assistantCitations";
+import { replaceComposerContextReferences } from "@aterus/shared/composerContextReferences";
+import { composerFileLinksToPlainText } from "@aterus/shared/composerInlineTokens";
+import { voiceMessageDuration } from "@aterus/shared/speech";
+import { truncate } from "@aterus/shared/String";
 
 import { collectComposerModelMentions } from "../composerModelMentions.ts";
 

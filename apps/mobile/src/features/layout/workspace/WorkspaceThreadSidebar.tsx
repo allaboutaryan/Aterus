@@ -1,10 +1,10 @@
 import type {
   EnvironmentProject,
   EnvironmentThreadShell,
-} from "@t3tools/client-runtime/state/shell";
-import { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
-import type { ScopedProjectRef } from "@t3tools/contracts/environment";
-import type { ThreadGroup } from "@t3tools/contracts/orchestrationV2";
+} from "@aterus/client-runtime/state/shell";
+import { EnvironmentId, ThreadId } from "@aterus/contracts/baseSchemas";
+import type { ScopedProjectRef } from "@aterus/contracts/environment";
+import type { ThreadGroup } from "@aterus/contracts/orchestrationV2";
 import { useNavigation, useNavigationState } from "@react-navigation/native";
 import { use } from "react";
 

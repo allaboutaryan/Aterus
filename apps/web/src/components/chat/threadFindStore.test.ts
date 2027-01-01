@@ -1,7 +1,7 @@
-import { scopeThreadRef } from "@t3tools/client-runtime/environment";
-import { EnvironmentId, MessageId, ThreadId } from "@t3tools/contracts/baseSchemas";
-import { messageMatcher } from "@t3tools/shared/paletteSearch";
-import { countThreadSearchOccurrences } from "@t3tools/shared/threadSearch";
+import { scopeThreadRef } from "@aterus/client-runtime/environment";
+import { EnvironmentId, MessageId, ThreadId } from "@aterus/contracts/baseSchemas";
+import { messageMatcher } from "@aterus/shared/paletteSearch";
+import { countThreadSearchOccurrences } from "@aterus/shared/threadSearch";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import {

@@ -12,7 +12,7 @@ import {
   type VcsError,
   type VcsRepositoryIdentity,
   VcsUnsupportedOperationError,
-} from "@t3tools/contracts/vcs";
+} from "@aterus/contracts/vcs";
 import * as GitVcsDriver from "./GitVcsDriver.ts";
 import * as VcsProjectConfig from "./VcsProjectConfig.ts";
 import * as VcsDriver from "./VcsDriver.ts";
@@ -42,7 +42,7 @@ export class VcsDriverRegistry extends Context.Service<
     ) => Effect.Effect<VcsDriverHandle | null, VcsError>;
     readonly resolve: (input: VcsDriverResolveInput) => Effect.Effect<VcsDriverHandle, VcsError>;
   }
->()("t3/vcs/VcsDriverRegistry") {}
+>()("aterus/vcs/VcsDriverRegistry") {}
 
 function normalizeDetectionKind(requestedKind: VcsDriverKind | "auto"): VcsDriverKind {
   return requestedKind === "auto" || requestedKind === "unknown" ? "git" : requestedKind;

@@ -1,4 +1,4 @@
-package com.t3tools.nitrotrial
+package com.aterus.nitrotrial
 
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
@@ -34,7 +34,7 @@ class SubscriptionUsageWidgetProvider : AppWidgetProvider() {
     widgetId: Int,
   ) {
     val views = RemoteViews(context.packageName, R.layout.widget_subscription_usage)
-    val raw = context.getSharedPreferences("t3-widgets", Context.MODE_PRIVATE)
+    val raw = context.getSharedPreferences("aterus-widgets", Context.MODE_PRIVATE)
       .getString("SubscriptionUsage", null)
     val snapshot = raw?.let { runCatching { JSONObject(it) }.getOrNull() }
     val now = System.currentTimeMillis()
@@ -62,9 +62,9 @@ class SubscriptionUsageWidgetProvider : AppWidgetProvider() {
     }
 
     val textObj = snapshot?.optJSONObject("text")
-    val refreshLabel = textObj?.optString("refresh")?.takeIf { it.isNotBlank() } ?: "Open T3 to refresh"
+    val refreshLabel = textObj?.optString("refresh")?.takeIf { it.isNotBlank() } ?: "Open Aterus to refresh"
     val asOfTemplate = textObj?.optString("asOf")?.takeIf { it.isNotBlank() } ?: "As of {time}"
-    val tapToConnect = textObj?.optString("tapToConnect")?.takeIf { it.isNotBlank() } ?: "Tap to connect in T3"
+    val tapToConnect = textObj?.optString("tapToConnect")?.takeIf { it.isNotBlank() } ?: "Tap to connect in Aterus"
     val moreInApp = textObj?.optJSONObject("moreInApp")
 
     val providers = snapshot?.optJSONArray("providers") ?: defaultProviders()
@@ -146,7 +146,7 @@ class SubscriptionUsageWidgetProvider : AppWidgetProvider() {
 
     if (hidden > 0) {
       val overflowText = moreInApp?.optString(hidden.toString())?.takeIf { it.isNotBlank() }
-        ?: "$hidden more in T3"
+        ?: "$hidden more in Aterus"
       views.setTextViewText(R.id.widget_overflow, overflowText)
       views.setTextColor(R.id.widget_overflow, secondaryColor)
       views.setViewVisibility(R.id.widget_overflow, View.VISIBLE)
@@ -189,8 +189,8 @@ class SubscriptionUsageWidgetProvider : AppWidgetProvider() {
   }
 
   private fun defaultProviders(): JSONArray = JSONArray().apply {
-    put(JSONObject().put("name", "Codex").put("detail", "Open T3 to connect"))
-    put(JSONObject().put("name", "Claude").put("detail", "Open T3 to connect"))
+    put(JSONObject().put("name", "Codex").put("detail", "Open Aterus to connect"))
+    put(JSONObject().put("name", "Claude").put("detail", "Open Aterus to connect"))
   }
 
   private fun parseColorOr(hex: String?, fallback: String): Int {

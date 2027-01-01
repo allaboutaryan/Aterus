@@ -2,16 +2,16 @@ import {
   scopedThreadKey,
   scopeProjectRef,
   scopeThreadRef,
-} from "@t3tools/client-runtime/environment";
-import { pastedSecretReference } from "@t3tools/client-runtime/secret-request";
+} from "@aterus/client-runtime/environment";
+import { pastedSecretReference } from "@aterus/client-runtime/secret-request";
 import {
   deriveLogicalProjectKeyFromSettings,
   selectProjectGroupingSettings,
-} from "@t3tools/client-runtime/state/project-grouping";
-import type { EnvironmentProject } from "@t3tools/client-runtime/state/shell";
-import { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
-import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
-import { createModelSelection } from "@t3tools/shared/model";
+} from "@aterus/client-runtime/state/project-grouping";
+import type { EnvironmentProject } from "@aterus/client-runtime/state/shell";
+import { EnvironmentId, ProjectId } from "@aterus/contracts/baseSchemas";
+import { ProviderInstanceId } from "@aterus/contracts/providerInstance";
+import { createModelSelection } from "@aterus/shared/model";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { draftFanoutSelectionsAtom } from "../components/chat/chatViewSend";

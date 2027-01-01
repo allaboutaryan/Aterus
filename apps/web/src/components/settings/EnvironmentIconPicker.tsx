@@ -1,10 +1,7 @@
-import { AuthSettingsWriteScope } from "@t3tools/contracts/auth";
-import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
-import {
-  ENVIRONMENT_MACHINE_KINDS,
-  isEnvironmentMachineKind,
-} from "@t3tools/contracts/environment";
-import { resolveEnvironmentMachineKind, type ServerConfig } from "@t3tools/contracts/server";
+import { AuthSettingsWriteScope } from "@aterus/contracts/auth";
+import type { EnvironmentId } from "@aterus/contracts/baseSchemas";
+import { ENVIRONMENT_MACHINE_KINDS, isEnvironmentMachineKind } from "@aterus/contracts/environment";
+import { resolveEnvironmentMachineKind, type ServerConfig } from "@aterus/contracts/server";
 import { mSource, msg, T, useGT, useMessages } from "gt-react";
 
 import type { MessageResolver } from "../../i18n/messages";

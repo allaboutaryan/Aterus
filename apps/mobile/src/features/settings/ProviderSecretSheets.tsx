@@ -1,6 +1,6 @@
 import { useAtomValue } from "@effect/atom-react";
-import { ENVIRONMENT_VARIABLE_NAME_PLACEHOLDER } from "@t3tools/client-runtime/provider-environment-variables";
-import type { ProviderInstanceDescription } from "@t3tools/client-runtime/provider-instance-settings";
+import { ENVIRONMENT_VARIABLE_NAME_PLACEHOLDER } from "@aterus/client-runtime/provider-environment-variables";
+import type { ProviderInstanceDescription } from "@aterus/client-runtime/provider-instance-settings";
 import {
   keepsStoredVariable,
   providerSecretDraft,
@@ -10,18 +10,18 @@ import {
   settleProviderSecret,
   settleProviderVariable,
   withoutProviderVariable,
-} from "@t3tools/client-runtime/provider-secret-forms";
+} from "@aterus/client-runtime/provider-secret-forms";
 import {
   type SecretRequestSource,
   type SecretSettingDraft,
   settingSecretSources,
-} from "@t3tools/client-runtime/secret-request";
+} from "@aterus/client-runtime/secret-request";
 import type {
   ProviderInstanceConfig,
   ProviderInstanceEnvironmentVariable,
-} from "@t3tools/contracts/providerInstance";
-import type { SecretReference } from "@t3tools/contracts/secretReference";
-import { isSecretReference } from "@t3tools/contracts/settingsSecretValue";
+} from "@aterus/contracts/providerInstance";
+import type { SecretReference } from "@aterus/contracts/secretReference";
+import { isSecretReference } from "@aterus/contracts/settingsSecretValue";
 import { useGT, useMessages } from "gt-react-native";
 import { useState } from "react";
 import { Keyboard } from "react-native";

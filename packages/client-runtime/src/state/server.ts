@@ -6,9 +6,9 @@ import {
   thrownErrorMessage,
   withI18nMessage,
 } from "../errors/translatable.ts";
-import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
-import type { DesktopUpdateChannel } from "@t3tools/contracts/ipc";
-import { WS_METHODS } from "@t3tools/contracts/rpc";
+import type { EnvironmentId, ProjectId } from "@aterus/contracts/baseSchemas";
+import type { DesktopUpdateChannel } from "@aterus/contracts/ipc";
+import { WS_METHODS } from "@aterus/contracts/rpc";
 import {
   type ServerConfig,
   type ServerFeatureFlags,
@@ -16,28 +16,28 @@ import {
   type ServerSelfUpdateProgressEvent,
   type ServerSelfUpdateResult,
   ServerSelfUpdateError,
-} from "@t3tools/contracts/server";
+} from "@aterus/contracts/server";
 import {
   SERVER_SETTINGS_DEFAULTS_DIGEST,
   resolveProviderInstanceEnabled,
   canReclaimDatabase,
   shouldRecommendDatabaseCompaction,
-} from "@t3tools/contracts/settings";
+} from "@aterus/contracts/settings";
 import {
   USAGE_CONTRACT_VERSION,
   UsageSummary,
   type UsageSummaryInput,
-} from "@t3tools/contracts/usage";
+} from "@aterus/contracts/usage";
 import {
   applyWorkflowRunsUpdate,
   type WorkflowRunsAboutInput,
   type WorkflowRunsSnapshot,
-} from "@t3tools/contracts/workflow";
-import { WrappedHistory, WrappedReadError } from "@t3tools/contracts/wrapped";
+} from "@aterus/contracts/workflow";
+import { WrappedHistory, WrappedReadError } from "@aterus/contracts/wrapped";
 import {
   KEYBINDINGS_DEFAULTS_DIGEST,
   mergeWithDefaultKeybindings,
-} from "@t3tools/shared/keybindings";
+} from "@aterus/shared/keybindings";
 import * as Cause from "effect/Cause";
 import * as DateTime from "effect/DateTime";
 import * as Duration from "effect/Duration";
@@ -343,7 +343,7 @@ export class ServerUpdateResumeTimeoutError extends Schema.TaggedError<ServerUpd
 
   get i18nMessage(): MarkedText {
     return [
-      msg`Could not confirm that the server resumed on t3@${{ version: this.targetVersion }}. Reconnect to check the update outcome.`,
+      msg`Could not confirm that the server resumed on aterus@${{ version: this.targetVersion }}. Reconnect to check the update outcome.`,
     ];
   }
 }
@@ -360,7 +360,7 @@ export class ServerUpdateProgressIncompleteError extends Schema.TaggedError<Serv
 
   get i18nMessage(): MarkedText {
     return [
-      msg`The t3@${{ version: this.targetVersion }} update ended before the server accepted the restart.`,
+      msg`The aterus@${{ version: this.targetVersion }} update ended before the server accepted the restart.`,
     ];
   }
 }
@@ -393,11 +393,11 @@ export class ServerUpdateTerminalError extends Schema.TaggedError<ServerUpdateTe
     const version = this.targetVersion;
     switch (this.status) {
       case "committed":
-        return [msg`The t3@${{ version }} update committed.`];
+        return [msg`The aterus@${{ version }} update committed.`];
       case "rolled-back":
-        return [msg`The t3@${{ version }} update rolled-back.`];
+        return [msg`The aterus@${{ version }} update rolled-back.`];
       case "failed":
-        return [msg`The t3@${{ version }} update failed.`];
+        return [msg`The aterus@${{ version }} update failed.`];
     }
   }
 }
@@ -637,15 +637,15 @@ export function serverUpdateFailureText(
 }
 
 const MORE_INFO_TRAILER_RE = /\s+More info:\s+(https:\/\/\S+)\s*$/;
-const T3_DOCS_ORIGIN = "https://github.com";
-const T3_DOCS_PATH_PREFIX = "/pingdotgg/t3code/blob/main/docs/";
+const ATERUS_DOCS_ORIGIN = "https://github.com";
+const ATERUS_DOCS_PATH_PREFIX = "/allaboutaryan/Aterus/blob/main/docs/";
 
 export interface MoreInfoLinkParts {
   readonly text: string;
   readonly moreInfoUrl: string | null;
 }
 
-/** Splits a trailing `More info: https://...` T3 docs link from a server error string. */
+/** Splits a trailing `More info: https://...` Aterus docs link from a server error string. */
 export function splitMoreInfoLink(message: string): MoreInfoLinkParts {
   const match = MORE_INFO_TRAILER_RE.exec(message);
   if (match === null) return { text: message, moreInfoUrl: null };
@@ -653,10 +653,10 @@ export function splitMoreInfoLink(message: string): MoreInfoLinkParts {
   try {
     const parsed = new URL(candidate);
     if (
-      parsed.origin !== T3_DOCS_ORIGIN ||
+      parsed.origin !== ATERUS_DOCS_ORIGIN ||
       parsed.username !== "" ||
       parsed.password !== "" ||
-      !parsed.pathname.startsWith(T3_DOCS_PATH_PREFIX)
+      !parsed.pathname.startsWith(ATERUS_DOCS_PATH_PREFIX)
     ) {
       return { text: message, moreInfoUrl: null };
     }

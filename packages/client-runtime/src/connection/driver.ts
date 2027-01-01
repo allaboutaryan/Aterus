@@ -68,7 +68,7 @@ export type RouteOrder = "responsive" | "saved";
  * routes a shared head start, trading slower relay fallback for saved priority.
  */
 export const ConnectionRouteOrder = Context.Reference<RouteOrder>(
-  "@t3tools/client-runtime/connection/driver/ConnectionRouteOrder",
+  "@aterus/client-runtime/connection/driver/ConnectionRouteOrder",
   { defaultValue: () => "responsive" },
 );
 
@@ -108,7 +108,7 @@ export class ConnectionDriver extends Context.Service<
     /** Asks the host behind a live session to answer a fresh request on the session's own origin. */
     readonly checkHost: (prepared: PreparedConnection) => Effect.Effect<RouteCheck>;
   }
->()("@t3tools/client-runtime/connection/driver/ConnectionDriver") {}
+>()("@aterus/client-runtime/connection/driver/ConnectionDriver") {}
 
 const connectOverRoutes = Effect.fn("ConnectionDriver.connectOverRoutes")(function* <R>(
   entry: ConnectionCatalogEntry,
@@ -143,7 +143,7 @@ const connectOverRoutes = Effect.fn("ConnectionDriver.connectOverRoutes")(functi
         transient ??= result.failure;
         firstTransient ??= result.failure;
       }
-      // A T3 Connect refusal cannot explain why a direct route failed.
+      // A Aterus Connect refusal cannot explain why a direct route failed.
       else if (result.failure.hop === "relay" || result.failure.hop === "tunnel")
         relayRefused ??= result.failure;
       else blocked ??= result.failure;

@@ -270,7 +270,7 @@ function TabsScreen() {
   const cancelTitle = m(msg("Cancel"));
   const okTitle = m(msg("OK"));
 
-  // The compose button floats beside the native tab bar (T3UIKit), like apps/mobile's. Installing
+  // The compose button floats beside the native tab bar (AterusUIKit), like apps/mobile's. Installing
   // it decides whether the system tab bar shows, which has to be settled before UIKit first lays
   // the tabs out: decided later, the iPhone Duo's rail comes up without its tabs. A layout effect
   // is queued before that first pass; a passive effect lands on either side of it.

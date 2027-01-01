@@ -3,7 +3,7 @@ import {
   type ArgumentRow,
   editArgumentRow,
   newArgumentRow,
-} from "@t3tools/client-runtime/argument-rows";
+} from "@aterus/client-runtime/argument-rows";
 import { msg } from "gt-i18n";
 import { useState } from "react";
 

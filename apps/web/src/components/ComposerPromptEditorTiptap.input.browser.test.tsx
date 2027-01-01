@@ -1,5 +1,5 @@
 import type { ComposerFileAttachment } from "../composerDraftStore";
-import { formatInlineContextReference } from "@t3tools/client-runtime/composer-editor/inline-context-references";
+import { formatInlineContextReference } from "@aterus/client-runtime/composer-editor/inline-context-references";
 import { fileContextReference } from "../lib/composerContextRecords";
 import {
   reconcileAttachmentContextReferences,
@@ -10,12 +10,12 @@ import {
   clearAllComposerDraftHistory,
   forgetComposerDraftEditorState,
   getOrCreateComposerDraftPayloads,
-} from "@t3tools/client-runtime/composer-editor/draft-history-cache";
+} from "@aterus/client-runtime/composer-editor/draft-history-cache";
 
-import { EnvironmentId, MessageId, ThreadId } from "@t3tools/contracts/baseSchemas";
-import type { ServerProviderSkill } from "@t3tools/contracts/server";
-import { serializeAssistantCitation } from "@t3tools/shared/assistantCitations";
-import { collectComposerContextReferences } from "@t3tools/shared/composerContextReferences";
+import { EnvironmentId, MessageId, ThreadId } from "@aterus/contracts/baseSchemas";
+import type { ServerProviderSkill } from "@aterus/contracts/server";
+import { serializeAssistantCitation } from "@aterus/shared/assistantCitations";
+import { collectComposerContextReferences } from "@aterus/shared/composerContextReferences";
 import type { Editor } from "@tiptap/core";
 import { closeHistory } from "@tiptap/pm/history";
 import { AllSelection, TextSelection } from "@tiptap/pm/state";
@@ -28,7 +28,7 @@ import "~/index.css";
 import { OwnerWindowContext } from "~/lib/ownerWindow";
 import { act, fakeTimers, render } from "../../test/render";
 
-import { serializeEditorDoc } from "@t3tools/client-runtime/composer-editor/rich-text-doc";
+import { serializeEditorDoc } from "@aterus/client-runtime/composer-editor/rich-text-doc";
 import { isMacPlatform } from "~/lib/utils";
 import { registerCommands } from "~/shortcuts/dispatcher";
 import { useDictationShortcut } from "~/speech/useDictationShortcut";
@@ -41,7 +41,7 @@ import {
 vi.mock(import("../state/server"), async (original) => {
   const { Atom } = await import("effect/reactivity");
   const { compileResolvedKeybindingsConfig, DEFAULT_KEYBINDINGS } =
-    await import("@t3tools/shared/keybindings");
+    await import("@aterus/shared/keybindings");
   return {
     ...(await original()),
     primaryServerKeybindingsAtom: Atom.make(
@@ -54,7 +54,7 @@ vi.mock(import("../state/server"), async (original) => {
   };
 });
 
-vi.mock(import("@t3tools/shared/composerContextReferences"), async (original) => {
+vi.mock(import("@aterus/shared/composerContextReferences"), async (original) => {
   const module = await original();
   return {
     ...module,
@@ -490,7 +490,7 @@ it.each([{ richText: true, composing: false, text: "*", expected: "*word*" }])(
 );
 
 it("collects a typed draft's context references once per keystroke", async () => {
-  const chip = (id: string) => `[${id}](t3-context://v1/thread/${id})`;
+  const chip = (id: string) => `[${id}](aterus-context://v1/thread/${id})`;
   const value = [
     "```ts",
     "const a = 1;",
@@ -633,7 +633,7 @@ it("keeps a pasted web link beside an imported thread chip", async () => {
     editor.view.dom.dispatchEvent(new ClipboardEvent("paste", { clipboardData, cancelable: true }));
   });
   expect(serializeEditorDoc(editor.state.doc).value).toMatch(
-    /^\[Thread\]\(t3-context:\/\/v1\/thread\/[^)]+\) and \[Setup guide\]\(https:\/\/example\.com\/setup\)$/,
+    /^\[Thread\]\(aterus-context:\/\/v1\/thread\/[^)]+\) and \[Setup guide\]\(https:\/\/example\.com\/setup\)$/,
   );
 });
 

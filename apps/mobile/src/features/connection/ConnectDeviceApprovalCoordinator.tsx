@@ -1,16 +1,16 @@
 import { useMessages, getMessages, msg, plural, part, type M } from "gt-react-native";
-import { deviceRowKey } from "@t3tools/client-runtime/access-matrix";
+import { deviceRowKey } from "@aterus/client-runtime/access-matrix";
 import {
   mergeUnseenConnectDevices,
   unseenConnectDevices,
-} from "@t3tools/client-runtime/connect-device-notices";
-import { runAtomCommand } from "@t3tools/client-runtime/state/runtime";
+} from "@aterus/client-runtime/connect-device-notices";
+import { runAtomCommand } from "@aterus/client-runtime/state/runtime";
 import {
   AuthAccessWriteScope,
   type AuthConnectDevice,
   type AuthPairingLink,
-} from "@t3tools/contracts/auth";
-import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+} from "@aterus/contracts/auth";
+import type { EnvironmentId } from "@aterus/contracts/baseSchemas";
 import { Fragment, useEffect, useEffectEvent } from "react";
 
 import * as Dialog from "../../components/ui/Dialog";
@@ -30,7 +30,7 @@ import {
 } from "./connectDeviceApproval";
 
 /**
- * Asks to approve T3 Connect devices waiting on hosts that require it and this phone manages,
+ * Asks to approve Aterus Connect devices waiting on hosts that require it and this phone manages,
  * and tells it about devices that got in on hosts that do not.
  */
 export function ConnectDeviceApprovalCoordinator() {
@@ -154,7 +154,7 @@ const newDeviceNotices = createApprovalPromptQueue<NewDeviceNotice>((_notice, an
           ),
       notice.devices.length === 1
         ? m(
-            msg`${{ device: firstDevice }} connected through ${{ product: "T3 Connect" }}. If this was not you, revoke it in Settings → Sharing & access.`,
+            msg`${{ device: firstDevice }} connected through ${{ product: "Aterus Connect" }}. If this was not you, revoke it in Settings → Sharing & access.`,
           )
         : m(
             msg`${plural(
@@ -163,7 +163,7 @@ const newDeviceNotices = createApprovalPromptQueue<NewDeviceNotice>((_notice, an
                 one: part`${{ count: notice.devices.length }} device`,
                 other: part`${{ count: notice.devices.length }} devices`,
               },
-            )} connected through ${{ product: "T3 Connect" }}. If this was not you, revoke them in Settings → Sharing & access.`,
+            )} connected through ${{ product: "Aterus Connect" }}. If this was not you, revoke them in Settings → Sharing & access.`,
           ),
       [
         {
@@ -219,11 +219,11 @@ function NewConnectDeviceWatcher(props: {
       { pairingLinkId: `${props.environmentId}:${newest}`, environmentId: props.environmentId },
     ]);
   });
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- a device this phone has not announced opens a native alert
+  // oxlint-disable-next-line aterus/no-unreasoned-state-sync -- a device this phone has not announced opens a native alert
   useEffect(() => {
     if (devices !== undefined) void check(devices);
   }, [devices]);
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- forgets this host and drops its queued notice when it goes away
+  // oxlint-disable-next-line aterus/no-unreasoned-state-sync -- forgets this host and drops its queued notice when it goes away
   useEffect(() => {
     const environmentId = props.environmentId;
     return () => {
@@ -364,7 +364,7 @@ function EnvironmentApprovalWatcher(props: {
       prompts.map((prompt) => queuedApprovalPrompt(props.environmentId, prompt, m)),
     );
   });
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- registers this host with the module-level prompt queue and drops its prompts when it goes away
+  // oxlint-disable-next-line aterus/no-unreasoned-state-sync -- registers this host with the module-level prompt queue and drops its prompts when it goes away
   useEffect(() => {
     const environmentId = props.environmentId;
     watchedEnvironments.add(environmentId);
@@ -373,7 +373,7 @@ function EnvironmentApprovalWatcher(props: {
       approvalPrompts.drop((prompt) => prompt.environmentId === environmentId);
     };
   }, [props.environmentId]);
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- a new request on the access stream opens a native alert
+  // oxlint-disable-next-line aterus/no-unreasoned-state-sync -- a new request on the access stream opens a native alert
   useEffect(() => {
     if (pairingLinks !== undefined) offerPrompts(pairingLinks);
   }, [pairingLinks]);

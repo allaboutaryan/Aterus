@@ -1,6 +1,6 @@
-import { ThreadId } from "@t3tools/contracts/baseSchemas";
-import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
-import type { ServerProvider } from "@t3tools/contracts/server";
+import { ThreadId } from "@aterus/contracts/baseSchemas";
+import { ProviderDriverKind, ProviderInstanceId } from "@aterus/contracts/providerInstance";
+import type { ServerProvider } from "@aterus/contracts/server";
 import { expect, it } from "@effect/vitest";
 
 import { projectEvent } from "./eventProjection.ts";

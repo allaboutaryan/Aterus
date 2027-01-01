@@ -1,20 +1,20 @@
-import { runAtomCommand } from "@t3tools/client-runtime/state/runtime";
+import { runAtomCommand } from "@aterus/client-runtime/state/runtime";
 import { useAtomValue } from "@effect/atom-react";
 import {
   createTextGeneratorModelAtoms,
   textGeneratorBrand,
   textGeneratorDisplayName,
   textGeneratorModelsKey,
-} from "@t3tools/client-runtime/text-generators";
-import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
-import type { ModelSelection } from "@t3tools/contracts/modelSelection";
-import type { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
-import type { ServerProvider, ServerProviderModel } from "@t3tools/contracts/server";
+} from "@aterus/client-runtime/text-generators";
+import type { EnvironmentId, ProjectId } from "@aterus/contracts/baseSchemas";
+import type { ModelSelection } from "@aterus/contracts/modelSelection";
+import type { ProviderInstanceId } from "@aterus/contracts/providerInstance";
+import type { ServerProvider, ServerProviderModel } from "@aterus/contracts/server";
 import type {
   ServerSettings,
   TextGeneratorConfig,
   TextGeneratorModel,
-} from "@t3tools/contracts/settings";
+} from "@aterus/contracts/settings";
 import { getMessages, useMessages } from "gt-react";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 

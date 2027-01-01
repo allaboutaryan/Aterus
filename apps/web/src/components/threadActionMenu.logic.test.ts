@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import type { ContextMenuItem } from "@t3tools/contracts/ipc";
+import type { ContextMenuItem } from "@aterus/contracts/ipc";
 
 import {
   buildSidebarThreadMenuItems,

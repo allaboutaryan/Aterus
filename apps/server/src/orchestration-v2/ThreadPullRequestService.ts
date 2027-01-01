@@ -1,12 +1,12 @@
-import { CommandId, type ThreadId } from "@t3tools/contracts/baseSchemas";
-import type { OrchestrationProjectShell } from "@t3tools/contracts/orchestrationProject";
+import { CommandId, type ThreadId } from "@aterus/contracts/baseSchemas";
+import type { OrchestrationProjectShell } from "@aterus/contracts/orchestrationProject";
 import type {
   OrchestrationV2DomainEvent,
   OrchestrationV2ThreadShell,
-} from "@t3tools/contracts/orchestrationV2";
-import type { PullRequestSummary } from "@t3tools/contracts/pullRequest";
-import type { ThreadLinkedPullRequest } from "@t3tools/contracts/threadPullRequest";
-import { makeDrainableWorker } from "@t3tools/shared/DrainableWorker";
+} from "@aterus/contracts/orchestrationV2";
+import type { PullRequestSummary } from "@aterus/contracts/pullRequest";
+import type { ThreadLinkedPullRequest } from "@aterus/contracts/threadPullRequest";
+import { makeDrainableWorker } from "@aterus/shared/DrainableWorker";
 import * as Cause from "effect/Cause";
 import * as Context from "effect/Context";
 import * as SecureRandom from "effect/crypto/SecureRandom";
@@ -44,7 +44,7 @@ class ThreadPullRequestServiceV2 extends Context.Service<
     readonly start: () => Effect.Effect<void, never, Scope.Scope>;
     readonly drain: Effect.Effect<void>;
   }
->()("t3/orchestration-v2/ThreadPullRequestService/ThreadPullRequestServiceV2") {}
+>()("aterus/orchestration-v2/ThreadPullRequestService/ThreadPullRequestServiceV2") {}
 
 function samePullRequest(
   left: ThreadLinkedPullRequest | null | undefined,

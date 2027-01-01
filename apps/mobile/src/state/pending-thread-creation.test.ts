@@ -5,9 +5,9 @@ import {
   ProjectId,
   RunId,
   ThreadId,
-} from "@t3tools/contracts/baseSchemas";
-import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
-import { isThreadWorking } from "@t3tools/client-runtime/state/thread-inbox";
+} from "@aterus/contracts/baseSchemas";
+import { ProviderInstanceId } from "@aterus/contracts/providerInstance";
+import { isThreadWorking } from "@aterus/client-runtime/state/thread-inbox";
 import { describe, expect, it } from "vite-plus/test";
 
 import {

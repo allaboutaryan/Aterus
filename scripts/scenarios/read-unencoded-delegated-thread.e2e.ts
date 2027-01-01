@@ -1,20 +1,20 @@
-import { CommandId, ThreadId } from "@t3tools/contracts/baseSchemas";
-import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import { CommandId, ThreadId } from "@aterus/contracts/baseSchemas";
+import { ProviderInstanceId } from "@aterus/contracts/providerInstance";
 import { expect } from "e2e";
 import * as Effect from "effect/Effect";
 import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import * as HttpClient from "effect/http/HttpClient";
 import * as HttpClientRequest from "effect/http/HttpClientRequest";
 
-import { T3_HOME } from "../e2e.config.ts";
+import { ATERUS_HOME } from "../e2e.config.ts";
 import { ScenarioError } from "./shell.ts";
-import { makeState, rpcClient, runPromise, test, WEB } from "./t3.ts";
+import { makeState, rpcClient, runPromise, test, WEB } from "./aterus.ts";
 
 const readOverMcp = Effect.fn("scenario.readOverMcp")(function* (
   baseUrl: string,
   threadId: string,
 ) {
-  const { cli } = makeState(T3_HOME);
+  const { cli } = makeState(ATERUS_HOME);
   const { stdout } = yield* cli([
     "auth",
     "session",
@@ -62,14 +62,14 @@ const readOverMcp = Effect.fn("scenario.readOverMcp")(function* (
   });
 }, Effect.provide(FetchHttpClient.layer));
 
-test("MCP reads a delegated thread copied with raw colons", WEB, async ({ t3, app }) => {
-  const project = await t3.project("delegated-read");
+test("MCP reads a delegated thread copied with raw colons", WEB, async ({ aterus, app }) => {
+  const project = await aterus.project("delegated-read");
   const raw = "thread:delegated-task:command:mcp:scenario:delegate-task:1";
   const encoded = ThreadId.make(
     `thread:delegated-task:${encodeURIComponent("command:mcp:scenario:delegate-task:1")}`,
   );
   await runPromise(
-    Effect.flatMap(rpcClient(T3_HOME, app.baseUrl ?? ""), (client) =>
+    Effect.flatMap(rpcClient(ATERUS_HOME, app.baseUrl ?? ""), (client) =>
       Effect.gen(function* () {
         const { projects } = yield* client["orchestration.getArchivedShellSnapshot"]({});
         const projectId = projects.find((entry) => entry.workspaceRoot === project)?.id;

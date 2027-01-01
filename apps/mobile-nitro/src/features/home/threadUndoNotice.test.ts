@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 const native = vi.hoisted(() => ({ hideToast: vi.fn() }));
 vi.mock("app-t3uikit", () => ({
-  T3UIKit: class {
+  AterusUIKit: class {
     showToast() {}
     hideToast() {
       native.hideToast();

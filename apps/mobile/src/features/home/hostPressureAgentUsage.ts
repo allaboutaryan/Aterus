@@ -1,5 +1,5 @@
-import type { HostPressureAgent } from "@t3tools/contracts/resourceTelemetry";
-import { formatBytes } from "@t3tools/shared/formatBytes";
+import type { HostPressureAgent } from "@aterus/contracts/resourceTelemetry";
+import { formatBytes } from "@aterus/shared/formatBytes";
 import { part, plural, type useGT } from "gt-react-native";
 
 /** Memory or cores, whichever the server ranked agents by. */

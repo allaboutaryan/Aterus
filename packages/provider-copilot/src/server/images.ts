@@ -1,7 +1,7 @@
-import type { ChatAttachment } from "@t3tools/contracts/chatAttachment";
-import { isProviderNativeImageAttachment } from "@t3tools/provider-core/server/attachmentPrompt";
-import type * as ProviderHost from "@t3tools/provider-core/server/ProviderHost";
-import { imageMimeTypeFromBytes } from "@t3tools/shared/image";
+import type { ChatAttachment } from "@aterus/contracts/chatAttachment";
+import { isProviderNativeImageAttachment } from "@aterus/provider-core/server/attachmentPrompt";
+import type * as ProviderHost from "@aterus/provider-core/server/ProviderHost";
+import { imageMimeTypeFromBytes } from "@aterus/shared/image";
 import * as Effect from "effect/Effect";
 import type * as FileSystem from "effect/FileSystem";
 

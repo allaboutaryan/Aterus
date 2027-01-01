@@ -1,7 +1,7 @@
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import type * as Option from "effect/Option";
-import type { RepositoryIdentity } from "@t3tools/contracts/environment";
+import type { RepositoryIdentity } from "@aterus/contracts/environment";
 import type {
   ChangeRequest,
   ChangeRequestState,
@@ -10,7 +10,7 @@ import type {
   SourceControlProviderKind,
   SourceControlRepositoryCloneUrls,
   SourceControlRepositoryVisibility,
-} from "@t3tools/contracts/sourceControl";
+} from "@aterus/contracts/sourceControl";
 
 export interface SourceControlLinkSubject {
   readonly title: string;
@@ -187,7 +187,7 @@ export class SourceControlProvider extends Context.Service<
       readonly repository: string | null;
     }) => Effect.Effect<boolean>;
     /**
-     * Told when T3 records `baseBranch`, a branch name on the host, as the base `branch` was cut
+     * Told when Aterus records `baseBranch`, a branch name on the host, as the base `branch` was cut
      * from, for a host whose own tools keep that in git config of their own.
      */
     readonly recordBranchBase?: (input: {
@@ -273,4 +273,4 @@ export class SourceControlProvider extends Context.Service<
       readonly force?: boolean;
     }) => Effect.Effect<void, SourceControlProviderError>;
   }
->()("@t3tools/source-control-core/server/SourceControlProvider") {}
+>()("@aterus/source-control-core/server/SourceControlProvider") {}

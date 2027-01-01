@@ -3,17 +3,17 @@ import {
   type EnvironmentWriteOutcome,
   environmentWriteFailure,
   matrixEnvironmentIds,
-} from "@t3tools/client-runtime/environment-matrix";
-import { runAtomCommand } from "@t3tools/client-runtime/state/runtime";
-import type { McpServerCommands } from "@t3tools/client-runtime/tools-settings";
+} from "@aterus/client-runtime/environment-matrix";
+import { runAtomCommand } from "@aterus/client-runtime/state/runtime";
+import type { McpServerCommands } from "@aterus/client-runtime/tools-settings";
 import {
   buildToolRows,
   createToolsEnvironmentsAtom,
   type ToolsEnvironment,
   toolsEnvironmentsInScope,
   type ToolsProjectGroup,
-} from "@t3tools/client-runtime/tools-matrix";
-import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+} from "@aterus/client-runtime/tools-matrix";
+import type { EnvironmentId } from "@aterus/contracts/baseSchemas";
 import { msg } from "gt-i18n";
 
 import { m } from "../../i18n/messages.ts";

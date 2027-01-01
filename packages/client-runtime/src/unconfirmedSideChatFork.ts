@@ -1,8 +1,8 @@
-import { CommandId, MessageId, ThreadId } from "@t3tools/contracts/baseSchemas";
-import { canonicalJsonDigest } from "@t3tools/contracts/canonicalDigest";
-import type { OrchestrationMessageContext } from "@t3tools/contracts/composerContext";
-import type { ScopedThreadRef } from "@t3tools/contracts/environment";
-import { remapComposerContextAttachments } from "@t3tools/shared/composerContextReferences";
+import { CommandId, MessageId, ThreadId } from "@aterus/contracts/baseSchemas";
+import { canonicalJsonDigest } from "@aterus/contracts/canonicalDigest";
+import type { OrchestrationMessageContext } from "@aterus/contracts/composerContext";
+import type { ScopedThreadRef } from "@aterus/contracts/environment";
+import { remapComposerContextAttachments } from "@aterus/shared/composerContextReferences";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import { msg } from "gt-i18n";
@@ -62,7 +62,7 @@ export function makeUnconfirmedSideChatForks(storage: () => UnconfirmedSideChatF
   const written = new Map<string, UnconfirmedSideChatFork | null>();
   const removing = new Map<string, Promise<void>>();
   const keyOf = (parent: ScopedThreadRef, turnKey?: string) => {
-    const key = `t3code.side-chat-unconfirmed-fork.${parent.environmentId}.${parent.threadId}`;
+    const key = `aterus.side-chat-unconfirmed-fork.${parent.environmentId}.${parent.threadId}`;
     return turnKey === undefined ? key : `${key}.${turnKey}`;
   };
 

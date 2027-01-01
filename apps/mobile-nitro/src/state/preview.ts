@@ -1,17 +1,17 @@
 import { useAtomRefresh, useAtomValue } from "@effect/atom-react";
-import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
-import { parseScopedThreadKey, scopedThreadKey } from "@t3tools/client-runtime/environment";
-import { PREVIEW_STREAM_BASE_PATH } from "@t3tools/client-runtime/preview/server-browser-stream";
-import { createPreviewEnvironmentAtoms } from "@t3tools/client-runtime/state/preview";
-import { createPreviewTunnelUrlReader } from "@t3tools/client-runtime/state/previewTunnel";
-import { resolveDeviceHubAccess } from "@t3tools/client-runtime/state/deviceHubAccess";
-import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
-import { allowsPreviewTunnel } from "@t3tools/contracts/managedPolicy";
+import { errorDisplayMessage } from "@aterus/client-runtime/errors";
+import { parseScopedThreadKey, scopedThreadKey } from "@aterus/client-runtime/environment";
+import { PREVIEW_STREAM_BASE_PATH } from "@aterus/client-runtime/preview/server-browser-stream";
+import { createPreviewEnvironmentAtoms } from "@aterus/client-runtime/state/preview";
+import { createPreviewTunnelUrlReader } from "@aterus/client-runtime/state/previewTunnel";
+import { resolveDeviceHubAccess } from "@aterus/client-runtime/state/deviceHubAccess";
+import type { EnvironmentId, ThreadId } from "@aterus/contracts/baseSchemas";
+import { allowsPreviewTunnel } from "@aterus/contracts/managedPolicy";
 import type {
   PreviewEvent,
   PreviewListResult,
   PreviewSessionSnapshot,
-} from "@t3tools/contracts/preview";
+} from "@aterus/contracts/preview";
 import * as Cause from "effect/Cause";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";

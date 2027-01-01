@@ -1,10 +1,10 @@
 import { discardComposerDraft } from "../../lib/discardComposerDraft";
-import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
-import type { ContextMenuSource } from "@t3tools/contracts/ipc";
+import type { EnvironmentId, ThreadId } from "@aterus/contracts/baseSchemas";
+import type { ContextMenuSource } from "@aterus/contracts/ipc";
 import { contextMenuSourceOf } from "../../contextMenuSource";
-import { assistantCitationsToPlainText } from "@t3tools/shared/assistantCitations";
-import { replaceComposerContextReferences } from "@t3tools/shared/composerContextReferences";
-import { composerFileLinksToPlainText } from "@t3tools/shared/composerInlineTokens";
+import { assistantCitationsToPlainText } from "@aterus/shared/assistantCitations";
+import { replaceComposerContextReferences } from "@aterus/shared/composerContextReferences";
+import { composerFileLinksToPlainText } from "@aterus/shared/composerInlineTokens";
 import { T, useGT, useMessages, plural, part } from "gt-react";
 import { SquarePenIcon, XIcon } from "lucide-react";
 import {
@@ -14,7 +14,7 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
   type MouseEvent as ReactMouseEvent,
 } from "react";
-import type { EnvironmentProject } from "@t3tools/client-runtime/state/shell";
+import type { EnvironmentProject } from "@aterus/client-runtime/state/shell";
 import { useShallow } from "zustand/react/shallow";
 import { terminalContextDisplayLabels } from "~/lib/terminalContext";
 import { cn } from "~/lib/utils";

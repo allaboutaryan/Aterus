@@ -1,0 +1,12 @@
+{
+  "environment": "bare",
+  "cxxNamespace": ["app", "t3platform"],
+  "apple": {
+    "moduleName": "AterusPlatform"
+  },
+  "android": {
+    "namespace": ["app", "t3platform"],
+    "cxxLibName": "AterusPlatform"
+  },
+  "ignorePaths": ["**/node_modules", "**/.build", "**/.swiftpm"]
+}

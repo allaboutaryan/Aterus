@@ -7,14 +7,14 @@ import {
 import { useEffect, useState } from "react";
 import { View } from "react-native";
 
-import { T3ConnectProfilePage } from "./T3ConnectProfilePage";
+import { AterusConnectProfilePage } from "./AterusConnectProfilePage";
 
 const USER_PROFILE_CUSTOM_PAGES = [
   {
-    path: "t3-connect",
-    label: "T3 Connect",
+    path: "aterus-connect",
+    label: "Aterus Connect",
     icon: "globe",
-    content: <T3ConnectProfilePage />,
+    content: <AterusConnectProfilePage />,
   },
 ] satisfies UserProfileCustomPage[];
 
@@ -28,8 +28,8 @@ export function AccountView(props: { readonly onClose: () => void }) {
   const { onClose } = props;
 
   // Clerk reports sign-in and sign-out only through its auth store (the native views and the
-  // T3 Connect page can each change it), so this follows that store.
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- closes the sheet when Clerk's auth store reports a sign-in or sign-out
+  // Aterus Connect page can each change it), so this follows that store.
+  // oxlint-disable-next-line aterus/no-unreasoned-state-sync -- closes the sheet when Clerk's auth store reports a sign-in or sign-out
   useEffect(() => {
     if (shownSignedIn !== null && isLoaded && (isSignedIn === true) !== shownSignedIn) onClose();
   }, [isLoaded, isSignedIn, onClose, shownSignedIn]);

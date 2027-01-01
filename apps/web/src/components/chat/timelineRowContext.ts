@@ -1,7 +1,7 @@
-import type { ProviderMentionSkill } from "@t3tools/client-runtime/providerSkills";
+import type { ProviderMentionSkill } from "@aterus/client-runtime/providerSkills";
 import type { ToolCallDiffTarget } from "../../diffPanelStore";
-import type { SideThreadOpenIntent } from "@t3tools/client-runtime/side-thread";
-import type { ThreadRunSummary } from "@t3tools/client-runtime/state/models";
+import type { SideThreadOpenIntent } from "@aterus/client-runtime/side-thread";
+import type { ThreadRunSummary } from "@aterus/client-runtime/state/models";
 import {
   type RuntimeRequestId,
   type EnvironmentId,
@@ -10,26 +10,26 @@ import {
   type RunId,
   type TurnItemId,
   ThreadId,
-} from "@t3tools/contracts/baseSchemas";
-import type { AssistantCitation } from "@t3tools/contracts/assistantCitations";
-import type { ResponseContextRecord } from "@t3tools/contracts/composerContext";
-import type { ScopedThreadRef } from "@t3tools/contracts/environment";
-import type { OrchestrationV2TurnItem } from "@t3tools/contracts/orchestrationV2";
-import type { ProviderApprovalDecision } from "@t3tools/contracts/providerPolicy";
-import type { WorktreeSetupSnapshot } from "@t3tools/contracts/worktreeSetup";
+} from "@aterus/contracts/baseSchemas";
+import type { AssistantCitation } from "@aterus/contracts/assistantCitations";
+import type { ResponseContextRecord } from "@aterus/contracts/composerContext";
+import type { ScopedThreadRef } from "@aterus/contracts/environment";
+import type { OrchestrationV2TurnItem } from "@aterus/contracts/orchestrationV2";
+import type { ProviderApprovalDecision } from "@aterus/contracts/providerPolicy";
+import type { WorktreeSetupSnapshot } from "@aterus/contracts/worktreeSetup";
 import type * as AsyncResult from "effect/reactivity/AsyncResult";
 import type * as Atom from "effect/reactivity/Atom";
-import type { CommandOutputView } from "@t3tools/client-runtime/state/command-output";
-import type { WorkflowOpening } from "@t3tools/client-runtime/state/subagentRuntime";
+import type { CommandOutputView } from "@aterus/client-runtime/state/command-output";
+import type { WorkflowOpening } from "@aterus/client-runtime/state/subagentRuntime";
 import { createContext, type MouseEvent, type ReactNode } from "react";
 import { type LegendListRef } from "@legendapp/list/react";
-import type { CodexArtifactTemplate } from "@t3tools/shared/codexArtifactTemplates";
+import type { CodexArtifactTemplate } from "@aterus/shared/codexArtifactTemplates";
 import type { PendingApproval } from "../../session-logic";
 import { type ChatFileAttachment } from "../../types";
 import { type ExpandedImageItem, ExpandedImagePreview } from "./ExpandedImagePreview";
 import { type AssistantCitationTarget } from "./AssistantCitationSource";
 import { type MessagesTimelineRow, type WorkGroupScrollAnchor } from "./MessagesTimeline.logic";
-import { type TimestampFormat } from "@t3tools/contracts/settings";
+import { type TimestampFormat } from "@aterus/contracts/settings";
 import type { TurnItemDetailSource } from "../../state/queries";
 import { type HandoffTimelineRun } from "./V2LifecycleRow";
 

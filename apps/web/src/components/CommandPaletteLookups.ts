@@ -1,8 +1,8 @@
 import { useAtomValue } from "@effect/atom-react";
-import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
-import type { EnvironmentMachineKind } from "@t3tools/contracts/environment";
-import { resolveEnvironmentMachineKind } from "@t3tools/contracts/server";
-import type { ClientSettings } from "@t3tools/contracts/settings";
+import type { EnvironmentId } from "@aterus/contracts/baseSchemas";
+import type { EnvironmentMachineKind } from "@aterus/contracts/environment";
+import { resolveEnvironmentMachineKind } from "@aterus/contracts/server";
+import type { ClientSettings } from "@aterus/contracts/settings";
 import * as Atom from "effect/reactivity/Atom";
 import { useGT, useMessages } from "gt-react";
 
@@ -11,7 +11,7 @@ import { useClientSettings } from "../hooks/useSettings";
 import {
   getProjectOrderKey,
   selectProjectGroupingSettings,
-} from "@t3tools/client-runtime/state/project-grouping";
+} from "@aterus/client-runtime/state/project-grouping";
 import { useProjects } from "../state/entities";
 import { usePrimaryEnvironmentId } from "../state/environments";
 import { environmentPresentations } from "../state/presentation";

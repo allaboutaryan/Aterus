@@ -6,7 +6,7 @@ import {
   type SourceControlSignInResult,
   type SourceControlStarredInput,
   SourceControlSignInError,
-} from "@t3tools/contracts/sourceControl";
+} from "@aterus/contracts/sourceControl";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -30,7 +30,7 @@ export class SourceControlSignIn extends Context.Service<
     readonly starred: (input: SourceControlStarredInput) => Effect.Effect<boolean>;
     readonly star: (input: SourceControlStarredInput) => Effect.Effect<boolean>;
   }
->()("t3/sourceControl/SourceControlSignIn") {}
+>()("aterus/sourceControl/SourceControlSignIn") {}
 
 const make = Effect.gen(function* () {
   const drivers = yield* SourceControlBuiltInDrivers.SourceControlDrivers;

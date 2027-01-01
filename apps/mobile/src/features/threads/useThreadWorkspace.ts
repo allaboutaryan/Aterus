@@ -1,8 +1,8 @@
 import { useAtomValue } from "@effect/atom-react";
-import { scopeProjectRef } from "@t3tools/client-runtime/environment";
-import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
-import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
-import { missingWorkspacePath } from "@t3tools/contracts/orchestrationV2";
+import { scopeProjectRef } from "@aterus/client-runtime/environment";
+import type { EnvironmentThreadShell } from "@aterus/client-runtime/state/shell";
+import type { EnvironmentId } from "@aterus/contracts/baseSchemas";
+import { missingWorkspacePath } from "@aterus/contracts/orchestrationV2";
 
 import { useProject } from "../../state/entities";
 import { filesystemEnvironment } from "../../state/filesystem";

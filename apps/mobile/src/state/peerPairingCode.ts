@@ -1,7 +1,7 @@
-import { createPeerPairingCodeCommand } from "@t3tools/client-runtime/state/peerPairingCode";
-import { runAtomCommand, squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
-import type { AuthMcpClientAccess } from "@t3tools/contracts/auth";
-import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { createPeerPairingCodeCommand } from "@aterus/client-runtime/state/peerPairingCode";
+import { runAtomCommand, squashAtomCommandFailure } from "@aterus/client-runtime/state/runtime";
+import type { AuthMcpClientAccess } from "@aterus/contracts/auth";
+import type { EnvironmentId } from "@aterus/contracts/baseSchemas";
 import * as Result from "effect/Result";
 
 import { connectionAtomRuntime } from "../connection/runtime";

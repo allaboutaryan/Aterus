@@ -1,25 +1,25 @@
 // oxlint-disable effecttsgo/node-builtin-import -- Test key generation (Ed25519/P-256/RSA) needs Node crypto.
 import * as NodeCrypto from "node:crypto";
-import { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import { EnvironmentId, ThreadId } from "@aterus/contracts/baseSchemas";
 import type {
   RelayAgentActivityState,
   RelayEnvironmentLinkScope,
   RelayManagedEndpointOrigin,
-} from "@t3tools/contracts/relay";
+} from "@aterus/contracts/relay";
 import {
   RELAY_ACTIVITY_PUBLISH_TYP,
   RELAY_HOST_REQUEST_TYP,
   RELAY_LINK_PROOF_TYP,
   RELAY_MANAGED_TUNNEL_RECOVERY_TYP,
   signRelayJwt,
-} from "@t3tools/shared/relayJwt";
+} from "@aterus/shared/relayJwt";
 import * as Effect from "effect/Effect";
 import * as Base64Url from "effect/encoding/Base64Url";
 
 import * as RelayRuntime from "../../src/runtime.ts";
 
 export const TEST_RELAY_ISSUER = "https://relay.example.test";
-export const TEST_CLERK_AUDIENCE = "t3-code-relay";
+export const TEST_CLERK_AUDIENCE = "aterus-code-relay";
 export const TEST_TUNNEL_DOMAIN = "tunnels.example.test";
 export const TEST_NAMESPACE = "dev-test";
 export const TEST_T3CHAT_BASE_URL = "https://t3.chat";
@@ -49,8 +49,8 @@ export const getTestKeys = (): CachedTestKeys => {
   const fcm = NodeCrypto.generateKeyPairSync("rsa", { modulusLength: 2048 });
   const fcmPrivateKey = fcm.privateKey.export({ type: "pkcs8", format: "pem" }).toString();
   const fcmServiceAccountJson = JSON.stringify({
-    project_id: "t3code-test-project",
-    client_email: "fcm@t3code-test-project.iam.gserviceaccount.com",
+    project_id: "aterus-test-project",
+    client_email: "fcm@aterus-test-project.iam.gserviceaccount.com",
     private_key: fcmPrivateKey,
     token_uri: "https://oauth2.googleapis.com/token",
   });
@@ -210,7 +210,7 @@ export const signLinkProof = (input: {
   const signer = input.signer ?? input.host;
   return signer.signJwt(
     {
-      iss: `t3-env:${input.host.environmentId}`,
+      iss: `aterus-env:${input.host.environmentId}`,
       sub: input.host.environmentId,
       aud: TEST_RELAY_ISSUER,
       jti: input.jti ?? NodeCrypto.randomUUID(),
@@ -251,7 +251,7 @@ export const signHostCreateProof = (input: {
 }) =>
   input.host.signJwt(
     {
-      iss: `t3-env:${input.host.environmentId}`,
+      iss: `aterus-env:${input.host.environmentId}`,
       sub: input.host.environmentId,
       aud: TEST_RELAY_ISSUER,
       jti: NodeCrypto.randomUUID(),
@@ -281,7 +281,7 @@ export const signHostActionProof = (input: {
 }) =>
   (input.signer ?? input.host).signJwt(
     {
-      iss: `t3-env:${input.host.environmentId}`,
+      iss: `aterus-env:${input.host.environmentId}`,
       sub: input.host.environmentId,
       aud: TEST_RELAY_ISSUER,
       jti: NodeCrypto.randomUUID(),
@@ -306,7 +306,7 @@ export const signRecoveryProof = (input: {
 }) =>
   input.host.signJwt(
     {
-      iss: `t3-env:${input.host.environmentId}`,
+      iss: `aterus-env:${input.host.environmentId}`,
       sub: input.host.environmentId,
       aud: TEST_RELAY_ISSUER,
       jti: NodeCrypto.randomUUID(),
@@ -329,7 +329,7 @@ export const makeActivityState = (
 ): RelayAgentActivityState => ({
   environmentId,
   threadId: ThreadId.make(threadId),
-  projectTitle: "T3 Code",
+  projectTitle: "Aterus",
   threadTitle: "Ship feature",
   phase: "running",
   headline: "Running tests",
@@ -348,7 +348,7 @@ export const signActivityPublishProof = (input: {
 }) =>
   input.host.signJwt(
     {
-      iss: `t3-env:${input.host.environmentId}`,
+      iss: `aterus-env:${input.host.environmentId}`,
       sub: input.host.environmentId,
       aud: TEST_RELAY_ISSUER,
       jti: input.jti ?? NodeCrypto.randomUUID(),

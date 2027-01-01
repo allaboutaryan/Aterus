@@ -1,7 +1,7 @@
 import { useAtomValue } from "@effect/atom-react";
-import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
-import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
-import { missingWorkspacePath } from "@t3tools/contracts/orchestrationV2";
+import type { EnvironmentThreadShell } from "@aterus/client-runtime/state/shell";
+import type { EnvironmentId } from "@aterus/contracts/baseSchemas";
+import { missingWorkspacePath } from "@aterus/contracts/orchestrationV2";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
 

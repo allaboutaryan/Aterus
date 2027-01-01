@@ -1,12 +1,12 @@
-import { wrappedWebDocument } from "@t3tools/client-runtime/state/wrapped";
-import type { WrappedReport } from "@t3tools/shared/wrappedReport";
+import { wrappedWebDocument } from "@aterus/client-runtime/state/wrapped";
+import type { WrappedReport } from "@aterus/shared/wrappedReport";
 import { msg } from "gt-i18n";
 import { Platform } from "nitro-ui-core";
 import { View } from "nitro-ui-renderer";
 import { useEffect, useMemo, useState } from "react";
 
 import { useLocale, useMessages } from "../../i18n/messages.ts";
-import { t3Platform } from "../../platform/native.ts";
+import { aterusPlatform } from "../../platform/native.ts";
 import { ActivityIndicator } from "../../ui/ActivityIndicator.tsx";
 import { decodeDataImageUri } from "../../ui/dataImageUri.ts";
 import { alert, shareBase64File } from "../../ui/uikit.ts";
@@ -76,7 +76,7 @@ export function WrappedStoryView(props: {
     };
   }, []);
 
-  const name = `t3-code-wrapped-${report.year}.png`;
+  const name = `aterus-code-wrapped-${report.year}.png`;
   const share = async (dataUrl: string) => {
     const shared = await shareBase64File(dataUrl.slice(dataUrl.indexOf(",") + 1), name).catch(
       () => false,
@@ -90,7 +90,7 @@ export function WrappedStoryView(props: {
     try {
       const bytes = decodeDataImageUri(dataUrl);
       if (bytes === null) throw new Error("The card is not an image");
-      const platform = t3Platform();
+      const platform = aterusPlatform();
       await platform.writeCacheFileBytes(PNG_CACHE_PATH, bytes);
       const url = await platform.copyCacheFile(PNG_CACHE_PATH, PNG_COPY_PATH);
       await saveMediaUrlToLibrary(url, { name, mimeType: "image/png" }, m);

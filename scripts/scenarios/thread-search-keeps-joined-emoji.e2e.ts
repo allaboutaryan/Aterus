@@ -1,11 +1,11 @@
 import { expect } from "e2e";
 
-import { test, WEB } from "./t3.ts";
+import { test, WEB } from "./aterus.ts";
 
-test("Thread search starts snippets with a whole emoji", WEB, async ({ t3, app, screen }) => {
-  const project = await t3.project("demo");
-  const thread = await t3.thread({ project, title: "Weekly notes", messages: ["Start"] });
-  await t3.open(thread);
+test("Thread search starts snippets with a whole emoji", WEB, async ({ aterus, app, screen }) => {
+  const project = await aterus.project("demo");
+  const thread = await aterus.thread({ project, title: "Weekly notes", messages: ["Start"] });
+  await aterus.open(thread);
 
   const composer = screen.getByRole("textbox");
   await composer.fill(`x${"👩‍💻".repeat(6)}--needlesample`);

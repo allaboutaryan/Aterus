@@ -8,12 +8,12 @@ import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Path from "effect/Path";
 import * as SqlClient from "effect/sql/SqlClient";
-import type { ProjectId } from "@t3tools/contracts/baseSchemas";
-import { IssueTrackerKind } from "@t3tools/contracts/issue";
+import type { ProjectId } from "@aterus/contracts/baseSchemas";
+import { IssueTrackerKind } from "@aterus/contracts/issue";
 import {
   IssueTrackerError,
   type StandaloneIssueTrackerApi,
-} from "@t3tools/source-control-core/server/IssueTracker";
+} from "@aterus/source-control-core/server/IssueTracker";
 
 import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
 import * as ServerConfig from "../config.ts";
@@ -91,7 +91,7 @@ describe("IssueTrackerConnections", () => {
             ),
     };
     const configLayer = ServerConfig.layerTest(process.cwd(), {
-      prefix: "t3-issue-tracker-connections-test-",
+      prefix: "aterus-issue-tracker-connections-test-",
     });
     const layer = IssueTrackerConnections.layer.pipe(
       Layer.provideMerge(IssueTrackerBindings.layer),

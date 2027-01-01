@@ -1,6 +1,6 @@
-import { DEFAULT_SERVER_SETTINGS } from "@t3tools/contracts/settings";
-import { SourceControlProviderKind } from "@t3tools/contracts/sourceControl";
-import { VcsProcessSpawnError } from "@t3tools/contracts/vcs";
+import { DEFAULT_SERVER_SETTINGS } from "@aterus/contracts/settings";
+import { SourceControlProviderKind } from "@aterus/contracts/sourceControl";
+import { VcsProcessSpawnError } from "@aterus/contracts/vcs";
 import { assert, it } from "@effect/vitest";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
@@ -17,11 +17,11 @@ import type {
   SourceControlCliDiscoverySpec,
   SourceControlManagedCliDiscoverySpec,
   SourceControlProviderDiscoverySpec,
-} from "@t3tools/source-control-core/server/discovery";
-import type * as SourceControlHost from "@t3tools/source-control-core/server/SourceControlHost";
-import { fakeSourceControlProvider } from "@t3tools/source-control-testing/fakeSourceControlDriver";
-import * as TestSourceControlHost from "@t3tools/source-control-testing/TestSourceControlHost";
-import { SpawnExecutableResolution } from "@t3tools/shared/shell";
+} from "@aterus/source-control-core/server/discovery";
+import type * as SourceControlHost from "@aterus/source-control-core/server/SourceControlHost";
+import { fakeSourceControlProvider } from "@aterus/source-control-testing/fakeSourceControlDriver";
+import * as TestSourceControlHost from "@aterus/source-control-testing/TestSourceControlHost";
+import { SpawnExecutableResolution } from "@aterus/shared/shell";
 
 import * as ServerSettings from "../serverSettings.ts";
 import * as ServerConfig from "../config.ts";
@@ -154,7 +154,7 @@ function makeRegistry(input: {
             ).pipe(Layer.provide(ServerSettings.ServerSettingsService.layerTest()))
           : ServerSettings.ServerSettingsService.layerTest(),
         ServerConfig.layerTest(process.cwd(), {
-          prefix: "t3-source-control-registry-test-",
+          prefix: "aterus-source-control-registry-test-",
         }).pipe(Layer.provide(NodeServices.layer)),
       ),
     ),

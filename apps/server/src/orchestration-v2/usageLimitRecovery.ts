@@ -1,5 +1,5 @@
-import { CommandId, MessageId } from "@t3tools/contracts/baseSchemas";
-import type { OrchestrationV2Command } from "@t3tools/contracts/orchestrationV2";
+import { CommandId, MessageId } from "@aterus/contracts/baseSchemas";
+import type { OrchestrationV2Command } from "@aterus/contracts/orchestrationV2";
 import * as DateTime from "effect/DateTime";
 import type * as ProjectionStore from "./ProjectionStore.ts";
 

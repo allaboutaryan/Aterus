@@ -1,5 +1,5 @@
-import type { ModelSelection } from "@t3tools/contracts/modelSelection";
-import type { ServerConfig } from "@t3tools/contracts/server";
+import type { ModelSelection } from "@aterus/contracts/modelSelection";
+import type { ServerConfig } from "@aterus/contracts/server";
 import { describe, expect, it } from "vite-plus/test";
 
 import { buildModelOptions, groupByProvider } from "./modelOptions.ts";

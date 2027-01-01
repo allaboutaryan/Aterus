@@ -1,7 +1,7 @@
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import { EnvironmentId, TrimmedNonEmptyString } from "@t3tools/contracts/baseSchemas";
-import { OrchestratorMcpFailure } from "@t3tools/contracts/orchestratorMcp";
+import { EnvironmentId, TrimmedNonEmptyString } from "@aterus/contracts/baseSchemas";
+import { OrchestratorMcpFailure } from "@aterus/contracts/orchestratorMcp";
 import { assert, it } from "@effect/vitest";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
@@ -43,7 +43,7 @@ const peerLinksLayer = (disabledByOrg?: string) => {
         },
   );
   const node = Layer.mergeAll(NodeServices.layer, NodeCrypto.layer);
-  const config = ServerConfig.layerTest(process.cwd(), { prefix: "t3-workflow-agent-links-" });
+  const config = ServerConfig.layerTest(process.cwd(), { prefix: "aterus-workflow-agent-links-" });
   const secrets = ServerSecretStore.layer.pipe(Layer.provide(config), Layer.provide(node));
   const environment = ServerEnvironment.layer.pipe(
     Layer.provide(secrets),

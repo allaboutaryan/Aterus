@@ -1,5 +1,5 @@
 {
-  "name": "@t3tools/secret-provider-onepassword",
+  "name": "@aterus/secret-provider-onepassword",
   "private": true,
   "type": "module",
   "exports": {
@@ -10,10 +10,10 @@
     "test": "vp test run --config ../../vite.config.ts --dir ."
   },
   "dependencies": {
-    "@t3tools/contracts": "workspace:*",
-    "@t3tools/provider-core": "workspace:*",
-    "@t3tools/secret-provider-core": "workspace:*",
-    "@t3tools/shared": "workspace:*",
+    "@aterus/contracts": "workspace:*",
+    "@aterus/provider-core": "workspace:*",
+    "@aterus/secret-provider-core": "workspace:*",
+    "@aterus/shared": "workspace:*",
     "effect": "catalog:"
   },
   "devDependencies": {

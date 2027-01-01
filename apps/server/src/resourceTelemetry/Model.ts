@@ -1,4 +1,4 @@
-import { ThreadId } from "@t3tools/contracts/baseSchemas";
+import { ThreadId } from "@aterus/contracts/baseSchemas";
 import type {
   HostPressureAgent,
   DesktopElectronProcessMetric,
@@ -9,8 +9,8 @@ import type {
   ResourceTelemetryAggregate,
   ResourceTelemetryProcess,
   ResourceTelemetryProcessCategory,
-} from "@t3tools/contracts/resourceTelemetry";
-import type { AgentProcess } from "@t3tools/shared/AgentScope";
+} from "@aterus/contracts/resourceTelemetry";
+import type { AgentProcess } from "@aterus/shared/AgentScope";
 import * as DateTime from "effect/DateTime";
 import * as Option from "effect/Option";
 

@@ -1,17 +1,17 @@
-import { McpServerName } from "@t3tools/contracts/agentTools";
-import { ProjectId, SecretRef, TrimmedNonEmptyString } from "@t3tools/contracts/baseSchemas";
-import { ExecutionEnvironmentDescriptor } from "@t3tools/contracts/environment";
+import { McpServerName } from "@aterus/contracts/agentTools";
+import { ProjectId, SecretRef, TrimmedNonEmptyString } from "@aterus/contracts/baseSchemas";
+import { ExecutionEnvironmentDescriptor } from "@aterus/contracts/environment";
 import {
   OrchestratorMcpEnvironmentTarget,
   OrchestratorMcpFailure,
-} from "@t3tools/contracts/orchestratorMcp";
-import { HostPressureLevel } from "@t3tools/contracts/resourceTelemetry";
+} from "@aterus/contracts/orchestratorMcp";
+import { HostPressureLevel } from "@aterus/contracts/resourceTelemetry";
 import {
   BackgroundActivityProfile,
   BackgroundActivityProfileSelection,
   ServerSettings,
   ServerSettingsPatch,
-} from "@t3tools/contracts/settings";
+} from "@aterus/contracts/settings";
 import * as Schema from "effect/Schema";
 import * as Tool from "effect/ai/Tool";
 import * as Toolkit from "effect/ai/Toolkit";

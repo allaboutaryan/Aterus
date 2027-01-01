@@ -1,19 +1,19 @@
 import { useAtomValue } from "@effect/atom-react";
-import { scopedProjectKey, scopeProjectRef } from "@t3tools/client-runtime/environment";
-import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
-import { filterSearchableThreads } from "@t3tools/client-runtime/state/thread-search";
+import { scopedProjectKey, scopeProjectRef } from "@aterus/client-runtime/environment";
+import type { EnvironmentThreadShell } from "@aterus/client-runtime/state/shell";
+import { filterSearchableThreads } from "@aterus/client-runtime/state/thread-search";
 import {
   threadLinkCandidates,
   threadLinkMatcher,
   threadLinkPickerNotice,
-} from "@t3tools/client-runtime/thread-link-picker";
+} from "@aterus/client-runtime/thread-link-picker";
 import {
   threadPullRequestKeysEqual,
   visibleThreadPullRequests,
-} from "@t3tools/client-runtime/thread-pull-requests";
-import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
-import { type ThreadIssueLink, threadIssueKeysEqual } from "@t3tools/contracts/issue";
-import type { ThreadPullRequestLink } from "@t3tools/contracts/threadPullRequest";
+} from "@aterus/client-runtime/thread-pull-requests";
+import type { EnvironmentId, ThreadId } from "@aterus/contracts/baseSchemas";
+import { type ThreadIssueLink, threadIssueKeysEqual } from "@aterus/contracts/issue";
+import type { ThreadPullRequestLink } from "@aterus/contracts/threadPullRequest";
 import * as Atom from "effect/reactivity/Atom";
 import { CheckIcon, MessageSquareIcon } from "lucide-react";
 import { T, useGT, Var } from "gt-react";

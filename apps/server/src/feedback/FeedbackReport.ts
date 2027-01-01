@@ -1,5 +1,5 @@
-import { AgentFeedbackKind, AgentFeedbackTrace } from "@t3tools/contracts/agentFeedback";
-import { resolveT3McpToolId } from "@t3tools/shared/t3McpToolPresentation";
+import { AgentFeedbackKind, AgentFeedbackTrace } from "@aterus/contracts/agentFeedback";
+import { resolveT3McpToolId } from "@aterus/shared/aterusMcpToolPresentation";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 import * as Struct from "effect/Struct";
@@ -12,7 +12,9 @@ export const FEEDBACK_TRACE_TURNS = 5;
 
 const reportFields = {
   kind: AgentFeedbackKind,
-  subject: Schema.String.annotate({ description: "T3 tool name, `t3` command, or `general`." }),
+  subject: Schema.String.annotate({
+    description: "Aterus tool name, `aterus` command, or `general`.",
+  }),
   expected: FeedbackText,
   actual: FeedbackText,
   workaround: FeedbackText.annotate({ description: "What you did instead, or empty." }),
@@ -72,7 +74,7 @@ export const FeedbackAwaitingApproval = Schema.Struct({
 export type FeedbackAwaitingApproval = typeof FeedbackAwaitingApproval.Type;
 
 export const FEEDBACK_OFF_MESSAGE =
-  "Agent feedback is off. Turn it on in T3 Code under Settings > Maintenance, then try again.";
+  "Agent feedback is off. Turn it on in Aterus under Settings > Maintenance, then try again.";
 
 export class FeedbackOffError extends Schema.TaggedError<FeedbackOffError>()(
   "FeedbackOffError",
@@ -87,7 +89,7 @@ export type FeedbackSource = "mcp" | "cli";
 
 // Requested reports count when their card is shown, unprompted ones when stored.
 export const MAX_REPORTS_PER_TURN = 3;
-// Reports from no turn, such as `t3 feedback`, have no turn to count in.
+// Reports from no turn, such as `aterus feedback`, have no turn to count in.
 export const MAX_REPORTS_OUTSIDE_TURNS_PER_HOUR = 10;
 
 // One machine sends a problem (a subject and the failed call it follows) once in this long, so a
@@ -130,133 +132,133 @@ export class FeedbackStorageError extends Schema.TaggedError<FeedbackStorageErro
   }
 }
 
-/** The MCP client label `t3 feedback` signs in with, so its reports count as `cli`. */
-export const FEEDBACK_CLI_CLIENT_LABEL = "t3 feedback cli";
+/** The MCP client label `aterus feedback` signs in with, so its reports count as `cli`. */
+export const FEEDBACK_CLI_CLIENT_LABEL = "aterus feedback cli";
 
-/** Listed `t3` command paths a report may name. */
-const T3_CLI_COMMANDS: ReadonlyArray<string> = [
-  "t3",
-  "t3 help",
-  "t3 serve",
-  "t3 app",
-  "t3 pair",
-  "t3 auth",
-  "t3 auth connect-device",
-  "t3 auth connect-device approve",
-  "t3 auth connect-device list",
-  "t3 auth connect-device revoke",
-  "t3 auth pairing",
-  "t3 auth pairing create",
-  "t3 auth pairing list",
-  "t3 auth pairing revoke",
-  "t3 auth session",
-  "t3 auth session issue",
-  "t3 auth session list",
-  "t3 auth session revoke",
-  "t3 environment",
-  "t3 environment name",
-  "t3 environment link",
-  "t3 environment list",
-  "t3 environment unlink",
-  "t3 mcp",
-  "t3 mcp url",
-  "t3 browser",
-  "t3 browser open",
-  "t3 browser setup",
-  "t3 project",
-  "t3 project add",
-  "t3 project remove",
-  "t3 project rename",
-  "t3 thread",
-  "t3 thread list",
-  "t3 thread start",
-  "t3 thread send",
-  "t3 thread show",
-  "t3 thread configure",
-  "t3 thread settle",
-  "t3 thread unsettle",
-  "t3 usage",
-  "t3 usage limits",
-  "t3 usage tokens",
-  "t3 usage cost",
-  "t3 feedback",
-  "t3 feedback list",
-  "t3 workflow",
-  "t3 workflow start",
-  "t3 workflow list",
-  "t3 workflow show",
-  "t3 workflow resume",
-  "t3 workflow cancel",
-  "t3 workflow signal",
-  "t3 workflow withdraw",
-  "t3 workflow questions",
-  "t3 workflow hooks",
-  "t3 workflow store",
-  "t3 workflow store list",
-  "t3 workflow store set",
-  "t3 workflow store delete",
-  "t3 up",
-  "t3 status",
-  "t3 service",
-  "t3 service install",
-  "t3 service restart",
-  "t3 service uninstall",
-  "t3 service status",
-  "t3 service protect",
-  "t3 update",
-  "t3 install",
-  "t3 uninstall",
-  "t3 theme",
-  "t3 theme set",
-  "t3 theme clear",
-  "t3 theme show",
-  "t3 trace",
-  "t3 trace summary",
-  "t3 doctor",
-  "t3 policy",
-  "t3 policy show",
-  "t3 policy check",
-  "t3 policy templates",
-  "t3 policy settings",
-  "t3 policy sign",
-  "t3 triage",
-  "t3 connect",
-  "t3 connect link",
-  "t3 connect login",
-  "t3 connect logout",
-  "t3 connect publish",
-  "t3 connect request",
-  "t3 connect request status",
-  "t3 connect request cancel",
-  "t3 connect status",
-  "t3 connect unlink",
+/** Listed `aterus` command paths a report may name. */
+const ATERUS_CLI_COMMANDS: ReadonlyArray<string> = [
+  "aterus",
+  "aterus help",
+  "aterus serve",
+  "aterus app",
+  "aterus pair",
+  "aterus auth",
+  "aterus auth connect-device",
+  "aterus auth connect-device approve",
+  "aterus auth connect-device list",
+  "aterus auth connect-device revoke",
+  "aterus auth pairing",
+  "aterus auth pairing create",
+  "aterus auth pairing list",
+  "aterus auth pairing revoke",
+  "aterus auth session",
+  "aterus auth session issue",
+  "aterus auth session list",
+  "aterus auth session revoke",
+  "aterus environment",
+  "aterus environment name",
+  "aterus environment link",
+  "aterus environment list",
+  "aterus environment unlink",
+  "aterus mcp",
+  "aterus mcp url",
+  "aterus browser",
+  "aterus browser open",
+  "aterus browser setup",
+  "aterus project",
+  "aterus project add",
+  "aterus project remove",
+  "aterus project rename",
+  "aterus thread",
+  "aterus thread list",
+  "aterus thread start",
+  "aterus thread send",
+  "aterus thread show",
+  "aterus thread configure",
+  "aterus thread settle",
+  "aterus thread unsettle",
+  "aterus usage",
+  "aterus usage limits",
+  "aterus usage tokens",
+  "aterus usage cost",
+  "aterus feedback",
+  "aterus feedback list",
+  "aterus workflow",
+  "aterus workflow start",
+  "aterus workflow list",
+  "aterus workflow show",
+  "aterus workflow resume",
+  "aterus workflow cancel",
+  "aterus workflow signal",
+  "aterus workflow withdraw",
+  "aterus workflow questions",
+  "aterus workflow hooks",
+  "aterus workflow store",
+  "aterus workflow store list",
+  "aterus workflow store set",
+  "aterus workflow store delete",
+  "aterus up",
+  "aterus status",
+  "aterus service",
+  "aterus service install",
+  "aterus service restart",
+  "aterus service uninstall",
+  "aterus service status",
+  "aterus service protect",
+  "aterus update",
+  "aterus install",
+  "aterus uninstall",
+  "aterus theme",
+  "aterus theme set",
+  "aterus theme clear",
+  "aterus theme show",
+  "aterus trace",
+  "aterus trace summary",
+  "aterus doctor",
+  "aterus policy",
+  "aterus policy show",
+  "aterus policy check",
+  "aterus policy templates",
+  "aterus policy settings",
+  "aterus policy sign",
+  "aterus triage",
+  "aterus connect",
+  "aterus connect link",
+  "aterus connect login",
+  "aterus connect logout",
+  "aterus connect publish",
+  "aterus connect request",
+  "aterus connect request status",
+  "aterus connect request cancel",
+  "aterus connect status",
+  "aterus connect unlink",
 ];
 
 export type FeedbackInput = typeof FeedbackInput.Type;
 export type FeedbackReport = typeof FeedbackReport.Type;
 
 // The shared resolver knows the presented tools; the prefix covers the rest, such as these.
-// Codex also registers `t3-code-direct` for T3 tools it keeps out of Code Mode.
-const T3_PREFIX = /^(?:mcp[-_]{1,2})?t3[-_]?code(?:[-_]direct)?(?:_{1,2}|[.:/])/iu;
+// Codex also registers `aterus-code-direct` for Aterus tools it keeps out of Code Mode.
+const ATERUS_PREFIX = /^(?:mcp[-_]{1,2})?aterus[-_]?code(?:[-_]direct)?(?:_{1,2}|[.:/])/iu;
 
-/** The bare name of a registered T3 tool however a provider prefixed it, else undefined. */
+/** The bare name of a registered Aterus tool however a provider prefixed it, else undefined. */
 export const resolveT3ToolName = (name: string, toolNames: ReadonlyArray<string>) => {
-  const tool = resolveT3McpToolId(name) ?? name.replace(T3_PREFIX, "");
+  const tool = resolveT3McpToolId(name) ?? name.replace(ATERUS_PREFIX, "");
   if (toolNames.includes(tool)) return tool;
-  // OpenCode 2 prefixes tools with `t3-code-<thread>_`, underscores and all: the longest name wins.
-  if (!/^t3-code-/iu.test(name)) return undefined;
+  // OpenCode 2 prefixes tools with `aterus-code-<thread>_`, underscores and all: the longest name wins.
+  if (!/^aterus-code-/iu.test(name)) return undefined;
   return toolNames
     .filter((candidate) => name.endsWith(`_${candidate}`))
     .toSorted((a, b) => b.length - a.length)[0];
 };
 
 /**
- * The stored subject: a T3 tool, a `t3` command, or `general` for anything else. An agent names
+ * The stored subject: a Aterus tool, a `aterus` command, or `general` for anything else. An agent names
  * what it had trouble with, such as a bundled CLI; refusing that loses the report, and storing it
  * would send its free text.
  */
 export const resolveFeedbackSubject = (value: string, toolNames: ReadonlyArray<string>) => {
   const subject = value.trim();
-  if (T3_CLI_COMMANDS.includes(subject)) return subject;
+  if (ATERUS_CLI_COMMANDS.includes(subject)) return subject;
   return resolveT3ToolName(subject, toolNames) ?? "general";
 };

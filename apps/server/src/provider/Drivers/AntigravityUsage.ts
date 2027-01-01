@@ -1,20 +1,20 @@
-import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
-import type { AntigravitySettings } from "@t3tools/contracts/settings";
-import { UsageReadError } from "@t3tools/contracts/usage";
-import { expandHomePath } from "@t3tools/provider-core/server/pathExpansion";
-import * as ProviderHost from "@t3tools/provider-core/server/ProviderHost";
+import { ProviderInstanceId } from "@aterus/contracts/providerInstance";
+import type { AntigravitySettings } from "@aterus/contracts/settings";
+import { UsageReadError } from "@aterus/contracts/usage";
+import { expandHomePath } from "@aterus/provider-core/server/pathExpansion";
+import * as ProviderHost from "@aterus/provider-core/server/ProviderHost";
 import type {
   ProviderUsageInstance,
   ProviderUsageReader,
   ProviderUsageScan,
-} from "@t3tools/provider-core/server/usage";
-import { writeFileStringAtomically } from "@t3tools/shared/atomicWrite";
-import * as HostProcess from "@t3tools/shared/HostProcess";
+} from "@aterus/provider-core/server/usage";
+import { writeFileStringAtomically } from "@aterus/shared/atomicWrite";
+import * as HostProcess from "@aterus/shared/HostProcess";
 import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";
 import * as Digest from "effect/crypto/Digest";
 import * as Duration from "effect/Duration";
-import { directoryCandidateNames } from "@t3tools/shared/directoryEntries";
+import { directoryCandidateNames } from "@aterus/shared/directoryEntries";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
 import * as FileSystem from "effect/FileSystem";
@@ -44,7 +44,7 @@ export class AntigravityUsage extends Context.Service<
   {
     readonly scan: (input: {
       readonly instances: ReadonlyArray<ProviderUsageInstance<AntigravitySettings>>;
-      /** Configured instances that are off or not allowed; their T3-managed profiles stay unread. */
+      /** Configured instances that are off or not allowed; their Aterus-managed profiles stay unread. */
       readonly unreadInstanceIds: ReadonlyArray<ProviderInstanceId>;
       readonly windowStartMs: number;
       readonly retentionCutoffMs: number;
@@ -53,7 +53,7 @@ export class AntigravityUsage extends Context.Service<
     }) => Effect.Effect<ReadonlyArray<ProviderUsageScan>, UsageReadError>;
     readonly awaitPersisted: Effect.Effect<void>;
   }
->()("t3/provider/Drivers/AntigravityUsage") {}
+>()("aterus/provider/Drivers/AntigravityUsage") {}
 
 const make = Effect.gen(function* () {
   const digest = yield* Digest.Digest;
@@ -183,7 +183,7 @@ const make = Effect.gen(function* () {
       readonly files: readonly {
         readonly root: string;
         readonly path: string;
-        readonly records: readonly import("@t3tools/provider-core/server/usage").UsageRecord[];
+        readonly records: readonly import("@aterus/provider-core/server/usage").UsageRecord[];
       }[];
       readonly errors: readonly string[];
       readonly existingDirs: ReadonlySet<string>;
@@ -219,7 +219,7 @@ const make = Effect.gen(function* () {
     fromMemory = false,
     maxStaleMs,
   }) {
-    // No allowed instance means nothing to count, not even T3's own Antigravity profiles.
+    // No allowed instance means nothing to count, not even Aterus's own Antigravity profiles.
     if (instances.length === 0) return [];
     yield* ensureLoaded;
     const roots: Array<string> = [];

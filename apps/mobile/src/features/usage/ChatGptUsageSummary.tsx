@@ -1,6 +1,6 @@
-import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
-import { CHATGPT_USAGE_URL } from "@t3tools/shared/usageLimits";
-import { collectExternalUsageLinks } from "@t3tools/shared/usageLimitsCopy";
+import type { EnvironmentId } from "@aterus/contracts/baseSchemas";
+import { CHATGPT_USAGE_URL } from "@aterus/shared/usageLimits";
+import { collectExternalUsageLinks } from "@aterus/shared/usageLimitsCopy";
 import { T, useMessages, Var } from "gt-react-native";
 import { use } from "react";
 import { Pressable, View } from "react-native";
@@ -43,7 +43,7 @@ export function ChatGptUsageSummary({
           className="min-h-11 justify-center"
           onPress={() => void tryOpenExternalUrl(usage.url)}
         >
-          <Text className="text-sm font-t3-medium text-primary">
+          <Text className="text-sm font-aterus-medium text-primary">
             <T>Manage usage</T>
           </Text>
         </Pressable>

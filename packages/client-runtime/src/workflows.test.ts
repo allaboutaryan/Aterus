@@ -1,11 +1,11 @@
-import { ProjectId } from "@t3tools/contracts/baseSchemas";
-import { IssueTrackerKind } from "@t3tools/contracts/issue";
+import { ProjectId } from "@aterus/contracts/baseSchemas";
+import { IssueTrackerKind } from "@aterus/contracts/issue";
 import {
   applyWorkflowRunsUpdate,
   type WorkflowQuestion,
   type WorkflowRun,
   type WorkflowStep,
-} from "@t3tools/contracts/workflow";
+} from "@aterus/contracts/workflow";
 import { describe, expect, it } from "vite-plus/test";
 
 import {

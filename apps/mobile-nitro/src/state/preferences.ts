@@ -1,9 +1,9 @@
-import { T3Voice } from "app-t3voice";
+import { AterusVoice } from "app-t3voice";
 import * as Atom from "effect/reactivity/Atom";
 import { Appearance } from "nitro-ui-renderer";
 
 import { applyLanguage } from "../i18n/messages.ts";
-import { t3Platform } from "../platform/native.ts";
+import { aterusPlatform } from "../platform/native.ts";
 import { applyLoadedConnectionTraces, setConnectionTracesEnabled } from "./connectionTraces.ts";
 import {
   decodePreferences,
@@ -33,9 +33,9 @@ export const preferencesLoadedAtom = Atom.make(false).pipe(
 function systemLocales(): ReadonlyArray<string> {
   const locales: string[] = [];
   try {
-    locales.push(...new T3Voice().preferredLocales());
+    locales.push(...new AterusVoice().preferredLocales());
   } catch {}
-  // Android's T3Voice lists none; Hermes reports the device locale.
+  // Android's AterusVoice lists none; Hermes reports the device locale.
   try {
     locales.push(Intl.DateTimeFormat().resolvedOptions().locale);
   } catch {}
@@ -55,7 +55,7 @@ export function loadPreferences(): void {
   loaded = true;
   let raw: string | undefined;
   try {
-    raw = t3Platform().readCacheFileSync(PREFERENCES_FILE);
+    raw = aterusPlatform().readCacheFileSync(PREFERENCES_FILE);
   } catch {
     raw = undefined;
   }
@@ -82,6 +82,6 @@ export function savePreferences(patch: Partial<Preferences>): Promise<void> {
   }
   writes = writes
     .catch(() => undefined)
-    .then(() => t3Platform().writeCacheFile(PREFERENCES_FILE, encodePreferences(next)));
+    .then(() => aterusPlatform().writeCacheFile(PREFERENCES_FILE, encodePreferences(next)));
   return writes;
 }

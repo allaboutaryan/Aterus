@@ -1,11 +1,11 @@
-import { AuthPreviewOperateScope } from "@t3tools/contracts/auth";
-import type { ScopedThreadRef } from "@t3tools/contracts/environment";
-import type { BrowserLinkTarget } from "@t3tools/contracts/settings";
+import { AuthPreviewOperateScope } from "@aterus/contracts/auth";
+import type { ScopedThreadRef } from "@aterus/contracts/environment";
+import type { BrowserLinkTarget } from "@aterus/contracts/settings";
 
 import { ensureClientSettingsHydrated, getClientSettings } from "~/hooks/useSettings";
 import { readEnvironmentScope } from "~/state/session";
 import { isPreviewAvailableFor } from "./previewRuntime";
-import { isWebUrl } from "@t3tools/shared/url";
+import { isWebUrl } from "@aterus/shared/url";
 
 export { isWebUrl };
 

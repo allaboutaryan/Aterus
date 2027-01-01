@@ -1,33 +1,33 @@
 import { useAtomValue } from "@effect/atom-react";
-import { toServerClock } from "@t3tools/client-runtime/clock";
-import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
+import { toServerClock } from "@aterus/client-runtime/clock";
+import { errorDisplayMessage } from "@aterus/client-runtime/errors";
 import {
   isAtomCommandInterrupted,
   runAtomCommand,
   squashAtomCommandFailure,
-} from "@t3tools/client-runtime/state/runtime";
-import { voiceMessageDuration } from "@t3tools/shared/speech";
-import { formatMessageTimestamp } from "@t3tools/shared/messageTimestamp";
-import { commandNotificationLabel } from "@t3tools/shared/toolActivity";
-import { notificationChildThreadId } from "@t3tools/client-runtime/state/thread-execution";
+} from "@aterus/client-runtime/state/runtime";
+import { voiceMessageDuration } from "@aterus/shared/speech";
+import { formatMessageTimestamp } from "@aterus/shared/messageTimestamp";
+import { commandNotificationLabel } from "@aterus/shared/toolActivity";
+import { notificationChildThreadId } from "@aterus/client-runtime/state/thread-execution";
 import {
   type SubagentThreadTarget,
   subagentThreadTarget,
-} from "@t3tools/client-runtime/state/thread-subagents";
+} from "@aterus/client-runtime/state/thread-subagents";
 import {
   resolveUserMessageFileCards,
   resolveUserMessageDelivery,
   resolveUserMessagePresentation,
   splitUserMessageFileQuotes,
   withoutVoiceReferences,
-} from "@t3tools/client-runtime/user-message";
+} from "@aterus/client-runtime/user-message";
 import {
   isJsonToolText,
   threadReadTarget,
   toolCallLines,
   turnItemDetailRevision,
   turnItemOutputText,
-} from "@t3tools/client-runtime/work-log/item-detail";
+} from "@aterus/client-runtime/work-log/item-detail";
 import {
   formatItemFullDetail,
   formatLiveThoughtPreview,
@@ -37,34 +37,34 @@ import {
   type ThreadFeedEntry,
   type WorkRowCopyRequest,
   workEntryRowLabel,
-} from "@t3tools/client-runtime/work-log/thread-feed";
+} from "@aterus/client-runtime/work-log/thread-feed";
 import {
   getQuestionAnswerHistory,
   userInputRequestQuestions,
-} from "@t3tools/client-runtime/work-log/user-input";
+} from "@aterus/client-runtime/work-log/user-input";
 import {
   resolveWorkEntryToolPresentation,
   type ToolGroupSummaryKind,
   toolGroupAction,
-} from "@t3tools/client-runtime/work-log/presentation";
-import type { AssistantCitation } from "@t3tools/contracts/assistantCitations";
-import { type EnvironmentId, type RunId, MessageId } from "@t3tools/contracts/baseSchemas";
-import type { ChatAttachment } from "@t3tools/contracts/chatAttachment";
-import type { ReviewCommentContextRecord } from "@t3tools/contracts/composerContext";
-import type { ScopedThreadRef } from "@t3tools/contracts/environment";
-import type { ThreadGuestMessage } from "@t3tools/contracts/guestShare";
-import type { OrchestrationV2ProjectedTurnItem } from "@t3tools/contracts/orchestrationV2";
-import { isThreadMoveMessage } from "@t3tools/contracts/orchestratorMcp";
+} from "@aterus/client-runtime/work-log/presentation";
+import type { AssistantCitation } from "@aterus/contracts/assistantCitations";
+import { type EnvironmentId, type RunId, MessageId } from "@aterus/contracts/baseSchemas";
+import type { ChatAttachment } from "@aterus/contracts/chatAttachment";
+import type { ReviewCommentContextRecord } from "@aterus/contracts/composerContext";
+import type { ScopedThreadRef } from "@aterus/contracts/environment";
+import type { ThreadGuestMessage } from "@aterus/contracts/guestShare";
+import type { OrchestrationV2ProjectedTurnItem } from "@aterus/contracts/orchestrationV2";
+import { isThreadMoveMessage } from "@aterus/contracts/orchestratorMcp";
 import {
   assistantCitationLabel,
   assistantCitationsToPlainText,
   collectAssistantCitations,
-} from "@t3tools/shared/assistantCitations";
-import { replaceComposerContextReferences } from "@t3tools/shared/composerContextReferences";
-import { blankCodexQuestionFences } from "@t3tools/shared/codexQuestionBlocks";
-import { formatWholeSecondsDuration } from "@t3tools/shared/orchestrationTimingCopy";
-import { proposedPlanTitle, stripDisplayedPlanMarkdown } from "@t3tools/shared/proposedPlanText";
-import { hostedThreadLink } from "@t3tools/shared/threadLinks";
+} from "@aterus/shared/assistantCitations";
+import { replaceComposerContextReferences } from "@aterus/shared/composerContextReferences";
+import { blankCodexQuestionFences } from "@aterus/shared/codexQuestionBlocks";
+import { formatWholeSecondsDuration } from "@aterus/shared/orchestrationTimingCopy";
+import { proposedPlanTitle, stripDisplayedPlanMarkdown } from "@aterus/shared/proposedPlanText";
+import { hostedThreadLink } from "@aterus/shared/threadLinks";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
 import { msg, plural, part } from "gt-i18n";
@@ -236,7 +236,7 @@ const SUMMARY_TOOL_SYMBOL = {
   browser: "safari",
   device: "iphone",
   "pull-request": "arrow.triangle.pull",
-  "t3-code": "sparkles",
+  "aterus-code": "sparkles",
 } as const;
 
 // apps/mobile's toolGroupSummarySymbolName.
@@ -862,14 +862,14 @@ const UserMessage = memo(function UserMessage(props: {
   return (
     <View>
       <View layout={USER_OUTER_LAYOUT}>
-        {presentation.attribution === "t3code" ? (
+        {presentation.attribution === "aterus" ? (
           <Text
             fontSize={11}
             fontWeight="medium"
             color={theme.muted}
             layout={USER_ATTRIBUTION_LAYOUT}
           >
-            {m(msg("Sent by T3 Code"))}
+            {m(msg("Sent by Aterus"))}
           </Text>
         ) : presentation.attribution === "guest" ? (
           <GuestMessageName name={presentation.guestName ?? m(msg("Guest"))} />

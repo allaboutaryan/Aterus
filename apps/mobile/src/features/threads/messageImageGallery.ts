@@ -1,6 +1,6 @@
-import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
-import type { ChatAttachment } from "@t3tools/contracts/chatAttachment";
-import { imageMimeType } from "@t3tools/shared/image";
+import type { EnvironmentId, ThreadId } from "@aterus/contracts/baseSchemas";
+import type { ChatAttachment } from "@aterus/contracts/chatAttachment";
+import { imageMimeType } from "@aterus/shared/image";
 import type { FilePreviewItem } from "../../components/ui/FilePreviewModal.types";
 import { remoteAttachmentImageSource } from "../../lib/filePreviewGallery";
 import { markdownImageSources } from "../../lib/markdownImageSources";

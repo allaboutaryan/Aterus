@@ -1,14 +1,14 @@
-import { T3WebSocket } from "app-t3platform";
+import { AterusWebSocket } from "app-t3platform";
 import * as Layer from "effect/Layer";
 import * as Socket from "effect/socket/Socket";
-import { ORCHESTRATION_V2_WS_METHODS } from "@t3tools/contracts/orchestrationV2";
+import { ORCHESTRATION_V2_WS_METHODS } from "@aterus/contracts/orchestrationV2";
 import { WebSocket as NitroWebSocket } from "nitro-networking";
 import { markStartupPhase, startupTraceIsActive } from "./startupTrace.ts";
 
 import { makeConstructor, type NativeSocket } from "./webSocketConnection.ts";
 
 function openHeaderSocket(url: string, headers: Readonly<Record<string, string>>): NativeSocket {
-  const socket = new T3WebSocket(url, { ...headers });
+  const socket = new AterusWebSocket(url, { ...headers });
   return {
     send: (data) => socket.send(data),
     close: () => socket.close(),

@@ -1,10 +1,10 @@
-import { resolveEpubLocation } from "@t3tools/client-runtime/preview/epub-location";
-import { trimAsciiWhitespace } from "@t3tools/contracts/baseSchemas";
-import { scriptNumber } from "@t3tools/shared/scriptNumber";
+import { resolveEpubLocation } from "@aterus/client-runtime/preview/epub-location";
+import { trimAsciiWhitespace } from "@aterus/contracts/baseSchemas";
+import { scriptNumber } from "@aterus/shared/scriptNumber";
 import { sha1 } from "@noble/hashes/legacy";
-import { GENERIC_MIME_TYPES } from "@t3tools/shared/image";
-import { graphemeCutIndex } from "@t3tools/shared/String";
-import { parseUrl } from "@t3tools/shared/url";
+import { GENERIC_MIME_TYPES } from "@aterus/shared/image";
+import { graphemeCutIndex } from "@aterus/shared/String";
+import { parseUrl } from "@aterus/shared/url";
 import type JSZip from "jszip";
 import { base64Bytes } from "../../lib/base64";
 import {
@@ -1084,7 +1084,7 @@ export async function openEpub(archive: JSZip) {
             // imports is emitted in several blocks, and each bare `@layer{}` would be a separate layer.
             ...(layer === undefined
               ? []
-              : [`@layer ${layer || `--t3-epub-anonymous-${anonymousLayers++}`}`]),
+              : [`@layer ${layer || `--aterus-epub-anonymous-${anonymousLayers++}`}`]),
           ]);
           stylePaths.delete(target);
         }

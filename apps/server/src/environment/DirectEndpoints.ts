@@ -1,9 +1,9 @@
-import type { ServerDirectEndpoint } from "@t3tools/contracts/server";
+import type { ServerDirectEndpoint } from "@aterus/contracts/server";
 import {
   buildTailscaleHttpsBaseUrl,
   probeTailscaleHttpsEndpoint,
   readTailscaleStatus,
-} from "@t3tools/tailscale";
+} from "@aterus/tailscale";
 import * as Context from "effect/Context";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
@@ -19,13 +19,13 @@ import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 import * as NodeNet from "node:net";
 import * as NodeOS from "node:os";
 
-import * as HostProcess from "@t3tools/shared/HostProcess";
+import * as HostProcess from "@aterus/shared/HostProcess";
 import {
   formatHostForUrl,
   isBenchmarkingAddressHost,
   isTailnetHost,
   isWildcardHost,
-} from "@t3tools/shared/hostClassification";
+} from "@aterus/shared/hostClassification";
 
 import * as ManagedEndpointRuntime from "../cloud/ManagedEndpointRuntime.ts";
 import * as ServerConfig from "../config.ts";
@@ -50,7 +50,7 @@ export class DirectEndpoints extends Context.Service<
     readonly resolveAvailable: () => Effect.Effect<ReadonlyArray<ServerDirectEndpoint>>;
     readonly resolve: () => Effect.Effect<ReadonlyArray<ServerDirectEndpoint>>;
   }
->()("t3/environment/DirectEndpoints") {}
+>()("aterus/environment/DirectEndpoints") {}
 
 // Credentials travel over HTTP; public IPs leak them and hostnames can resolve differently per client.
 // Wildcard binds stay IPv4: the private-network listener check accepts only IPv4 peers.
@@ -196,7 +196,7 @@ export const make = Effect.gen(function* () {
   const listener = yield* PrivateNetworkListener.PrivateNetworkListener;
   const endpointRuntime = yield* ManagedEndpointRuntime.CloudManagedEndpointRuntime;
   // Only a listener nobody asked for checks once whether it runs in a cloud. Not every provider
-  // serves metadata, so one that T3 Connect opens stays off the LAN of any virtual machine; `--lan`
+  // serves metadata, so one that Aterus Connect opens stays off the LAN of any virtual machine; `--lan`
   // opens it at home.
   const isVirtualMachine =
     config.loopbackByDefault && platform === "linux"

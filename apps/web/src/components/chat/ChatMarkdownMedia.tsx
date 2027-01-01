@@ -1,17 +1,17 @@
-import { projectPanelPath } from "@t3tools/client-runtime/project-entry-path";
-import { mediaFileReference, mediaUrlReference } from "@t3tools/client-runtime/media-reference";
+import { projectPanelPath } from "@aterus/client-runtime/project-entry-path";
+import { mediaFileReference, mediaUrlReference } from "@aterus/client-runtime/media-reference";
 import type {
   AssetImageDimensions,
   AssetResource,
   SOURCE_CONTROL_MEDIA_ASSET,
-} from "@t3tools/contracts/assets";
-import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
-import type { ScopedThreadRef } from "@t3tools/contracts/environment";
+} from "@aterus/contracts/assets";
+import type { EnvironmentId } from "@aterus/contracts/baseSchemas";
+import type { ScopedThreadRef } from "@aterus/contracts/environment";
 import {
   isWindowsAbsolutePath,
   normalizeProjectPathForComparison,
   resolveWorkspaceFilePath,
-} from "@t3tools/shared/path";
+} from "@aterus/shared/path";
 import { msg, useGT, useMessages } from "gt-react";
 import { TriangleAlertIcon } from "lucide-react";
 import {
@@ -32,7 +32,7 @@ import {
 } from "../../assets/assetUrls";
 import type { MessageResolver } from "../../i18n/messages";
 import { cn } from "../../lib/utils";
-import { DRIVE_COLON } from "@t3tools/shared/markdownClipboard";
+import { DRIVE_COLON } from "@aterus/shared/markdownClipboard";
 import { rightPanelHostRef, useRightPanelStore } from "../../rightPanelStore";
 import { readProject, readThreadShell } from "../../state/entities";
 import { cancelDetachedImage } from "../media/cancelDetachedImage";

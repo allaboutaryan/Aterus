@@ -1,29 +1,26 @@
-import { foldSearchText } from "@t3tools/shared/path";
+import { foldSearchText } from "@aterus/shared/path";
 import { useAtomRefresh, useAtomValue } from "@effect/atom-react";
-import { connectionCatalogDisplayUrl } from "@t3tools/client-runtime/connection";
-import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
+import { connectionCatalogDisplayUrl } from "@aterus/client-runtime/connection";
+import { errorDisplayMessage } from "@aterus/client-runtime/errors";
 import {
   configuredSecretSources,
   secretRequestReference,
-} from "@t3tools/client-runtime/secret-request";
+} from "@aterus/client-runtime/secret-request";
 import {
   runAtomCommand,
   squashAtomCommandFailure,
   type AtomCommand,
-} from "@t3tools/client-runtime/state/runtime";
-import { speechLanguageLabel } from "@t3tools/client-runtime/speech-model-search";
-import { hasFeatureFlag } from "@t3tools/client-runtime/state/server";
+} from "@aterus/client-runtime/state/runtime";
+import { speechLanguageLabel } from "@aterus/client-runtime/speech-model-search";
+import { hasFeatureFlag } from "@aterus/client-runtime/state/server";
 import {
   AuthFilesystemReadScope,
   AuthProvidersManageScope,
   AuthSettingsWriteScope,
-} from "@t3tools/contracts/auth";
-import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
-import type { SecretProviderId } from "@t3tools/contracts/secretReference";
-import {
-  isSecretReference,
-  type SettingsSecretValue,
-} from "@t3tools/contracts/settingsSecretValue";
+} from "@aterus/contracts/auth";
+import type { EnvironmentId } from "@aterus/contracts/baseSchemas";
+import type { SecretProviderId } from "@aterus/contracts/secretReference";
+import { isSecretReference, type SettingsSecretValue } from "@aterus/contracts/settingsSecretValue";
 import {
   CLOUD_SPEECH_LABELS,
   CLOUD_SPEECH_PROVIDER_NAMES,
@@ -33,10 +30,10 @@ import {
   type CloudSpeechModel,
   type EnvironmentSpeechModel,
   type SpeechBenchmarkTier,
-} from "@t3tools/contracts/speech";
-import { formatBytes } from "@t3tools/shared/formatBytes";
-import { chooseSetupSpeechModel, speechModelDownloadPercent } from "@t3tools/shared/speech";
-import { cloudSpeechDisclosure } from "@t3tools/shared/speechCopy";
+} from "@aterus/contracts/speech";
+import { formatBytes } from "@aterus/shared/formatBytes";
+import { chooseSetupSpeechModel, speechModelDownloadPercent } from "@aterus/shared/speech";
+import { cloudSpeechDisclosure } from "@aterus/shared/speechCopy";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Schema from "effect/Schema";
 import { msg, part, plural, type Msg } from "gt-i18n";
@@ -46,7 +43,7 @@ import { type StackNavigationProp, useNavigation, useRoute } from "nitro-ui-navi
 import { Text, TextInput, View } from "nitro-ui-renderer";
 
 import { useLocale, useMessages } from "../../i18n/messages.ts";
-import { t3Platform } from "../../platform/native.ts";
+import { aterusPlatform } from "../../platform/native.ts";
 import type { SettingsRoutes } from "../../routes.ts";
 import { useIsFocused } from "../../lib/screenState.ts";
 import { environmentPresentations } from "../../state/environments.ts";
@@ -268,7 +265,7 @@ function LocalModelMethodRow(props: {
       : canManage
         ? m(msg("No model installed · Choose one to download"))
         : m(
-            msg`No model installed · Add one using ${{ product: "T3 Code" }} on ${{ environment: props.label }}`,
+            msg`No model installed · Add one using ${{ product: "Aterus" }} on ${{ environment: props.label }}`,
           );
 
   return (
@@ -544,7 +541,7 @@ function EnvironmentVoiceStatus(props: {
         icon="waveform"
         title={m(msg("Local model"))}
         subtitle={m(
-          msg`No model installed · Add one using ${{ product: "T3 Code" }} on ${{ environment: props.label }}`,
+          msg`No model installed · Add one using ${{ product: "Aterus" }} on ${{ environment: props.label }}`,
         )}
       />
     );
@@ -837,7 +834,7 @@ export function VoiceScreen() {
             permission === "undetermined"
               ? m(msg("Allow microphone access to record and to see your microphones."))
               : m(
-                  msg`Turn on microphone access for ${{ product: "T3 Code" }} in Settings to use voice input.`,
+                  msg`Turn on microphone access for ${{ product: "Aterus" }} in Settings to use voice input.`,
                 )
           }
         >
@@ -854,7 +851,7 @@ export function VoiceScreen() {
                   .requestMicrophonePermission()
                   .then(() => setPermission(readMicPermission()));
               } else {
-                t3Platform().openAppSettings();
+                aterusPlatform().openAppSettings();
               }
             }}
           />

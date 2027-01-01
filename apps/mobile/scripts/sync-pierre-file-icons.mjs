@@ -14,10 +14,10 @@ const webIconSource = NodeFS.readFileSync(
   NodePath.join(repositoryRoot, "apps/web/src/pierre-icons.ts"),
   "utf8",
 );
-const customSprite = webIconSource.match(/const T3_FILE_ICON_SPRITE = `([\s\S]*?)`;/)?.[1];
+const customSprite = webIconSource.match(/const ATERUS_FILE_ICON_SPRITE = `([\s\S]*?)`;/)?.[1];
 
 if (!customSprite) {
-  throw new Error("Could not read the T3 Pierre icon sprite from apps/web/src/pierre-icons.ts");
+  throw new Error("Could not read the Aterus Pierre icon sprite from apps/web/src/pierre-icons.ts");
 }
 
 const colors = {
@@ -87,17 +87,17 @@ const colors = {
 };
 
 const customIcons = {
-  agents: "t3-file-icon-agents",
-  csharp: "t3-file-icon-csharp",
-  elixir: "t3-file-icon-elixir",
-  javascript_test: "t3-file-icon-javascript-test",
-  kotlin: "t3-file-icon-kotlin",
-  objc: "t3-file-icon-objc",
-  pnpm: "t3-file-icon-pnpm",
-  rolldown: "t3-file-icon-rolldown",
-  typescript_test: "t3-file-icon-typescript-test",
-  video: "t3-file-icon-video",
-  vitest: "t3-file-icon-vitest",
+  agents: "aterus-file-icon-agents",
+  csharp: "aterus-file-icon-csharp",
+  elixir: "aterus-file-icon-elixir",
+  javascript_test: "aterus-file-icon-javascript-test",
+  kotlin: "aterus-file-icon-kotlin",
+  objc: "aterus-file-icon-objc",
+  pnpm: "aterus-file-icon-pnpm",
+  rolldown: "aterus-file-icon-rolldown",
+  typescript_test: "aterus-file-icon-typescript-test",
+  video: "aterus-file-icon-video",
+  vitest: "aterus-file-icon-vitest",
 };
 
 function symbolFromSprite(sprite, id) {

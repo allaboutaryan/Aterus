@@ -1,8 +1,8 @@
-import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
-import { canPerformPullRequestAction } from "@t3tools/client-runtime/pull-request-actions";
+import { sourceControlClients } from "@aterus/client-runtime/source-control-clients";
+import { canPerformPullRequestAction } from "@aterus/client-runtime/pull-request-actions";
 import { useAtomCommand } from "~/state/use-atom-command";
-import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
-import type { PullRequestDetailView, PullRequestRef } from "@t3tools/contracts/pullRequest";
+import type { EnvironmentId } from "@aterus/contracts/baseSchemas";
+import type { PullRequestDetailView, PullRequestRef } from "@aterus/contracts/pullRequest";
 import { SendIcon } from "lucide-react";
 import { getMessages, msg, T, useGT, select } from "gt-react";
 import { useEffect, useState, type RefObject } from "react";
@@ -71,7 +71,7 @@ export function PullRequestCommentForm({
     disabled: !active || locked,
   });
   const { cancel } = speech;
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- discards a recording when the hidden form can no longer be submitted
+  // oxlint-disable-next-line aterus/no-unreasoned-state-sync -- discards a recording when the hidden form can no longer be submitted
   useEffect(() => {
     if (!active) cancel();
   }, [active, cancel]);

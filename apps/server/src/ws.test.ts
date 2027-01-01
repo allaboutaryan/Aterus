@@ -2,14 +2,14 @@ import * as NodeHttpServer from "@effect/platform-node/NodeHttpServer";
 import { WebSocket } from "@effect/platform-node/NodeWS";
 // oxlint-disable-next-line effecttsgo/node-builtin-import -- Bind an isolated WebSocket negotiation fixture.
 import * as NodeHttp from "node:http";
-import * as McpProviderSessions from "@t3tools/provider-core/server/McpProviderSessions";
+import * as McpProviderSessions from "@aterus/provider-core/server/McpProviderSessions";
 import {
   defaultProviderContinuationIdentity,
   type ProviderInstance,
-} from "@t3tools/provider-core/server/driver";
-import { makeManualOnlyProviderMaintenanceCapabilities } from "@t3tools/provider-core/server/maintenanceResolver";
-import { fromRunner } from "@t3tools/provider-core/server/textGenerationOperations";
-import * as FeatureFlags from "@t3tools/shared/FeatureFlags";
+} from "@aterus/provider-core/server/driver";
+import { makeManualOnlyProviderMaintenanceCapabilities } from "@aterus/provider-core/server/maintenanceResolver";
+import { fromRunner } from "@aterus/provider-core/server/textGenerationOperations";
+import * as FeatureFlags from "@aterus/shared/FeatureFlags";
 import { assert, it } from "@effect/vitest";
 import {
   AuthAccessReadScope,
@@ -17,7 +17,7 @@ import {
   AuthOrchestrationReadScope,
   AuthSettingsWriteScope,
   type AuthAccessStreamEvent,
-} from "@t3tools/contracts/auth";
+} from "@aterus/contracts/auth";
 import {
   AuthSessionId,
   CheckpointId,
@@ -32,14 +32,14 @@ import {
   TurnItemId,
   ProviderSessionId,
   RunId,
-} from "@t3tools/contracts/baseSchemas";
+} from "@aterus/contracts/baseSchemas";
 import {
   ORCHESTRATION_PROTOCOL_VERSION,
   ORCHESTRATION_PROTOCOL_QUERY_PARAM,
-} from "@t3tools/contracts/environment";
-import { GitManagerError } from "@t3tools/contracts/git";
-import type { ProviderOptionDescriptor } from "@t3tools/contracts/model";
-import type { OrchestrationProjectShell } from "@t3tools/contracts/orchestrationProject";
+} from "@aterus/contracts/environment";
+import { GitManagerError } from "@aterus/contracts/git";
+import type { ProviderOptionDescriptor } from "@aterus/contracts/model";
+import type { OrchestrationProjectShell } from "@aterus/contracts/orchestrationProject";
 import {
   ORCHESTRATION_V2_WS_METHODS,
   OrchestrationV2ThreadFamily,
@@ -54,16 +54,16 @@ import {
   type OrchestrationV2Subagent,
   type OrchestrationV2ThreadProjection,
   type OrchestrationV2ThreadShell,
-} from "@t3tools/contracts/orchestrationV2";
-import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
-import type { UsageLimitSourceSnapshot } from "@t3tools/contracts/providerUsageLimits";
-import { CALM_HOST_PRESSURE } from "@t3tools/contracts/resourceTelemetry";
+} from "@aterus/contracts/orchestrationV2";
+import { ProviderDriverKind, ProviderInstanceId } from "@aterus/contracts/providerInstance";
+import type { UsageLimitSourceSnapshot } from "@aterus/contracts/providerUsageLimits";
+import { CALM_HOST_PRESSURE } from "@aterus/contracts/resourceTelemetry";
 import {
   WS_METHODS,
   WsRpcGroup,
   WsServerRefreshProvidersRpc,
   WsSubscribeServerConfigRpc,
-} from "@t3tools/contracts/rpc";
+} from "@aterus/contracts/rpc";
 import {
   ServerConfigStreamEvent,
   applyServerProviderDeltas,
@@ -71,18 +71,18 @@ import {
   expandProviderModelCapabilities,
   serverConfigSnapshotDigest,
   type ServerProvider,
-} from "@t3tools/contracts/server";
+} from "@aterus/contracts/server";
 import {
   SERVER_SETTINGS_DEFAULTS_DIGEST,
   ServerSettingsUpdateResult,
   applyServerSettingsWirePatch,
-} from "@t3tools/contracts/settings";
-import { UsageLimitSourceId } from "@t3tools/contracts/usageLimitSourceId";
+} from "@aterus/contracts/settings";
+import { UsageLimitSourceId } from "@aterus/contracts/usageLimitSourceId";
 import {
   DEFAULT_RESOLVED_KEYBINDINGS,
   KEYBINDINGS_DEFAULTS_DIGEST,
   mergeWithDefaultKeybindings,
-} from "@t3tools/shared/keybindings";
+} from "@aterus/shared/keybindings";
 import * as Deferred from "effect/Deferred";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
@@ -139,7 +139,7 @@ import * as EventLoopMonitor from "./observability/EventLoopMonitor.ts";
 import * as RpcInstrumentation from "./observability/RpcInstrumentation.ts";
 import * as HostResources from "./resourceTelemetry/HostResources.ts";
 import * as SecretResolver from "./secrets/SecretResolver.ts";
-import { USAGE_LIMITS_COMMAND } from "@t3tools/shared/usageLimits";
+import { USAGE_LIMITS_COMMAND } from "@aterus/shared/usageLimits";
 import * as ServerSettings from "./serverSettings.ts";
 
 import { CodexProviderCapabilities } from "./orchestration-v2/Adapters/CodexAdapterSupport.ts";
@@ -422,7 +422,7 @@ const makeServerConfigRpcLayer = (id: string, scopes: ReadonlyArray<AuthEnvironm
 
 const makeLayerConfigSources = () => {
   const base = ServerEnvironment.layerIdentity.pipe(
-    Layer.provideMerge(makeMcpTestBaseLayer({ prefix: "t3-ws-config-" })),
+    Layer.provideMerge(makeMcpTestBaseLayer({ prefix: "aterus-ws-config-" })),
   );
   const platform = Layer.mergeAll(
     FeatureFlags.layer,
@@ -524,7 +524,7 @@ const ReplayTestLayer = Layer.mergeAll(
   OrchestrationEventStore.layer,
   ThreadViewers.layer,
   CommandOutputHub.layer,
-).pipe(Layer.provideMerge(makeMcpTestBaseLayer({ prefix: "t3-ws-replay-" })));
+).pipe(Layer.provideMerge(makeMcpTestBaseLayer({ prefix: "aterus-ws-replay-" })));
 
 const resumeSkipsUnknownTypes = (scope: "thread" | "shell") =>
   Effect.gen(function* () {
@@ -1692,7 +1692,7 @@ it.live.each([
           new WebSocket(
             `${origin}/ws?${ORCHESTRATION_PROTOCOL_QUERY_PARAM}=${ORCHESTRATION_PROTOCOL_VERSION}`,
             {
-              origin: "t3code://app",
+              origin: "aterus://app",
             },
           ),
       ),
@@ -2036,7 +2036,7 @@ it.effect(
         overrideService(ManagedProjectFolders.ManagedProjectFolders, {
           scratchRoot: Effect.succeedNone,
           settledScratchRoot: Deferred.await(finishScratch).pipe(
-            Effect.as(Option.some("/t3/scratch")),
+            Effect.as(Option.some("/aterus/scratch")),
           ),
           namedProjectsRoot: process.cwd(),
         }),
@@ -2116,7 +2116,7 @@ it.effect(
       yield* Deferred.succeed(finishScratch, undefined);
       const recovered = yield* Queue.take(responses);
       if (recovered.type !== "snapshot") return yield* Effect.die("Expected a config snapshot");
-      assert.equal(recovered.config.scratchWorkspaceRoot, "/t3/scratch");
+      assert.equal(recovered.config.scratchWorkspaceRoot, "/aterus/scratch");
       assert.deepEqual(recovered.config.observability.telemetry, off);
       assert.isFalse(recovered.config.observability.relayTracingAllowed);
       yield* acknowledge;
@@ -3261,7 +3261,7 @@ it.effect(
       const t0 = DateTime.makeUnsafe("2026-10-13T00:00:00.000Z");
       const t1 = DateTime.makeUnsafe("2026-10-13T00:00:01.000Z");
       const t2 = DateTime.makeUnsafe("2026-10-13T00:00:02.000Z");
-      const t3 = DateTime.makeUnsafe("2026-10-13T00:00:03.000Z");
+      const aterus = DateTime.makeUnsafe("2026-10-13T00:00:03.000Z");
       const t4 = DateTime.makeUnsafe("2026-10-13T00:00:04.000Z");
       const threadId = ThreadId.make("thread:text-deltas-resume");
       const projectId = ProjectId.make("project:text-deltas-resume");
@@ -3404,18 +3404,18 @@ it.effect(
       });
       yield* persistEvent({
         type: "message.updated",
-        occurredAt: t3,
-        payload: makeReply("Hello, world", true, t3),
+        occurredAt: aterus,
+        payload: makeReply("Hello, world", true, aterus),
       });
       yield* persistEvent({
         type: "turn-item.updated",
-        occurredAt: t3,
-        payload: makeReplyItem("Hello, world", true, t3),
+        occurredAt: aterus,
+        payload: makeReplyItem("Hello, world", true, aterus),
       });
       const replayEndSequence = yield* persistEvent({
         type: "turn-item.updated",
-        occurredAt: t3,
-        payload: makeToolItem("item:resume-tool-3", 4, t3),
+        occurredAt: aterus,
+        payload: makeToolItem("item:resume-tool-3", 4, aterus),
       });
 
       // Live tail events arriving after resume completes the turn.
@@ -3641,11 +3641,11 @@ it.effect.each([
       `;
       const identity = isRepository
         ? ({
-            canonicalKey: "github.com/t3/idle",
+            canonicalKey: "github.com/aterus/idle",
             locator: {
               source: "git-remote",
               remoteName: "origin",
-              remoteUrl: "git@github.com:t3/idle",
+              remoteUrl: "git@github.com:aterus/idle",
             },
           } as const)
         : null;
@@ -4755,7 +4755,7 @@ it.effect(
         parentCheckpointId: null,
         ordinalWithinScope: 1,
         appRunOrdinal: 1,
-        ref: CheckpointRef.make("refs/t3/1"),
+        ref: CheckpointRef.make("refs/aterus/1"),
         status: "ready",
         files: [{ path: "src/index.ts", kind: "modified", additions: 10, deletions: 2 }],
         capturedAt: now,

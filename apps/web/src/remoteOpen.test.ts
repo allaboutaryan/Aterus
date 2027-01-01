@@ -3,9 +3,9 @@ import {
   RelayConnectionTarget,
   SshConnectionProfile,
   SshConnectionTarget,
-} from "@t3tools/client-runtime/connection";
-import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
-import { buildRemoteOpenUrl } from "@t3tools/contracts/editor";
+} from "@aterus/client-runtime/connection";
+import { EnvironmentId } from "@aterus/contracts/baseSchemas";
+import { buildRemoteOpenUrl } from "@aterus/contracts/editor";
 import * as Option from "effect/Option";
 import { describe, expect, it } from "vite-plus/test";
 

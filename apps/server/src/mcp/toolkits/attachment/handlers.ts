@@ -1,7 +1,7 @@
-import { MessageId } from "@t3tools/contracts/baseSchemas";
-import type { ChatAttachment } from "@t3tools/contracts/chatAttachment";
-import { OrchestratorMcpFailure } from "@t3tools/contracts/orchestratorMcp";
-import { stableStringify } from "@t3tools/shared/relaySigning";
+import { MessageId } from "@aterus/contracts/baseSchemas";
+import type { ChatAttachment } from "@aterus/contracts/chatAttachment";
+import { OrchestratorMcpFailure } from "@aterus/contracts/orchestratorMcp";
+import { stableStringify } from "@aterus/shared/relaySigning";
 import * as Digest from "effect/crypto/Digest";
 import * as Effect from "effect/Effect";
 import * as Hex from "effect/encoding/Hex";

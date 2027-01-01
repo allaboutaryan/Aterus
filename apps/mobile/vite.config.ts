@@ -71,7 +71,7 @@ const babel: {
   ) => Promise<{ code?: string | null; map?: object | null } | null>;
 } = require("@babel/core");
 const babelConfig = require("./babel.config.js")({ cache: () => {} });
-const testPlatform = process.env.T3_MOBILE_TEST_PLATFORM === "android" ? "android" : "ios";
+const testPlatform = process.env.ATERUS_MOBILE_TEST_PLATFORM === "android" ? "android" : "ios";
 
 export default defineConfig({
   run: {
@@ -82,7 +82,7 @@ export default defineConfig({
           // Vitest reads and rewrites these caches while running otherwise unchanged tests.
           input: [{ auto: true }, "!**/node_modules/.vite/**", "!**/node_modules/.vitest-cache/**"],
           output: [],
-          env: ["T3_MOBILE_TEST_PLATFORM"],
+          env: ["ATERUS_MOBILE_TEST_PLATFORM"],
           untrackedEnv: ["GITHUB_ACTIONS", "GITHUB_STEP_SUMMARY"],
         },
       },

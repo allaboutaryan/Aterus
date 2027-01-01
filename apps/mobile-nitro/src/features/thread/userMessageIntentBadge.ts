@@ -1,4 +1,4 @@
-import type { resolveUserMessageDelivery } from "@t3tools/client-runtime/user-message";
+import type { resolveUserMessageDelivery } from "@aterus/client-runtime/user-message";
 import { msg } from "gt-i18n";
 
 import type { MessageResolver } from "../../i18n/messages.ts";

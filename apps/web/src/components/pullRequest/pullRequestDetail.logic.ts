@@ -3,22 +3,22 @@ import {
   pullRequestAnchorMatchesUrl,
   pullRequestLinkCommit,
   resolvePullRequestReviewAnchor,
-} from "@t3tools/shared/pullRequestAnchor";
-import { stripInlineContextReferences } from "@t3tools/client-runtime/composer-editor/inline-context-references";
+} from "@aterus/shared/pullRequestAnchor";
+import { stripInlineContextReferences } from "@aterus/client-runtime/composer-editor/inline-context-references";
 import type { PullRequestDetailTab } from "~/rightPanelStore";
 import type { Nodes } from "hast";
-import { GITHUB_ALERT_MARKER } from "@t3tools/shared/markdownGithubAlerts";
-import { scriptNumber } from "@t3tools/shared/scriptNumber";
-import { graphemeCutIndex, trimCutPrefix } from "@t3tools/shared/String";
-import { expandGithubEmojiAliases } from "@t3tools/client-runtime/pull-request-markdown";
-import { pullRequestReviewerEntries } from "@t3tools/client-runtime/pull-request-reviewers";
-import { matchesPullRequestCommentFilter } from "@t3tools/client-runtime/pull-request-activity-filter";
-import { orderByTime } from "@t3tools/client-runtime/time-order";
+import { GITHUB_ALERT_MARKER } from "@aterus/shared/markdownGithubAlerts";
+import { scriptNumber } from "@aterus/shared/scriptNumber";
+import { graphemeCutIndex, trimCutPrefix } from "@aterus/shared/String";
+import { expandGithubEmojiAliases } from "@aterus/client-runtime/pull-request-markdown";
+import { pullRequestReviewerEntries } from "@aterus/client-runtime/pull-request-reviewers";
+import { matchesPullRequestCommentFilter } from "@aterus/client-runtime/pull-request-activity-filter";
+import { orderByTime } from "@aterus/client-runtime/time-order";
 import {
   allowedPullRequestUpdateMethods,
   canPerformPullRequestAction,
   type PullRequestActionSubject,
-} from "@t3tools/client-runtime/pull-request-actions";
+} from "@aterus/client-runtime/pull-request-actions";
 
 import {
   isEscapedAlertQuote,
@@ -31,15 +31,15 @@ import { markdownProseDirection, type TextDirection } from "~/textDirection";
 import {
   sourceControlClients,
   type ChangeRequestTerminology,
-} from "@t3tools/client-runtime/source-control-clients";
+} from "@aterus/client-runtime/source-control-clients";
 import * as Schema from "effect/Schema";
 import type * as AsyncResult from "effect/reactivity/AsyncResult";
 import {
   COMPOSER_CONTEXT_REVIEW_TEXT_MAX_CHARS,
   type PullRequestContextMetadata,
-} from "@t3tools/contracts/composerContext";
-import type { RepositoryIdentity } from "@t3tools/contracts/environment";
-import { GitCommandError, type VcsRef } from "@t3tools/contracts/git";
+} from "@aterus/contracts/composerContext";
+import type { RepositoryIdentity } from "@aterus/contracts/environment";
+import { GitCommandError, type VcsRef } from "@aterus/contracts/git";
 import {
   PullRequestDetail,
   PullRequestOperationError,
@@ -59,17 +59,17 @@ import {
   type PullRequestReviewThread,
   type PullRequestState,
   type PullRequestUpdateMethod,
-} from "@t3tools/contracts/pullRequest";
-import { SourceControlProviderKind } from "@t3tools/contracts/sourceControl";
+} from "@aterus/contracts/pullRequest";
+import { SourceControlProviderKind } from "@aterus/contracts/sourceControl";
 import type {
   ThreadLinkedPullRequest,
   ThreadPullRequestLink,
-} from "@t3tools/contracts/threadPullRequest";
+} from "@aterus/contracts/threadPullRequest";
 import {
   resolveThreadCurrentPullRequestLink,
   threadPullRequestKeysEqual,
   visibleThreadPullRequests,
-} from "@t3tools/client-runtime/thread-pull-requests";
+} from "@aterus/client-runtime/thread-pull-requests";
 
 import { type M, mSource, msg, select } from "gt-react";
 
@@ -388,7 +388,7 @@ export function resolveThreadPanelPullRequestAction(
 }
 
 // One saved order for the Summary comments and the Timeline, kept across pull requests.
-export const PULL_REQUEST_COMMENT_ORDER_STORAGE_KEY = "t3code:pull-request-comment-order:v1";
+export const PULL_REQUEST_COMMENT_ORDER_STORAGE_KEY = "aterus:pull-request-comment-order:v1";
 export const PullRequestCommentOrderSchema = Schema.Literals(["newest", "oldest"]);
 
 export function orderPullRequestComments<T extends { readonly createdAt: string }>(
@@ -1050,7 +1050,7 @@ function reviewThreadContext(
   return {
     id: `pull-request-finding:${thread.id}`,
     sectionId: `pull-request:${pullRequestNumber}`,
-    // oxlint-disable-next-line t3code/no-untranslated-copy -- context title sent to the agent
+    // oxlint-disable-next-line aterus/no-untranslated-copy -- context title sent to the agent
     sectionTitle: `PR #${pullRequestNumber} review`,
     filePath: thread.path,
     startIndex: lineIndex,
@@ -1066,9 +1066,9 @@ function reviewThreadContext(
 // A task added to an existing thread's composer has no checkout prepared for it.
 function checkoutInstruction(inThisThread: boolean | undefined): string {
   return inThisThread
-    ? // oxlint-disable-next-line t3code/no-untranslated-copy -- agent prompt
+    ? // oxlint-disable-next-line aterus/no-untranslated-copy -- agent prompt
       "Work on its branch, switching to it or checking it out first if this workspace is not on it"
-    : // oxlint-disable-next-line t3code/no-untranslated-copy -- agent prompt
+    : // oxlint-disable-next-line aterus/no-untranslated-copy -- agent prompt
       "Work in the prepared checkout";
 }
 
@@ -1326,7 +1326,7 @@ function pullRequestContextComment(
     // Use URLs because repositories can share pull request numbers.
     id: `pull-request-context:${input.url}`,
     sectionId: `pull-request:${input.number}`,
-    // oxlint-disable-next-line t3code/no-untranslated-copy -- context title sent to the agent
+    // oxlint-disable-next-line aterus/no-untranslated-copy -- context title sent to the agent
     sectionTitle: `PR #${input.number}`,
     filePath: `PR #${input.number}`,
     startIndex: 0,
@@ -1406,7 +1406,7 @@ export function buildPullRequestCommentContext(
   return {
     id: `pr-comment:${pullRequest.url}:comment:${comment.id}`,
     sectionId: `pull-request:${pullRequestNumber}`,
-    // oxlint-disable-next-line t3code/no-untranslated-copy -- context title sent to the agent
+    // oxlint-disable-next-line aterus/no-untranslated-copy -- context title sent to the agent
     sectionTitle: `PR #${pullRequestNumber} conversation`,
     // The chip wears `filePath rangeLabel`: the file a remark names, or who wrote one that names none.
     filePath: comment.path ?? `@${author}`,
@@ -1588,7 +1588,7 @@ export function buildAskAboutGuideStopHandoff(input: {
       {
         id: `pull-request-guide-stop:${input.url}:${stop.index}`,
         sectionId: `pull-request:${input.number}`,
-        // oxlint-disable-next-line t3code/no-untranslated-copy -- context title sent to the agent
+        // oxlint-disable-next-line aterus/no-untranslated-copy -- context title sent to the agent
         sectionTitle: `PR #${input.number} review guide`,
         filePath: `Guide stop ${stop.index + 1}`,
         startIndex: 0,
@@ -1734,8 +1734,8 @@ const pullRequestDetailSnapshotKey = (
   reference: PullRequestDetailSnapshotRef,
 ) =>
   reference.host
-    ? `t3.pullRequests.detail:${JSON.stringify([environmentId, reference.projectId, reference.host.toLowerCase(), reference.repository.toLowerCase(), reference.number])}`
-    : `t3.pullRequests.detail:${environmentId}:${reference.projectId}:${reference.repository}#${reference.number}`;
+    ? `aterus.pullRequests.detail:${JSON.stringify([environmentId, reference.projectId, reference.host.toLowerCase(), reference.repository.toLowerCase(), reference.number])}`
+    : `aterus.pullRequests.detail:${environmentId}:${reference.projectId}:${reference.repository}#${reference.number}`;
 
 const decodeDetailSnapshot = Schema.decodeUnknownOption(PullRequestDetail);
 
@@ -1762,7 +1762,7 @@ export function readPullRequestDetailSnapshot(
   }
 }
 
-const PULL_REQUEST_DETAIL_SNAPSHOT_INDEX_KEY = "t3.pullRequests.recentDetails";
+const PULL_REQUEST_DETAIL_SNAPSHOT_INDEX_KEY = "aterus.pullRequests.recentDetails";
 const PULL_REQUEST_DETAIL_SNAPSHOT_LIMIT = 20;
 
 function readPullRequestDetailSnapshotIndex(storage: SnapshotStorage): string[] {

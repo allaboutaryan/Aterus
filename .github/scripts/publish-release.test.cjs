@@ -29,7 +29,7 @@ async function publish(
   t,
   { release = {}, existing = [], faults = {}, hiddenLookups = 0, patterns = FILES, notes },
 ) {
-  const directory = fs.mkdtempSync(path.join(os.tmpdir(), "t3-publish-release-"));
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), "aterus-publish-release-"));
   t.after(() => fs.rmSync(directory, { recursive: true, force: true }));
   for (const file of FILES) fs.writeFileSync(path.join(directory, file), file);
   const notesFile = path.join(directory, "release-notes.md");

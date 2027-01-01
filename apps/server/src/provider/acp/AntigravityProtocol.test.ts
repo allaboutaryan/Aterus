@@ -27,10 +27,10 @@ import {
   parsePermissionRequest,
   parseSessionUpdateEvent,
   withTrackedPermissionToolCall,
-} from "@t3tools/provider-acp/server/runtimeModel";
-import { acpToolCallDiffPatch } from "@t3tools/provider-acp/server/adapter";
-import { acpChangedPathsOfToolCall } from "@t3tools/provider-acp/server/clientPolicy";
-import { MAX_TOOL_OUTPUT_IMAGE_BASE64_LENGTH, toolOutputImages } from "@t3tools/shared/toolOutput";
+} from "@aterus/provider-acp/server/runtimeModel";
+import { acpToolCallDiffPatch } from "@aterus/provider-acp/server/adapter";
+import { acpChangedPathsOfToolCall } from "@aterus/provider-acp/server/clientPolicy";
+import { MAX_TOOL_OUTPUT_IMAGE_BASE64_LENGTH, toolOutputImages } from "@aterus/shared/toolOutput";
 
 const isSessionNotification = Schema.is(AcpWireSchema.SessionNotification);
 
@@ -884,7 +884,7 @@ describe("Antigravity tool results", () => {
     );
   });
 
-  it("keeps bounded screenshot bytes from T3 MCP tool results", () => {
+  it("keeps bounded screenshot bytes from Aterus MCP tool results", () => {
     const png =
       "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=";
     const tooLarge = "A".repeat(MAX_TOOL_OUTPUT_IMAGE_BASE64_LENGTH + 4);
@@ -1023,7 +1023,7 @@ describe("Antigravity served reads", () => {
       },
     }).update;
 
-  it("credits a read T3 served before the agent announced it", () => {
+  it("credits a read Aterus served before the agent announced it", () => {
     const reads = makeAntigravityReadRepair();
     reads.attempted("/repo/a.ts", true);
     const announced = reads.repair({
@@ -1045,15 +1045,15 @@ describe("Antigravity served reads", () => {
     });
   });
 
-  it("drops agy's toolSummary from T3 MCP call arguments only", () => {
-    const t3Call = normalizeAntigravityToolCall(
+  it("drops agy's toolSummary from Aterus MCP call arguments only", () => {
+    const aterusCall = normalizeAntigravityToolCall(
       parseToolUpdate(
         normalizeAntigravitySessionUpdate({
           sessionId: "session-1",
           update: {
             sessionUpdate: "tool_call",
             toolCallId: "call_t3_send",
-            title: "Run mcp_t3-code_send_to_user",
+            title: "Run mcp_aterus-code_send_to_user",
             kind: "other",
             status: "in_progress",
             rawInput: { message: "Hello", toolSummary: "Send greeting" },
@@ -1061,7 +1061,7 @@ describe("Antigravity served reads", () => {
         }),
       ).toolCall,
     );
-    expect(t3Call.data.rawInput).toEqual({ message: "Hello" });
+    expect(aterusCall.data.rawInput).toEqual({ message: "Hello" });
 
     const proxiedT3Call = normalizeAntigravityToolCall(
       parseToolUpdate(
@@ -1070,7 +1070,7 @@ describe("Antigravity served reads", () => {
           update: {
             sessionUpdate: "tool_call",
             toolCallId: "call_t3_proxy_send",
-            title: "Run mcp_t3-code_tool_call",
+            title: "Run mcp_aterus-code_tool_call",
             kind: "other",
             status: "in_progress",
             rawInput: {
@@ -1098,7 +1098,7 @@ describe("Antigravity served reads", () => {
             kind: "execute",
             status: "in_progress",
             rawInput: {
-              ServerName: "t3-code",
+              ServerName: "aterus-code",
               ToolName: "tool_call",
               Arguments: {
                 name: "send_to_user",
@@ -1111,7 +1111,7 @@ describe("Antigravity served reads", () => {
       ).toolCall,
     );
     expect(callMcpProxiedT3Call.data.rawInput).toEqual({
-      ServerName: "t3-code",
+      ServerName: "aterus-code",
       ToolName: "tool_call",
       Arguments: {
         name: "send_to_user",

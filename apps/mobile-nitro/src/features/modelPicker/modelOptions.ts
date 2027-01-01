@@ -1,14 +1,14 @@
-import { resolveModelShortName } from "@t3tools/client-runtime/provider-clients";
-import { resolveProviderInstanceDisplayName } from "@t3tools/client-runtime/state/provider-instance-display";
-import type { ProjectId } from "@t3tools/contracts/baseSchemas";
-import { isManagedDriverAllowed } from "@t3tools/contracts/managedPolicy";
-import type { ModelCapabilities, ProviderOptionSelection } from "@t3tools/contracts/model";
-import type { ModelSelection } from "@t3tools/contracts/modelSelection";
-import { isProviderDriverKind } from "@t3tools/contracts/providerInstance";
-import type { RuntimeMode } from "@t3tools/contracts/providerPolicy";
-import type { ServerConfig } from "@t3tools/contracts/server";
-import { resolveReportedProviderEnabled } from "@t3tools/contracts/settings";
-import { getProviderOptionDescriptors } from "@t3tools/shared/model";
+import { resolveModelShortName } from "@aterus/client-runtime/provider-clients";
+import { resolveProviderInstanceDisplayName } from "@aterus/client-runtime/state/provider-instance-display";
+import type { ProjectId } from "@aterus/contracts/baseSchemas";
+import { isManagedDriverAllowed } from "@aterus/contracts/managedPolicy";
+import type { ModelCapabilities, ProviderOptionSelection } from "@aterus/contracts/model";
+import type { ModelSelection } from "@aterus/contracts/modelSelection";
+import { isProviderDriverKind } from "@aterus/contracts/providerInstance";
+import type { RuntimeMode } from "@aterus/contracts/providerPolicy";
+import type { ServerConfig } from "@aterus/contracts/server";
+import { resolveReportedProviderEnabled } from "@aterus/contracts/settings";
+import { getProviderOptionDescriptors } from "@aterus/shared/model";
 
 export type ModelOption = {
   readonly key: string;

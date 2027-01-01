@@ -1,16 +1,13 @@
-import type { EnvironmentProject } from "@t3tools/client-runtime/state/shell";
-import type { VcsRef } from "@t3tools/client-runtime/state/vcs";
-import {
-  type AtomCommandResult,
-  mapAtomCommandResult,
-} from "@t3tools/client-runtime/state/runtime";
+import type { EnvironmentProject } from "@aterus/client-runtime/state/shell";
+import type { VcsRef } from "@aterus/client-runtime/state/vcs";
+import { type AtomCommandResult, mapAtomCommandResult } from "@aterus/client-runtime/state/runtime";
 import type {
   VcsListRefsInput,
   VcsListRefsResult,
   VcsSwitchRefInput,
   VcsSwitchRefResult,
-} from "@t3tools/contracts/git";
-import { deriveLocalBranchNameFromRemoteRef } from "@t3tools/shared/git";
+} from "@aterus/contracts/git";
+import { deriveLocalBranchNameFromRemoteRef } from "@aterus/shared/git";
 import * as Cause from "effect/Cause";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { getMessages, msg } from "gt-react-native";

@@ -1,4 +1,4 @@
-name: Deploy T3 Connect relay
+name: Deploy Aterus Connect relay
 
 on:
   push:
@@ -25,7 +25,7 @@ jobs:
   plan_prod:
     name: Plan production relay
     # A manual run from another branch would deploy that branch to production.
-    if: github.repository == 'pingdotgg/t3code' && github.ref == 'refs/heads/main'
+    if: github.repository == 'allaboutaryan/Aterus' && github.ref == 'refs/heads/main'
     runs-on: blacksmith-8vcpu-ubuntu-2404
     timeout-minutes: 10
     permissions:
@@ -69,7 +69,7 @@ jobs:
           cache: true
           run-install: |
             args:
-              - --filter=t3code-relay...
+              - --filter=aterus-relay...
 
       # Secrets in Alchemy state are sealed with infra/state-key's KMS key; this
       # environment's role may only open its own stages.
@@ -84,7 +84,7 @@ jobs:
         run: |
           set -euo pipefail
           plan_log="${RUNNER_TEMP}/alchemy-prod-plan.log"
-          vp run --filter t3code-relay plan --stage prod --no-input 2>&1 | tee "$plan_log"
+          vp run --filter aterus-relay plan --stage prod --no-input 2>&1 | tee "$plan_log"
           if [ "${FORCE_DEPLOY}" = "true" ]; then
             echo "Force deploy requested; gating through staging."
             echo "has_changes=true" >> "$GITHUB_OUTPUT"
@@ -97,7 +97,7 @@ jobs:
           fi
         env:
           FORCE_DEPLOY: ${{ inputs.force && 'true' || 'false' }}
-          T3CODE_RELAY_CLIENT_CONFIG_ENV: ${{ runner.temp }}/relay-client-config.env
+          ATERUS_RELAY_CLIENT_CONFIG_ENV: ${{ runner.temp }}/relay-client-config.env
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           PLANETSCALE_API_TOKEN_ID: ${{ secrets.PLANETSCALE_API_TOKEN_ID }}
           PLANETSCALE_API_TOKEN: ${{ secrets.PLANETSCALE_API_TOKEN }}
@@ -106,7 +106,7 @@ jobs:
           CLERK_WEBHOOK_SIGNING_SECRET: ${{ secrets.CLERK_WEBHOOK_SIGNING_SECRET }}
           APNS_PRIVATE_KEY: ${{ secrets.APNS_PRIVATE_KEY }}
           FCM_SERVICE_ACCOUNT: ${{ secrets.FCM_SERVICE_ACCOUNT }}
-          T3CHAT_LINK_SECRET: ${{ secrets.T3CHAT_LINK_SECRET }}
+          AterusCHAT_LINK_SECRET: ${{ secrets.AterusCHAT_LINK_SECRET }}
           PLANETSCALE_METRICS_TOKEN_ID: ${{ secrets.PLANETSCALE_METRICS_TOKEN_ID }}
           PLANETSCALE_METRICS_TOKEN: ${{ secrets.PLANETSCALE_METRICS_TOKEN }}
 
@@ -150,7 +150,7 @@ jobs:
           cache: true
           run-install: |
             args:
-              - --filter=t3code-relay...
+              - --filter=aterus-relay...
 
       # Secrets in Alchemy state are sealed with infra/state-key's KMS key; this
       # environment's role may only open its own stages.
@@ -161,23 +161,23 @@ jobs:
           aws-region: us-west-2
 
       - name: Deploy staging relay stage
-        run: vp run --filter t3code-relay deploy --stage "$STAGE" --yes --no-input
+        run: vp run --filter aterus-relay deploy --stage "$STAGE" --yes --no-input
         env:
-          T3CODE_RELAY_CLIENT_CONFIG_ENV: ${{ runner.temp }}/relay-client-config.env
+          ATERUS_RELAY_CLIENT_CONFIG_ENV: ${{ runner.temp }}/relay-client-config.env
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           PLANETSCALE_API_TOKEN_ID: ${{ secrets.PLANETSCALE_API_TOKEN_ID }}
           PLANETSCALE_API_TOKEN: ${{ secrets.PLANETSCALE_API_TOKEN }}
           AXIOM_TOKEN: ${{ secrets.AXIOM_TOKEN }}
           CLERK_SECRET_KEY: ${{ secrets.CLERK_SECRET_KEY }}
           CLERK_WEBHOOK_SIGNING_SECRET: ${{ secrets.CLERK_WEBHOOK_SIGNING_SECRET }}
-          T3CHAT_LINK_SECRET: ${{ secrets.T3CHAT_LINK_SECRET }}
+          AterusCHAT_LINK_SECRET: ${{ secrets.AterusCHAT_LINK_SECRET }}
 
       - name: Run live E2E against staging
         run: |
           set -euo pipefail
           relay_url=""
-          if [ -f "$T3CODE_RELAY_CLIENT_CONFIG_ENV" ]; then
-            relay_url=$(sed -n 's/^T3CODE_RELAY_URL=//p' "$T3CODE_RELAY_CLIENT_CONFIG_ENV" | tail -n 1)
+          if [ -f "$ATERUS_RELAY_CLIENT_CONFIG_ENV" ]; then
+            relay_url=$(sed -n 's/^ATERUS_RELAY_URL=//p' "$ATERUS_RELAY_CLIENT_CONFIG_ENV" | tail -n 1)
           fi
           if [ -z "$relay_url" ]; then
             zone="${RELAY_API_ZONE_NAME%.}"
@@ -185,9 +185,9 @@ jobs:
             relay_url="https://relay-${STAGE}.${zone,,}"
           fi
           echo "Running live E2E against $relay_url"
-          RELAY_LIVE_URL="$relay_url" vp run --filter t3code-relay test:live
+          RELAY_LIVE_URL="$relay_url" vp run --filter aterus-relay test:live
         env:
-          T3CODE_RELAY_CLIENT_CONFIG_ENV: ${{ runner.temp }}/relay-client-config.env
+          ATERUS_RELAY_CLIENT_CONFIG_ENV: ${{ runner.temp }}/relay-client-config.env
           ALCHEMY_STAGE: ${{ env.STAGE }}
           CLERK_SECRET_KEY: ${{ secrets.CLERK_SECRET_KEY }}
           CLERK_JWT_TEMPLATE: ${{ vars.CLERK_JWT_TEMPLATE }}
@@ -198,7 +198,7 @@ jobs:
     needs: [plan_prod, verify_staging]
     if: >-
       always() &&
-      github.repository == 'pingdotgg/t3code' &&
+      github.repository == 'allaboutaryan/Aterus' &&
       github.ref == 'refs/heads/main' &&
       needs.plan_prod.result == 'success' &&
       (needs.verify_staging.result == 'success' || needs.verify_staging.result == 'skipped')
@@ -246,7 +246,7 @@ jobs:
           cache: true
           run-install: |
             args:
-              - --filter=t3code-relay...
+              - --filter=aterus-relay...
 
       # Secrets in Alchemy state are sealed with infra/state-key's KMS key; this
       # environment's role may only open its own stages.
@@ -258,11 +258,11 @@ jobs:
 
       - name: Deploy production relay stage
         if: needs.plan_prod.outputs.has_changes == 'true'
-        run: vp run --filter t3code-relay deploy --stage prod --yes --no-input ${{ inputs.force && '--force' || '' }}
+        run: vp run --filter aterus-relay deploy --stage prod --yes --no-input ${{ inputs.force && '--force' || '' }}
         env:
           # The PublishClientConfig action writes the client env here instead
           # of the repo-root .env; nothing on the runner reads it.
-          T3CODE_RELAY_CLIENT_CONFIG_ENV: ${{ runner.temp }}/relay-client-config.env
+          ATERUS_RELAY_CLIENT_CONFIG_ENV: ${{ runner.temp }}/relay-client-config.env
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           PLANETSCALE_API_TOKEN_ID: ${{ secrets.PLANETSCALE_API_TOKEN_ID }}
           PLANETSCALE_API_TOKEN: ${{ secrets.PLANETSCALE_API_TOKEN }}
@@ -272,7 +272,7 @@ jobs:
           CLERK_WEBHOOK_SIGNING_SECRET: ${{ secrets.CLERK_WEBHOOK_SIGNING_SECRET }}
           APNS_PRIVATE_KEY: ${{ secrets.APNS_PRIVATE_KEY }}
           FCM_SERVICE_ACCOUNT: ${{ secrets.FCM_SERVICE_ACCOUNT }}
-          T3CHAT_LINK_SECRET: ${{ secrets.T3CHAT_LINK_SECRET }}
+          AterusCHAT_LINK_SECRET: ${{ secrets.AterusCHAT_LINK_SECRET }}
           # Read-only PlanetScale token (read_metrics_endpoints) for the primary CPU alert. Expires every 90 days.
           PLANETSCALE_METRICS_TOKEN_ID: ${{ secrets.PLANETSCALE_METRICS_TOKEN_ID }}
           PLANETSCALE_METRICS_TOKEN: ${{ secrets.PLANETSCALE_METRICS_TOKEN }}

@@ -1,5 +1,5 @@
-import type { HostPressureAgent } from "@t3tools/contracts/resourceTelemetry";
-import { formatBytes } from "@t3tools/shared/formatBytes";
+import type { HostPressureAgent } from "@aterus/contracts/resourceTelemetry";
+import { formatBytes } from "@aterus/shared/formatBytes";
 import { msg, part, plural } from "gt-i18n";
 
 import type { MessageResolver } from "../../i18n/messages.ts";

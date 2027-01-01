@@ -6,9 +6,9 @@ import {
   chatGptSignOutWarning,
   savedChatGptAccounts,
   signInChoices,
-} from "@t3tools/client-runtime/chatgpt-accounts";
-import { canSignOutOfAcpAgent } from "@t3tools/client-runtime/acp-sessions";
-import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
+} from "@aterus/client-runtime/chatgpt-accounts";
+import { canSignOutOfAcpAgent } from "@aterus/client-runtime/acp-sessions";
+import { errorDisplayMessage } from "@aterus/client-runtime/errors";
 import {
   isDiscoveringSignInMethods,
   isProviderSignedIn,
@@ -21,33 +21,30 @@ import {
   providerSignOutNote,
   providerUsesCredentials,
   signsInOutsideApp,
-} from "@t3tools/client-runtime/provider-sign-in";
-import { newProviderEnvironments, newProviderOptions } from "@t3tools/client-runtime/new-provider";
+} from "@aterus/client-runtime/provider-sign-in";
+import { newProviderEnvironments, newProviderOptions } from "@aterus/client-runtime/new-provider";
 import {
   type ProviderAccountRow,
   providerCellKey,
   providerRowNote,
   providerRowVersion,
   providersReadOnlyNote,
-} from "@t3tools/client-runtime/providers-matrix";
+} from "@aterus/client-runtime/providers-matrix";
 import {
   isAtomCommandInterrupted,
   runAtomCommand,
   squashAtomCommandFailure,
   type AtomCommandResult,
-} from "@t3tools/client-runtime/state/runtime";
-import type { AcpRegistryUrlAuthAction } from "@t3tools/contracts/acpRegistry";
-import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
-import {
-  providerInstallStep,
-  providerNeedsInstall,
-} from "@t3tools/client-runtime/provider-install";
+} from "@aterus/client-runtime/state/runtime";
+import type { AcpRegistryUrlAuthAction } from "@aterus/contracts/acpRegistry";
+import type { EnvironmentId } from "@aterus/contracts/baseSchemas";
+import { providerInstallStep, providerNeedsInstall } from "@aterus/client-runtime/provider-install";
 import type {
   ProviderAuthMethod,
   ProviderAuthResponse,
   ProviderInstallState,
-} from "@t3tools/contracts/providerSetup";
-import type { ServerProvider } from "@t3tools/contracts/server";
+} from "@aterus/contracts/providerSetup";
+import type { ServerProvider } from "@aterus/contracts/server";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
 import { msg } from "gt-i18n";
@@ -56,7 +53,7 @@ import { type StackNavigationProp, useNavigation } from "nitro-ui-navigation";
 import { Text, View } from "nitro-ui-renderer";
 
 import { useFormattingLocale, useMessages } from "../../i18n/messages.ts";
-import { openUrl, t3Platform } from "../../platform/native.ts";
+import { openUrl, aterusPlatform } from "../../platform/native.ts";
 
 import type { SettingsRoutes } from "../../routes.ts";
 import { appAtomRegistry } from "../../state/registry.ts";
@@ -336,7 +333,7 @@ export function ProviderAccount(props: {
     ).then(clearFields);
   };
   const openPage = async (page: string) => {
-    if (!(await t3Platform().openURL(page))) {
+    if (!(await aterusPlatform().openURL(page))) {
       setError(m(msg("Could not open the sign-in page.")));
     }
   };

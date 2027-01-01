@@ -1,5 +1,5 @@
 import { useAtomValue } from "@effect/atom-react";
-import { askedAgo, workflowStartedAgo } from "@t3tools/client-runtime/relative-time";
+import { askedAgo, workflowStartedAgo } from "@aterus/client-runtime/relative-time";
 import {
   allWorkflowRunNodes,
   groupWorkflowRuns,
@@ -12,9 +12,9 @@ import {
   type WorkflowQuestionChoice,
   type WorkflowRunNode,
   withWorkflowRun,
-} from "@t3tools/client-runtime/workflows";
-import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
-import type { WorkflowQuestion } from "@t3tools/contracts/workflow";
+} from "@aterus/client-runtime/workflows";
+import { EnvironmentId } from "@aterus/contracts/baseSchemas";
+import type { WorkflowQuestion } from "@aterus/contracts/workflow";
 import { StackActions, useNavigation, type StaticScreenProps } from "@react-navigation/native";
 import { T, Var, useGT, useMessages } from "gt-react-native";
 import { useRef, useState } from "react";
@@ -99,7 +99,7 @@ function QuestionCard(props: {
     <Card tone="input">
       {props.inline === true ? null : (
         <View className="flex-row items-center gap-2">
-          <Text className="font-t3-medium text-xs text-warning-foreground">
+          <Text className="font-aterus-medium text-xs text-warning-foreground">
             {gt({ context: "workflow run status: it waits on a person" })`Needs you`}
           </Text>
           <Text className="text-xs text-foreground-muted">
@@ -107,7 +107,7 @@ function QuestionCard(props: {
           </Text>
         </View>
       )}
-      <Text className="font-t3-medium text-base text-foreground">{view.title}</Text>
+      <Text className="font-aterus-medium text-base text-foreground">{view.title}</Text>
       {view.body === null ? null : (
         <Text className="text-sm text-foreground-secondary">{plain(view.body)}</Text>
       )}
@@ -275,7 +275,7 @@ function RunBody(props: { readonly environmentId: EnvironmentId; readonly node: 
   const pausedAt = feed === null ? null : workflowPausedBeat(feed, run.status);
   const pause = (
     <Card tone="failed">
-      <Text className="font-t3-medium text-sm text-danger-foreground">
+      <Text className="font-aterus-medium text-sm text-danger-foreground">
         {gt({ context: "workflow run status" })`Paused`}
       </Text>
       <Text className="text-sm text-foreground">{run.detail ?? gt`A step failed.`}</Text>
@@ -315,8 +315,10 @@ function RunBody(props: { readonly environmentId: EnvironmentId; readonly node: 
     >
       <View className="gap-1 px-1">
         <View className="flex-row items-start gap-3">
-          <Text className="min-w-0 flex-1 font-t3-bold text-lg text-foreground">{run.title}</Text>
-          <Text className={cn("font-t3-medium text-sm", WORKFLOW_TONE_CLASS[state.tone])}>
+          <Text className="min-w-0 flex-1 font-aterus-bold text-lg text-foreground">
+            {run.title}
+          </Text>
+          <Text className={cn("font-aterus-medium text-sm", WORKFLOW_TONE_CLASS[state.tone])}>
             {state.word}
           </Text>
         </View>

@@ -1,10 +1,10 @@
-import { ProjectId } from "@t3tools/contracts/baseSchemas";
+import { ProjectId } from "@aterus/contracts/baseSchemas";
 import type {
   ThreadPullRequestLink,
   ThreadPullRequestSnapshot,
-} from "@t3tools/contracts/threadPullRequest";
+} from "@aterus/contracts/threadPullRequest";
 import { beforeEach, describe, expect, it } from "vite-plus/test";
-import { threadSearchPullRequests } from "@t3tools/shared/threadPullRequests";
+import { threadSearchPullRequests } from "@aterus/shared/threadPullRequests";
 
 import {
   applyThreadPullRequestLinkUpdate,
@@ -57,9 +57,9 @@ function link(
 ): ThreadPullRequestLink {
   return {
     host: "github.com",
-    repository: "pingdotgg/t3code",
+    repository: "allaboutaryan/Aterus",
     number,
-    url: `https://github.com/pingdotgg/t3code/pull/${number}`,
+    url: `https://github.com/allaboutaryan/Aterus/pull/${number}`,
     source: "manual",
     linkedAt: `2026-01-01T00:00:${String(number).padStart(2, "0")}.000Z`,
     snapshot: null,
@@ -76,11 +76,11 @@ describe("applyThreadPullRequestLinkUpdate", () => {
         repository,
         url: `https://source.tanstack.com/@${repository}/pull/49038`,
       });
-    const companion = source("pingdotgg/t3code.private");
-    expect(threadPullRequestKeysEqual(companion, source("pingdotgg/t3code"))).toBe(true);
-    const updated = { ...source("pingdotgg/t3code"), snapshot: snapshot() };
+    const companion = source("allaboutaryan/Aterus.private");
+    expect(threadPullRequestKeysEqual(companion, source("allaboutaryan/Aterus"))).toBe(true);
+    const updated = { ...source("allaboutaryan/Aterus"), snapshot: snapshot() };
     const thread = {
-      pullRequests: [link(1), companion, source("pingdotgg/t3code")],
+      pullRequests: [link(1), companion, source("allaboutaryan/Aterus")],
     } as unknown as Parameters<typeof applyThreadPullRequestLinkUpdate>[0];
     expect(applyThreadPullRequestLinkUpdate(thread, updated).pullRequests).toEqual([
       link(1),
@@ -118,7 +118,7 @@ describe("resolveThreadCurrentPullRequest", () => {
       kind: "native" as const,
       id: "s1",
       number: 1,
-      url: "https://github.com/pingdotgg/t3code/stacks/1",
+      url: "https://github.com/allaboutaryan/Aterus/stacks/1",
       base: "main",
       layers: [
         { number: 10, headBranch: "a", state: "open" as const },
@@ -155,7 +155,7 @@ describe("resolveThreadPullRequestChains", () => {
       kind: "native" as const,
       id: "s1",
       number: 1,
-      url: "https://github.com/pingdotgg/t3code/stacks/1",
+      url: "https://github.com/allaboutaryan/Aterus/stacks/1",
       base: "main",
       layers: [
         { number: 5, headBranch: "a", state: "merged" as const },
@@ -245,7 +245,7 @@ describe("chain selection and badge state", () => {
 describe("threadSearchPullRequests", () => {
   const branchPullRequest = {
     projectId: ProjectId.make("project"),
-    repository: "PingDotGG/T3Code",
+    repository: "PingDotGG/Aterus",
     number: 42,
     url: "https://github.com/pingdotgg/t3code/pull/42",
   };
@@ -458,7 +458,7 @@ describe("selectInlineLinkedPullRequests", () => {
         .quickActionDuplicatesLinkedPr,
     ).toBe(true);
     for (const url of [
-      "https://github.example.com/pingdotgg/t3code/pull/10",
+      "https://github.example.com/allaboutaryan/Aterus/pull/10",
       "https://github.com/other/repo/pull/10",
       "https://github.com/pingdotgg/t3code/pull/11",
     ]) {

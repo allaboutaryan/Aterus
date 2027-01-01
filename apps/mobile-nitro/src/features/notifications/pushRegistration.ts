@@ -1,12 +1,12 @@
-import { ManagedRelay } from "@t3tools/client-runtime/relay";
-import { createRuntimeCommand, runAtomCommand } from "@t3tools/client-runtime/state/runtime";
-import { resolveThreadAlertKinds } from "@t3tools/client-runtime/state/thread-alert-kinds";
-import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { ManagedRelay } from "@aterus/client-runtime/relay";
+import { createRuntimeCommand, runAtomCommand } from "@aterus/client-runtime/state/runtime";
+import { resolveThreadAlertKinds } from "@aterus/client-runtime/state/thread-alert-kinds";
+import type { EnvironmentId } from "@aterus/contracts/baseSchemas";
 import type {
   RelayAgentActivitySnapshotResponse,
   RelayDeviceRegistrationRequest,
   RelayLiveActivityRegistrationRequest,
-} from "@t3tools/contracts/relay";
+} from "@aterus/contracts/relay";
 import * as Effect from "effect/Effect";
 import * as Atom from "effect/reactivity/Atom";
 import { msg } from "gt-i18n";
@@ -16,7 +16,7 @@ import { loadDeviceId, loadOrCreateDeviceId } from "../../connection/backgroundA
 import { connectionAtomRuntime } from "../../connection/runtime.ts";
 import { m } from "../../i18n/messages.ts";
 import { onAppStateChange } from "../../platform/deviceSignals.ts";
-import { t3Platform } from "../../platform/native.ts";
+import { aterusPlatform } from "../../platform/native.ts";
 import { markStartupPhase } from "../../platform/startupTrace.ts";
 import { loadPreferences, readPreferences } from "../../state/preferences.ts";
 import { appAtomRegistry } from "../../state/registry.ts";
@@ -112,7 +112,7 @@ function setState(next: PushRegistrationState): void {
 function readPushToken(): Promise<string | null> {
   return new Promise((resolve) => {
     const timer = setTimeout(() => resolve(lastPushToken), PUSH_TOKEN_WAIT_MS);
-    t3Platform()
+    aterusPlatform()
       .registerForPushNotifications()
       .then(
         (token) => {
@@ -143,13 +143,13 @@ async function registerOnce(overrideLiveActivities?: boolean): Promise<boolean> 
   await loadPreferences();
   if (expected !== generation) return true;
   const liveActivitiesEnabled = overrideLiveActivities ?? isLiveActivitiesEnabled();
-  const build = t3Platform().getAppBuild();
+  const build = aterusPlatform().getAppBuild();
   const isAndroid = build.apsEnvironment === "";
   const deviceId = loadOrCreateDeviceId();
 
   if (isAndroid) {
     try {
-      t3Platform().configureAndroidAgentNotifications(
+      aterusPlatform().configureAndroidAgentNotifications(
         deviceId,
         current.accountId,
         appUrlScheme(build.bundleId),
@@ -160,7 +160,7 @@ async function registerOnce(overrideLiveActivities?: boolean): Promise<boolean> 
     }
   }
 
-  const permission = await t3Platform().getNotificationPermission();
+  const permission = await aterusPlatform().getNotificationPermission();
   // Android FCM data delivery is independent of notification permission; iOS requires permission.
   const pushToken = permission === "granted" || isAndroid ? await readPushToken() : null;
   // Read after the waits above so a switch flipped meanwhile is what gets sent.
@@ -169,7 +169,7 @@ async function registerOnce(overrideLiveActivities?: boolean): Promise<boolean> 
   const payload: RelayDeviceRegistrationRequest = isAndroid
     ? {
         deviceId,
-        // oxlint-disable-next-line t3code/no-untranslated-copy -- stored by the relay as the device's name
+        // oxlint-disable-next-line aterus/no-untranslated-copy -- stored by the relay as the device's name
         label: build.deviceName.trim() || "Android device",
         platform: "android",
         androidApiLevel: Number.isFinite(parsedMajor) ? Math.max(parsedMajor, 24) : 26,
@@ -184,7 +184,7 @@ async function registerOnce(overrideLiveActivities?: boolean): Promise<boolean> 
       }
     : {
         deviceId,
-        // oxlint-disable-next-line t3code/no-untranslated-copy -- stored by the relay as the device's name
+        // oxlint-disable-next-line aterus/no-untranslated-copy -- stored by the relay as the device's name
         label: build.deviceName.trim() || "iOS device",
         platform: "ios",
         iosMajorVersion: Number.isFinite(parsedMajor) ? Math.max(parsedMajor, 18) : 18,
@@ -276,7 +276,7 @@ function ensureLiveActivityTokenListener(): void {
   if (liveActivityTokenListenerInstalled || Platform.OS !== "ios") return;
   liveActivityTokenListenerInstalled = true;
   try {
-    t3Platform().setLiveActivityPushTokenListener((_activityId, pushToken) => {
+    aterusPlatform().setLiveActivityPushTokenListener((_activityId, pushToken) => {
       if (pushToken) void registerLiveActivityTokenWithRelay(pushToken).catch(() => undefined);
     });
   } catch {
@@ -331,7 +331,7 @@ async function reconcileAgentActivityAndLiveActivities(): Promise<void> {
     return;
   }
 
-  const platform = t3Platform();
+  const platform = aterusPlatform();
   try {
     platform.dismissEndedAgentLiveActivities();
   } catch {}
@@ -407,12 +407,12 @@ export function armLiveActivityForLocalWork(input: {
 
   void (async () => {
     try {
-      const platform = t3Platform();
+      const platform = aterusPlatform();
       if (platform.getActiveAgentLiveActivityIds().length > 0) return;
       const nowIso = new Date().toISOString();
       const props = {
         text: agentActivityText(1, m),
-        title: "T3 Code",
+        title: "Aterus",
         subtitle: m(msg("Agent work in progress")),
         activeCount: 1,
         updatedAt: nowIso,
@@ -482,7 +482,7 @@ export async function updateLiveActivityRegistrationPreference(enabled: boolean)
   acceptedSignature = null;
   if (!enabled && Platform.OS === "ios") {
     try {
-      await t3Platform().endAllAgentLiveActivities();
+      await aterusPlatform().endAllAgentLiveActivities();
     } catch {}
   }
   if (session === null) return;
@@ -492,13 +492,13 @@ export async function updateLiveActivityRegistrationPreference(enabled: boolean)
   }
 }
 
-/** Reads a fresh Clerk relay token from the active T3 Connect session, or null when signed out. */
+/** Reads a fresh Clerk relay token from the active Aterus Connect session, or null when signed out. */
 export async function readPushSessionClerkToken(): Promise<string | null> {
   if (session === null) return null;
   return session.readClerkToken().catch(() => null);
 }
 
-/** Follows the T3 Connect session: registers on sign-in, stops on sign-out. */
+/** Follows the Aterus Connect session: registers on sign-in, stops on sign-out. */
 export function setPushRegistrationSession(next: PushRegistrationSession | null): void {
   const sameAccount = next !== null && session !== null && next.accountId === session.accountId;
   session = next;
@@ -524,10 +524,10 @@ export function setPushRegistrationSession(next: PushRegistrationSession | null)
     stopForegroundListener = null;
     if (Platform.OS === "android") {
       try {
-        t3Platform().clearAndroidAgentNotifications();
+        aterusPlatform().clearAndroidAgentNotifications();
       } catch {}
     } else if (Platform.OS === "ios") {
-      void t3Platform()
+      void aterusPlatform()
         .endAllAgentLiveActivities()
         .catch(() => undefined);
     }
@@ -567,12 +567,12 @@ function toPermission(value: string): NotificationPermission {
 }
 
 export async function readNotificationPermission(): Promise<NotificationPermission> {
-  return toPermission(await t3Platform().getNotificationPermission());
+  return toPermission(await aterusPlatform().getNotificationPermission());
 }
 
 /** Asks for notification access when undetermined, and registers the token once granted. */
 export async function requestNotificationPermission(): Promise<NotificationPermission> {
-  const permission = toPermission(await t3Platform().requestNotificationPermission());
+  const permission = toPermission(await aterusPlatform().requestNotificationPermission());
   if (permission === "granted") await refreshPushRegistration();
   return permission;
 }

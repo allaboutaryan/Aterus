@@ -1,9 +1,9 @@
-import { TrimmedNonEmptyString } from "@t3tools/contracts/baseSchemas";
-import type { ServerProviderUpdateRequiredModel } from "@t3tools/contracts/server";
-import * as ModelCatalog from "@t3tools/provider-core/server/ModelCatalog";
-import type { ServerProviderDraft } from "@t3tools/provider-core/server/snapshotProbe";
-import { codexModelFamily } from "@t3tools/shared/model";
-import { compareSemverVersions, parseSemver } from "@t3tools/shared/semver";
+import { TrimmedNonEmptyString } from "@aterus/contracts/baseSchemas";
+import type { ServerProviderUpdateRequiredModel } from "@aterus/contracts/server";
+import * as ModelCatalog from "@aterus/provider-core/server/ModelCatalog";
+import type { ServerProviderDraft } from "@aterus/provider-core/server/snapshotProbe";
+import { codexModelFamily } from "@aterus/shared/model";
+import { compareSemverVersions, parseSemver } from "@aterus/shared/semver";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 

@@ -1,6 +1,6 @@
-import type { ScopedThreadRef } from "@t3tools/contracts/environment";
-import type { PreviewSessionSnapshot } from "@t3tools/contracts/preview";
-import { DEFAULT_CLIENT_SETTINGS } from "@t3tools/contracts/settings";
+import type { ScopedThreadRef } from "@aterus/contracts/environment";
+import type { PreviewSessionSnapshot } from "@aterus/contracts/preview";
+import { DEFAULT_CLIENT_SETTINGS } from "@aterus/contracts/settings";
 import * as Cause from "effect/Cause";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";

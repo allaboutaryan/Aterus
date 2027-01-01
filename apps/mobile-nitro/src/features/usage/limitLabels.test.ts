@@ -1,4 +1,4 @@
-import type { ServerProviderUsageWindow } from "@t3tools/contracts/providerUsageLimits";
+import type { ServerProviderUsageWindow } from "@aterus/contracts/providerUsageLimits";
 import { mSource } from "gt-i18n";
 import { describe, expect, it } from "vite-plus/test";
 

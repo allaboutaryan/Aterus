@@ -2,19 +2,19 @@ import { assert, describe, it } from "@effect/vitest";
 
 import {
   stripT3PromptInstructions,
-  T3_CODE_BROWSER_TOOL_INSTRUCTIONS,
-  T3_CODE_DEVICE_TOOL_INSTRUCTIONS,
-  T3_CODE_ORCHESTRATION_INSTRUCTIONS,
-  t3AcpPromptWithInstructions,
-  t3OrchestrationPrompt,
-  t3OrchestrationSystemPrompt,
+  ATERUS_CODE_BROWSER_TOOL_INSTRUCTIONS,
+  ATERUS_CODE_DEVICE_TOOL_INSTRUCTIONS,
+  ATERUS_CODE_ORCHESTRATION_INSTRUCTIONS,
+  aterusAcpPromptWithInstructions,
+  aterusOrchestrationPrompt,
+  aterusOrchestrationSystemPrompt,
 } from "./orchestrationInstructions.ts";
 import { buildRuntimeInstructions } from "./runtimeInstructions.ts";
 
-describe("T3 device instructions", () => {
+describe("Aterus device instructions", () => {
   it.each([
-    ["device", "## T3 Code devices"],
-    ["browser", "## T3 Code browser"],
+    ["device", "## Aterus devices"],
+    ["browser", "## Aterus browser"],
   ] as const)(
     "reach OpenCode and Cursor only when the session holds %s access",
     (tool, heading) => {
@@ -23,7 +23,7 @@ describe("T3 device instructions", () => {
         readonly orchestrationDelivered: boolean;
         readonly delivered: boolean;
       }) =>
-        t3OrchestrationPrompt({
+        aterusOrchestrationPrompt({
           prompt: "Check the login screen.",
           hasT3Mcp: true,
           hasDeviceTools: tool === "device" && input.granted,
@@ -34,14 +34,14 @@ describe("T3 device instructions", () => {
         });
       const block =
         tool === "device"
-          ? T3_CODE_DEVICE_TOOL_INSTRUCTIONS
-          : T3_CODE_BROWSER_TOOL_INSTRUCTIONS.trim();
+          ? ATERUS_CODE_DEVICE_TOOL_INSTRUCTIONS
+          : ATERUS_CODE_BROWSER_TOOL_INSTRUCTIONS.trim();
       assert.include(
-        t3OrchestrationSystemPrompt(true, tool === "device", tool === "browser"),
+        aterusOrchestrationSystemPrompt(true, tool === "device", tool === "browser"),
         block,
       );
-      assert.notInclude(t3OrchestrationSystemPrompt(true, false, false), heading);
-      assert.isUndefined(t3OrchestrationSystemPrompt(false, true, true));
+      assert.notInclude(aterusOrchestrationSystemPrompt(true, false, false), heading);
+      assert.isUndefined(aterusOrchestrationSystemPrompt(false, true, true));
 
       assert.include(
         prompt({ granted: true, orchestrationDelivered: false, delivered: false }),
@@ -54,7 +54,7 @@ describe("T3 device instructions", () => {
 
       const late = prompt({ granted: true, orchestrationDelivered: true, delivered: false });
       assert.include(late, block);
-      assert.notInclude(late, T3_CODE_ORCHESTRATION_INSTRUCTIONS.trim());
+      assert.notInclude(late, ATERUS_CODE_ORCHESTRATION_INSTRUCTIONS.trim());
       assert.equal(
         prompt({ granted: true, orchestrationDelivered: true, delivered: true }),
         "Check the login screen.",
@@ -64,7 +64,7 @@ describe("T3 device instructions", () => {
 
   it("send a provider's own guidance to a conversation that already had the rest", () => {
     const providerRun = (providerInstructionsDelivered: boolean) =>
-      t3OrchestrationPrompt({
+      aterusOrchestrationPrompt({
         prompt: "Check the login screen.",
         hasT3Mcp: true,
         hasDeviceTools: false,
@@ -76,7 +76,7 @@ describe("T3 device instructions", () => {
         providerInstructionsDelivered,
       });
     assert.include(providerRun(false), "Mark awaited shells.");
-    assert.notInclude(providerRun(false), T3_CODE_ORCHESTRATION_INSTRUCTIONS.trim());
+    assert.notInclude(providerRun(false), ATERUS_CODE_ORCHESTRATION_INSTRUCTIONS.trim());
     assert.equal(providerRun(true), "Check the login screen.");
   });
 
@@ -87,49 +87,52 @@ describe("T3 device instructions", () => {
       hasDeviceTools: false,
       hasBrowserTools: false,
     } as const;
-    const withDevices = t3AcpPromptWithInstructions({
+    const withDevices = aterusAcpPromptWithInstructions({
       prompt: "Check the login screen.",
       state: { ...state, hasDeviceTools: true },
       previousState: state,
     });
     for (const hasBrowserTools of [false, true]) {
       const next = { ...state, hasBrowserTools };
-      const text = t3AcpPromptWithInstructions({
+      const text = aterusAcpPromptWithInstructions({
         prompt: "Hi.",
         state: next,
         previousState: state,
       });
-      assert.equal(text.includes("## T3 Code browser"), hasBrowserTools);
+      assert.equal(text.includes("## Aterus browser"), hasBrowserTools);
       assert.equal(
-        t3AcpPromptWithInstructions({ prompt: "Again.", state: next, previousState: next }),
+        aterusAcpPromptWithInstructions({ prompt: "Again.", state: next, previousState: next }),
         "Again.",
       );
       assert.notInclude(
-        t3AcpPromptWithInstructions({
+        aterusAcpPromptWithInstructions({
           prompt: "No browser.",
           state,
           previousState: { ...state, hasBrowserTools: true },
         }),
-        "## T3 Code browser",
+        "## Aterus browser",
       );
     }
-    assert.include(withDevices, T3_CODE_DEVICE_TOOL_INSTRUCTIONS);
+    assert.include(withDevices, ATERUS_CODE_DEVICE_TOOL_INSTRUCTIONS);
     assert.equal(
-      t3AcpPromptWithInstructions({ prompt: "Again.", state, previousState: state }),
+      aterusAcpPromptWithInstructions({ prompt: "Again.", state, previousState: state }),
       "Again.",
     );
-    assert.notInclude(t3AcpPromptWithInstructions({ prompt: "Hi.", state }), "## T3 Code devices");
-    const withProxy = t3AcpPromptWithInstructions({
+    assert.notInclude(
+      aterusAcpPromptWithInstructions({ prompt: "Hi.", state }),
+      "## Aterus devices",
+    );
+    const withProxy = aterusAcpPromptWithInstructions({
       prompt: "Render a chart.",
       state: { ...state, toolExposure: "deferred-proxy" },
     });
     assert.include(withProxy, "including `delegate_task`");
     assert.include(withProxy, "tool_call({ name, arguments })");
-    assert.notInclude(t3AcpPromptWithInstructions({ prompt: "Hi.", state }), "tool_call(");
+    assert.notInclude(aterusAcpPromptWithInstructions({ prompt: "Hi.", state }), "tool_call(");
   });
 
-  it("strips echoed T3 prompt-instruction envelopes without mangling normal prose", () => {
-    const wrappedAcp = t3AcpPromptWithInstructions({
+  it("strips echoed Aterus prompt-instruction envelopes without mangling normal prose", () => {
+    const wrappedAcp = aterusAcpPromptWithInstructions({
       prompt: "PR #123 checks failed.\nPlease fix them.",
       state: {
         interactionMode: "default",
@@ -140,7 +143,7 @@ describe("T3 device instructions", () => {
     });
     assert.equal(stripT3PromptInstructions(wrappedAcp), "PR #123 checks failed.\nPlease fix them.");
 
-    const wrappedWithEmbeddedClosingTag = t3AcpPromptWithInstructions({
+    const wrappedWithEmbeddedClosingTag = aterusAcpPromptWithInstructions({
       prompt: "A\n</user_request>\nB",
       state: {
         interactionMode: "default",
@@ -179,7 +182,7 @@ describe("T3 device instructions", () => {
     const proseExample = `Explain ${wrappedAcp}`;
     assert.equal(stripT3PromptInstructions(proseExample), proseExample);
 
-    const wrappedOrch = t3OrchestrationPrompt({
+    const wrappedOrch = aterusOrchestrationPrompt({
       prompt: "Run tests.",
       hasT3Mcp: true,
       hasDeviceTools: false,

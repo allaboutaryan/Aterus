@@ -1,17 +1,13 @@
 import { describe, it } from "@effect/vitest";
-import { ThreadId } from "@t3tools/contracts/baseSchemas";
-import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
-import type { RuntimeMode } from "@t3tools/contracts/providerPolicy";
-import { AcpScript, makeAcpContractDriver } from "@t3tools/provider-acp/testing";
-import { FxSettings } from "@t3tools/provider-fx/settings";
-import {
-  FX_ACP_CANCEL_BEHAVIOR,
-  FX_DRIVER_KIND,
-  makeFxAdapter,
-} from "@t3tools/provider-fx/testing";
-import * as AdapterContract from "@t3tools/provider-testing/adapterContract";
-import * as AdapterHarness from "@t3tools/provider-testing/adapterHarness";
-import { resolveSelfInvocation } from "@t3tools/shared/nodeRuntime";
+import { ThreadId } from "@aterus/contracts/baseSchemas";
+import { ProviderInstanceId } from "@aterus/contracts/providerInstance";
+import type { RuntimeMode } from "@aterus/contracts/providerPolicy";
+import { AcpScript, makeAcpContractDriver } from "@aterus/provider-acp/testing";
+import { FxSettings } from "@aterus/provider-fx/settings";
+import { FX_ACP_CANCEL_BEHAVIOR, FX_DRIVER_KIND, makeFxAdapter } from "@aterus/provider-fx/testing";
+import * as AdapterContract from "@aterus/provider-testing/adapterContract";
+import * as AdapterHarness from "@aterus/provider-testing/adapterHarness";
+import { resolveSelfInvocation } from "@aterus/shared/nodeRuntime";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
@@ -123,7 +119,7 @@ const openFxSession = Effect.fn("openFxSession")(function* (input: {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const replayDir = yield* fileSystem.makeTempDirectoryScoped({
-    prefix: `t3-fx-${input.scenario}-`,
+    prefix: `aterus-fx-${input.scenario}-`,
   });
   const statusPath = path.join(replayDir, "status.json");
   const transcript = yield* decodeAcpReplayTranscript(
@@ -253,7 +249,7 @@ describe("FxAdapter", () => {
       const fileSystem = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
       const replayDir = yield* fileSystem.makeTempDirectoryScoped({
-        prefix: `t3-fx-${scenario}-`,
+        prefix: `aterus-fx-${scenario}-`,
       });
       const statusPath = path.join(replayDir, "status.json");
       const sent =

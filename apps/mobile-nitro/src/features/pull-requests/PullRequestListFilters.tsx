@@ -1,11 +1,11 @@
-import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { EnvironmentId } from "@aterus/contracts/baseSchemas";
 import {
   DEFAULT_PR_LIST_CONTROLS,
   distinctIgnoringCase,
   includesIgnoringCase,
   toggledPullRequestLabels,
   type PullRequestListControls,
-} from "@t3tools/client-runtime/pull-request-list";
+} from "@aterus/client-runtime/pull-request-list";
 import { msg, part, plural, type Msg } from "gt-i18n";
 import type { ReactNode } from "react";
 import { Platform } from "nitro-ui-core";

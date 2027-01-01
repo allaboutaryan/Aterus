@@ -96,13 +96,13 @@ export function AgentActivityWidget(
   const summaryTint = rows[0] ? phaseTint(rows[0].phase) : secondaryForeground;
   const emptyMessage = loaded
     ? (props.subtitle ?? text?.noActiveAgents ?? "No active agents")
-    : "Open T3 Code to load agent activity";
+    : "Open Aterus to load agent activity";
 
   // Widget taps open the containing app, and every build accepts the prod
   // scheme as a link prefix, so dev and preview builds route this too.
   const rowDeepLink = (row: AgentActivityRowProps | undefined): string | null =>
     row && row.deepLink.startsWith("/") && !row.deepLink.startsWith("//")
-      ? `t3code://${row.deepLink.slice(1)}`
+      ? `aterus://${row.deepLink.slice(1)}`
       : null;
   const deepLink = rowDeepLink(rows[0]);
 
@@ -118,7 +118,7 @@ export function AgentActivityWidget(
     <HStack
       modifiers={[frame({ width: height * 1.5, height }), foregroundStyle(primaryForeground)]}
     >
-      <Image assetName="T3Mark" modifiers={[resizable()]} />
+      <Image assetName="AterusMark" modifiers={[resizable()]} />
     </HStack>
   );
 
@@ -194,7 +194,7 @@ export function AgentActivityWidget(
             lineLimit(1),
           ]}
         >
-          {summary || (accessory ? "T3 Code" : "")}
+          {summary || (accessory ? "Aterus" : "")}
         </Text>
         <Spacer minLength={0} />
       </HStack>

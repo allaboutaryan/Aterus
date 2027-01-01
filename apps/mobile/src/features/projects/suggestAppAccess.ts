@@ -1,10 +1,10 @@
-import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { EnvironmentId } from "@aterus/contracts/baseSchemas";
 import type {
   SourceControlAppAccess,
   SourceControlAppAccessInput,
-} from "@t3tools/contracts/sourceControl";
-import { appSignInTargetForRemote } from "@t3tools/client-runtime/source-control-clients";
-import type { AtomCommandResult } from "@t3tools/client-runtime/state/runtime";
+} from "@aterus/contracts/sourceControl";
+import { appSignInTargetForRemote } from "@aterus/client-runtime/source-control-clients";
+import type { AtomCommandResult } from "@aterus/client-runtime/state/runtime";
 import { getMessages, msg } from "gt-react-native";
 import { tryOpenExternalUrl } from "../../lib/openExternalUrl";
 

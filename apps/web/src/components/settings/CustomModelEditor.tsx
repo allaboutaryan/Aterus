@@ -1,8 +1,8 @@
 import { PlusIcon, XIcon } from "lucide-react";
 import { T, useGT, useMessages } from "gt-react";
 import { useState, type SetStateAction } from "react";
-import type { ProviderDriverKind } from "@t3tools/contracts/providerInstance";
-import type { ServerProviderModel } from "@t3tools/contracts/server";
+import type { ProviderDriverKind } from "@aterus/contracts/providerInstance";
+import type { ServerProviderModel } from "@aterus/contracts/server";
 import {
   type CustomModelDraft,
   definitionFromDraft,
@@ -21,8 +21,8 @@ import {
   withOption,
   withOptionPreset,
   withoutOption,
-} from "@t3tools/client-runtime/custom-model-editor";
-import type { CustomModelDefinition } from "@t3tools/shared/model";
+} from "@aterus/client-runtime/custom-model-editor";
+import type { CustomModelDefinition } from "@aterus/shared/model";
 
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";

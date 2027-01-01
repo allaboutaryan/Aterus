@@ -3,10 +3,10 @@ import { StackActions, useIsFocused, useNavigation } from "@react-navigation/nat
 import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
-} from "@t3tools/client-runtime/state/runtime";
-import { environmentTurnedOff } from "@t3tools/client-runtime/state/connections";
-import { threadAwaitsAdoption } from "@t3tools/client-runtime/state/peerLinks";
-import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
+} from "@aterus/client-runtime/state/runtime";
+import { environmentTurnedOff } from "@aterus/client-runtime/state/connections";
+import { threadAwaitsAdoption } from "@aterus/client-runtime/state/peerLinks";
+import type { EnvironmentThreadShell } from "@aterus/client-runtime/state/shell";
 import { useGT } from "gt-react-native";
 import { useEffect, useEffectEvent, useState } from "react";
 import { View } from "react-native";
@@ -52,7 +52,7 @@ function AdoptMovedThread(props: {
   };
   return (
     <View className="mx-3 mb-2 gap-2 rounded-xl border border-border-subtle bg-screen p-3">
-      <Text className="text-sm font-t3-bold text-foreground">
+      <Text className="text-sm font-aterus-bold text-foreground">
         {gt`This thread was moved here over a limited link`}
       </Text>
       <Text className="text-sm text-foreground-secondary">
@@ -122,7 +122,7 @@ export function ThreadHandoffCard({ thread }: { readonly thread: EnvironmentThre
     followTried.add(moved.environmentId);
     void connection.connect();
   });
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- a move the server reports takes the screen to the thread it continues as, pairing over the network first
+  // oxlint-disable-next-line aterus/no-unreasoned-state-sync -- a move the server reports takes the screen to the thread it continues as, pairing over the network first
   useEffect(() => {
     if (movedId !== undefined) follow(connectedThere, screenFocused, turnedOff);
   }, [movedId, connectedThere, screenFocused, turnedOff]);
@@ -186,7 +186,7 @@ export function ThreadHandoffCard({ thread }: { readonly thread: EnvironmentThre
     <View className="mx-3 mb-2 gap-2 rounded-xl border border-border-subtle bg-screen p-3">
       <Text
         className={cn(
-          "text-sm font-t3-bold",
+          "text-sm font-aterus-bold",
           handoff.state === "failed" ? "text-danger-foreground" : "text-foreground",
         )}
       >

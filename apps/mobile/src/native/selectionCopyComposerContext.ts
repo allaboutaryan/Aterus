@@ -1,12 +1,12 @@
-import type { ComposerContextClipboardFragment } from "@t3tools/contracts/composerContextClipboard";
+import type { ComposerContextClipboardFragment } from "@aterus/contracts/composerContextClipboard";
 import {
   formatComposerContextReference,
   replaceComposerContextReferences,
-} from "@t3tools/shared/composerContextReferences";
+} from "@aterus/shared/composerContextReferences";
 import type { SelectionCopyEvent } from "react-native-enriched-markdown";
 
 /**
- * Attaches T3 context metadata when a copied selection includes a context reference backed by
+ * Attaches Aterus context metadata when a copied selection includes a context reference backed by
  * `fragment`, canonicalizing matched link labels to their record labels. Selections without
  * matching records leave the native clipboard untouched.
  */

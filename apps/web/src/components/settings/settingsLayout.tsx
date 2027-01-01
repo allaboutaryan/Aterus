@@ -1,8 +1,8 @@
 import { SettingsGroup } from "./SettingsGroup";
 import { textDirection } from "../../textDirection";
-import { AuthSettingsWriteScope } from "@t3tools/contracts/auth";
-import { isManagedSettingPath } from "@t3tools/contracts/managedPolicy";
-import type { ServerSettings } from "@t3tools/contracts/settings";
+import { AuthSettingsWriteScope } from "@aterus/contracts/auth";
+import { isManagedSettingPath } from "@aterus/contracts/managedPolicy";
+import type { ServerSettings } from "@aterus/contracts/settings";
 import { usePrimaryEnvironmentId, usePrimaryEnvironment } from "../../state/environments";
 import { useEnvironmentScope, useEnvironmentsWithScope } from "../../state/session";
 import { useServerConfigs } from "../../state/entities";
@@ -469,8 +469,8 @@ export function SettingsRow({
     ? { state: "mixed", summary: gt`Mixed across selected environments` }
     : source === "project"
       ? { state: "overridden", summary: gt`Overridden for this project` }
-      : source === "t3.json"
-        ? { state: "inherited", summary: gt`Inherited from the repository's t3.json` }
+      : source === "aterus.json"
+        ? { state: "inherited", summary: gt`Inherited from the repository's aterus.json` }
         : source === "environment" && scopedKeys.length > 0
           ? {
               state: "inherited",

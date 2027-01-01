@@ -1,5 +1,5 @@
-import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
-import type { CodexMcpToolApproval, ServerSettings } from "@t3tools/contracts/settings";
+import type { EnvironmentId, ProjectId } from "@aterus/contracts/baseSchemas";
+import type { CodexMcpToolApproval, ServerSettings } from "@aterus/contracts/settings";
 import { msg } from "gt-i18n";
 import type { ProjectGroup } from "./projectGrouping.ts";
 import type { EnvironmentConnectionPhase } from "../connection/presentation.ts";
@@ -59,7 +59,7 @@ export function isSettingsScopeConfigPending(
   return isSettingsConfigPending(inScope);
 }
 
-export const T3_TOOLS_TITLE = msg("T3 Code tools");
+export const ATERUS_TOOLS_TITLE = msg("Aterus tools");
 export const alwaysAllowedCount = (count: number) => msg`${{ count }} always allowed`;
 
 export function projectToolApprovals(

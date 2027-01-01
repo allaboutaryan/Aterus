@@ -16,15 +16,15 @@ import {
   type LinkRequestItem,
   linkRequestTarget,
   rankMachinesByHint,
-} from "@t3tools/client-runtime/link-request";
+} from "@aterus/client-runtime/link-request";
 import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
-} from "@t3tools/client-runtime/state/runtime";
-import { AuthAccessWriteScope, type AuthMcpClientAccess } from "@t3tools/contracts/auth";
-import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
-import type { OrchestrationV2ProjectedTurnItem } from "@t3tools/contracts/orchestrationV2";
-import { textDirection, withTextDirectionMark } from "@t3tools/shared/textDirection";
+} from "@aterus/client-runtime/state/runtime";
+import { AuthAccessWriteScope, type AuthMcpClientAccess } from "@aterus/contracts/auth";
+import type { EnvironmentId } from "@aterus/contracts/baseSchemas";
+import type { OrchestrationV2ProjectedTurnItem } from "@aterus/contracts/orchestrationV2";
+import { textDirection, withTextDirectionMark } from "@aterus/shared/textDirection";
 import * as Option from "effect/Option";
 import * as Result from "effect/Result";
 import { msg, T, useGT, useMessages, Var } from "gt-react-native";
@@ -144,7 +144,7 @@ function PendingLinkRequest(props: {
   return (
     <View className="mb-3 gap-3 rounded-[20px] border border-border bg-card-alt p-4">
       <View className="gap-1">
-        <Text className="font-t3-bold text-base text-foreground">
+        <Text className="font-aterus-bold text-base text-foreground">
           {item.url === undefined
             ? gt`Link a machine to this environment`
             : gt`Link ${{ target: linkDestination(item.url) }} to this environment`}
@@ -358,7 +358,7 @@ function LinkRequestSheet(props: {
             accessibilityRole="alert"
             className="gap-1 rounded-xl border border-warning-border bg-warning p-3"
           >
-            <Text className="font-t3-bold text-sm text-warning-foreground">
+            <Text className="font-aterus-bold text-sm text-warning-foreground">
               <T>Check this address</T>
             </Text>
             <Text className="font-sans text-xs leading-snug text-warning-foreground">
@@ -557,8 +557,8 @@ function LinkPairingWait(props: {
         <Text
           className={
             props.pairing.kind === "unavailable"
-              ? "font-t3-bold text-sm text-warning-foreground"
-              : "font-t3-bold text-sm text-foreground"
+              ? "font-aterus-bold text-sm text-warning-foreground"
+              : "font-aterus-bold text-sm text-foreground"
           }
         >
           {notice.title}
@@ -612,7 +612,7 @@ function MachineRow(props: {
     : machine.connected
       ? null
       : machine.connectOnly
-        ? "T3 Connect"
+        ? "Aterus Connect"
         : gt`Not connected`;
   return (
     <Pressable

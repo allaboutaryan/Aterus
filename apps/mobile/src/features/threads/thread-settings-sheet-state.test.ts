@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it } from "@effect/vitest";
 import { vi } from "vite-plus/test";
 
-import type { ProviderOptionSelection } from "@t3tools/contracts/model";
-import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
-import { getProviderOptionDescriptors } from "@t3tools/shared/model";
+import type { ProviderOptionSelection } from "@aterus/contracts/model";
+import { ProviderInstanceId } from "@aterus/contracts/providerInstance";
+import { getProviderOptionDescriptors } from "@aterus/shared/model";
 
 import type { ModelOption } from "../../lib/modelOptions";
 import { appAtomRegistry } from "../../state/atom-registry";

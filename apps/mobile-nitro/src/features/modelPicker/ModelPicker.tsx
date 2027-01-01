@@ -2,32 +2,32 @@ import { RegistryContext, useAtomValue } from "@effect/atom-react";
 import {
   withRememberedModelOptions,
   withStoredModelOptions,
-} from "@t3tools/client-runtime/model-option-memory";
-import { rankModelPickerSearch } from "@t3tools/client-runtime/model-search";
+} from "@aterus/client-runtime/model-option-memory";
+import { rankModelPickerSearch } from "@aterus/client-runtime/model-search";
 import {
   isReasoningSelect,
   selectableProviderOptionChoices,
-} from "@t3tools/client-runtime/model-traits";
-import { runAtomCommand } from "@t3tools/client-runtime/state/runtime";
-import { resolveUnstartedThreadModelSelection } from "@t3tools/client-runtime/state/unstarted-thread-model";
-import type { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts/baseSchemas";
-import { managedRuntimeModeDenial } from "@t3tools/contracts/managedPolicy";
-import type { ProviderOptionDescriptor } from "@t3tools/contracts/model";
-import type { ModelSelection } from "@t3tools/contracts/modelSelection";
-import type { RuntimeMode } from "@t3tools/contracts/providerPolicy";
-import { DEFAULT_SERVER_SETTINGS } from "@t3tools/contracts/settings";
+} from "@aterus/client-runtime/model-traits";
+import { runAtomCommand } from "@aterus/client-runtime/state/runtime";
+import { resolveUnstartedThreadModelSelection } from "@aterus/client-runtime/state/unstarted-thread-model";
+import type { EnvironmentId, ProjectId, ThreadId } from "@aterus/contracts/baseSchemas";
+import { managedRuntimeModeDenial } from "@aterus/contracts/managedPolicy";
+import type { ProviderOptionDescriptor } from "@aterus/contracts/model";
+import type { ModelSelection } from "@aterus/contracts/modelSelection";
+import type { RuntimeMode } from "@aterus/contracts/providerPolicy";
+import { DEFAULT_SERVER_SETTINGS } from "@aterus/contracts/settings";
 import {
   getProviderOptionCurrentLabel,
   getProviderOptionCurrentValue,
   normalizeSelectionOptions,
-} from "@t3tools/shared/model";
-import { themeColorWithAlpha } from "@t3tools/shared/mobileTheme";
+} from "@aterus/shared/model";
+import { themeColorWithAlpha } from "@aterus/shared/mobileTheme";
 import {
   modelFavoriteChanges,
   resolveModelFavoriteSlug,
   resolveModelPreferences,
-} from "@t3tools/shared/serverSettings";
-import { T3UIKit } from "app-t3uikit";
+} from "@aterus/shared/serverSettings";
+import { AterusUIKit } from "app-t3uikit";
 import * as Atom from "effect/reactivity/Atom";
 import { msg } from "gt-i18n";
 import {
@@ -1120,8 +1120,8 @@ function ModelPickerContent() {
   );
 }
 
-let native: T3UIKit | undefined;
-const uikit = () => (native ??= new T3UIKit());
+let native: AterusUIKit | undefined;
+const uikit = () => (native ??= new AterusUIKit());
 let sheet: ViewController | undefined;
 
 function presentModelSheet(target: PickerTarget): void {

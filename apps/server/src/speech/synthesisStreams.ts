@@ -6,8 +6,8 @@ import {
   type SpeechSynthesisRequest,
   type SpeechSynthesisTimings,
   type SpeechSynthesisWord,
-} from "@t3tools/contracts/readAloud";
-import type { ServerSettingsError } from "@t3tools/contracts/settings";
+} from "@aterus/contracts/readAloud";
+import type { ServerSettingsError } from "@aterus/contracts/settings";
 import type * as Cause from "effect/Cause";
 import * as Context from "effect/Context";
 import * as SecureRandom from "effect/crypto/SecureRandom";
@@ -103,7 +103,7 @@ export class SpeechSynthesisStreams extends Context.Service<
       levelsAfter?: number,
     ) => Effect.Effect<SpeechSynthesisTimings>;
   }
->()("t3/speech/synthesisStreams/SpeechSynthesisStreams") {}
+>()("aterus/speech/synthesisStreams/SpeechSynthesisStreams") {}
 
 const make = Effect.gen(function* () {
   const cloud = yield* CloudSpeech.CloudSpeech;

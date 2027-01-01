@@ -1,6 +1,6 @@
-import { fileLinkLabel } from "@t3tools/shared/fileLinks";
-import { markdownMathRanges, mayContainMath } from "@t3tools/shared/markdownMath";
-import { resolveMarkdownFileIcon } from "@t3tools/shared/markdownFileIcon";
+import { fileLinkLabel } from "@aterus/shared/fileLinks";
+import { markdownMathRanges, mayContainMath } from "@aterus/shared/markdownMath";
+import { resolveMarkdownFileIcon } from "@aterus/shared/markdownFileIcon";
 import {
   decodeMarkdownString,
   extractInlineCodeSpans,
@@ -12,12 +12,12 @@ import {
   normalizeMarkdownLinkDestination,
   parseMarkdownFileLink,
   visitMarkdownLines,
-} from "@t3tools/shared/markdownLinks";
+} from "@aterus/shared/markdownLinks";
 import {
   markdownWithNativeAutolinks as wrapNativeAutolinks,
   mayShareUnfinishedHtmlTag,
-} from "@t3tools/shared/markdownNativeAutolinks";
-import { createMarkdownBlockFold } from "@t3tools/shared/markdownStreamBlocks";
+} from "@aterus/shared/markdownNativeAutolinks";
+import { createMarkdownBlockFold } from "@aterus/shared/markdownStreamBlocks";
 
 // apps/mobile's useEnrichedLinkVariants pill geometry.
 const PILL = { radius: 6, paddingHorizontal: 5, paddingVertical: 2 };
@@ -1047,7 +1047,7 @@ export function inlineVideoLinks<T extends { readonly name: string }>(
     if (shared || targets.has(encoded)) {
       let suffix = 0;
       do {
-        destination = `${encoded}#t3-video-${suffix++}`;
+        destination = `${encoded}#aterus-video-${suffix++}`;
       } while (rendered.includes(destination) || targets.has(destination));
     }
     if (destination !== href) aliases.push(destination);

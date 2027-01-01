@@ -7,10 +7,10 @@ import {
   type SpeechAudioEncoding,
   type SpeechModelUnloadTimeout,
   type SpeechTranscriptionOptions,
-} from "@t3tools/contracts/speech";
-import { makeVoiceDecoder } from "@t3tools/shared/m4a";
-import * as HostProcess from "@t3tools/shared/HostProcess";
-import { speechPcm16ToFloat32 } from "@t3tools/shared/speech";
+} from "@aterus/contracts/speech";
+import { makeVoiceDecoder } from "@aterus/shared/m4a";
+import * as HostProcess from "@aterus/shared/HostProcess";
+import { speechPcm16ToFloat32 } from "@aterus/shared/speech";
 import * as Cause from "effect/Cause";
 import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";
@@ -173,7 +173,7 @@ const DEFAULT_STREAM_WIRE: SpeechStreamWire = { audioEncoding: "float32", partia
 export const NativeSpeechRuntime = Context.Reference<{
   readonly loadNativeSpeechModel: typeof loadNativeSpeechModel;
   readonly listNativeSpeechGpuDevices: typeof listNativeSpeechGpuDevices;
-}>("t3/speech/NativeSpeechRuntime", {
+}>("aterus/speech/NativeSpeechRuntime", {
   defaultValue: () => ({
     loadNativeSpeechModel,
     listNativeSpeechGpuDevices,
@@ -211,7 +211,7 @@ export class SpeechService extends Context.Service<
       timeout: SpeechModelUnloadTimeout,
     ) => Effect.Effect<EnvironmentSpeechStatus, SpeechError>;
   }
->()("t3/speech/SpeechService") {}
+>()("aterus/speech/SpeechService") {}
 
 const countCue = (text: string, cue: string) => {
   if (!cue) return 0;

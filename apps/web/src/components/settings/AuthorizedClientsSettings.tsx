@@ -14,13 +14,13 @@ import {
   selectPairingEndpoint,
   selectPairingShareOption,
   togglePairingScopeSelection,
-} from "@t3tools/client-runtime/environment-access";
-import { toServerClock } from "@t3tools/client-runtime/clock";
-import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
-import { formatExpiresInLabel } from "@t3tools/client-runtime/relative-time";
+} from "@aterus/client-runtime/environment-access";
+import { toServerClock } from "@aterus/client-runtime/clock";
+import { thrownErrorMessage } from "@aterus/client-runtime/errors";
+import { formatExpiresInLabel } from "@aterus/client-runtime/relative-time";
 
-import { managedCapabilityDenial } from "@t3tools/client-runtime/contract-labels";
-import { AUTH_SCOPE_OPTIONS as PAIRING_SCOPE_OPTIONS } from "@t3tools/shared/authScopeOptions";
+import { managedCapabilityDenial } from "@aterus/client-runtime/contract-labels";
+import { AUTH_SCOPE_OPTIONS as PAIRING_SCOPE_OPTIONS } from "@aterus/shared/authScopeOptions";
 import { CheckIcon, PlusIcon, QrCodeIcon } from "lucide-react";
 import { type ReactNode, memo, useId, useRef, useState } from "react";
 import { T, useGT, useMessages } from "gt-react";
@@ -30,13 +30,13 @@ import {
   type AuthEnvironmentScope,
   type AuthGrantScope,
   type AuthPairingCredentialResult,
-} from "@t3tools/contracts/auth";
-import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
-import type { AdvertisedEndpoint } from "@t3tools/contracts/remoteAccess";
+} from "@aterus/contracts/auth";
+import type { EnvironmentId } from "@aterus/contracts/baseSchemas";
+import type { AdvertisedEndpoint } from "@aterus/contracts/remoteAccess";
 import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
-} from "@t3tools/client-runtime/state/runtime";
+} from "@aterus/client-runtime/state/runtime";
 
 import { useCopyToClipboard } from "../../hooks/useCopyToClipboard";
 import { useClientSettings } from "../../hooks/useSettings";

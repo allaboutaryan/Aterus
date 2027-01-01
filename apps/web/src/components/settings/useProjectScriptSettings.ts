@@ -1,18 +1,18 @@
-import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
-import { AuthSettingsWriteScope, EnvironmentAuthorizationError } from "@t3tools/contracts/auth";
-import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
-import type { ResolvedKeybindingsConfig } from "@t3tools/contracts/keybindings";
-import type { ProjectScript } from "@t3tools/contracts/project";
-import type { ServerSettings } from "@t3tools/contracts/settings";
+import { thrownErrorMessage } from "@aterus/client-runtime/errors";
+import { AuthSettingsWriteScope, EnvironmentAuthorizationError } from "@aterus/contracts/auth";
+import type { EnvironmentId, ProjectId } from "@aterus/contracts/baseSchemas";
+import type { ResolvedKeybindingsConfig } from "@aterus/contracts/keybindings";
+import type { ProjectScript } from "@aterus/contracts/project";
+import type { ServerSettings } from "@aterus/contracts/settings";
 import { readEnvironmentScope } from "../../state/session";
 import {
   isAtomCommandInterrupted,
   mapAtomCommandResult,
   squashAtomCommandFailure,
   type AtomCommandResult,
-} from "@t3tools/client-runtime/state/runtime";
-import { resolveProjectScripts } from "@t3tools/shared/projectScripts";
-import { clearProjectSettingsOverrides } from "@t3tools/shared/projectSettings";
+} from "@aterus/client-runtime/state/runtime";
+import { resolveProjectScripts } from "@aterus/shared/projectScripts";
+import { clearProjectSettingsOverrides } from "@aterus/shared/projectSettings";
 import * as Cause from "effect/Cause";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { type M, useMessages, msg } from "gt-react";

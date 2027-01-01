@@ -1,8 +1,8 @@
 import {
   collectComposerModelMentions,
   formatComposerModelMention,
-} from "@t3tools/client-runtime/composer-model-mentions";
-import { formatProviderSkillDisplayName } from "@t3tools/shared/inlineSkills";
+} from "@aterus/client-runtime/composer-model-mentions";
+import { formatProviderSkillDisplayName } from "@aterus/shared/inlineSkills";
 
 import { type MarkdownLinkEntry, markdownLinkPill } from "../markdown/markdownDocument.ts";
 

@@ -1,15 +1,15 @@
-import type { GuestMessageId, GuestShareId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { GuestMessageId, GuestShareId, ThreadId } from "@aterus/contracts/baseSchemas";
 import {
   type MilestoneActor,
   type MilestoneEvent,
   type MilestoneInputKind,
   MilestoneId,
-} from "@t3tools/contracts/milestones";
+} from "@aterus/contracts/milestones";
 import type {
   OrchestrationV2AppThread,
   OrchestrationV2DomainEvent,
   OrchestrationV2RuntimeRequest,
-} from "@t3tools/contracts/orchestrationV2";
+} from "@aterus/contracts/orchestrationV2";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
@@ -44,7 +44,7 @@ export class OrchestrationMilestones extends Context.Service<
     readonly start: () => Effect.Effect<void, never, Scope.Scope>;
     readonly handle: (event: OrchestrationV2DomainEvent) => Effect.Effect<void>;
   }
->()("t3/milestones/OrchestrationMilestones") {}
+>()("aterus/milestones/OrchestrationMilestones") {}
 
 const make = Effect.gen(function* () {
   const engine = yield* Orchestrator.OrchestratorV2;

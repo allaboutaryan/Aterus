@@ -1,4 +1,4 @@
-package com.t3tools.nitrotrial
+package com.aterus.nitrotrial
 
 import android.app.Activity
 import android.appwidget.AppWidgetManager

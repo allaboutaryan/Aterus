@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "organization": "Example Corp",
-  "supportUrl": "https://it.example/t3",
+  "supportUrl": "https://it.example/aterus",
   "settings": {
     "addProjectBaseDirectory": { "value": "", "locked": true },
     "agentFeedback": { "value": { "mode": "off" }, "locked": true },
@@ -13,7 +13,7 @@
     },
     "backgroundActivityProfile": { "value": "balanced", "locked": true },
     "branchNameInstructions": { "value": "", "locked": true },
-    "branchNamePrefix": { "value": "t3", "locked": false },
+    "branchNamePrefix": { "value": "aterus", "locked": false },
     "branchNamingMode": { "value": "static", "locked": true },
     "cloudSpeechCredentials": {
       "value": { "openai": "", "xai": "", "openrouter": "" },
@@ -167,7 +167,7 @@
     },
     "updates": {
       "mode": "auto",
-      "feedUrl": "https://updates.example/t3",
+      "feedUrl": "https://updates.example/aterus",
       "allowNightly": false
     }
   }

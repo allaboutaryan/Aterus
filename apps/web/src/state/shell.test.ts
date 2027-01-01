@@ -3,10 +3,10 @@ import {
   BearerConnectionTarget,
   PrimaryConnectionTarget,
   type SupervisorConnectionState,
-} from "@t3tools/client-runtime/connection";
-import type { EnvironmentCatalogState } from "@t3tools/client-runtime/state/connections";
-import { EMPTY_SHELL_STATE, type EnvironmentShellState } from "@t3tools/client-runtime/state/shell";
-import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+} from "@aterus/client-runtime/connection";
+import type { EnvironmentCatalogState } from "@aterus/client-runtime/state/connections";
+import { EMPTY_SHELL_STATE, type EnvironmentShellState } from "@aterus/client-runtime/state/shell";
+import { EnvironmentId } from "@aterus/contracts/baseSchemas";
 import * as Option from "effect/Option";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";

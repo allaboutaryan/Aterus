@@ -1,10 +1,10 @@
 import {
   clerkFrontendApiHostnameFromPublishableKey,
   relayClerkTokenOptions,
-} from "@t3tools/shared/relayAuth";
-import type { TelemetryTier } from "@t3tools/contracts/settings";
-import { makeConsent } from "@t3tools/shared/relayTracing";
-import { normalizeSecureRelayUrl } from "@t3tools/shared/relayUrl";
+} from "@aterus/shared/relayAuth";
+import type { TelemetryTier } from "@aterus/contracts/settings";
+import { makeConsent } from "@aterus/shared/relayTracing";
+import { normalizeSecureRelayUrl } from "@aterus/shared/relayUrl";
 import * as Schema from "effect/Schema";
 
 import { isHostedStaticApp } from "../hostedPairing";
@@ -12,7 +12,7 @@ import { isHostedStaticApp } from "../hostedPairing";
 export class CloudPublicConfigMissingError extends Schema.TaggedError<CloudPublicConfigMissingError>()(
   "CloudPublicConfigMissingError",
   {
-    key: Schema.Literal("T3CODE_CLERK_JWT_TEMPLATE"),
+    key: Schema.Literal("ATERUS_CLERK_JWT_TEMPLATE"),
   },
 ) {
   override get message(): string {
@@ -47,7 +47,7 @@ function normalizeSecureUrl(value: string): string | null {
 function resolveConnectConfig() {
   const clerkPublishableKey = trimNonEmpty(import.meta.env.VITE_CLERK_PUBLISHABLE_KEY);
   const clerkJwtTemplate = trimNonEmpty(import.meta.env.VITE_CLERK_JWT_TEMPLATE);
-  const relayUrl = trimNonEmpty(import.meta.env.VITE_T3CODE_RELAY_URL);
+  const relayUrl = trimNonEmpty(import.meta.env.VITE_ATERUS_RELAY_URL);
 
   // Keep each deployment's Clerk identity and relay together, even with a partial override.
   if (!clerkPublishableKey && !clerkJwtTemplate && !relayUrl && typeof window !== "undefined") {
@@ -167,7 +167,7 @@ export function hasCloudPublicConfig(config = resolveCloudPublicConfig()): boole
 export function resolveRelayClerkTokenOptions() {
   const { clerkJwtTemplate } = resolveCloudPublicConfig();
   if (!clerkJwtTemplate) {
-    throw new CloudPublicConfigMissingError({ key: "T3CODE_CLERK_JWT_TEMPLATE" });
+    throw new CloudPublicConfigMissingError({ key: "ATERUS_CLERK_JWT_TEMPLATE" });
   }
   return relayClerkTokenOptions(clerkJwtTemplate);
 }

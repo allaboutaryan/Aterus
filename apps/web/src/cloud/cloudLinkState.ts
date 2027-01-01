@@ -1,9 +1,9 @@
 import { useAtomValue } from "@effect/atom-react";
-import { AuthRelayReadScope } from "@t3tools/contracts/auth";
-import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
-import type { EnvironmentCloudLinkStateResult } from "@t3tools/contracts/environmentHttp";
-import { type CloudLinkTarget, createCloudLinkStateAtom } from "@t3tools/client-runtime/cloud-link";
-import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
+import { AuthRelayReadScope } from "@aterus/contracts/auth";
+import type { EnvironmentId } from "@aterus/contracts/baseSchemas";
+import type { EnvironmentCloudLinkStateResult } from "@aterus/contracts/environmentHttp";
+import { type CloudLinkTarget, createCloudLinkStateAtom } from "@aterus/client-runtime/cloud-link";
+import { thrownErrorMessage } from "@aterus/client-runtime/errors";
 import * as Cause from "effect/Cause";
 import { useGT, useMessages } from "gt-react";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
@@ -51,7 +51,7 @@ export function useCloudLinkState(environmentId: EnvironmentId | null) {
     const cause = Cause.squash(result.cause);
     error =
       (cause instanceof Error ? thrownErrorMessage(cause, resolve) : null) ??
-      gt`Could not read T3 Connect link state.`;
+      gt`Could not read Aterus Connect link state.`;
   }
 
   return {

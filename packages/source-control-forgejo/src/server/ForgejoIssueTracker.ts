@@ -15,12 +15,12 @@ import {
   type IssueInvolvement,
   type IssueLinkedPullRequest,
   type IssueViewerPermissions,
-} from "@t3tools/contracts/issue";
-import { decodeJsonResult } from "@t3tools/shared/schemaJson";
+} from "@aterus/contracts/issue";
+import { decodeJsonResult } from "@aterus/shared/schemaJson";
 import {
   IssueTrackerError,
   type IssueTrackerApi,
-} from "@t3tools/source-control-core/server/IssueTracker";
+} from "@aterus/source-control-core/server/IssueTracker";
 
 import * as ForgejoCli from "./ForgejoCli.ts";
 import { isForgejoWipTitle } from "./forgejoPullRequests.ts";

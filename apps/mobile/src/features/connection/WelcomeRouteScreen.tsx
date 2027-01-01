@@ -42,7 +42,7 @@ export function WelcomeRouteScreen() {
   const gt = useGT();
   const navigation = useNavigation<NativeStackNavigationProp<ReactNavigation.RootParamList>>();
   const insets = useSafeAreaInsets();
-  const signIn = gt`Sign in to ${{ product: "T3 Connect" }}`;
+  const signIn = gt`Sign in to ${{ product: "Aterus Connect" }}`;
   const pair = gt`Connect locally instead`;
   const focused = useIsFocused();
   const accountPresented = useAtomValue(accountSheetPresentedAtom);
@@ -53,7 +53,7 @@ export function WelcomeRouteScreen() {
     (catalog) => catalog.entries.size > 0,
   );
 
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- React mounts Welcome before iOS presents it; hiding the launch splash before then shows what is under it.
+  // oxlint-disable-next-line aterus/no-unreasoned-state-sync -- React mounts Welcome before iOS presents it; hiding the launch splash before then shows what is under it.
   useEffect(
     () =>
       navigation.addListener("transitionEnd", (event) => {
@@ -64,7 +64,7 @@ export function WelcomeRouteScreen() {
     [navigation],
   );
 
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Clerk and pairing finish outside this screen. Leave any link or subsequent setup sheet in control.
+  // oxlint-disable-next-line aterus/no-unreasoned-state-sync -- Clerk and pairing finish outside this screen. Leave any link or subsequent setup sheet in control.
   useEffect(() => {
     if (accountPresented) return;
     if (focused) {
@@ -114,10 +114,10 @@ export function WelcomeRouteScreen() {
         <WelcomeIntro>
           <Text
             accessibilityRole="header"
-            className="text-center font-t3-bold"
+            className="text-center font-aterus-bold"
             style={{ fontSize: 32, lineHeight: 39, letterSpacing: -1.25, color: colors.foreground }}
           >
-            {gt`Welcome to ${{ product: "T3 Code" }}`}
+            {gt`Welcome to ${{ product: "Aterus" }}`}
           </Text>
           <Text
             className="mt-3 max-w-[246px] text-center"
@@ -133,7 +133,7 @@ export function WelcomeRouteScreen() {
             style={{ backgroundColor: colors.foreground }}
           >
             <Text
-              className="shrink text-center font-t3-bold"
+              className="shrink text-center font-aterus-bold"
               style={{ fontSize: 17, color: colors.background }}
             >
               {signIn}
@@ -190,7 +190,7 @@ export function WelcomeAfterSignOut() {
   const [cover, setCover] = useState<"hidden" | "fading" | "ready">("hidden");
   const covering = cover !== "hidden";
 
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Clerk and the catalog change outside React; a sign-out that empties the catalog starts the cover.
+  // oxlint-disable-next-line aterus/no-unreasoned-state-sync -- Clerk and the catalog change outside React; a sign-out that empties the catalog starts the cover.
   useEffect(() => {
     if (isSignedIn) wasSignedIn.current = true;
     if (isSignedIn !== false || !empty || !wasSignedIn.current) return;
@@ -198,7 +198,7 @@ export function WelcomeAfterSignOut() {
     setCover("fading");
   }, [empty, isSignedIn]);
 
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- keep the cover until Welcome reports its native presentation has finished.
+  // oxlint-disable-next-line aterus/no-unreasoned-state-sync -- keep the cover until Welcome reports its native presentation has finished.
   useEffect(() => {
     if (!covering) return;
     const uncover = () => setCover("hidden");
@@ -219,7 +219,7 @@ export function WelcomeAfterSignOut() {
     };
   }, [colorScheme, covering]);
 
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- UIKit cannot present Welcome until the account sheet has finished dismissing.
+  // oxlint-disable-next-line aterus/no-unreasoned-state-sync -- UIKit cannot present Welcome until the account sheet has finished dismissing.
   useEffect(() => {
     if (cover !== "ready" || accountPresented) return;
     whenRootNavigationReady(() =>

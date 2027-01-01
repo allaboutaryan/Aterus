@@ -5,8 +5,8 @@ import * as NodeURL from "node:url";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import * as Layer from "effect/Layer";
-import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
-import { AcpRegistrySettings } from "@t3tools/provider-acp-registry/settings";
+import { ProviderInstanceId } from "@aterus/contracts/providerInstance";
+import { AcpRegistrySettings } from "@aterus/provider-acp-registry/settings";
 import { describe, expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
@@ -14,7 +14,7 @@ import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import * as Schema from "effect/Schema";
 import * as EffectAcpErrors from "effect-acp/errors";
 
-import type * as AcpSessionRuntime from "@t3tools/provider-acp/server/AcpSessionRuntime";
+import type * as AcpSessionRuntime from "@aterus/provider-acp/server/AcpSessionRuntime";
 import {
   acpRegistryProbeFailure,
   acpRegistryProbeResult,
@@ -24,9 +24,9 @@ import {
   normalizeAcpRegistryAuthMethods,
   normalizeAcpRegistryCommands,
   probeAcpRegistryConfiguration,
-} from "@t3tools/provider-acp-registry/testing";
-import * as AcpRegistrySupport from "@t3tools/provider-acp-registry/server/AcpRegistrySupport";
-import * as TestProviderHost from "@t3tools/provider-testing/TestProviderHost";
+} from "@aterus/provider-acp-registry/testing";
+import * as AcpRegistrySupport from "@aterus/provider-acp-registry/server/AcpRegistrySupport";
+import * as TestProviderHost from "@aterus/provider-testing/TestProviderHost";
 
 const instanceId = ProviderInstanceId.make("acpRegistry_codex");
 const __dirname = NodePath.dirname(NodeURL.fileURLToPath(import.meta.url));
@@ -325,9 +325,9 @@ describe("ACP Registry probe", () => {
         cwd,
         environment: {
           ...process.env,
-          T3_ACP_SESSION_LIFECYCLE: "1",
-          T3_ACP_AUTH_METHOD_ID: "mock-login",
-          T3_ACP_LIST_ADDITIONAL_DIRECTORY: "/tmp/extra ",
+          ATERUS_ACP_SESSION_LIFECYCLE: "1",
+          ATERUS_ACP_AUTH_METHOD_ID: "mock-login",
+          ATERUS_ACP_LIST_ADDITIONAL_DIRECTORY: "/tmp/extra ",
         },
       };
       const listed = yield* listAcpRegistrySessions(input);
@@ -362,9 +362,9 @@ describe("ACP Registry probe", () => {
           cwd: process.cwd(),
           environment: {
             ...process.env,
-            T3_ACP_V2_MANAGEMENT: "1",
-            T3_ACP_REQUEST_LOG_PATH: requestLogPath,
-            T3_ACP_FAIL_DELETE_SESSION: "1",
+            ATERUS_ACP_V2_MANAGEMENT: "1",
+            ATERUS_ACP_REQUEST_LOG_PATH: requestLogPath,
+            ATERUS_ACP_FAIL_DELETE_SESSION: "1",
           },
         });
         expect(result.probe.ready).toBe(true);
@@ -393,10 +393,10 @@ describe("ACP Registry probe", () => {
         settings: localMockSettings,
         environment: {
           ...process.env,
-          T3_ACP_SESSION_LIFECYCLE: "1",
-          T3_ACP_V2_MANAGEMENT: "1",
-          T3_ACP_REQUEST_LOG_PATH: requestLogPath,
-          T3_ACP_PROMPT_RESPONSE_TEXT: '{"title":"Migrate Sessions to Postgres"}',
+          ATERUS_ACP_SESSION_LIFECYCLE: "1",
+          ATERUS_ACP_V2_MANAGEMENT: "1",
+          ATERUS_ACP_REQUEST_LOG_PATH: requestLogPath,
+          ATERUS_ACP_PROMPT_RESPONSE_TEXT: '{"title":"Migrate Sessions to Postgres"}',
         },
       });
 
@@ -445,9 +445,9 @@ describe("ACP Registry probe", () => {
           settings: localMockSettings,
           environment: {
             ...process.env,
-            T3_ACP_SESSION_LIFECYCLE: "1",
-            T3_ACP_V2_MANAGEMENT: "1",
-            T3_ACP_PROMPT_RESPONSE_TEXT: '{"branch":"add-contributing-guide"}',
+            ATERUS_ACP_SESSION_LIFECYCLE: "1",
+            ATERUS_ACP_V2_MANAGEMENT: "1",
+            ATERUS_ACP_PROMPT_RESPONSE_TEXT: '{"branch":"add-contributing-guide"}',
             ...env,
           },
         }).pipe(
@@ -461,10 +461,10 @@ describe("ACP Registry probe", () => {
           ),
         );
 
-      const slowStartup = yield* generateBranchName({ T3_ACP_INITIALIZE_DELAY_MS: "500" });
+      const slowStartup = yield* generateBranchName({ ATERUS_ACP_INITIALIZE_DELAY_MS: "500" });
       expect(slowStartup.branch).toBe("add-contributing-guide");
 
-      const slowAnswer = yield* generateBranchName({ T3_ACP_HANG_PROMPT_FOREVER: "1" }).pipe(
+      const slowAnswer = yield* generateBranchName({ ATERUS_ACP_HANG_PROMPT_FOREVER: "1" }).pipe(
         Effect.result,
       );
       expect(slowAnswer).toMatchObject({

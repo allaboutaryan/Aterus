@@ -2,10 +2,10 @@ import {
   type WrappedHistory,
   type WrappedModel,
   WrappedReadError,
-} from "@t3tools/contracts/wrapped";
-import { readOnly } from "@t3tools/shared/nodeSqliteClient";
-import { COMPARED_FROM, WRAPPED_FROM, WRAPPED_UNTIL } from "@t3tools/shared/wrappedEveryone";
-import { wrappedFamilyOf } from "@t3tools/shared/wrappedReport";
+} from "@aterus/contracts/wrapped";
+import { readOnly } from "@aterus/shared/nodeSqliteClient";
+import { COMPARED_FROM, WRAPPED_FROM, WRAPPED_UNTIL } from "@aterus/shared/wrappedEveryone";
+import { wrappedFamilyOf } from "@aterus/shared/wrappedReport";
 import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";
 import * as Deferred from "effect/Deferred";
@@ -29,10 +29,10 @@ const LIVE_CACHE_TTL_MS = 60_000;
 export class WrappedService extends Context.Service<
   WrappedService,
   {
-    /** This machine's year, from T3 Code's own history. Reads no provider files. */
+    /** This machine's year, from Aterus's own history. Reads no provider files. */
     readonly read: () => Effect.Effect<WrappedHistory, WrappedReadError>;
   }
->()("t3/wrapped/WrappedService") {}
+>()("aterus/wrapped/WrappedService") {}
 
 interface PromptRow {
   readonly messageId: string;

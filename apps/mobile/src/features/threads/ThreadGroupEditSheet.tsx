@@ -5,10 +5,10 @@ import {
   groupIconNames,
   groupIconSvg,
   groupIconColorLabels,
-} from "@t3tools/client-runtime/thread-group-editor";
-import type { ThreadGroup } from "@t3tools/contracts/orchestrationV2";
-import { ProjectIconColor, type ProjectIconOverride } from "@t3tools/contracts/project";
-import { PROJECT_ICON_COLORS } from "@t3tools/shared/mobileTheme";
+} from "@aterus/client-runtime/thread-group-editor";
+import type { ThreadGroup } from "@aterus/contracts/orchestrationV2";
+import { ProjectIconColor, type ProjectIconOverride } from "@aterus/contracts/project";
+import { PROJECT_ICON_COLORS } from "@aterus/shared/mobileTheme";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { useGT, useMessages } from "gt-react-native";
 import { useState } from "react";

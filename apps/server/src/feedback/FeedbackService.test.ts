@@ -12,15 +12,15 @@ import {
   RunId,
   ThreadId,
   TurnItemId,
-} from "@t3tools/contracts/baseSchemas";
+} from "@aterus/contracts/baseSchemas";
 import type {
   OrchestrationV2Run,
   OrchestrationV2TurnItem,
-} from "@t3tools/contracts/orchestrationV2";
-import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
-import type { ServerProvider } from "@t3tools/contracts/server";
-import type { AgentFeedbackMode } from "@t3tools/contracts/settings";
-import type * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
+} from "@aterus/contracts/orchestrationV2";
+import { ProviderDriverKind, ProviderInstanceId } from "@aterus/contracts/providerInstance";
+import type { ServerProvider } from "@aterus/contracts/server";
+import type { AgentFeedbackMode } from "@aterus/contracts/settings";
+import type * as ProviderAdapter from "@aterus/provider-core/server/ProviderAdapter";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -172,7 +172,7 @@ const makeBaseTurnItems = (): ReadonlyArray<OrchestrationV2TurnItem> => {
     ...[2, 3, 4, 5].map((turn) => userMessage(turn, `Ask ${turn}.`)),
     ...Array.from({ length: 100 }, () => commandExecution(3, 0)),
     assistantMessage(5, "Done in /srv/checkouts/acme-app-7."),
-    dynamicTool(6, "mcp__t3-code__t3_thread_read", {
+    dynamicTool(6, "mcp__aterus-code__t3_thread_read", {
       status: "failed",
       startedAt: at(0),
       completedAt: at(1_500),
@@ -190,12 +190,12 @@ const makeBaseTurnItems = (): ReadonlyArray<OrchestrationV2TurnItem> => {
     ...[2, 6].flatMap((turn) =>
       Array.from({ length: 6 }, () => assistantMessage(turn, "z".repeat(2_000))),
     ),
-    dynamicTool(6, "t3-code.t3_thread_read", { status: "running" }),
-    dynamicTool(5, "mcp__t3-code__t3_feedback", { status: "running" }),
-    dynamicTool(6, "mcp__t3-code__t3_feedback", { status: "failed" }),
+    dynamicTool(6, "aterus-code.t3_thread_read", { status: "running" }),
+    dynamicTool(5, "mcp__aterus-code__t3_feedback", { status: "running" }),
+    dynamicTool(6, "mcp__aterus-code__t3_feedback", { status: "failed" }),
     // The call making the card in the active run, as Claude names it and as OpenCode 2 does.
-    dynamicTool(6, "mcp__t3-code__t3_feedback", { status: "running" }),
-    dynamicTool(6, "t3-code-thread_1_t3_feedback", { status: "running" }),
+    dynamicTool(6, "mcp__aterus-code__t3_feedback", { status: "running" }),
+    dynamicTool(6, "aterus-code-thread_1_t3_feedback", { status: "running" }),
   ];
 };
 
@@ -606,7 +606,7 @@ it.effect("scrubs the caller's private values and sends only the event contract"
         cards,
         {
           kind: "other",
-          subject: "mcp__t3-code__t3_thread_read",
+          subject: "mcp__aterus-code__t3_thread_read",
           expected: `Reading /srv/checkouts/acme-app-7 on acme/secret-launch as ${NodeOS.userInfo().username}`,
           actual:
             "git@github.com:acme/payments.git in Acme Payments with sk-proj-abcdefghij1234567890",
@@ -634,14 +634,14 @@ it.effect("scrubs the caller's private values and sends only the event contract"
       expect(closed.conversationTrace).toBeUndefined();
 
       yield* Ref.set(telemetry, true);
-      const sent = yield* feedback.submit({ ...input, subject: "t3 thread show" }, fromThread);
+      const sent = yield* feedback.submit({ ...input, subject: "aterus thread show" }, fromThread);
       expect("sent" in sent && sent.sent).toBe(true);
       expect(yield* Ref.get(events)).toEqual([
         [
           "agent.feedback",
           {
             kind: "bug",
-            subject: "t3 thread show",
+            subject: "aterus thread show",
             userRequested: false,
             trace: null,
             source: "mcp",
@@ -650,7 +650,7 @@ it.effect("scrubs the caller's private values and sends only the event contract"
           },
         ],
       ]);
-      // Not a T3 tool or command, so filed under general: the agent's word for it is not sent.
+      // Not a Aterus tool or command, so filed under general: the agent's word for it is not sent.
       yield* feedback.submit({ ...input, subject: "agent-device" }, { source: "cli" });
       expect((yield* Ref.get(events))[1]).toEqual([
         "agent.feedback",
@@ -663,10 +663,10 @@ it.effect("scrubs the caller's private values and sends only the event contract"
         },
       ]);
       yield* feedback.submit({ ...input, subject: "mcp__t3_code__t3_thread_read" }, fromThread);
-      // Codex's second server, for T3 tools kept out of Code Mode, in both of its forms.
+      // Codex's second server, for Aterus tools kept out of Code Mode, in both of its forms.
       for (const subject of [
-        "t3-code-direct.t3_thread_read",
-        "mcp__t3-code-direct__t3_thread_read",
+        "aterus-code-direct.t3_thread_read",
+        "mcp__aterus-code-direct__t3_thread_read",
       ])
         yield* feedback.submit({ ...input, subject }, { source: "cli" });
       expect(
@@ -682,7 +682,7 @@ it.effect("scrubs the caller's private values and sends only the event contract"
         { subject: "t3_thread_read", userRequested: false, sent: false, threadId: null },
         { subject: "t3_thread_read", userRequested: false, sent: true, threadId },
         { subject: "general", userRequested: false, sent: true, threadId: null },
-        { subject: "t3 thread show", userRequested: false, sent: true, threadId },
+        { subject: "aterus thread show", userRequested: false, sent: true, threadId },
         { subject: "t3_thread_read", userRequested: true, sent: false, threadId },
       ]);
     }),
@@ -776,7 +776,7 @@ it.effect(
         expect((yield* Effect.flip(feedback.submit(input, fromThread))).message).toBe(
           "This turn already sent 3 agent feedback reports; nothing was sent.",
         );
-        // Outside a turn, such as `t3 feedback`, 10 an hour.
+        // Outside a turn, such as `aterus feedback`, 10 an hour.
         const fromCli = { source: "cli" as const };
         yield* Effect.replicateEffect(feedback.submit(input, fromCli), 10, { discard: true });
         expect((yield* Effect.flip(feedback.submit(input, fromCli))).message).toBe(

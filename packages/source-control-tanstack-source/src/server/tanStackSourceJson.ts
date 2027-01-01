@@ -6,13 +6,13 @@ import type {
   PullRequestReviewCommentDraft,
   PullRequestReviewThread,
   PullRequestState,
-} from "@t3tools/contracts/pullRequest";
-import { sortChecks } from "@t3tools/source-control-core/server/pullRequestChecks";
+} from "@aterus/contracts/pullRequest";
+import { sortChecks } from "@aterus/source-control-core/server/pullRequestChecks";
 import type {
   ProviderChangeRequest,
   ProviderChangeRequestActivity,
   ProviderChangeRequestStack,
-} from "@t3tools/source-control-core/server/PullRequestProvider";
+} from "@aterus/source-control-core/server/PullRequestProvider";
 import * as DateTime from "effect/DateTime";
 import * as Schema from "effect/Schema";
 

@@ -1,19 +1,19 @@
-import { scopeProjectRef, scopeThreadRef } from "@t3tools/client-runtime/environment";
+import { scopeProjectRef, scopeThreadRef } from "@aterus/client-runtime/environment";
 import {
   normalizeProviderAccentColor,
   resolveProviderInstanceDisplayName,
   shouldShowInstanceBadge,
-} from "@t3tools/client-runtime/state/provider-instance-display";
-import { resolveSubagentMetadata } from "@t3tools/client-runtime/state/subagent-display";
-import { formatSubagentEffort } from "@t3tools/client-runtime/state/thread-execution";
-import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
-import type { OrchestrationProjectShell } from "@t3tools/contracts/orchestrationProject";
+} from "@aterus/client-runtime/state/provider-instance-display";
+import { resolveSubagentMetadata } from "@aterus/client-runtime/state/subagent-display";
+import { formatSubagentEffort } from "@aterus/client-runtime/state/thread-execution";
+import type { EnvironmentId, ProjectId } from "@aterus/contracts/baseSchemas";
+import type { OrchestrationProjectShell } from "@aterus/contracts/orchestrationProject";
 import type {
   OrchestrationV2Subagent,
   OrchestrationV2ThreadShell,
-} from "@t3tools/contracts/orchestrationV2";
-import type { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
-import type { ServerConfig } from "@t3tools/contracts/server";
+} from "@aterus/contracts/orchestrationV2";
+import type { ProviderInstanceId } from "@aterus/contracts/providerInstance";
+import type { ServerConfig } from "@aterus/contracts/server";
 import { msg, T, useMessages, Var } from "gt-react-native";
 import type { ComponentProps, ReactNode } from "react";
 import { View } from "react-native";
@@ -67,7 +67,7 @@ export function SubagentRow(props: {
           <View className="min-w-0 flex-1 flex-row items-baseline gap-1.5">
             <Text
               numberOfLines={1}
-              className="min-w-0 shrink font-t3-medium text-sm text-foreground"
+              className="min-w-0 shrink font-aterus-medium text-sm text-foreground"
             >
               {presentation.title}
             </Text>
@@ -80,7 +80,7 @@ export function SubagentRow(props: {
             </Text>
             <Text
               className={cn(
-                "shrink-0 text-xs font-t3-medium",
+                "shrink-0 text-xs font-aterus-medium",
                 SUBAGENT_TONE_TEXT_CLASS[presentation.tone],
               )}
             >

@@ -7,7 +7,7 @@ import * as Path from "effect/Path";
 import * as Schedule from "effect/Schedule";
 import * as Schema from "effect/Schema";
 
-import { GitCommandError, type GitCommandFailureReason } from "@t3tools/contracts/git";
+import { GitCommandError, type GitCommandFailureReason } from "@aterus/contracts/git";
 import {
   SourceControlProviderError,
   SourceControlRepositoryError,
@@ -22,11 +22,11 @@ import {
   type SourceControlRepositoryCloneUrls,
   type SourceControlRepositoryInfo,
   type SourceControlRepositoryLookupInput,
-} from "@t3tools/contracts/sourceControl";
+} from "@aterus/contracts/sourceControl";
 
 import * as ServerConfig from "../config.ts";
-import { expandHomePath } from "@t3tools/provider-core/server/pathExpansion";
-import * as SourceControlRateLimit from "@t3tools/source-control-core/server/SourceControlRateLimit";
+import { expandHomePath } from "@aterus/provider-core/server/pathExpansion";
+import * as SourceControlRateLimit from "@aterus/source-control-core/server/SourceControlRateLimit";
 import {
   gitLfsDownloadProgressLine,
   isGitFilterProgressLine,
@@ -34,11 +34,11 @@ import {
   type GitCloneProgressLine,
 } from "../project/gitCloneProgress.ts";
 import * as GitVcsDriver from "../vcs/GitVcsDriver.ts";
-import * as SourceControlProvider from "@t3tools/source-control-core/server/SourceControlProvider";
+import * as SourceControlProvider from "@aterus/source-control-core/server/SourceControlProvider";
 import * as SourceControlProviderRegistry from "./SourceControlProviderRegistry.ts";
 import { sourceControlDefinitions } from "./sourceControlDefinitions.ts";
-import * as HostProcess from "@t3tools/shared/HostProcess";
-import { cloneUrlForProtocol, cloneUrlProtocol } from "@t3tools/shared/cloneUrl";
+import * as HostProcess from "@aterus/shared/HostProcess";
+import { cloneUrlForProtocol, cloneUrlProtocol } from "@aterus/shared/cloneUrl";
 const isSourceControlRepositoryError = Schema.is(SourceControlRepositoryError);
 const isSourceControlProviderError = Schema.is(SourceControlProviderError);
 const isGitCommandError = Schema.is(GitCommandError);
@@ -66,7 +66,7 @@ export class SourceControlRepositoryService extends Context.Service<
       input: SourceControlPublishHostInput,
     ) => Effect.Effect<SourceControlPublishHostResult, SourceControlRepositoryError>;
   }
->()("t3/sourceControl/SourceControlRepositoryService") {}
+>()("aterus/sourceControl/SourceControlRepositoryService") {}
 
 export interface SourceControlPreparedClone {
   readonly destinationPath: string;

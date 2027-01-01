@@ -1,14 +1,14 @@
 import { useAtomValue } from "@effect/atom-react";
-import { providerClients } from "@t3tools/client-runtime/provider-clients";
-import { runAtomCommand } from "@t3tools/client-runtime/state/runtime";
-import { resetCreditFailureText } from "@t3tools/client-runtime/state/usage";
-import { AuthProvidersManageScope } from "@t3tools/contracts/auth";
-import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { providerClients } from "@aterus/client-runtime/provider-clients";
+import { runAtomCommand } from "@aterus/client-runtime/state/runtime";
+import { resetCreditFailureText } from "@aterus/client-runtime/state/usage";
+import { AuthProvidersManageScope } from "@aterus/contracts/auth";
+import { EnvironmentId } from "@aterus/contracts/baseSchemas";
 import type {
   ProviderConsumeResetCreditInput,
   ProviderConsumeResetCreditOutcome,
   ServerProviderResetCredits,
-} from "@t3tools/contracts/providerUsageLimits";
+} from "@aterus/contracts/providerUsageLimits";
 import {
   collectLimitAccounts,
   collectLimitPools,
@@ -16,8 +16,8 @@ import {
   remainingPercent,
   usageLimitDisplayPercent,
   type ResetCreditChoice,
-} from "@t3tools/shared/usageLimits";
-import { resetCreditChoices } from "@t3tools/shared/usageLimitsCopy";
+} from "@aterus/shared/usageLimits";
+import { resetCreditChoices } from "@aterus/shared/usageLimitsCopy";
 import { msg } from "gt-i18n";
 import { type ReactNode, useState } from "react";
 import { useRoute } from "nitro-ui-navigation";

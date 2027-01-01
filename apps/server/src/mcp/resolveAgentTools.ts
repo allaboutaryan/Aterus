@@ -5,20 +5,20 @@ import {
   type ResolvedMcpServer,
   type ThreadToolOverrides,
   mcpServerTransportSummary,
-} from "@t3tools/contracts/agentTools";
-import type { ProjectId } from "@t3tools/contracts/baseSchemas";
-import type { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
-import type { ServerProvider } from "@t3tools/contracts/server";
-import type { ServerSettings } from "@t3tools/contracts/settings";
+} from "@aterus/contracts/agentTools";
+import type { ProjectId } from "@aterus/contracts/baseSchemas";
+import type { ProviderInstanceId } from "@aterus/contracts/providerInstance";
+import type { ServerProvider } from "@aterus/contracts/server";
+import type { ServerSettings } from "@aterus/contracts/settings";
 import {
   applyThreadToolOverrides,
   isSkillDisabled,
   isT3McpServer,
   mcpServerStartsEagerly,
-} from "@t3tools/shared/agentTools";
-import { resolveProjectSettings } from "@t3tools/shared/projectSettings";
+} from "@aterus/shared/agentTools";
+import { resolveProjectSettings } from "@aterus/shared/projectSettings";
 
-import type { McpProviderSessionTools } from "@t3tools/provider-core/server/mcpSession";
+import type { McpProviderSessionTools } from "@aterus/provider-core/server/mcpSession";
 
 /**
  * A thread's tools from secret-materialized settings: project overrides, then
@@ -44,7 +44,7 @@ export function resolveAgentTools(
         : {}),
     }))
     .toSorted((left, right) => left.name.localeCompare(right.name));
-  // A server T3 itself gives the agent has its own switch; the list only reaches the agent's own.
+  // A server Aterus itself gives the agent has its own switch; the list only reaches the agent's own.
   const agentServersOff = settings.disabledAgentMcpServers.filter(
     (name) => !isT3McpServer(settings, name),
   );
@@ -76,7 +76,7 @@ const byName = (left: { readonly name: string }, right: { readonly name: string 
 /**
  * What a thread's sessions get, for a client to show. Skills come from the
  * providers' own scans; one a provider's config already turns off is left out,
- * since T3 can only add "off" rules.
+ * since Aterus can only add "off" rules.
  */
 export function listAgentTools(input: {
   readonly settings: ServerSettings;

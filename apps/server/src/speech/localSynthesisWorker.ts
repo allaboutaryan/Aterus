@@ -6,7 +6,7 @@ import {
   type AudioCppAlignedWord,
   type AudioCppAudio,
   type AudioCppSynthesisRequest,
-} from "@t3tools/audio-cpp";
+} from "@aterus/audio-cpp";
 import {
   ENCODE_SLICE_SAMPLES,
   mp3Kbps,
@@ -41,7 +41,7 @@ const workerArgs = () =>
     : ["--input-type=module", "-e", `const baseUrl = ${JSON.stringify(import.meta.url)};${entry}`];
 
 type Reply = {
-  readonly type: "t3-synthesis-reply";
+  readonly type: "aterus-synthesis-reply";
   readonly ok: boolean;
   readonly error?: string;
   readonly backend?: string;
@@ -104,12 +104,12 @@ function startWorker(options: WorkerOptions) {
   });
   child.on("message", (message: unknown) => {
     if (typeof message !== "object" || message === null || !("type" in message)) return;
-    if (message.type === "t3-synthesis-chunk") {
+    if (message.type === "aterus-synthesis-chunk") {
       if ("bytes" in message && message.bytes instanceof Uint8Array)
         receivers.bytes?.(message.bytes);
       return;
     }
-    if (message.type === "t3-synthesis-pcm") {
+    if (message.type === "aterus-synthesis-pcm") {
       if (
         "pcm" in message &&
         message.pcm instanceof Int16Array &&
@@ -129,7 +129,7 @@ function startWorker(options: WorkerOptions) {
         });
       return;
     }
-    if (message.type !== "t3-synthesis-reply") return;
+    if (message.type !== "aterus-synthesis-reply") return;
     const reply = message as Reply;
     const request = pending;
     pending = undefined;

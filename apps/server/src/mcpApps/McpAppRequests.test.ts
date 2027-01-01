@@ -5,11 +5,11 @@ import {
   ProviderThreadId,
   ThreadId,
   TurnItemId,
-} from "@t3tools/contracts/baseSchemas";
-import type { McpAppRequestError } from "@t3tools/contracts/mcpApps";
-import type { OrchestrationV2AppThread } from "@t3tools/contracts/orchestrationV2";
-import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
-import * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
+} from "@aterus/contracts/baseSchemas";
+import type { McpAppRequestError } from "@aterus/contracts/mcpApps";
+import type { OrchestrationV2AppThread } from "@aterus/contracts/orchestrationV2";
+import { ProviderDriverKind, ProviderInstanceId } from "@aterus/contracts/providerInstance";
+import * as ProviderAdapter from "@aterus/provider-core/server/ProviderAdapter";
 import { assert, describe, it } from "@effect/vitest";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
@@ -74,7 +74,7 @@ const appItem = makeTurnItem(threadId, itemId, now, {
   completedAt: null,
   toolName: "weather.get_weather",
   input: {},
-  output: { t3McpApp: app },
+  output: { aterusMcpApp: app },
 });
 
 const makeAdapter = (

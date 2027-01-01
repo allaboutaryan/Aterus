@@ -1,4 +1,4 @@
-import type { WrappedReport } from "@t3tools/shared/wrappedReport";
+import type { WrappedReport } from "@aterus/shared/wrappedReport";
 
 import { clamp } from "./stage";
 

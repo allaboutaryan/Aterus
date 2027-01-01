@@ -1,4 +1,4 @@
-import { inlineCodeFileLinkRegexFor } from "@t3tools/shared/markdownLinks";
+import { inlineCodeFileLinkRegexFor } from "@aterus/shared/markdownLinks";
 import { describe, expect, it } from "vite-plus/test";
 
 import {
@@ -17,7 +17,7 @@ const replies = {
     "See https://github.com/pingdotgg/t3code/pull/1 or `src/index.ts:42` for **details**.",
     "A bare path /Users/me/project/src/app.ts and a Windows one `C:\\work\\file.ts` too.",
     "### Heading",
-    "Final paragraph with `inline code` and a [link](<C:\\work\\.t3\\a.ts>).",
+    "Final paragraph with `inline code` and a [link](<C:\\work\\.aterus\\a.ts>).",
   ].join("\n\n"),
   "lists, quotes and fences": [
     "1. First item with `src/a.ts`\n2. Second item\n\n   Loose paragraph inside item two.",
@@ -34,7 +34,7 @@ const replies = {
   "right-to-left text and script punctuation": [
     "Hello world and **bold** text.",
     "مرحبا بالعالم هذا نص عربي طويل مع English words and `src/app.ts`.",
-    "参考链接：https://github.com/pingdotgg/t3code。",
+    "参考链接：https://github.com/allaboutaryan/Aterus。",
   ].join("\n\n"),
   "math and a link definition": [
     "Inline math $a+b$ and https://example.com/price/$5.",

@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
-import { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
-import type { ThreadPullRequestLink } from "@t3tools/contracts/threadPullRequest";
-import { COMPOSER_CONTEXT_CLIPBOARD_MIME } from "@t3tools/shared/composerContextClipboard";
+import { EnvironmentId, ThreadId } from "@aterus/contracts/baseSchemas";
+import type { ThreadPullRequestLink } from "@aterus/contracts/threadPullRequest";
+import { COMPOSER_CONTEXT_CLIPBOARD_MIME } from "@aterus/shared/composerContextClipboard";
 
 import { toastManager } from "../components/ui/toast";
 import { copyActiveReference, resolveActiveReferenceCopyTarget } from "../lib/copyThreadReference";
@@ -36,7 +36,7 @@ describe("writeTextToClipboard", () => {
     const items = write.mock.calls[0]![0] as Array<{ data: Record<string, Blob> }>;
     const html = await items[0]!.data["text/html"]!.text();
     expect(html).toContain(rich);
-    expect(html).toContain("data-t3-context-fragment=");
+    expect(html).toContain("data-aterus-context-fragment=");
   });
 });
 
@@ -78,7 +78,7 @@ describe("resolveActiveReferenceCopyTarget", () => {
   };
   const linkedPr: ThreadPullRequestLink = {
     host: "github.com",
-    repository: "pingdotgg/t3code",
+    repository: "allaboutaryan/Aterus",
     number: 99,
     url: "https://github.com/pingdotgg/t3code/pull/99",
     source: "manual",
@@ -144,7 +144,7 @@ describe("resolveActiveReferenceCopyTarget", () => {
           id: "pull-request:github.com:pingdotgg/t3code#14",
           kind: "pull-request",
           projectId: "proj-1",
-          repository: "pingdotgg/t3code",
+          repository: "allaboutaryan/Aterus",
           number: 14,
         },
         pullRequestUrl: null,

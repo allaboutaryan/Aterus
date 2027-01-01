@@ -1,5 +1,5 @@
 // apps/mobile's src/lib/highlights.ts, reduced to the tokenizer the review diff uses.
-import { T3Highlights } from "app-t3highlights";
+import { AterusHighlights } from "app-t3highlights";
 
 import { highlightLanguageId } from "./highlightLanguage.ts";
 import { HIGHLIGHTS_THEME_STYLES } from "./highlights.generated.ts";
@@ -17,12 +17,12 @@ const LINE_END = 0xffffffff;
 // thousands of native text runs.
 const MAX_HIGHLIGHTED_LINE_LENGTH = 1_000;
 
-// @pierre/highlights compiled to native code (Modules/T3Highlights) on iOS and Android.
-let nativeHighlights: T3Highlights | null | undefined;
-function highlighter(): T3Highlights | null {
+// @pierre/highlights compiled to native code (Modules/AterusHighlights) on iOS and Android.
+let nativeHighlights: AterusHighlights | null | undefined;
+function highlighter(): AterusHighlights | null {
   if (nativeHighlights === undefined) {
     try {
-      nativeHighlights = new T3Highlights();
+      nativeHighlights = new AterusHighlights();
     } catch {
       nativeHighlights = null;
     }

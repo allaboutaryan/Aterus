@@ -10,18 +10,18 @@ import {
   isAccessSettingSaving,
   tunnelOffQuestion,
   tunnelProblems,
-} from "@t3tools/client-runtime/access-settings";
-import type { AccessEnvironment } from "@t3tools/client-runtime/access-matrix";
+} from "@aterus/client-runtime/access-settings";
+import type { AccessEnvironment } from "@aterus/client-runtime/access-matrix";
 import {
   createCloudLinkCommands,
   createCloudLinkStateAtom,
   requireRelayClient,
-} from "@t3tools/client-runtime/cloud-link";
-import { environmentWriteFailure } from "@t3tools/client-runtime/environment-matrix";
-import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
-import { managedRelaySessionAtom } from "@t3tools/client-runtime/relay";
-import { scopedSwitch } from "@t3tools/client-runtime/scoped-switch";
-import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+} from "@aterus/client-runtime/cloud-link";
+import { environmentWriteFailure } from "@aterus/client-runtime/environment-matrix";
+import { errorDisplayMessage } from "@aterus/client-runtime/errors";
+import { managedRelaySessionAtom } from "@aterus/client-runtime/relay";
+import { scopedSwitch } from "@aterus/client-runtime/scoped-switch";
+import type { EnvironmentId } from "@aterus/contracts/baseSchemas";
 import * as Effect from "effect/Effect";
 import { msg } from "gt-i18n";
 import { type ReactNode, useEffect } from "react";
@@ -42,7 +42,7 @@ import { useIsFocused } from "../../lib/screenState.ts";
 import { GroupedSection } from "../../ui/Grouped.tsx";
 import { ScopedToggleRow } from "./controls.tsx";
 import { MatrixListRow } from "./EnvironmentMatrix.tsx";
-import { openAccount } from "./T3ConnectProfilePage.tsx";
+import { openAccount } from "./AterusConnectProfilePage.tsx";
 
 const linkStateAtom = createCloudLinkStateAtom(connectionAtomRuntime);
 
@@ -147,7 +147,7 @@ export function AccessSettingsSection(props: {
             key={environmentId}
             leading={<Icon name="exclamationmark.triangle" size={22} color={theme.icon} />}
             oneLine
-            title={m(msg("Couldn't check T3 Connect"))}
+            title={m(msg("Couldn't check Aterus Connect"))}
             note={{
               tone: "muted",
               text: linkFailure.retrying ? m(msg("Checking…")) : label,
@@ -173,7 +173,7 @@ async function explainProblem(problem: ReturnType<typeof tunnelProblems>[number]
 
 async function explainFailure(environmentId: EnvironmentId, error: unknown) {
   const pressed = await showAlert(
-    mNow(msg("Couldn't check T3 Connect")),
+    mNow(msg("Couldn't check Aterus Connect")),
     errorDisplayMessage(error, mNow) ?? mNow(msg("The environment request failed.")),
     [
       { title: mNow(msg("Close")), style: "cancel" },

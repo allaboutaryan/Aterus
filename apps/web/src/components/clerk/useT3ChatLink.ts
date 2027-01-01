@@ -1,8 +1,8 @@
-import { findErrorTraceId, thrownErrorMessage } from "@t3tools/client-runtime/errors";
+import { findErrorTraceId, thrownErrorMessage } from "@aterus/client-runtime/errors";
 import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
-} from "@t3tools/client-runtime/state/runtime";
+} from "@aterus/client-runtime/state/runtime";
 import { type M, msg, useMessages } from "gt-react";
 import { useState } from "react";
 
@@ -32,7 +32,7 @@ function reportFailure(title: string, cause: unknown, m: M) {
   });
 }
 
-/** Starts and removes the T3 Chat link that raises the T3 Connect tunnel cap. */
+/** Starts and removes the Aterus Chat link that raises the Aterus Connect tunnel cap. */
 export function useT3ChatLink() {
   const m = useMessages();
   const linkState = useManagedRelayT3ChatLink();
@@ -69,7 +69,7 @@ export function useT3ChatLink() {
       setLinkUrl(null);
       linkState.refresh();
     } else if (!isAtomCommandInterrupted(result)) {
-      reportFailure(m(msg("Could not unlink T3 Chat")), squashAtomCommandFailure(result), m);
+      reportFailure(m(msg("Could not unlink Aterus Chat")), squashAtomCommandFailure(result), m);
     }
     setPending(null);
   };

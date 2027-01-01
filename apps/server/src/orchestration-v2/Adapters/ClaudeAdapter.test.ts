@@ -35,37 +35,37 @@ import {
   RunId,
   ScheduledTaskId,
   ThreadId,
-} from "@t3tools/contracts/baseSchemas";
+} from "@aterus/contracts/baseSchemas";
 import {
   ChatAttachmentId,
   ChatFileAttachment,
   ChatImageAttachment,
   type ChatAttachment,
-} from "@t3tools/contracts/chatAttachment";
-import type { ModelSelection } from "@t3tools/contracts/modelSelection";
+} from "@aterus/contracts/chatAttachment";
+import type { ModelSelection } from "@aterus/contracts/modelSelection";
 import {
   type OrchestrationV2AppThread,
   type OrchestrationV2PendingBackgroundTask,
   OrchestrationV2ProviderThread,
-} from "@t3tools/contracts/orchestrationV2";
-import { ProviderDriverKind } from "@t3tools/contracts/providerInstance";
-import { ClaudeSettings } from "@t3tools/contracts/settings";
-import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
-import * as McpProviderSessions from "@t3tools/provider-core/server/McpProviderSessions";
-import * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
-import type * as ProviderContinuationRequests from "@t3tools/provider-core/server/ProviderContinuationRequests";
-import * as ProviderEventLoggers from "@t3tools/provider-core/server/ProviderEventLoggers";
-import { makeProviderFailure } from "@t3tools/provider-core/server/failure";
-import type * as McpProviderSession from "@t3tools/provider-core/server/mcpSession";
+} from "@aterus/contracts/orchestrationV2";
+import { ProviderDriverKind } from "@aterus/contracts/providerInstance";
+import { ClaudeSettings } from "@aterus/contracts/settings";
+import * as IdAllocator from "@aterus/provider-core/server/IdAllocator";
+import * as McpProviderSessions from "@aterus/provider-core/server/McpProviderSessions";
+import * as ProviderAdapter from "@aterus/provider-core/server/ProviderAdapter";
+import type * as ProviderContinuationRequests from "@aterus/provider-core/server/ProviderContinuationRequests";
+import * as ProviderEventLoggers from "@aterus/provider-core/server/ProviderEventLoggers";
+import { makeProviderFailure } from "@aterus/provider-core/server/failure";
+import type * as McpProviderSession from "@aterus/provider-core/server/mcpSession";
 import {
-  T3_CODE_BROWSER_TOOL_INSTRUCTIONS,
-  T3_CODE_DEVICE_TOOL_INSTRUCTIONS_WITH_TOOL_SEARCH,
-} from "@t3tools/provider-core/server/orchestrationInstructions";
-import * as AdapterHarness from "@t3tools/provider-testing/adapterHarness";
-import * as HostProcess from "@t3tools/shared/HostProcess";
-import { formatClaudeResumeCompactionQuestion } from "@t3tools/shared/claudeCompaction";
-import { backgroundWorkHoldsCompletion } from "@t3tools/shared/orchestrationV2PendingBackgroundWork";
-import { mcpAppFromToolItem, toolOutputImages } from "@t3tools/shared/toolOutput";
+  ATERUS_CODE_BROWSER_TOOL_INSTRUCTIONS,
+  ATERUS_CODE_DEVICE_TOOL_INSTRUCTIONS_WITH_TOOL_SEARCH,
+} from "@aterus/provider-core/server/orchestrationInstructions";
+import * as AdapterHarness from "@aterus/provider-testing/adapterHarness";
+import * as HostProcess from "@aterus/shared/HostProcess";
+import { formatClaudeResumeCompactionQuestion } from "@aterus/shared/claudeCompaction";
+import { backgroundWorkHoldsCompletion } from "@aterus/shared/orchestrationV2PendingBackgroundWork";
+import { mcpAppFromToolItem, toolOutputImages } from "@aterus/shared/toolOutput";
 import * as Tool from "effect/ai/Tool";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
@@ -230,7 +230,7 @@ const savedClaudeHome = Effect.fn("ClaudeAdapter.test.savedClaudeHome")(function
 ) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  const configDir = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t3-claude-saved-" });
+  const configDir = yield* fileSystem.makeTempDirectoryScoped({ prefix: "aterus-claude-saved-" });
   const projectDir = path.join(configDir, "projects", "-workspace");
   yield* fileSystem.makeDirectory(projectDir, { recursive: true });
   for (const nativeId of nativeIds) {
@@ -249,7 +249,7 @@ const makeClaudeHarness = Effect.fn("ClaudeAdapter.test.makeHarness")(function* 
   const path = yield* Path.Path;
   const random = yield* SecureRandom.SecureRandom;
   const idAllocator = yield* IdAllocator.IdAllocatorV2;
-  const attachmentsDir = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t3-claude-v2-" });
+  const attachmentsDir = yield* fileSystem.makeTempDirectoryScoped({ prefix: "aterus-claude-v2-" });
   const fake = yield* makeFakeClaudeQueryRunner({
     sessionId: NATIVE_SESSION,
     manual: true,
@@ -875,8 +875,8 @@ describe("ClaudeAdapter query policy, launch args, MCP config & redaction", () =
     assert.deepEqual(queryPolicy, expected as ClaudeAdapter.ClaudeRuntimeQueryPolicy);
   });
 
-  const T3_MCP_SERVERS = {
-    "t3-code": {
+  const ATERUS_MCP_SERVERS = {
+    "aterus-code": {
       type: "http",
       url: "http://127.0.0.1:43123/mcp",
       headers: { Authorization: "Bearer secret-claude-token" },
@@ -884,7 +884,7 @@ describe("ClaudeAdapter query policy, launch args, MCP config & redaction", () =
     },
   } as const;
 
-  it("pre-approves only read-only t3-code tools in a read-only sandbox and matches toolkit annotations", () => {
+  it("pre-approves only read-only aterus-code tools in a read-only sandbox and matches toolkit annotations", () => {
     const mcpSession = makeMcpSession(ThreadId.make("thread-claude-mcp-read-only"));
     const overrides = ClaudeAdapter.claudeMcpQueryOverrides({
       mcpSession,
@@ -896,7 +896,7 @@ describe("ClaudeAdapter query policy, launch args, MCP config & redaction", () =
         ...ClaudeAdapter.CLAUDE_READ_ONLY_ALLOWED_TOOLS,
         ...ClaudeAdapter.CLAUDE_READ_ONLY_T3_MCP_ALLOWED_TOOLS,
       ],
-      mcpServers: T3_MCP_SERVERS,
+      mcpServers: ATERUS_MCP_SERVERS,
     });
     assert.isFalse(overrides.allowedTools?.includes(ClaudeAdapter.CLAUDE_T3_MCP_TOOL_WILDCARD));
 
@@ -913,10 +913,10 @@ describe("ClaudeAdapter query policy, launch args, MCP config & redaction", () =
       ...Object.values(MessageToolkit.tools),
     ]
       .filter((tool) => Context.get(tool.annotations, Tool.Readonly))
-      .map((tool) => `mcp__t3-code__${tool.name}`)
+      .map((tool) => `mcp__aterus-code__${tool.name}`)
       .sort();
     // regression: #32022 Claude Plan mode asks before every non-read-only MCP call
-    assert.include(readOnlyToolNames, "mcp__t3-code__t3_background_wait");
+    assert.include(readOnlyToolNames, "mcp__aterus-code__t3_background_wait");
     assert.deepEqual(
       [...ClaudeAdapter.CLAUDE_READ_ONLY_T3_MCP_ALLOWED_TOOLS].sort(),
       readOnlyToolNames,
@@ -965,7 +965,7 @@ describe("ClaudeAdapter query policy, launch args, MCP config & redaction", () =
     assert.equal(keyFor("/repos/api"), keyFor("/repos/api"));
   });
 
-  it("adds user servers and skill switches next to t3-code, and reopens when they change", () => {
+  it("adds user servers and skill switches next to aterus-code, and reopens when they change", () => {
     const threadId = ThreadId.make("thread-claude-user-tools");
     const mcpSession = makeMcpSession(threadId, {
       tools: {
@@ -1019,7 +1019,7 @@ describe("ClaudeAdapter query policy, launch args, MCP config & redaction", () =
           headers: {},
           oauth: { clientId: "client-id", clientSecret: "client-secret" },
         },
-        ...T3_MCP_SERVERS,
+        ...ATERUS_MCP_SERVERS,
       },
       sdkSettings: {
         skillOverrides: { "grill-me": "off" },
@@ -1062,7 +1062,7 @@ describe("ClaudeAdapter query policy, launch args, MCP config & redaction", () =
     assert.equal(systemPrompt.preset, "claude_code");
     assert.include(systemPrompt.append ?? "", "Use `delegate_task`");
     assert.include(systemPrompt.append ?? "", "call `t3_background_wait`");
-    assert.notInclude(systemPrompt.append ?? "", "## T3 Code devices");
+    assert.notInclude(systemPrompt.append ?? "", "## Aterus devices");
 
     const logged = ClaudeAdapter.loggedClaudeQueryOptions(options);
     assert.equal(logged.hasMcpServers, true);
@@ -1089,7 +1089,9 @@ describe("ClaudeAdapter query policy, launch args, MCP config & redaction", () =
         resume: false,
         cwd: "/workspace",
         ...(input.mcp
-          ? { mcpServers: { "t3-code": { type: "http" as const, url: "http://127.0.0.1/mcp" } } }
+          ? {
+              mcpServers: { "aterus-code": { type: "http" as const, url: "http://127.0.0.1/mcp" } },
+            }
           : {}),
         deviceToolsAvailable: input.deviceToolsAvailable,
         browserToolsAvailable: input.browserToolsAvailable ?? false,
@@ -1119,7 +1121,7 @@ describe("ClaudeAdapter query policy, launch args, MCP config & redaction", () =
       {
         hookSpecificOutput: {
           hookEventName: "SubagentStart",
-          additionalContext: T3_CODE_DEVICE_TOOL_INSTRUCTIONS_WITH_TOOL_SEARCH,
+          additionalContext: ATERUS_CODE_DEVICE_TOOL_INSTRUCTIONS_WITH_TOOL_SEARCH,
         },
       },
     ]);
@@ -1131,9 +1133,9 @@ describe("ClaudeAdapter query policy, launch args, MCP config & redaction", () =
             hookSpecificOutput: {
               hookEventName: "SubagentStart",
               additionalContext: [
-                `${T3_CODE_BROWSER_TOOL_INSTRUCTIONS.trim()} ${NOT_INSTALLED_BROWSER_RULE}`,
+                `${ATERUS_CODE_BROWSER_TOOL_INSTRUCTIONS.trim()} ${NOT_INSTALLED_BROWSER_RULE}`,
                 ...(deviceToolsAvailable
-                  ? [T3_CODE_DEVICE_TOOL_INSTRUCTIONS_WITH_TOOL_SEARCH]
+                  ? [ATERUS_CODE_DEVICE_TOOL_INSTRUCTIONS_WITH_TOOL_SEARCH]
                   : []),
               ].join("\n\n"),
             },
@@ -1159,12 +1161,14 @@ describe("ClaudeAdapter query policy, launch args, MCP config & redaction", () =
   });
 
   it.effect(
-    "sends append launch arguments after T3 instructions and merges --settings with user tools",
+    "sends append launch arguments after Aterus instructions and merges --settings with user tools",
     () =>
       Effect.gen(function* () {
         const fileSystem = yield* FileSystem.FileSystem;
-        const cwd = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t3-claude-append-cwd-" });
-        const home = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t3-claude-home-" });
+        const cwd = yield* fileSystem.makeTempDirectoryScoped({
+          prefix: "aterus-claude-append-cwd-",
+        });
+        const home = yield* fileSystem.makeTempDirectoryScoped({ prefix: "aterus-claude-home-" });
         yield* fileSystem.writeFileString(NodePath.join(cwd, "rules.md"), "File sentinel\n");
         yield* fileSystem.makeDirectory(NodePath.join(home, ".claude"));
         yield* fileSystem.writeFileString(
@@ -1213,7 +1217,7 @@ describe("ClaudeAdapter query policy, launch args, MCP config & redaction", () =
         assert.isUndefined(appended.extraArgs?.["append-system-prompt-file"]);
         assert.equal(appended.extraArgs?.["system-prompt"], "Replacement");
 
-        // regression: #15073 --settings merges beneath T3's settings and user tools
+        // regression: #15073 --settings merges beneath Aterus's settings and user tools
         const merged = yield* openWith(
           `--settings '{"skillOverrides":{"lint":"off"},"showThinkingSummaries":false}'`,
           true,
@@ -1251,7 +1255,7 @@ describe("ClaudeAdapter query policy, launch args, MCP config & redaction", () =
   ] as const)("fails before opening Claude for %s", ([launchArgs, expectedMessage]) =>
     Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
-      const cwd = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t3-claude-bad-arg-" });
+      const cwd = yield* fileSystem.makeTempDirectoryScoped({ prefix: "aterus-claude-bad-arg-" });
       const h = yield* makeClaudeHarness({
         settings: { ...DEFAULT_CLAUDE_SETTINGS, launchArgs },
         runtimePolicy: { cwd },
@@ -1272,7 +1276,9 @@ describe("ClaudeAdapter query policy, launch args, MCP config & redaction", () =
     () =>
       Effect.gen(function* () {
         const fileSystem = yield* FileSystem.FileSystem;
-        const cwd = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t3-claude-gate-cwd-" });
+        const cwd = yield* fileSystem.makeTempDirectoryScoped({
+          prefix: "aterus-claude-gate-cwd-",
+        });
         const log: Array<string> = [];
         const h = yield* makeClaudeHarness({
           runtimePolicy: { cwd },
@@ -1369,7 +1375,7 @@ describe("ClaudeAdapter query policy, launch args, MCP config & redaction", () =
         });
         return child;
       };
-      const t3McpServer = {
+      const aterusMcpServer = {
         type: "http" as const,
         url: "http://127.0.0.1:43123/mcp",
         headers: { Authorization: "Bearer dummy-mcp-credential" },
@@ -1388,11 +1394,11 @@ describe("ClaudeAdapter query policy, launch args, MCP config & redaction", () =
           ...ClaudeAdapter.makeClaudeQueryOptions({
             modelSelection: CLAUDE_TEST_MODEL_SELECTION,
             nativeThreadId: "native-thread-claude-mcp-channel",
-            title: "Existing T3 title",
+            title: "Existing Aterus title",
             resume: false,
             cwd: null,
             environment: { PATH: "/usr/bin" },
-            mcpServers: { "t3-code": t3McpServer, tracker: retry },
+            mcpServers: { "aterus-code": aterusMcpServer, tracker: retry },
           }),
           pathToClaudeCodeExecutable: "/opt/claude/cli.js",
           spawnClaudeCodeProcess: spawn,
@@ -1401,11 +1407,11 @@ describe("ClaudeAdapter query policy, launch args, MCP config & redaction", () =
       yield* session.close;
       assert.deepInclude(controlRequests, {
         subtype: "mcp_set_servers",
-        servers: { "t3-code": t3McpServer },
+        servers: { "aterus-code": aterusMcpServer },
       });
       assert.deepInclude(
         controlRequests.find((r) => Reflect.get(r, "subtype") === "initialize"),
-        { title: "Existing T3 title", mcpServers: { tracker: retry } },
+        { title: "Existing Aterus title", mcpServers: { tracker: retry } },
       );
       const spawned = encodeJsonString(spawns);
       assert.notInclude(spawned, "--title");
@@ -1440,7 +1446,7 @@ describe("ClaudeAdapter query policy, launch args, MCP config & redaction", () =
       expectedSessionId: "native-session-identity",
     },
     {
-      name: "resumes an imported native session on its first T3 turn",
+      name: "resumes an imported native session on its first Aterus turn",
       ordinal: 1,
       nativeThreadHasTurns: false,
       imported: "imported-native-session",
@@ -1454,7 +1460,9 @@ describe("ClaudeAdapter query policy, launch args, MCP config & redaction", () =
         const fileSystem = yield* FileSystem.FileSystem;
         const path = yield* Path.Path;
         const idAllocator = yield* IdAllocator.IdAllocatorV2;
-        const configDir = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t3-claude-id-" });
+        const configDir = yield* fileSystem.makeTempDirectoryScoped({
+          prefix: "aterus-claude-id-",
+        });
         if (imported !== undefined) {
           // An unreadable copy in another project must not hide the readable one.
           yield* fileSystem.makeDirectory(
@@ -1515,7 +1523,9 @@ describe("ClaudeAdapter query policy, launch args, MCP config & redaction", () =
       Effect.gen(function* () {
         const fileSystem = yield* FileSystem.FileSystem;
         const path = yield* Path.Path;
-        const configDir = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t3-claude-empty-" });
+        const configDir = yield* fileSystem.makeTempDirectoryScoped({
+          prefix: "aterus-claude-empty-",
+        });
         const projectDir = path.join(configDir, "projects", "-workspace");
         yield* fileSystem.makeDirectory(projectDir, { recursive: true });
         yield* fileSystem.writeFileString(
@@ -1606,7 +1616,7 @@ describe("ClaudeAdapter query policy, launch args, MCP config & redaction", () =
       Effect.gen(function* () {
         const fileSystem = yield* FileSystem.FileSystem;
         const configDir = yield* fileSystem.makeTempDirectoryScoped({
-          prefix: "t3-claude-other-home-",
+          prefix: "aterus-claude-other-home-",
         });
         const h = yield* makeClaudeHarness({
           environment: { CLAUDE_CONFIG_DIR: configDir },
@@ -2057,8 +2067,10 @@ describe("ClaudeAdapter approvals, permissions, settings restrictions & plan mod
     Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
-      const home = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t3-claude-remote-" });
-      const cwd = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t3-claude-remote-cwd-" });
+      const home = yield* fileSystem.makeTempDirectoryScoped({ prefix: "aterus-claude-remote-" });
+      const cwd = yield* fileSystem.makeTempDirectoryScoped({
+        prefix: "aterus-claude-remote-cwd-",
+      });
       const remoteFile = path.join(home, "remote-settings.json");
       const openWith = (launchArgs = "") =>
         Effect.scoped(
@@ -2271,7 +2283,7 @@ describe("ClaudeAdapter approvals, permissions, settings restrictions & plan mod
         const fileSystem = yield* FileSystem.FileSystem;
         const path = yield* Path.Path;
         const home = yield* fileSystem.makeTempDirectoryScoped({
-          prefix: "t3-claude-policy-home-",
+          prefix: "aterus-claude-policy-home-",
         });
         yield* fileSystem.makeDirectory(path.join(home, "profile"));
         yield* fileSystem.writeFileString(
@@ -2296,7 +2308,9 @@ describe("ClaudeAdapter approvals, permissions, settings restrictions & plan mod
         assert.deepEqual(calls[0]?.settingSources, ["project", "local"]);
 
         // Missing custom settings is benign; unreadable dir, malformed JSON, or transient resolver failure downgrades only that turn.
-        const failHome = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t3-claude-pfail-" });
+        const failHome = yield* fileSystem.makeTempDirectoryScoped({
+          prefix: "aterus-claude-pfail-",
+        });
         const settingsFile = path.join(failHome, "settings.json");
         const openFailHome = Effect.scoped(
           Effect.gen(function* () {
@@ -2345,7 +2359,7 @@ describe("ClaudeAdapter approvals, permissions, settings restrictions & plan mod
       Effect.gen(function* () {
         const fileSystem = yield* FileSystem.FileSystem;
         const path = yield* Path.Path;
-        const home = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t3-claude-chrome-" });
+        const home = yield* fileSystem.makeTempDirectoryScoped({ prefix: "aterus-claude-chrome-" });
         const cwd = path.join(home, "project");
         yield* fileSystem.makeDirectory(path.join(cwd, ".claude"), { recursive: true });
         yield* fileSystem.writeFileString(
@@ -2777,7 +2791,7 @@ describe("ClaudeAdapter approvals, permissions, settings restrictions & plan mod
         wakeTurnInit,
         F.assistantToolUse({ id: toolUseID, name: toolName, input: toolInput }),
       ]);
-      // Claude asks before T3 opens the run.
+      // Claude asks before Aterus opens the run.
       const answer = yield* h.claude
         .requestToolPermission({ toolName, toolInput, toolUseID })
         .pipe(Effect.forkScoped);
@@ -2791,7 +2805,7 @@ describe("ClaudeAdapter approvals, permissions, settings restrictions & plan mod
       );
       const turn = h.lastProviderTurn();
       assert.equal(request.providerTurnId, turn.id);
-      // T3 stores a turn's request only after it knows the turn.
+      // Aterus stores a turn's request only after it knows the turn.
       const events = h.harness.events();
       assert.isBelow(
         events.findIndex(
@@ -2909,7 +2923,7 @@ describe("ClaudeAdapter attachments, native fork & background compaction", () =>
         const fileSystem = yield* FileSystem.FileSystem;
         const path = yield* Path.Path;
         const claudeHome = yield* fileSystem.makeTempDirectoryScoped({
-          prefix: "t3-claude-skills-",
+          prefix: "aterus-claude-skills-",
         });
         yield* fileSystem.makeDirectory(path.join(claudeHome, "skills", "implement"), {
           recursive: true,
@@ -3263,7 +3277,9 @@ describe("ClaudeAdapter attachments, native fork & background compaction", () =>
   it.effect("forks a session from its original directory after the workspace root changes", () =>
     Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
-      const configDir = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t3-claude-root-" });
+      const configDir = yield* fileSystem.makeTempDirectoryScoped({
+        prefix: "aterus-claude-root-",
+      });
       const sourceCursor = "aaaaaaaa-0000-4000-8000-000000000002";
       const projectDir = NodePath.join(configDir, "projects", "-old-workspace");
       yield* fileSystem.makeDirectory(projectDir, { recursive: true });
@@ -3613,7 +3629,7 @@ describe("ClaudeAdapter attachments, native fork & background compaction", () =>
       Effect.gen(function* () {
         const fileSystem = yield* FileSystem.FileSystem;
         const configDir = yield* fileSystem.makeTempDirectoryScoped({
-          prefix: "t3-claude-bg-cmp-",
+          prefix: "aterus-claude-bg-cmp-",
         });
         const sourceSessionId = "22222222-2222-4222-8222-222222222222";
         const projectDir = NodePath.join(configDir, "projects", "-workspace");
@@ -4016,7 +4032,7 @@ describe("ClaudeAdapter attachments, native fork & background compaction", () =>
     Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
       const configDir = yield* fileSystem.makeTempDirectoryScoped({
-        prefix: "t3-claude-bg-cmp-task-",
+        prefix: "aterus-claude-bg-cmp-task-",
       });
       const sourceSessionId = "33333333-3333-4333-8333-333333333333";
       const projectDir = NodePath.join(configDir, "projects", "-workspace");
@@ -4138,7 +4154,7 @@ describe("ClaudeAdapter attachments, native fork & background compaction", () =>
     Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
       const configDir = yield* fileSystem.makeTempDirectoryScoped({
-        prefix: "t3-claude-bg-cmp-notified-",
+        prefix: "aterus-claude-bg-cmp-notified-",
       });
       const sourceSessionId = "44444444-4444-4444-8444-444444444444";
       const projectDir = NodePath.join(configDir, "projects", "-workspace");
@@ -4279,7 +4295,9 @@ describe("ClaudeAdapter skills, steering & model/selection updates", () => {
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
-      const homePath = yield* fs.makeTempDirectoryScoped({ prefix: "t3-claude-skill-dispatch-" });
+      const homePath = yield* fs.makeTempDirectoryScoped({
+        prefix: "aterus-claude-skill-dispatch-",
+      });
       for (const [name, userOnly] of [
         ["interrogate", true],
         ["implement", true],
@@ -4324,7 +4342,9 @@ describe("ClaudeAdapter skills, steering & model/selection updates", () => {
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem;
         const path = yield* Path.Path;
-        const homePath = yield* fs.makeTempDirectoryScoped({ prefix: "t3-claude-skill-steer-" });
+        const homePath = yield* fs.makeTempDirectoryScoped({
+          prefix: "aterus-claude-skill-steer-",
+        });
         for (const name of ["full-send", "review"]) {
           const dir = path.join(homePath, "skills", name);
           yield* fs.makeDirectory(dir, { recursive: true });
@@ -4527,8 +4547,8 @@ describe("ClaudeAdapter skills, steering & model/selection updates", () => {
     }).pipe(Effect.provide(layerAdapterTest)),
   );
 
-  // regression: #63203 Claude Code reports T3's own move as "manually backgrounded by user"
-  it.effect("tells Claude that T3 can cause a move reported as backgrounded by the user", () =>
+  // regression: #63203 Claude Code reports Aterus's own move as "manually backgrounded by user"
+  it.effect("tells Claude that Aterus can cause a move reported as backgrounded by the user", () =>
     Effect.gen(function* () {
       const moves: Array<string> = [];
       const h = yield* makeClaudeHarness({
@@ -5120,7 +5140,9 @@ describe("ClaudeAdapter skills, steering & model/selection updates", () => {
     Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
-      const configDir = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t3-claude-stale-" });
+      const configDir = yield* fileSystem.makeTempDirectoryScoped({
+        prefix: "aterus-claude-stale-",
+      });
       const projectDir = path.join(configDir, "projects", "-workspace");
       yield* fileSystem.makeDirectory(projectDir, { recursive: true });
       const h = yield* makeClaudeHarness({ environment: { CLAUDE_CONFIG_DIR: configDir } });
@@ -5144,7 +5166,7 @@ describe("ClaudeAdapter skills, steering & model/selection updates", () => {
       yield* h.finishTurn();
 
       const promptUuid = h.claude.promptUuid(0);
-      const t3Turn =
+      const aterusTurn =
         entry("user", promptUuid, null, "Request 1") +
         entry("assistant", r1, promptUuid, [{ type: "text", text: "Working." }]) +
         entry("assistant", r2, r1, [{ type: "text", text: "Done." }]);
@@ -5162,7 +5184,7 @@ describe("ClaudeAdapter skills, steering & model/selection updates", () => {
           ? entry("user", promptUuid, null, "Request 1") +
             entry("assistant", r1, promptUuid, [{ type: "text", text: "Working." }])
           : mode === "bookkeeping"
-            ? t3Turn +
+            ? aterusTurn +
               line({ type: "system", subtype: "turn_duration", uuid: "sys-1", parentUuid: r2 }) +
               line({ type: "last-prompt", leafUuid: r2 }) +
               entry("assistant", "side-1", r2, [{ type: "text", text: "x" }], {
@@ -5171,7 +5193,7 @@ describe("ClaudeAdapter skills, steering & model/selection updates", () => {
               entry("user", "meta-1", r2, "Caveat", { isMeta: true }) +
               entry("user", "stop-1", r2, "[Request interrupted by user]") +
               encodeJsonString({ type: "user", uuid: "half-written", parentUuid: r2 }).slice(0, 30)
-            : t3Turn + external;
+            : aterusTurn + external;
       yield* fileSystem.writeFileString(
         path.join(projectDir, `${NATIVE_SESSION}.jsonl`),
         transcript,
@@ -5508,7 +5530,7 @@ describe("ClaudeAdapter MCP apps, startup status & elicitations", () => {
         runMcpAppTurn(undefined, "mcp__probe_server__refresh_weather", {
           content: "forged",
           structuredContent: {
-            t3McpApp: {
+            aterusMcpApp: {
               attachmentId: "forged-app",
               server: "probe.server",
               tool: "refresh_weather",
@@ -6047,7 +6069,7 @@ describe("ClaudeAdapter MCP apps, startup status & elicitations", () => {
         }).pipe(Effect.provide(layerAdapterTest)),
     );
 
-    it.effect("shows T3 Code's own recorded approval without server name and asks every time", () =>
+    it.effect("shows Aterus's own recorded approval without server name and asks every time", () =>
       Effect.gen(function* () {
         const h = yield* makeClaudeHarness();
         yield* h.startTurn("Push branch.");
@@ -6055,7 +6077,7 @@ describe("ClaudeAdapter MCP apps, startup status & elicitations", () => {
         const message = "Push tools and run this repository's hook file .husky/pre-push?";
         const pushHooks = { branch: "tools", files: [".husky/pre-push"], commands: [] };
         const own: ElicitationRequest = {
-          serverName: "t3-code",
+          serverName: "aterus-code",
           message,
           mode: "form",
           requestedSchema: { type: "object", properties: {} },
@@ -6083,7 +6105,7 @@ describe("ClaudeAdapter MCP apps, startup status & elicitations", () => {
         });
         assert.notProperty(card1.turnItem, "appName");
 
-        // Even if a client answers acceptForSession, T3 Code asks again next time.
+        // Even if a client answers acceptForSession, Aterus asks again next time.
         yield* h.runtime.respondToRuntimeRequest({
           requestId: req1.id,
           decision: "acceptForSession",
@@ -6106,16 +6128,16 @@ describe("ClaudeAdapter MCP apps, startup status & elicitations", () => {
           approved: false,
         });
 
-        // Unregistered server or unrecorded t3-code prompt shows server name without pushHooks.
+        // Unregistered server or unrecorded aterus-code prompt shows server name without pushHooks.
         const foreign = yield* h.claude
-          .requestElicitation({ ...own, serverName: "deploys", displayName: "T3 Code" })
+          .requestElicitation({ ...own, serverName: "deploys", displayName: "Aterus" })
           .pipe(Effect.forkScoped);
         const req3 = yield* h.harness.awaitRequest((r) => r.id !== req1.id && r.id !== req2.id);
         const card3 = yield* h.harness.awaitEventOf(
           "turn_item.updated",
-          (e) => e.turnItem.type === "approval_request" && e.turnItem.appName === "T3 Code",
+          (e) => e.turnItem.type === "approval_request" && e.turnItem.appName === "Aterus",
         );
-        assert.deepInclude(card3.turnItem, { prompt: message, appName: "T3 Code" });
+        assert.deepInclude(card3.turnItem, { prompt: message, appName: "Aterus" });
         assert.notProperty(card3.turnItem, "pushHooks");
         yield* h.runtime.respondToRuntimeRequest({ requestId: req3.id, decision: "decline" });
         yield* Fiber.join(foreign);
@@ -6130,7 +6152,7 @@ describe("ClaudeAdapter MCP apps, startup status & elicitations", () => {
           "turn_item.updated",
           (e) => e.turnItem.type === "approval_request" && e.turnItem.prompt === "Push tools?",
         );
-        assert.deepInclude(card4.turnItem, { prompt: "Push tools?", appName: "t3-code" });
+        assert.deepInclude(card4.turnItem, { prompt: "Push tools?", appName: "aterus-code" });
         assert.notProperty(card4.turnItem, "pushHooks");
         yield* h.runtime.respondToRuntimeRequest({ requestId: req4.id, decision: "decline" });
         yield* Fiber.join(unrecorded);
@@ -6702,7 +6724,7 @@ describe("ClaudeAdapter streaming, thinking, tool outputs, errors, usage & compa
       expectedCode: "api_error_400",
     },
     {
-      name: "HTTP 413, which T3 words itself",
+      name: "HTTP 413, which Aterus words itself",
       isError: true,
       result: "API Error: 413 Request Entity Too Large",
       apiErrorStatus: 413,
@@ -7346,8 +7368,10 @@ describe("ClaudeAdapter streaming, thinking, tool outputs, errors, usage & compa
     Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
-      const home = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t3-claude-compact-" });
-      const project = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t3-claude-compact-" });
+      const home = yield* fileSystem.makeTempDirectoryScoped({ prefix: "aterus-claude-compact-" });
+      const project = yield* fileSystem.makeTempDirectoryScoped({
+        prefix: "aterus-claude-compact-",
+      });
       if ("userSettings" in row && row.userSettings !== undefined) {
         yield* fileSystem.writeFileString(path.join(home, "settings.json"), row.userSettings);
       }
@@ -7820,7 +7844,7 @@ describe("ClaudeAdapter streaming, thinking, tool outputs, errors, usage & compa
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem;
         const path = yield* Path.Path;
-        const configDir = yield* fs.makeTempDirectoryScoped({ prefix: "t3-claude-tasks-" });
+        const configDir = yield* fs.makeTempDirectoryScoped({ prefix: "aterus-claude-tasks-" });
         const h = yield* makeClaudeHarness({
           environment: {
             CLAUDE_CONFIG_DIR: path.relative(CLAUDE_TEST_RUNTIME_POLICY.cwd ?? ".", configDir),
@@ -8025,7 +8049,9 @@ describe("ClaudeAdapter rollback", () => {
       Effect.gen(function* () {
         const fileSystem = yield* FileSystem.FileSystem;
         const path = yield* Path.Path;
-        const configDir = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t3-claude-rb-" });
+        const configDir = yield* fileSystem.makeTempDirectoryScoped({
+          prefix: "aterus-claude-rb-",
+        });
         let allocations = 0;
         const h = yield* makeClaudeHarness({
           environment: { CLAUDE_CONFIG_DIR: configDir },
@@ -10303,7 +10329,7 @@ describe("ClaudeAdapter background tasks, wakes, ScheduleWakeup, Monitor, Stop &
 
   // regression: #17531 a mod holding a tool behind a focused pane fails the turn; passive pane keeps running
   it.effect.each([
-    { label: "fails a turn whose mod requests focus for a pane T3 cannot show", focus: true },
+    { label: "fails a turn whose mod requests focus for a pane Aterus cannot show", focus: true },
     { label: "keeps a turn running beside a passive mod pane", focus: false },
   ] as const)("$label", ({ focus }) =>
     Effect.gen(function* () {
@@ -11589,7 +11615,7 @@ describe("ClaudeAdapter subagents, workflows & native goals", () => {
           return;
         }
 
-        // T3 stopped reading the owner's run, so the next wake shows the agent.
+        // Aterus stopped reading the owner's run, so the next wake shows the agent.
         assert.isUndefined(nested());
         yield* h.claude.emitAll([
           F.taskNotification({ taskId: "task-kept-outer", toolUseId: "toolu-kept-outer" }),
@@ -12102,7 +12128,7 @@ describe("ClaudeAdapter subagents, workflows & native goals", () => {
   const makeWorkflowHarness = (options: ClaudeHarnessOptions = {}) =>
     Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
-      const configDir = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t3-claude-wf-" });
+      const configDir = yield* fileSystem.makeTempDirectoryScoped({ prefix: "aterus-claude-wf-" });
       const transcriptDir = NodePath.join(configDir, "projects", "workflow");
       yield* fileSystem.makeDirectory(transcriptDir, { recursive: true });
       yield* fileSystem.writeFileString(

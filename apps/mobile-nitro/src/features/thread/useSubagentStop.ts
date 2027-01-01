@@ -1,15 +1,15 @@
 import { useAtomValue } from "@effect/atom-react";
-import { runAtomCommand } from "@t3tools/client-runtime/state/runtime";
+import { runAtomCommand } from "@aterus/client-runtime/state/runtime";
 import {
   resolveOverviewSubagentStopTarget,
   type OverviewSubagentStopTarget,
-} from "@t3tools/client-runtime/state/thread-subagents";
-import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
-import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
+} from "@aterus/client-runtime/state/thread-subagents";
+import { AuthOrchestrationOperateScope } from "@aterus/contracts/auth";
+import type { EnvironmentId, ThreadId } from "@aterus/contracts/baseSchemas";
 import type {
   OrchestrationV2Subagent,
   OrchestrationV2ThreadShell,
-} from "@t3tools/contracts/orchestrationV2";
+} from "@aterus/contracts/orchestrationV2";
 import * as Atom from "effect/reactivity/Atom";
 import { msg } from "gt-i18n";
 

@@ -1,9 +1,9 @@
-import { trimOptionalString as trimmed } from "@t3tools/source-control-core/server/pullRequestUtils";
+import { trimOptionalString as trimmed } from "@aterus/source-control-core/server/pullRequestUtils";
 import * as Cause from "effect/Cause";
 import * as Exit from "effect/Exit";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
-import { TrimmedNonEmptyString } from "@t3tools/contracts/baseSchemas";
+import { TrimmedNonEmptyString } from "@aterus/contracts/baseSchemas";
 import type {
   PullRequestActor,
   PullRequestCheck,
@@ -23,13 +23,13 @@ import type {
   PullRequestConversationThread,
   PullRequestReviewerCandidate,
   PullRequestState,
-} from "@t3tools/contracts/pullRequest";
-import { quoteGitPatchPath } from "@t3tools/shared/gitPatchPath";
-import { decodeJsonResult } from "@t3tools/shared/schemaJson";
+} from "@aterus/contracts/pullRequest";
+import { quoteGitPatchPath } from "@aterus/shared/gitPatchPath";
+import { decodeJsonResult } from "@aterus/shared/schemaJson";
 import type {
   ProviderCheck,
   ProviderChangeRequestWatchFingerprint,
-} from "@t3tools/source-control-core/server/PullRequestProvider";
+} from "@aterus/source-control-core/server/PullRequestProvider";
 
 /** Unknown pipeline or merge status values must not fail the whole payload. */
 const RawUserSchema = Schema.Struct({

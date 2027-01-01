@@ -14,45 +14,45 @@ import * as AcpError from "effect-acp/errors";
 import type * as AcpSchema from "effect-acp/schema";
 import type * as AcpCompat from "effect-acp/compat";
 
-const requestLogPath = process.env.T3_ACP_REQUEST_LOG_PATH;
-const listedAdditionalDirectory = process.env.T3_ACP_LIST_ADDITIONAL_DIRECTORY;
-const antigravityProfile = process.env.T3_ACP_ANTIGRAVITY === "1";
-const antigravityThoughtLevel = process.env.T3_ACP_ANTIGRAVITY_THOUGHT_LEVEL === "1";
+const requestLogPath = process.env.ATERUS_ACP_REQUEST_LOG_PATH;
+const listedAdditionalDirectory = process.env.ATERUS_ACP_LIST_ADDITIONAL_DIRECTORY;
+const antigravityProfile = process.env.ATERUS_ACP_ANTIGRAVITY === "1";
+const antigravityThoughtLevel = process.env.ATERUS_ACP_ANTIGRAVITY_THOUGHT_LEVEL === "1";
 const antigravityDefaultWithoutThoughtLevel =
-  process.env.T3_ACP_ANTIGRAVITY_DEFAULT_WITHOUT_THOUGHT_LEVEL === "1";
-const antigravityResumeThoughtLevel = process.env.T3_ACP_RESUME_THOUGHT_LEVEL;
-const emitForeignSessionUpdates = process.env.T3_ACP_EMIT_FOREIGN_SESSION_UPDATES === "1";
-const completeFirstPromptOnCancel = process.env.T3_ACP_COMPLETE_FIRST_PROMPT_ON_CANCEL === "1";
-const floodStderr = process.env.T3_ACP_FLOOD_STDERR === "1";
-const hangPromptForever = process.env.T3_ACP_HANG_PROMPT_FOREVER === "1";
-const agentVersion = process.env.T3_ACP_AGENT_VERSION ?? "0.0.0";
+  process.env.ATERUS_ACP_ANTIGRAVITY_DEFAULT_WITHOUT_THOUGHT_LEVEL === "1";
+const antigravityResumeThoughtLevel = process.env.ATERUS_ACP_RESUME_THOUGHT_LEVEL;
+const emitForeignSessionUpdates = process.env.ATERUS_ACP_EMIT_FOREIGN_SESSION_UPDATES === "1";
+const completeFirstPromptOnCancel = process.env.ATERUS_ACP_COMPLETE_FIRST_PROMPT_ON_CANCEL === "1";
+const floodStderr = process.env.ATERUS_ACP_FLOOD_STDERR === "1";
+const hangPromptForever = process.env.ATERUS_ACP_HANG_PROMPT_FOREVER === "1";
+const agentVersion = process.env.ATERUS_ACP_AGENT_VERSION ?? "0.0.0";
 const geminiApiKey = process.env.GEMINI_API_KEY;
-const failLoadSession = process.env.T3_ACP_FAIL_LOAD_SESSION === "1";
-const emitLoadReplay = process.env.T3_ACP_EMIT_LOAD_REPLAY === "1";
-const loadReplyDelayMs = Number(process.env.T3_ACP_LOAD_REPLY_DELAY_MS ?? "0");
-const rejectPromptUntilLoaded = process.env.T3_ACP_REJECT_PROMPT_UNTIL_LOADED === "1";
+const failLoadSession = process.env.ATERUS_ACP_FAIL_LOAD_SESSION === "1";
+const emitLoadReplay = process.env.ATERUS_ACP_EMIT_LOAD_REPLAY === "1";
+const loadReplyDelayMs = Number(process.env.ATERUS_ACP_LOAD_REPLY_DELAY_MS ?? "0");
+const rejectPromptUntilLoaded = process.env.ATERUS_ACP_REJECT_PROMPT_UNTIL_LOADED === "1";
 // JSON for the `data` of an "Internal error" response to `session/new`, as
 // Antigravity sends when its runtime cannot reach its local harness.
 const newSessionErrorData =
-  process.env.T3_ACP_NEW_SESSION_ERROR_DATA === undefined
+  process.env.ATERUS_ACP_NEW_SESSION_ERROR_DATA === undefined
     ? undefined
     : Schema.decodeSync(Schema.fromJsonString(Schema.Unknown))(
-        process.env.T3_ACP_NEW_SESSION_ERROR_DATA,
+        process.env.ATERUS_ACP_NEW_SESSION_ERROR_DATA,
       );
-const promptResponseText = process.env.T3_ACP_PROMPT_RESPONSE_TEXT;
-const initializeDelayMs = Number(process.env.T3_ACP_INITIALIZE_DELAY_MS ?? "0");
-const supportsSessionLifecycle = process.env.T3_ACP_SESSION_LIFECYCLE === "1";
-const supportsAcpMcp = process.env.T3_ACP_MCP_ACP === "1";
-const supportsHttpMcp = process.env.T3_ACP_MCP_HTTP === "1";
-const supportsV2Management = process.env.T3_ACP_V2_MANAGEMENT === "1";
-const failDeleteSession = process.env.T3_ACP_FAIL_DELETE_SESSION === "1";
-const advertisedAuthMethodId = process.env.T3_ACP_AUTH_METHOD_ID?.trim();
+const promptResponseText = process.env.ATERUS_ACP_PROMPT_RESPONSE_TEXT;
+const initializeDelayMs = Number(process.env.ATERUS_ACP_INITIALIZE_DELAY_MS ?? "0");
+const supportsSessionLifecycle = process.env.ATERUS_ACP_SESSION_LIFECYCLE === "1";
+const supportsAcpMcp = process.env.ATERUS_ACP_MCP_ACP === "1";
+const supportsHttpMcp = process.env.ATERUS_ACP_MCP_HTTP === "1";
+const supportsV2Management = process.env.ATERUS_ACP_V2_MANAGEMENT === "1";
+const failDeleteSession = process.env.ATERUS_ACP_FAIL_DELETE_SESSION === "1";
+const advertisedAuthMethodId = process.env.ATERUS_ACP_AUTH_METHOD_ID?.trim();
 const initializeAuthMethodId =
   advertisedAuthMethodId ?? (supportsSessionLifecycle ? "test" : undefined);
-const requiresAuthentication = process.env.T3_ACP_REQUIRE_AUTH === "1";
+const requiresAuthentication = process.env.ATERUS_ACP_REQUIRE_AUTH === "1";
 const sessionId = "mock-session-1";
 
-let currentModeId = antigravityProfile ? (process.env.T3_ACP_INITIAL_MODE ?? "default") : "ask";
+let currentModeId = antigravityProfile ? (process.env.ATERUS_ACP_INITIAL_MODE ?? "default") : "ask";
 let currentModelId = antigravityProfile ? "gemini-test-low" : "default";
 let currentAntigravityThoughtLevel = "high";
 let authenticated = !requiresAuthentication;
@@ -73,7 +73,7 @@ process.once("SIGINT", () => {
 });
 
 function configOptions(): ReadonlyArray<AcpSchema.SessionConfigOption> {
-  if (process.env.T3_ACP_OMIT_MODEL_OPTIONS === "1") {
+  if (process.env.ATERUS_ACP_OMIT_MODEL_OPTIONS === "1") {
     return [];
   }
   if (antigravityProfile) {
@@ -270,7 +270,7 @@ const program = Effect.gen(function* () {
       }
       return {
         protocolVersion: 2,
-        info: { name: "t3-acp-mock-agent", version: agentVersion },
+        info: { name: "aterus-acp-mock-agent", version: agentVersion },
         _meta: { modelState: modelState() },
         capabilities: {
           session: {
@@ -653,8 +653,8 @@ const program = Effect.gen(function* () {
   yield* agent.handleUnknownExtRequest((method) => {
     if (method === "_test/environment") {
       return Effect.succeed({
-        inherited: process.env.T3_ACP_RUNTIME_AMBIENT === "sentinel",
-        explicit: process.env.T3_ACP_RUNTIME_EXPLICIT === "kept",
+        inherited: process.env.ATERUS_ACP_RUNTIME_AMBIENT === "sentinel",
+        explicit: process.env.ATERUS_ACP_RUNTIME_EXPLICIT === "kept",
       });
     }
     if (method === "_test/finish-cancel") {

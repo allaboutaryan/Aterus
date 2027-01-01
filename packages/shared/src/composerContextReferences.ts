@@ -1,4 +1,4 @@
-import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { EnvironmentId } from "@aterus/contracts/baseSchemas";
 import {
   COMPOSER_CONTEXT_LABEL_MAX_CHARS,
   ComposerContextId,
@@ -8,8 +8,8 @@ import {
   type KnownComposerContextRecord,
   type EnvironmentContextRecord,
   type ThreadContextRecord,
-} from "@t3tools/contracts/composerContext";
-import type { ScopedThreadRef } from "@t3tools/contracts/environment";
+} from "@aterus/contracts/composerContext";
+import type { ScopedThreadRef } from "@aterus/contracts/environment";
 
 import type { Nodes } from "mdast";
 import remarkParse from "remark-parse";
@@ -19,7 +19,7 @@ import { expandAssistantCitationsForProvider } from "./assistantCitations.ts";
 import { graphemeCutIndex, trimCutPrefix } from "./String.ts";
 import { replaceThreadLinks, threadLinkCandidates, threadLinkLabelText } from "./threadLinks.ts";
 
-const CONTEXT_PROTOCOL = "t3-context:";
+const CONTEXT_PROTOCOL = "aterus-context:";
 const COMPOSER_CONTEXT_HREF_PREFIX = `${CONTEXT_PROTOCOL}//v1/`;
 const CONTEXT_KIND_PATTERN = /^[a-z][a-z0-9-]{0,39}$/;
 const CONTEXT_ID_PATTERN = /^[a-z0-9_-]{1,128}$/i;
@@ -284,7 +284,7 @@ export function collectComposerContextReferences(
   text: string,
 ): ComposerContextReferenceOccurrence[] {
   const occurrences: ComposerContextReferenceOccurrence[] = [];
-  if (!text.includes("](t3-context:")) return occurrences;
+  if (!text.includes("](aterus-context:")) return occurrences;
   const firstTicks = text.indexOf("```");
   const firstTildes = text.indexOf("~~~");
   let fences: ReturnType<typeof codeRanges> | undefined;
@@ -630,10 +630,10 @@ export function threadContextsOutsideEnvironment(input: {
 }
 
 export function remapComposerContextAttachments(
-  context: import("@t3tools/contracts/composerContext").OrchestrationMessageContext | undefined,
+  context: import("@aterus/contracts/composerContext").OrchestrationMessageContext | undefined,
   before: ReadonlyArray<{ readonly id?: string | undefined }>,
   after: ReadonlyArray<{ readonly id: string }>,
-): import("@t3tools/contracts/composerContext").OrchestrationMessageContext | undefined {
+): import("@aterus/contracts/composerContext").OrchestrationMessageContext | undefined {
   if (context === undefined) return undefined;
   const ids = new Map(
     before.flatMap((attachment, index) => {

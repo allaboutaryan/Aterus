@@ -2,20 +2,20 @@ import { expect } from "e2e";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 
-import { T3_HOME } from "../e2e.config.ts";
+import { ATERUS_HOME } from "../e2e.config.ts";
 import { SECOND_HOME, startSecondServer } from "./second-server.ts";
 import { run } from "./shell.ts";
-import { makeState, rpcClient, runPromise, test, WEB } from "./t3.ts";
+import { makeState, rpcClient, runPromise, test, WEB } from "./aterus.ts";
 
 test(
   "Automatic routing keeps a base branch just created on the destination machine",
   WEB,
-  async ({ t3, app, screen, browser }) => {
+  async ({ aterus, app, screen, browser }) => {
     const repository = {
       ".git/config": '[remote "origin"]\n\turl = https://github.com/scenario/demo.git\n',
-      "t3.json": JSON.stringify({ defaultThreadEnvMode: "worktree" }),
+      "aterus.json": JSON.stringify({ defaultThreadEnvMode: "worktree" }),
     };
-    await t3.project("demo", repository);
+    await aterus.project("demo", repository);
     const configure = (home: string, origin: string) =>
       runPromise(
         Effect.scoped(
@@ -30,7 +30,7 @@ test(
           }),
         ),
       );
-    await configure(T3_HOME, app.baseUrl ?? "");
+    await configure(ATERUS_HOME, app.baseUrl ?? "");
     const second = makeState(SECOND_HOME);
     const server = startSecondServer(app.baseUrl ?? "");
     try {
@@ -62,7 +62,7 @@ test(
         ),
       );
 
-      await t3.open();
+      await aterus.open();
       await screen
         .getByRole("combobox", /^Branch: (From )?main/)
         .first()

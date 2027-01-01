@@ -1,23 +1,23 @@
 import { describe, expect, it } from "@effect/vitest";
-import { ThreadId } from "@t3tools/contracts/baseSchemas";
+import { ThreadId } from "@aterus/contracts/baseSchemas";
 import {
   DeviceId,
   DeviceOperationError,
   LOCAL_DEVICE_HOST_ID,
   type DeviceSummary,
   type SshDeviceHostConfig,
-} from "@t3tools/contracts/device";
-import type { ServerSettings as Settings } from "@t3tools/contracts/settings";
+} from "@aterus/contracts/device";
+import type { ServerSettings as Settings } from "@aterus/contracts/settings";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import * as NetService from "@t3tools/shared/Net";
+import * as NetService from "@aterus/shared/Net";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as Deferred from "effect/Deferred";
 import * as Duration from "effect/Duration";
 import * as Fiber from "effect/Fiber";
 import * as FileSystem from "effect/FileSystem";
-import * as SecretResolver from "@t3tools/secret-provider-core/server/SecretResolver";
+import * as SecretResolver from "@aterus/secret-provider-core/server/SecretResolver";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as PlatformError from "effect/PlatformError";
@@ -36,7 +36,7 @@ import * as ProcessRunner from "../processRunner.ts";
 import * as ServerSettings from "../serverSettings.ts";
 import * as DeviceHost from "./DeviceHost.ts";
 import { makeDeviceHubOperations } from "./DeviceHubOperations.ts";
-import { NodeRuntimeUnavailableError } from "@t3tools/shared/nodeRuntime";
+import { NodeRuntimeUnavailableError } from "@aterus/shared/nodeRuntime";
 
 import * as DeviceService from "./DeviceService.ts";
 import { agentDeviceSession, releaseAgentDeviceSession } from "./AgentDeviceTarget.ts";
@@ -920,7 +920,7 @@ it.effect.each(["shutdown", "close"] as const)(
         stopAgent: Effect.void,
         stop: Effect.void,
       };
-      const launchers = new Set(["t3-from-a-previous-run"]);
+      const launchers = new Set(["aterus-from-a-previous-run"]);
       const released: Array<[string, boolean]> = [];
       // Whether the device was still on when each session was released.
       const releasedWhileBooted: Array<boolean> = [];
@@ -1281,7 +1281,7 @@ it.effect(
 it.effect("reconciles SSH host settings without publishing no-op changes", () =>
   Effect.gen(function* () {
     const fs = yield* FileSystem.FileSystem;
-    const baseDir = yield* fs.makeTempDirectoryScoped({ prefix: "t3-device-reconcile-" });
+    const baseDir = yield* fs.makeTempDirectoryScoped({ prefix: "aterus-device-reconcile-" });
     const settings = yield* ServerSettings.ServerSettingsService;
     // Each change is acknowledged after reconciliation consumed it, so no-ops are observable.
     const changes = yield* Queue.unbounded<{ value: Settings; done: Deferred.Deferred<void> }>();
@@ -1458,14 +1458,14 @@ it.effect.each(["exit"] as const)("a failed tool update reports a safe %s failur
     expect(error.message).toBe(
       failure === "exit"
         ? "Device update device tool failed: The device command failed (exit code 243)."
-        : "Device update device tool failed: Device support needs npm, which is not on the T3 server's PATH. Install npm (it comes with Node.js from nodejs.org), restart T3 Code, then retry.",
+        : "Device update device tool failed: Device support needs npm, which is not on the Aterus server's PATH. Install npm (it comes with Node.js from nodejs.org), restart Aterus, then retry.",
     );
   }).pipe(
     Effect.provide(
       Layer.mergeAll(
         ServerSettings.layerTest({ enableDeviceSupport: true }),
         layerSecretResolver,
-        ServerConfig.layerTest(process.cwd(), { prefix: "t3-device-update-" }),
+        ServerConfig.layerTest(process.cwd(), { prefix: "aterus-device-update-" }),
         NodeCrypto.layer,
         NetService.layer,
       ).pipe(Layer.provideMerge(NodeServices.layer)),
@@ -1751,13 +1751,13 @@ describe("locating a device id across hosts", () => {
 
   it.effect("opens a running emulator by its AVD name when it booted before open refreshed", () =>
     withHosts(
-      [listingHost(macMini, [{ id: "emulator-5554", name: "T3_Agent_Fold_API37" }])],
+      [listingHost(macMini, [{ id: "emulator-5554", name: "ATERUS_Agent_Fold_API37" }])],
       (service) =>
         Effect.gen(function* () {
           const opened = yield* service.open({
             threadId,
             hostId: "mac-mini",
-            deviceId: DeviceId.make("T3_Agent_Fold_API37"),
+            deviceId: DeviceId.make("ATERUS_Agent_Fold_API37"),
             platform: "android",
           });
           expect(opened).toMatchObject({

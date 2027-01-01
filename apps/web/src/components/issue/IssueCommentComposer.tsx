@@ -4,10 +4,10 @@ import {
   editIssueCommentDraft,
   finishIssueCommentPost,
   issueCommentDraftAtom,
-} from "@t3tools/client-runtime/state/issues";
-import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
-import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
-import type { IssueCommentAudience, IssueRef } from "@t3tools/contracts/issue";
+} from "@aterus/client-runtime/state/issues";
+import { squashAtomCommandFailure } from "@aterus/client-runtime/state/runtime";
+import type { EnvironmentId } from "@aterus/contracts/baseSchemas";
+import type { IssueCommentAudience, IssueRef } from "@aterus/contracts/issue";
 import { useMessages, msg, useGT } from "gt-react";
 import { ArrowUpIcon, ChevronDownIcon } from "lucide-react";
 import { useContext, useRef } from "react";

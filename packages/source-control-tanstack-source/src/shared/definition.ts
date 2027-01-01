@@ -1,6 +1,6 @@
-import { makeProviderSettingsSchema } from "@t3tools/contracts/settings";
-import { SourceControlProviderKind } from "@t3tools/contracts/sourceControl";
-import { canonicalRepositoryPath } from "@t3tools/shared/git";
+import { makeProviderSettingsSchema } from "@aterus/contracts/settings";
+import { SourceControlProviderKind } from "@aterus/contracts/sourceControl";
+import { canonicalRepositoryPath } from "@aterus/shared/git";
 import {
   buildCommitUrl,
   changeRequestUrlBelow,
@@ -13,7 +13,7 @@ import {
   projectChangeRequestHost,
   repositoryUrlFromPagePath,
   type SourceControlMediaUrl,
-} from "@t3tools/source-control-core/shared/definition";
+} from "@aterus/source-control-core/shared/definition";
 
 import { icon } from "./icon.ts";
 

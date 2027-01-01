@@ -1,9 +1,9 @@
-import { parsePullRequestAnchor } from "@t3tools/shared/pullRequestAnchor";
+import { parsePullRequestAnchor } from "@aterus/shared/pullRequestAnchor";
 import { usePullRequestConnected } from "./usePullRequestConnected";
 import { useAtomValue } from "@effect/atom-react";
 import { useNavigation } from "@react-navigation/native";
-import type { PullRequestAction, PullRequestDetail } from "@t3tools/contracts/pullRequest";
-import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
+import type { PullRequestAction, PullRequestDetail } from "@aterus/contracts/pullRequest";
+import { sourceControlClients } from "@aterus/client-runtime/source-control-clients";
 import { changeRequestTermKind } from "../../lib/changeRequestTerm";
 import Animated from "react-native-reanimated";
 import { PR_ROW_LAYOUT, PR_DISCLOSURE_ENTER, PR_ROW_EXIT } from "./pullRequestAnimations";
@@ -20,7 +20,7 @@ import { PullRequestAgentRow } from "./PullRequestAgentRow";
 import { PullRequestGlyph } from "./pullRequestGlyphs";
 import { composerPullRequests } from "../../state/pull-requests";
 import { useEnvironmentQuery } from "../../state/query";
-import { allowedPullRequestUpdateMethods } from "@t3tools/client-runtime/pull-request-actions";
+import { allowedPullRequestUpdateMethods } from "@aterus/client-runtime/pull-request-actions";
 import { PR_ACTION_ICONS, pullRequestActionLabel } from "./pullRequestActions";
 import {
   checkStatus,
@@ -75,7 +75,7 @@ export function PullRequestStatusMenu(props: RowProps) {
       className="min-h-8 flex-row items-center gap-1.5 active:opacity-70"
     >
       <SymbolView name={status.icon} size={14} tintColorClassName={status.tint} />
-      <Text className={`text-xs font-t3-medium ${status.text}`}>{status.label}</Text>
+      <Text className={`text-xs font-aterus-medium ${status.text}`}>{status.label}</Text>
       {actions.length ? (
         <SymbolView name="chevron.down" size={9} tintColorClassName="accent-icon-muted" />
       ) : null}
@@ -366,7 +366,7 @@ export function PullRequestReviewersRow(props: RowProps) {
                 }
               />
               <PullRequestAvatar actor={review.author} size={32} />
-              <Text className="min-w-0 flex-1 text-sm font-t3-medium" numberOfLines={1}>
+              <Text className="min-w-0 flex-1 text-sm font-aterus-medium" numberOfLines={1}>
                 {review.author?.login ?? gt`Unknown reviewer`}
               </Text>
               {review.reviewState === "APPROVED" && review.outdated ? (
@@ -389,7 +389,7 @@ export function PullRequestReviewersRow(props: RowProps) {
               >
                 <SymbolView name="clock" size={18} tintColorClassName="accent-icon-muted" />
                 <PullRequestAvatar actor={reviewer} size={32} />
-                <Text className="min-w-0 flex-1 text-sm font-t3-medium" numberOfLines={1}>
+                <Text className="min-w-0 flex-1 text-sm font-aterus-medium" numberOfLines={1}>
                   {reviewer.login}
                 </Text>
               </View>

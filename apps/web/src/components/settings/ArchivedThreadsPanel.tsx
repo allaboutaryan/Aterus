@@ -1,25 +1,25 @@
-import { foldSearchText } from "@t3tools/shared/path";
-import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
-import type { ContextMenuSource } from "@t3tools/contracts/ipc";
+import { foldSearchText } from "@aterus/shared/path";
+import { thrownErrorMessage } from "@aterus/client-runtime/errors";
+import type { ContextMenuSource } from "@aterus/contracts/ipc";
 import { contextMenuSourceOf } from "../../contextMenuSource";
 
 import { settingsScopeEnvironmentLabels } from "./settingsScopeAxis";
 import { Spinner } from "~/components/ui/spinner";
 import { ArchiveIcon, ArchiveX, CheckCheckIcon, SearchIcon, Trash2Icon, XIcon } from "lucide-react";
-import { scopeThreadRef, scopedThreadKey } from "@t3tools/client-runtime/environment";
-import { presentThreadShell } from "@t3tools/client-runtime/state/shell";
-import { threadSearchSubject } from "@t3tools/client-runtime/state/thread-search";
+import { scopeThreadRef, scopedThreadKey } from "@aterus/client-runtime/environment";
+import { presentThreadShell } from "@aterus/client-runtime/state/shell";
+import { threadSearchSubject } from "@aterus/client-runtime/state/thread-search";
 import {
   foldSearchQuery,
   projectSearchPathTerm,
   scoreThreadSearch,
-} from "@t3tools/shared/paletteSearch";
+} from "@aterus/shared/paletteSearch";
 import {
   type AtomCommandResult,
   isAtomCommandInterrupted,
   settlePromise,
   squashAtomCommandFailure,
-} from "@t3tools/client-runtime/state/runtime";
+} from "@aterus/client-runtime/state/runtime";
 import { useSettingsScope } from "./SettingsScopeContext";
 import { useThreadActions } from "../../hooks/useThreadActions";
 import { readLocalApi } from "../../localApi";

@@ -1,4 +1,4 @@
-import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
+import type { EnvironmentId, ProjectId } from "@aterus/contracts/baseSchemas";
 
 interface FilterProject {
   readonly id: ProjectId;

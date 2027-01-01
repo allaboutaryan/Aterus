@@ -1,8 +1,8 @@
-import { scopeThreadRef } from "@t3tools/client-runtime/environment";
-import { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
-import type { DesktopPreviewBridge } from "@t3tools/contracts/ipc";
-import type { PreviewSessionSnapshot } from "@t3tools/contracts/preview";
-import { DEFAULT_CLIENT_SETTINGS, type ClientSettings } from "@t3tools/contracts/settings";
+import { scopeThreadRef } from "@aterus/client-runtime/environment";
+import { EnvironmentId, ThreadId } from "@aterus/contracts/baseSchemas";
+import type { DesktopPreviewBridge } from "@aterus/contracts/ipc";
+import type { PreviewSessionSnapshot } from "@aterus/contracts/preview";
+import { DEFAULT_CLIENT_SETTINGS, type ClientSettings } from "@aterus/contracts/settings";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { act, fakeTimers, render } from "../../test/render";
@@ -78,7 +78,7 @@ function setup(): Disposable {
   mocks.closeTab.mockReset().mockResolvedValue(undefined);
   mocks.registerWebview.mockReset().mockResolvedValue(undefined);
   mocks.getPreviewConfig.mockReset().mockResolvedValue({
-    partition: "persist:t3-preview-default",
+    partition: "persist:aterus-preview-default",
     webPreferences: "contextIsolation=yes",
     preloadUrl: null,
   });

@@ -1,9 +1,9 @@
 import { resolveSidebarRowLayout, type SidebarRowLayout } from "../threadRowLayout.ts";
-import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
-import type { ScopedProjectRef } from "@t3tools/contracts/environment";
-import type { ThreadGroup } from "@t3tools/contracts/orchestrationV2";
-import type { ProjectIconColor } from "@t3tools/contracts/project";
-import { foldSearchText } from "@t3tools/shared/path";
+import type { EnvironmentId, ProjectId } from "@aterus/contracts/baseSchemas";
+import type { ScopedProjectRef } from "@aterus/contracts/environment";
+import type { ThreadGroup } from "@aterus/contracts/orchestrationV2";
+import type { ProjectIconColor } from "@aterus/contracts/project";
+import { foldSearchText } from "@aterus/shared/path";
 import {
   legacyThreadPullRequestKey,
   resolveThreadCurrentPullRequestLink,

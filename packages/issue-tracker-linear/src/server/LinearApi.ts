@@ -17,8 +17,8 @@ import * as GraphQLProtocol from "effect/graphql/GraphQLProtocol";
 import * as HttpClient from "effect/http/HttpClient";
 import * as Headers from "effect/http/Headers";
 import { LINEAR_KIND } from "../shared/issueUrl.ts";
-import { IssueTrackerError } from "@t3tools/source-control-core/server/IssueTracker";
-import * as IssueTrackerHost from "@t3tools/source-control-core/server/IssueTrackerHost";
+import { IssueTrackerError } from "@aterus/source-control-core/server/IssueTracker";
+import * as IssueTrackerHost from "@aterus/source-control-core/server/IssueTrackerHost";
 
 import type {
   CommentCreateInput,
@@ -35,8 +35,8 @@ import {
   type LinearReaction,
   type LinearTeamLabel,
   type LinearUser,
-  type T3Issue,
-  type T3Team,
+  type AterusIssue,
+  type AterusTeam,
   type Template,
 } from "./LinearApi.graphql.ts";
 
@@ -55,7 +55,7 @@ export const KIND = LINEAR_KIND;
 const DEFAULT_API_URL = "https://api.linear.app/graphql";
 
 const LinearApiConfig = Config.all({
-  apiUrl: Config.String("T3CODE_LINEAR_API_URL").pipe(Config.withDefault(DEFAULT_API_URL)),
+  apiUrl: Config.String("ATERUS_LINEAR_API_URL").pipe(Config.withDefault(DEFAULT_API_URL)),
 });
 
 const LinearTemplateData = Schema.Struct({
@@ -75,8 +75,8 @@ export interface LinearTemplate extends Omit<Template, "templateData"> {
   readonly templateData: LinearTemplateData;
 }
 
-type LinearTeamDetail = T3Team.Result["teams"]["nodes"][number];
-type LinearIssueDetail = Omit<NonNullable<T3Issue.Result["issue"]>, "allLabels">;
+type LinearTeamDetail = AterusTeam.Result["teams"]["nodes"][number];
+type LinearIssueDetail = Omit<NonNullable<AterusIssue.Result["issue"]>, "allLabels">;
 
 /** The team with the workspace-wide labels that any of its issues may also carry. */
 export interface LinearTeamScope {
@@ -155,15 +155,15 @@ export class LinearApi extends Context.Service<
       IssueTrackerError
     >;
   }
->()("@t3tools/issue-tracker-linear/server/LinearApi") {}
+>()("@aterus/issue-tracker-linear/server/LinearApi") {}
 
 /** The API key a call is sent with: the stored one, or a new one being vetted. */
 class LinearToken extends Context.Service<LinearToken, string>()(
-  "@t3tools/issue-tracker-linear/server/LinearApi/LinearToken",
+  "@aterus/issue-tracker-linear/server/LinearApi/LinearToken",
 ) {}
 
 class LinearAuth extends GraphQLMiddleware.Service<LinearAuth, { requires: LinearToken }>()(
-  "@t3tools/issue-tracker-linear/server/LinearApi/LinearAuth",
+  "@aterus/issue-tracker-linear/server/LinearApi/LinearAuth",
 ) {}
 
 const LinearGroup = LinearApiGraphQLGroup.middleware(LinearAuth);
@@ -293,7 +293,7 @@ export const make = Effect.gen(function* () {
       : Effect.fail(fail(operation, "failed", "Linear did not apply the change."));
 
   const viewer: LinearApi["Service"]["viewer"] = (token) =>
-    call("viewer", (linear) => linear.T3Viewer(), token).pipe(
+    call("viewer", (linear) => linear.AterusViewer(), token).pipe(
       Effect.map((data) => ({
         viewer: data.viewer,
         workspace: data.organization.urlKey,
@@ -303,7 +303,7 @@ export const make = Effect.gen(function* () {
 
   const listIssues: LinearApi["Service"]["listIssues"] = (input) =>
     call("listIssues", (linear) =>
-      linear.T3Issues({
+      linear.AterusIssues({
         first: input.first,
         after: input.after ?? null,
         filter: input.filter,
@@ -317,7 +317,7 @@ export const make = Effect.gen(function* () {
     );
 
   const getIssue: LinearApi["Service"]["getIssue"] = (identifier, comments) =>
-    call("getIssue", (linear) => linear.T3Issue({ id: identifier, comments })).pipe(
+    call("getIssue", (linear) => linear.AterusIssue({ id: identifier, comments })).pipe(
       // Label edits replace the whole set, so the detail carries every label, not the first 50.
       Effect.map(({ issue: { allLabels, ...issue } }) => ({ ...issue, labels: allLabels })),
       // Linear answers an unknown identifier with an error and no data, not with null.
@@ -329,7 +329,7 @@ export const make = Effect.gen(function* () {
 
   const getComments: LinearApi["Service"]["getComments"] = (input) =>
     call("getComments", (linear) =>
-      linear.T3Comments({ id: input.identifier, first: input.first, after: input.after }),
+      linear.AterusComments({ id: input.identifier, first: input.first, after: input.after }),
     ).pipe(
       Effect.flatMap((data) =>
         data.issue === null
@@ -342,7 +342,7 @@ export const make = Effect.gen(function* () {
     );
 
   const getTeam: LinearApi["Service"]["getTeam"] = (key) =>
-    call("getTeam", (linear) => linear.T3Team({ key })).pipe(
+    call("getTeam", (linear) => linear.AterusTeam({ key })).pipe(
       Effect.map((data) => {
         const team = data.teams.nodes[0];
         if (team === undefined) return null;
@@ -370,7 +370,7 @@ export const make = Effect.gen(function* () {
     );
 
   const createIssue: LinearApi["Service"]["createIssue"] = (input) =>
-    call("createIssue", (linear) => linear.T3IssueCreate({ input })).pipe(
+    call("createIssue", (linear) => linear.AterusIssueCreate({ input })).pipe(
       Effect.flatMap(({ issueCreate }) =>
         issueCreate.success && issueCreate.issue !== null
           ? Effect.succeed(issueCreate.issue)
@@ -379,18 +379,18 @@ export const make = Effect.gen(function* () {
     );
 
   const updateIssue: LinearApi["Service"]["updateIssue"] = (identifier, input) =>
-    call("updateIssue", (linear) => linear.T3IssueUpdate({ id: identifier, input })).pipe(
+    call("updateIssue", (linear) => linear.AterusIssueUpdate({ id: identifier, input })).pipe(
       Effect.flatMap(({ issueUpdate }) => applied("updateIssue", issueUpdate)),
     );
 
   const createComment: LinearApi["Service"]["createComment"] = (input) =>
-    call("createComment", (linear) => linear.T3CommentCreate({ input })).pipe(
+    call("createComment", (linear) => linear.AterusCommentCreate({ input })).pipe(
       Effect.flatMap(({ commentCreate }) => applied("createComment", commentCreate)),
     );
 
   const createReaction: LinearApi["Service"]["createReaction"] = (input) =>
     call("createReaction", (linear) =>
-      linear.T3ReactionCreate({
+      linear.AterusReactionCreate({
         input:
           input.commentId === undefined
             ? { issueId: input.issueId ?? null, emoji: input.emoji }
@@ -399,14 +399,14 @@ export const make = Effect.gen(function* () {
     ).pipe(Effect.flatMap(({ reactionCreate }) => applied("createReaction", reactionCreate)));
 
   const deleteReaction: LinearApi["Service"]["deleteReaction"] = (id) =>
-    call("deleteReaction", (linear) => linear.T3ReactionDelete({ id })).pipe(
+    call("deleteReaction", (linear) => linear.AterusReactionDelete({ id })).pipe(
       Effect.flatMap(({ reactionDelete }) => applied("deleteReaction", reactionDelete)),
     );
 
   const listReactions: LinearApi["Service"]["listReactions"] = (input) =>
     input.commentId === undefined
       ? call("listReactions", (linear) =>
-          linear.T3IssueReactions({ id: input.issueId ?? "" }),
+          linear.AterusIssueReactions({ id: input.issueId ?? "" }),
         ).pipe(
           Effect.map((data) => ({
             issueId: input.issueId ?? null,
@@ -414,7 +414,7 @@ export const make = Effect.gen(function* () {
           })),
         )
       : call("listReactions", (linear) =>
-          linear.T3CommentReactions({ id: input.commentId ?? "" }),
+          linear.AterusCommentReactions({ id: input.commentId ?? "" }),
         ).pipe(
           Effect.map((data) => ({
             issueId: data.comment.issue?.id ?? null,

@@ -1,4 +1,4 @@
-import type { ProviderNote } from "@t3tools/client-runtime/providers-matrix";
+import type { ProviderNote } from "@aterus/client-runtime/providers-matrix";
 import { View } from "nitro-ui-renderer";
 
 import { useTheme } from "../../ui/theme.ts";

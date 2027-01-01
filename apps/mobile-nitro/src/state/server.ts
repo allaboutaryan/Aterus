@@ -2,19 +2,19 @@ import { useAtomValue } from "@effect/atom-react";
 import {
   createOutdatedServerDescriptionCommand,
   createOutdatedServerUpdateCommand,
-} from "@t3tools/client-runtime/state/outdatedServerUpdate";
-import { createServerEnvironmentAtoms } from "@t3tools/client-runtime/state/server";
+} from "@aterus/client-runtime/state/outdatedServerUpdate";
+import { createServerEnvironmentAtoms } from "@aterus/client-runtime/state/server";
 import {
   createEnvironmentSessionAtoms,
   sessionDeniesScope,
-} from "@t3tools/client-runtime/state/session";
+} from "@aterus/client-runtime/state/session";
 import {
   type AuthEnvironmentScope,
   type AuthSessionState,
   sessionGrantsScope,
-} from "@t3tools/contracts/auth";
-import type { EnvironmentId, ScheduledTaskId } from "@t3tools/contracts/baseSchemas";
-import type { ScheduledTaskListResult } from "@t3tools/contracts/scheduledTask";
+} from "@aterus/contracts/auth";
+import type { EnvironmentId, ScheduledTaskId } from "@aterus/contracts/baseSchemas";
+import type { ScheduledTaskListResult } from "@aterus/contracts/scheduledTask";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
 

@@ -1,6 +1,6 @@
 import { RegistryContext } from "@effect/atom-react";
-import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
-import { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { EnvironmentThreadShell } from "@aterus/client-runtime/state/shell";
+import { EnvironmentId, ProjectId, ThreadId } from "@aterus/contracts/baseSchemas";
 import * as Atom from "effect/reactivity/Atom";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
@@ -286,7 +286,7 @@ it("gates visible thread shell subscriptions until @ is typed and reflects live 
   const initialShells = [
     threadShell("t1", "Alpha one", 50, now),
     threadShell("t2", "Alpha two", 40, now),
-    threadShell("t3", "Alpha three", 30, now),
+    threadShell("aterus", "Alpha three", 30, now),
     threadShell("t4", "Alpha four", 20, now),
     threadShell("t5", "Alpha five", 10, now),
     threadShell("t6", "Alpha six", 1, now),

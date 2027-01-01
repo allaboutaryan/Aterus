@@ -1,9 +1,9 @@
 import { assert, describe, it } from "@effect/vitest";
-import { ChatAttachmentId, ChatFileAttachment } from "@t3tools/contracts/chatAttachment";
-import type { OrchestrationV2ThreadProjection } from "@t3tools/contracts/orchestrationV2";
-import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import { ChatAttachmentId, ChatFileAttachment } from "@aterus/contracts/chatAttachment";
+import type { OrchestrationV2ThreadProjection } from "@aterus/contracts/orchestrationV2";
+import { ProviderInstanceId } from "@aterus/contracts/providerInstance";
 import { Provider, Story, Thread } from "../testkit/story/Story.ts";
-import * as Quiescence from "@t3tools/shared/Quiescence";
+import * as Quiescence from "@aterus/shared/Quiescence";
 import * as Effect from "effect/Effect";
 import { CodexAppServerRequestError } from "effect-codex-app-server/errors";
 import { vi } from "vite-plus/test";
@@ -686,7 +686,7 @@ describe("Regressions: Run Execution", () => {
   }> = [
     { name: "[#37290] a dead provider fails it", raisedByT3: false, expected: "failed" },
     {
-      name: "[#40724] a release T3 started leaves it to Stop",
+      name: "[#40724] a release Aterus started leaves it to Stop",
       raisedByT3: true,
       expected: "running",
     },

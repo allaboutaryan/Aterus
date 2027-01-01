@@ -1,17 +1,14 @@
-import type { ProjectId } from "@t3tools/contracts/baseSchemas";
-import {
-  isManagedDriverAllowed,
-  type ManagedPolicySummary,
-} from "@t3tools/contracts/managedPolicy";
-import type { ModelSelection } from "@t3tools/contracts/modelSelection";
-import { isProviderDriverKind } from "@t3tools/contracts/providerInstance";
-import type { ServerProvider } from "@t3tools/contracts/server";
-import { resolveReportedProviderEnabled, type ServerSettings } from "@t3tools/contracts/settings";
-import { normalizeSelectionOptions } from "@t3tools/shared/model";
+import type { ProjectId } from "@aterus/contracts/baseSchemas";
+import { isManagedDriverAllowed, type ManagedPolicySummary } from "@aterus/contracts/managedPolicy";
+import type { ModelSelection } from "@aterus/contracts/modelSelection";
+import { isProviderDriverKind } from "@aterus/contracts/providerInstance";
+import type { ServerProvider } from "@aterus/contracts/server";
+import { resolveReportedProviderEnabled, type ServerSettings } from "@aterus/contracts/settings";
+import { normalizeSelectionOptions } from "@aterus/shared/model";
 import {
   resolveProjectSettings,
   type LegacyProjectSettingsFields,
-} from "@t3tools/shared/projectSettings";
+} from "@aterus/shared/projectSettings";
 
 export type ScheduledTaskModelSource = {
   readonly settings: ServerSettings;

@@ -1,64 +1,64 @@
-import { leadingBoundary } from "@t3tools/client-runtime/composer-editor/inline-context-references";
+import { leadingBoundary } from "@aterus/client-runtime/composer-editor/inline-context-references";
 import { useAtomValue } from "@effect/atom-react";
 import {
   formatComposerModelMention,
   type ComposerModelMentionOccurrence,
-} from "@t3tools/client-runtime/composer-model-mentions";
+} from "@aterus/client-runtime/composer-model-mentions";
 import {
   type ComposerTriggerSnapshot,
   continueComposerTrigger,
   sameComposerTrigger,
-} from "@t3tools/client-runtime/composer-editor/trigger-continuation";
+} from "@aterus/client-runtime/composer-editor/trigger-continuation";
 import {
   isProviderSkillUserInvocable,
   providerSkillInstructions,
   resolveProviderSkillsForCwd,
-} from "@t3tools/client-runtime/providerSkills";
-import { atomCommandFailureMessage, executeAtomQuery } from "@t3tools/client-runtime/state/runtime";
+} from "@aterus/client-runtime/providerSkills";
+import { atomCommandFailureMessage, executeAtomQuery } from "@aterus/client-runtime/state/runtime";
 import {
   type ActiveTurnComposerAction,
   composerRunsDraftLocally,
   FORK_UNAVAILABLE,
-} from "@t3tools/client-runtime/state/composer-dispatch";
+} from "@aterus/client-runtime/state/composer-dispatch";
 import type {
   ThreadPendingApproval,
   ThreadPendingUserInput,
-} from "@t3tools/client-runtime/state/thread-requests";
-import { isBackgroundWorkRefusal } from "@t3tools/client-runtime/state/thread-execution";
-import { parseCodexFeedbackCommand } from "@t3tools/client-runtime/state/threads";
+} from "@aterus/client-runtime/state/thread-requests";
+import { isBackgroundWorkRefusal } from "@aterus/client-runtime/state/thread-execution";
+import { parseCodexFeedbackCommand } from "@aterus/client-runtime/state/threads";
 import {
   pastedTextDisposition,
   replaceTextSelection,
   wouldTextPasteExceedLimit,
   PASTED_TEXT_ATTACHMENT_THRESHOLD_BYTES,
-} from "@t3tools/client-runtime/text-paste";
-import type { AssistantCitation } from "@t3tools/contracts/assistantCitations";
-import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
+} from "@aterus/client-runtime/text-paste";
+import type { AssistantCitation } from "@aterus/contracts/assistantCitations";
+import { AuthOrchestrationOperateScope } from "@aterus/contracts/auth";
 import {
   type ChatAttachment,
   PROVIDER_SEND_TURN_MAX_INPUT_CHARS,
-} from "@t3tools/contracts/chatAttachment";
+} from "@aterus/contracts/chatAttachment";
 import type {
   ComposerContextRecord,
   OrchestrationMessageContext,
-} from "@t3tools/contracts/composerContext";
-import type { ScopedThreadRef } from "@t3tools/contracts/environment";
-import type { OrchestrationV2PromptSuggestion } from "@t3tools/contracts/orchestrationV2";
+} from "@aterus/contracts/composerContext";
+import type { ScopedThreadRef } from "@aterus/contracts/environment";
+import type { OrchestrationV2PromptSuggestion } from "@aterus/contracts/orchestrationV2";
 import {
   collectAssistantCitations,
   serializeAssistantCitation,
   withAssistantCitationComment,
-} from "@t3tools/shared/assistantCitations";
+} from "@aterus/shared/assistantCitations";
 import {
   collectComposerContextReferences,
   isInsideMarkdownCode,
   restoreAttachmentOnlyBootstrapPrompt,
-} from "@t3tools/shared/composerContextReferences";
+} from "@aterus/shared/composerContextReferences";
 import {
   collectComposerInlineTokens,
   resolveComposerChipRange,
   type ComposerInlineToken,
-} from "@t3tools/shared/composerInlineTokens";
+} from "@aterus/shared/composerInlineTokens";
 import {
   type ComposerTrigger,
   isClearComposerCommand,
@@ -66,10 +66,10 @@ import {
   isTriggerAtPromptStart,
   parseSideChatCommand,
   replaceTextRange,
-} from "@t3tools/shared/composerTrigger";
-import { voiceMessageDuration } from "@t3tools/shared/speech";
-import { isUsageLimitsCommand } from "@t3tools/shared/usageLimits";
-import { trimMessageText } from "@t3tools/shared/model";
+} from "@aterus/shared/composerTrigger";
+import { voiceMessageDuration } from "@aterus/shared/speech";
+import { isUsageLimitsCommand } from "@aterus/shared/usageLimits";
+import { trimMessageText } from "@aterus/shared/model";
 import { msg } from "gt-i18n";
 import * as Cause from "effect/Cause";
 import * as Atom from "effect/reactivity/Atom";
@@ -180,7 +180,7 @@ import {
   pastedSecretReferenceFiles,
   pastedSecretsInEdit,
   secretRequestPrivacyNote,
-} from "@t3tools/client-runtime/secret-request";
+} from "@aterus/client-runtime/secret-request";
 import {
   assistantCitationDraftWithinLimit,
   goToCitedMessage,

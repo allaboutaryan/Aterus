@@ -1,9 +1,9 @@
 import type { PreviewCard as PreviewCardPrimitive } from "@base-ui/react/preview-card";
-import { isAtomCommandInterrupted } from "@t3tools/client-runtime/state/runtime";
+import { isAtomCommandInterrupted } from "@aterus/client-runtime/state/runtime";
 import { T, useMessages, Var } from "gt-react";
-import { parsePullRequestAnchor, pullRequestLinkCommit } from "@t3tools/shared/pullRequestAnchor";
-import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
-import type { PullRequestRef } from "@t3tools/contracts/pullRequest";
+import { parsePullRequestAnchor, pullRequestLinkCommit } from "@aterus/shared/pullRequestAnchor";
+import type { EnvironmentId } from "@aterus/contracts/baseSchemas";
+import type { PullRequestRef } from "@aterus/contracts/pullRequest";
 import {
   cloneElement,
   useRef,

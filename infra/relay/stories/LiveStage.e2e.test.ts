@@ -8,7 +8,7 @@ import * as Drizzle from "@alchemy.run/drizzle";
 import * as Planetscale from "@alchemy.run/planetscale";
 import * as Test from "@alchemy.run/test/Vitest";
 import { describe, expect, it } from "@effect/vitest";
-import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { EnvironmentId } from "@aterus/contracts/baseSchemas";
 import {
   RelayAccessTokenType,
   RelayDpopTokenExchangeGrantType,
@@ -17,8 +17,8 @@ import {
   RelayEnvironmentStatusScope,
   RelayJwtSubjectTokenType,
   RelayMobileClientId,
-} from "@t3tools/contracts/relay";
-import { RELAY_LINK_PROOF_TYP } from "@t3tools/shared/relayJwt";
+} from "@aterus/contracts/relay";
+import { RELAY_LINK_PROOF_TYP } from "@aterus/shared/relayJwt";
 import * as Clock from "effect/Clock";
 import * as Config from "effect/Config";
 import * as Effect from "effect/Effect";
@@ -270,7 +270,7 @@ const runLiveRelayE2e = Effect.fn("LiveStage.runLiveRelayE2e")(function* (rawBas
       (res) => new RelayHealthNotReadyError({ status: res.status, body: res.text }),
     ),
     Effect.retry({
-      // oxlint-disable-next-line t3code/no-real-time-wait-in-tests -- Waiting on external Cloudflare DNS + TLS propagation right after deploy.
+      // oxlint-disable-next-line aterus/no-real-time-wait-in-tests -- Waiting on external Cloudflare DNS + TLS propagation right after deploy.
       schedule: Schedule.spaced("2 seconds"),
       times: 15,
     }),
@@ -328,7 +328,7 @@ const runLiveRelayE2e = Effect.fn("LiveStage.runLiveRelayE2e")(function* (rawBas
     const nowSeconds = Math.floor((yield* Clock.currentTimeMillis) / 1_000);
     const proof = yield* host.signJwt(
       {
-        iss: `t3-env:${host.environmentId}`,
+        iss: `aterus-env:${host.environmentId}`,
         sub: host.environmentId,
         aud: baseUrl,
         jti: NodeCrypto.randomUUID(),

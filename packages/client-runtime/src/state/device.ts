@@ -1,5 +1,5 @@
-import type { DeviceToolVersions } from "@t3tools/contracts/device";
-import { WS_METHODS } from "@t3tools/contracts/rpc";
+import type { DeviceToolVersions } from "@aterus/contracts/device";
+import { WS_METHODS } from "@aterus/contracts/rpc";
 import * as Atom from "effect/reactivity/Atom";
 
 import type { EnvironmentRegistry } from "../connection/registry.ts";
@@ -144,5 +144,5 @@ export function deviceToolUpdatePolicy(
       );
 }
 export const deviceToolUpdateOwnership = msg(
-  "This environment's T3 server chooses device tool versions for itself and its SSH hosts. Update that server to receive newer tool versions; updating only your browser or mobile app does not update a remote server.",
+  "This environment's Aterus server chooses device tool versions for itself and its SSH hosts. Update that server to receive newer tool versions; updating only your browser or mobile app does not update a remote server.",
 );

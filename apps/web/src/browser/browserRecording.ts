@@ -1,10 +1,10 @@
-import { PROVIDER_SEND_TURN_MAX_FILE_BYTES } from "@t3tools/contracts/chatAttachment";
-import type { ScopedThreadRef } from "@t3tools/contracts/environment";
+import { PROVIDER_SEND_TURN_MAX_FILE_BYTES } from "@aterus/contracts/chatAttachment";
+import type { ScopedThreadRef } from "@aterus/contracts/environment";
 import {
   DESKTOP_PREVIEW_RECORDING_CAPTURE_TRIGGER,
   type DesktopPreviewRecordingArtifact,
-} from "@t3tools/contracts/ipc";
-import { PreviewCaptureFailure } from "@t3tools/contracts/previewCapture";
+} from "@aterus/contracts/ipc";
+import { PreviewCaptureFailure } from "@aterus/contracts/previewCapture";
 import { useAtomValue } from "@effect/atom-react";
 import * as Schema from "effect/Schema";
 import * as Atom from "effect/reactivity/Atom";

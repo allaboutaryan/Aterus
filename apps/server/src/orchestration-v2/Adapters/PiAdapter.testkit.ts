@@ -4,11 +4,11 @@ import {
   ProviderReplayEntry,
   type ProviderReplayTranscript,
   type ProviderReplayEntry as ProviderReplayEntryType,
-} from "@t3tools/contracts/orchestrationV2";
+} from "@aterus/contracts/orchestrationV2";
 import {
   ProviderInstanceId,
   type ResolvedProviderInstanceEnvironment,
-} from "@t3tools/contracts/providerInstance";
+} from "@aterus/contracts/providerInstance";
 import * as Cause from "effect/Cause";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -19,14 +19,14 @@ import * as Stream from "effect/Stream";
 import * as ChildProcess from "effect/process/ChildProcess";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 
-import type { ProviderReplayGate } from "@t3tools/provider-testing/replayGate";
-import * as TestProviderHost from "@t3tools/provider-testing/TestProviderHost";
-import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
-import { ProviderAdapterDriverCreateError } from "@t3tools/provider-core/server/adapterDriver";
+import type { ProviderReplayGate } from "@aterus/provider-testing/replayGate";
+import * as TestProviderHost from "@aterus/provider-testing/TestProviderHost";
+import * as IdAllocator from "@aterus/provider-core/server/IdAllocator";
+import { ProviderAdapterDriverCreateError } from "@aterus/provider-core/server/adapterDriver";
 import * as ProviderAdapterRegistry from "../ProviderAdapterRegistry.ts";
 import type { OrchestratorV2ProviderReplayHarness } from "../../../testkit/ProviderReplayHarness.ts";
-import { PI_PROVIDER, PiAdapterDriver } from "@t3tools/provider-pi/server";
-import { PiDriver } from "@t3tools/provider-pi/server/driver";
+import { PI_PROVIDER, PiAdapterDriver } from "@aterus/provider-pi/server";
+import { PiDriver } from "@aterus/provider-pi/server/driver";
 
 export const PI_RPC_REPLAY_PROTOCOL = "pi.rpc-jsonl";
 export const PI_REPLAY_ANY = "<any>";
@@ -119,7 +119,7 @@ function replayValueMatches(expected: unknown, actual: unknown): boolean {
   return Object.is(expected, actual);
 }
 
-const ADAPTER_REQUEST_ID = /^t3-(?:prompt-)?\d+$/u;
+const ADAPTER_REQUEST_ID = /^aterus-(?:prompt-)?\d+$/u;
 
 function adapterRequestId(frame: unknown): string | undefined {
   const id = isRecord(frame) ? frame.id : undefined;

@@ -1,27 +1,27 @@
-import type { AssetResource } from "@t3tools/contracts/assets";
-import { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { AssetResource } from "@aterus/contracts/assets";
+import { EnvironmentId, ThreadId } from "@aterus/contracts/baseSchemas";
 import type {
   OrchestrationV2FileSearchResult,
   OrchestrationV2ThreadReference,
   OrchestrationV2TurnItem,
-} from "@t3tools/contracts/orchestrationV2";
-import { commandItemOutput } from "@t3tools/shared/commandOutput";
-import { MCP_APP_OUTPUT_KEY } from "@t3tools/shared/mcpApp";
-import { viewedImagePreviewPath } from "@t3tools/shared/mediaPreview";
+} from "@aterus/contracts/orchestrationV2";
+import { commandItemOutput } from "@aterus/shared/commandOutput";
+import { MCP_APP_OUTPUT_KEY } from "@aterus/shared/mcpApp";
+import { viewedImagePreviewPath } from "@aterus/shared/mediaPreview";
 import {
   collectToolFilePaths,
   isJavaScriptReplTool,
   truncatedCommandNotificationPrefix,
-} from "@t3tools/shared/toolActivity";
+} from "@aterus/shared/toolActivity";
 import {
   compactDynamicToolOutput,
   mcpToolResultOutput,
   THREAD_ACTION_TOOLS,
   toolOutputImageBlocks,
   toolOutputImages,
-} from "@t3tools/shared/toolOutput";
-import { resolveT3McpToolId } from "@t3tools/shared/t3McpToolPresentation";
-import { replaceThreadLinks, threadLinkCandidates } from "@t3tools/shared/threadLinks";
+} from "@aterus/shared/toolOutput";
+import { resolveT3McpToolId } from "@aterus/shared/aterusMcpToolPresentation";
+import { replaceThreadLinks, threadLinkCandidates } from "@aterus/shared/threadLinks";
 import * as DateTime from "effect/DateTime";
 
 const MAX_TEXT_BLOCK_DEPTH = 4;

@@ -1,10 +1,10 @@
-import { scopedThreadKey } from "@t3tools/client-runtime/environment";
-import { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import { scopedThreadKey } from "@aterus/client-runtime/environment";
+import { EnvironmentId, ThreadId } from "@aterus/contracts/baseSchemas";
 import type {
   PreviewEvent,
   PreviewListResult,
   PreviewSessionSnapshot,
-} from "@t3tools/contracts/preview";
+} from "@aterus/contracts/preview";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
@@ -56,7 +56,7 @@ vi.mock("./session", () => ({
   environmentSession: { preparedConnectionValueAtom: () => Atom.make(null) },
   usePreparedConnection: () => null,
 }));
-vi.mock("@t3tools/client-runtime/state/preview", async () => {
+vi.mock("@aterus/client-runtime/state/preview", async () => {
   const { AsyncResult: AR, Atom: A } = await import("effect/reactivity");
   const eventsAtom = A.make<AsyncResult.AsyncResult<PreviewEvent, never>>(AR.initial()).pipe(
     A.keepAlive,

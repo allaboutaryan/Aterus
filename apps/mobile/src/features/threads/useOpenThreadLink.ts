@@ -1,7 +1,7 @@
 import { RegistryContext } from "@effect/atom-react";
-import { resolveLinkedThreadOpen } from "@t3tools/client-runtime/linked-thread";
-import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
-import type { ScopedThreadRef } from "@t3tools/contracts/environment";
+import { resolveLinkedThreadOpen } from "@aterus/client-runtime/linked-thread";
+import type { EnvironmentId } from "@aterus/contracts/baseSchemas";
+import type { ScopedThreadRef } from "@aterus/contracts/environment";
 import { useContext } from "react";
 
 import { useLinkedEnvironmentNameReader } from "../../state/peerLinks";

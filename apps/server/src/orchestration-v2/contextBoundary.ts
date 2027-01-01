@@ -1,10 +1,10 @@
-import type { ScheduledTaskId } from "@t3tools/contracts/baseSchemas";
+import type { ScheduledTaskId } from "@aterus/contracts/baseSchemas";
 import type {
   OrchestrationV2ProviderThread,
   OrchestrationV2Run,
   OrchestrationV2ThreadProjection,
   OrchestrationV2TurnItem,
-} from "@t3tools/contracts/orchestrationV2";
+} from "@aterus/contracts/orchestrationV2";
 
 import { cancelledBeforeStart } from "./RestartBackgroundNote.ts";
 

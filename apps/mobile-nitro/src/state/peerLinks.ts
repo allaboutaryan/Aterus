@@ -3,19 +3,19 @@ import {
   linkableMachines,
   type LinkableMachine,
   offersLinkedEnvironments,
-} from "@t3tools/client-runtime/link-request";
+} from "@aterus/client-runtime/link-request";
 import {
   connectLinkedEnvironment,
   type LinkedThreadTarget,
-} from "@t3tools/client-runtime/linked-thread";
+} from "@aterus/client-runtime/linked-thread";
 import {
   createPeerLinkEnvironmentAtoms,
   createThreadHandoffEnvironmentAtoms,
-} from "@t3tools/client-runtime/state/peerLinks";
-import { createPeerPairingCodeCommand } from "@t3tools/client-runtime/state/peerPairingCode";
-import { runAtomCommand, squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
-import type { AuthMcpClientAccess } from "@t3tools/contracts/auth";
-import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+} from "@aterus/client-runtime/state/peerLinks";
+import { createPeerPairingCodeCommand } from "@aterus/client-runtime/state/peerPairingCode";
+import { runAtomCommand, squashAtomCommandFailure } from "@aterus/client-runtime/state/runtime";
+import type { AuthMcpClientAccess } from "@aterus/contracts/auth";
+import type { EnvironmentId } from "@aterus/contracts/baseSchemas";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
 import * as Result from "effect/Result";

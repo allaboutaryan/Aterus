@@ -1,12 +1,12 @@
 // oxlint-disable effecttsgo/node-builtin-import -- OAuth loopback listener uses Node APIs.
 import * as NodeHttp from "node:http";
-import type { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import type { ProviderInstanceId } from "@aterus/contracts/providerInstance";
 import {
   ProviderSetupError,
   type ChatGptReconnectProfile,
   type ChatGptTransferredProfile,
-} from "@t3tools/contracts/providerSetup";
-import { codexCallbackUrl } from "@t3tools/shared/codexAuthHandoff";
+} from "@aterus/contracts/providerSetup";
+import { codexCallbackUrl } from "@aterus/shared/codexAuthHandoff";
 import * as Clock from "effect/Clock";
 import * as Cause from "effect/Cause";
 import * as AnalyticsService from "../telemetry/AnalyticsService.ts";
@@ -25,8 +25,8 @@ import * as Equal from "effect/Equal";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as Semaphore from "effect/Semaphore";
-import * as ProviderAuthFlow from "@t3tools/provider-core/server/providerAuthFlow";
-import type { ProviderAuthFlowContext } from "@t3tools/provider-core/server/providerAuthFlow";
+import * as ProviderAuthFlow from "@aterus/provider-core/server/providerAuthFlow";
+import type { ProviderAuthFlowContext } from "@aterus/provider-core/server/providerAuthFlow";
 import * as HttpClient from "effect/http/HttpClient";
 import * as HttpClientRequest from "effect/http/HttpClientRequest";
 import * as ProviderCredentialStore from "./ProviderCredentialStore.ts";
@@ -501,7 +501,7 @@ export const makeCodexChatGptAuth = Effect.fn("makeCodexChatGptAuth")(function* 
       .pipe(
         Effect.mapError(
           () =>
-            // oxlint-disable-next-line t3code/require-error-cause -- the transport error holds the token request, whose body carries the authorization code or refresh token
+            // oxlint-disable-next-line aterus/require-error-cause -- the transport error holds the token request, whose body carries the authorization code or refresh token
             new TransientExchangeError({
               detail: "ChatGPT sign-in is temporarily unavailable. Try again.",
             }),
@@ -679,7 +679,7 @@ export const makeCodexChatGptAuth = Effect.fn("makeCodexChatGptAuth")(function* 
               ? { prompt: "consent" }
               : {}),
           }
-        : { agent_name_hint: "T3 Code" }),
+        : { agent_name_hint: "Aterus" }),
       ext_agent_host_id: hostId,
       response_type: "code",
       redirect_uri: redirectUri,

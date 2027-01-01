@@ -1,4 +1,4 @@
-import { type MilestoneEvent, MilestoneId } from "@t3tools/contracts/milestones";
+import { type MilestoneEvent, MilestoneId } from "@aterus/contracts/milestones";
 import {
   type WorkflowCounts,
   type WorkflowRunProgress,
@@ -8,7 +8,7 @@ import {
   WorkflowRun,
   WorkflowRunStatus,
   WorkflowStep,
-} from "@t3tools/contracts/workflow";
+} from "@aterus/contracts/workflow";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
 import * as Duration from "effect/Duration";
@@ -18,10 +18,10 @@ import * as Option from "effect/Option";
 import * as PubSub from "effect/PubSub";
 import * as Schema from "effect/Schema";
 import * as SqlClient from "effect/sql/SqlClient";
-import * as NodeSqliteClient from "@t3tools/shared/nodeSqliteClient";
+import * as NodeSqliteClient from "@aterus/shared/nodeSqliteClient";
 
 import * as MilestoneHub from "../milestones/MilestoneHub.ts";
-import { graphemePrefix } from "@t3tools/shared/graphemes";
+import { graphemePrefix } from "@aterus/shared/graphemes";
 
 export { WorkflowRun, WorkflowRunStatus, WorkflowStep };
 
@@ -581,7 +581,7 @@ export class WorkflowStore extends Context.Service<
      */
     readonly placesUnwoken: Effect.Effect<ReadonlyArray<PlaceRow>>;
   }
->()("t3/workflows/WorkflowStore") {}
+>()("aterus/workflows/WorkflowStore") {}
 
 /** A place in a pool as it was given: `state` is what it was before, `queued` or `returning`. */
 export interface PlaceRow {

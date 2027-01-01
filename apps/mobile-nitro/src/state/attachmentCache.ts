@@ -1,8 +1,8 @@
-import { PastedTextAttachmentSource } from "@t3tools/contracts/chatAttachment";
+import { PastedTextAttachmentSource } from "@aterus/contracts/chatAttachment";
 import type { PickedAttachment } from "app-t3uikit";
 import * as Schema from "effect/Schema";
 
-import { t3Platform } from "../platform/native.ts";
+import { aterusPlatform } from "../platform/native.ts";
 
 export const SavedDraftAttachment = Schema.Struct({
   id: Schema.String,
@@ -20,11 +20,11 @@ export const SavedDraftAttachment = Schema.Struct({
 /** Deletes the attachments' cached copies. */
 export function discardAttachmentFiles(attachments: ReadonlyArray<PickedAttachment>): void {
   for (const attachment of attachments) {
-    void t3Platform()
+    void aterusPlatform()
       .removeCacheFiles(attachment.path)
       .catch(() => undefined);
     if (attachment.thumbnailPath !== "") {
-      void t3Platform()
+      void aterusPlatform()
         .removeCacheFiles(attachment.thumbnailPath)
         .catch(() => undefined);
     }

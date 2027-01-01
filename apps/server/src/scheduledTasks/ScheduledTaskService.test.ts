@@ -11,12 +11,9 @@ import {
   SecretRef,
   ThreadId,
   TurnItemId,
-} from "@t3tools/contracts/baseSchemas";
-import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
-import {
-  ScheduledTaskError,
-  type ScheduledTaskUpsertInput,
-} from "@t3tools/contracts/scheduledTask";
+} from "@aterus/contracts/baseSchemas";
+import { ProviderInstanceId } from "@aterus/contracts/providerInstance";
+import { ScheduledTaskError, type ScheduledTaskUpsertInput } from "@aterus/contracts/scheduledTask";
 import * as DateTime from "effect/DateTime";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";

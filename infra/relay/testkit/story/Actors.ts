@@ -1,4 +1,4 @@
-import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { EnvironmentId } from "@aterus/contracts/baseSchemas";
 import {
   RelayAccessTokenType,
   type RelayAgentActivityState,
@@ -11,8 +11,8 @@ import {
   RelayMobileRegistrationScope,
   type RelayPublicClientId,
   type RelayT3ChatLink,
-} from "@t3tools/contracts/relay";
-import { hostKeyThumbprint } from "@t3tools/shared/hostRequest";
+} from "@aterus/contracts/relay";
+import { hostKeyThumbprint } from "@aterus/shared/hostRequest";
 import * as Clock from "effect/Clock";
 import * as DateTime from "effect/DateTime";
 import * as Duration from "effect/Duration";
@@ -691,7 +691,7 @@ export const User = {
     ),
 
   createT3ChatLinkUrl: (user: Runner.UserRef): Runner.StoryStep =>
-    step("user", `${user.userId} creates T3 Chat link URL`, (state) =>
+    step("user", `${user.userId} creates Aterus Chat link URL`, (state) =>
       Effect.gen(function* () {
         const identity = state.ensureUser(user);
         yield* state.http("POST", "/v1/client/t3chat-link-requests", {
@@ -701,7 +701,7 @@ export const User = {
     ),
 
   getT3ChatLink: (user: Runner.UserRef): Runner.StoryStep =>
-    step("user", `${user.userId} reads T3 Chat link`, (state) =>
+    step("user", `${user.userId} reads Aterus Chat link`, (state) =>
       Effect.gen(function* () {
         const identity = state.ensureUser(user);
         yield* state.http("GET", "/v1/client/t3chat-link", {
@@ -711,7 +711,7 @@ export const User = {
     ),
 
   unlinkT3Chat: (user: Runner.UserRef): Runner.StoryStep =>
-    step("user", `${user.userId} unlinks T3 Chat`, (state) =>
+    step("user", `${user.userId} unlinks Aterus Chat`, (state) =>
       Effect.gen(function* () {
         const identity = state.ensureUser(user);
         yield* state.http("DELETE", "/v1/client/t3chat-link", {
@@ -1306,7 +1306,7 @@ export const Cloudflare = {
   ): Runner.StoryStep =>
     step("cloudflare", label ?? `seed ${specs.length} managed tunnels`, (state) =>
       Effect.gen(function* () {
-        const prefix = `t3coderelay-managedendpoint-${Crypto.TEST_NAMESPACE}-`;
+        const prefix = `aterusrelay-managedendpoint-${Crypto.TEST_NAMESPACE}-`;
         const nowIso = DateTime.formatIso(yield* DateTime.now);
         const linkRows: Array<typeof RelaySchema.relayEnvironmentLinks.$inferInsert> = [];
         const allocationRows: Array<
@@ -1375,9 +1375,9 @@ export const Cloudflare = {
 
 export const External = {
   setT3ChatLink: (user: Runner.UserRef, link: RelayT3ChatLink | null): Runner.StoryStep =>
-    step("external", `set T3 Chat link for ${user.userId}`, (state) =>
+    step("external", `set Aterus Chat link for ${user.userId}`, (state) =>
       Effect.sync(() => {
-        state.ctx.http.t3ChatLinks.set(user.userId, link);
+        state.ctx.http.aterusChatLinks.set(user.userId, link);
       }),
     ),
 

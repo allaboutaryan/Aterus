@@ -6,10 +6,10 @@ import {
   EMPTY_TERMINAL_SESSION_STATE,
   type KnownTerminalSession,
   type TerminalSessionState,
-} from "@t3tools/client-runtime/state/terminal";
-import { AuthTerminalOperateScope, AuthTerminalReadScope } from "@t3tools/contracts/auth";
-import { type EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
-import type { TerminalAttachInput } from "@t3tools/contracts/terminal";
+} from "@aterus/client-runtime/state/terminal";
+import { AuthTerminalOperateScope, AuthTerminalReadScope } from "@aterus/contracts/auth";
+import { type EnvironmentId, ThreadId } from "@aterus/contracts/baseSchemas";
+import type { TerminalAttachInput } from "@aterus/contracts/terminal";
 import * as Cause from "effect/Cause";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";

@@ -5,11 +5,11 @@ import type {
   AcpRegistryListSessionsInput,
   AcpRegistryListSessionsResult,
   AcpRegistrySession,
-} from "@t3tools/contracts/acpRegistry";
-import { AcpRegistryOperationError } from "@t3tools/contracts/acpRegistry";
-import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
-import type { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
-import type { ServerProvider } from "@t3tools/contracts/server";
+} from "@aterus/contracts/acpRegistry";
+import { AcpRegistryOperationError } from "@aterus/contracts/acpRegistry";
+import type { EnvironmentId, ProjectId } from "@aterus/contracts/baseSchemas";
+import type { ProviderInstanceId } from "@aterus/contracts/providerInstance";
+import type { ServerProvider } from "@aterus/contracts/server";
 import * as Schema from "effect/Schema";
 import { type M, mSource, msg } from "gt-i18n";
 
@@ -21,7 +21,7 @@ import {
   squashAtomCommandFailure,
 } from "./state/runtime.ts";
 
-/** Whether an agent that T3 Code can't sign in to can still be signed out of. */
+/** Whether an agent that Aterus can't sign in to can still be signed out of. */
 export const canSignOutOfAcpAgent = ({
   auth,
   driver,

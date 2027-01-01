@@ -7,10 +7,10 @@ import {
   statusCheckOptions,
   statusCheckPatch,
   statusCheckTargets,
-} from "@t3tools/client-runtime/provider-advanced";
-import type { ProvidersEnvironment } from "@t3tools/client-runtime/providers-matrix";
-import { runAtomCommand } from "@t3tools/client-runtime/state/runtime";
-import { idleCompactionPatch, type ServerSettingsPatch } from "@t3tools/contracts/settings";
+} from "@aterus/client-runtime/provider-advanced";
+import type { ProvidersEnvironment } from "@aterus/client-runtime/providers-matrix";
+import { runAtomCommand } from "@aterus/client-runtime/state/runtime";
+import { idleCompactionPatch, type ServerSettingsPatch } from "@aterus/contracts/settings";
 import { useGT, useMessages } from "gt-react-native";
 
 import { appAtomRegistry } from "../../state/atom-registry";

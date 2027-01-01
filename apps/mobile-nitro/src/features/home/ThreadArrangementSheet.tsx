@@ -1,23 +1,23 @@
-import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { EnvironmentId } from "@aterus/contracts/baseSchemas";
 import { useAtomValue } from "@effect/atom-react";
-import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
+import type { EnvironmentThreadShell } from "@aterus/client-runtime/state/shell";
 import {
   sortInboxThreadsByReturn,
   sortWorkingThreadsBySend,
-} from "@t3tools/client-runtime/state/thread-inbox";
+} from "@aterus/client-runtime/state/thread-inbox";
 import {
   getThreadListOrderedSection,
   THREAD_LIST_SETTLED_INITIAL_COUNT,
   THREAD_LIST_SETTLED_PAGE_COUNT,
   threadListInboxReturns,
-} from "@t3tools/client-runtime/state/thread-list";
+} from "@aterus/client-runtime/state/thread-list";
 import {
   createThreadMovePlanner,
   threadDragAction,
   type ThreadMoveDestination,
-} from "@t3tools/client-runtime/state/thread-order";
-import { effectiveSnoozed } from "@t3tools/client-runtime/state/thread-settled";
-import { sortSettledThreads } from "@t3tools/client-runtime/state/thread-sort";
+} from "@aterus/client-runtime/state/thread-order";
+import { effectiveSnoozed } from "@aterus/client-runtime/state/thread-settled";
+import { sortSettledThreads } from "@aterus/client-runtime/state/thread-sort";
 import { msg, part, plural } from "gt-i18n";
 import { type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useNavigation } from "nitro-ui-navigation";

@@ -1,6 +1,6 @@
-import type { AttachmentAddition } from "@t3tools/client-runtime/state/attachments";
-import { scopedThreadKey } from "@t3tools/client-runtime/environment";
-import type { ScopedThreadRef } from "@t3tools/contracts/environment";
+import type { AttachmentAddition } from "@aterus/client-runtime/state/attachments";
+import { scopedThreadKey } from "@aterus/client-runtime/environment";
+import type { ScopedThreadRef } from "@aterus/contracts/environment";
 import * as Equal from "effect/Equal";
 import { useEffect, useRef } from "react";
 import { create } from "zustand";
@@ -325,7 +325,7 @@ export function useSubmitAfterPreparingImages(
     readonly attachmentIds: ReadonlySet<string>;
     readonly submit: () => void;
   } | null>(null);
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- sends only after the render where the compressed images joined the draft
+  // oxlint-disable-next-line aterus/no-unreasoned-state-sync -- sends only after the render where the compressed images joined the draft
   useEffect(() => {
     const pending = pendingRef.current;
     if (!pending) return;

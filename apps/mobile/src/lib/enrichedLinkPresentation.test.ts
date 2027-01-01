@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
-import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
-import type { ComposerContextId } from "@t3tools/contracts/composerContext";
+import type { EnvironmentId, ThreadId } from "@aterus/contracts/baseSchemas";
+import type { ComposerContextId } from "@aterus/contracts/composerContext";
 import { ENRICHED_INLINE_FILE_LINK_REGEX, threadChipTargets } from "./enrichedLinkPresentation";
 
 describe("Enriched link presentation", () => {
@@ -53,7 +53,7 @@ describe("Enriched link presentation", () => {
     expect(
       threadChipTargets(
         here,
-        "See [A](t3-thread://v1/thread_a), [A again](t3-thread://v1/thread_a), [B](t3-thread://v1/thread_b) and [D](t3-thread://v2/env-there/thread_d).",
+        "See [A](aterus-thread://v1/thread_a), [A again](aterus-thread://v1/thread_a), [B](aterus-thread://v1/thread_b) and [D](aterus-thread://v2/env-there/thread_d).",
         [
           {
             version: 1,
@@ -67,16 +67,26 @@ describe("Enriched link presentation", () => {
         ],
       ),
     ).toEqual([
-      { href: "t3-thread://v1/thread_a", environmentId: here, threadId: "thread_a", link: true },
-      { href: "t3-thread://v1/thread_b", environmentId: here, threadId: "thread_b", link: true },
       {
-        href: "t3-thread://v2/env-there/thread_d",
+        href: "aterus-thread://v1/thread_a",
+        environmentId: here,
+        threadId: "thread_a",
+        link: true,
+      },
+      {
+        href: "aterus-thread://v1/thread_b",
+        environmentId: here,
+        threadId: "thread_b",
+        link: true,
+      },
+      {
+        href: "aterus-thread://v2/env-there/thread_d",
         environmentId: there,
         threadId: "thread_d",
         link: true,
       },
       {
-        href: "t3-context://v1/thread/thr1",
+        href: "aterus-context://v1/thread/thr1",
         environmentId: there,
         threadId: "thread_c",
         link: false,

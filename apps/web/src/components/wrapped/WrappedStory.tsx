@@ -1,6 +1,6 @@
 /* oxlint-disable shadcn/no-unknown-classes -- the story's own stylesheet is in styles.ts */
 
-import type { WrappedReport } from "@t3tools/shared/wrappedReport";
+import type { WrappedReport } from "@aterus/shared/wrappedReport";
 import { part, plural, T, useGT, useLocale } from "gt-react";
 import { ChevronLeftIcon, ChevronRightIcon, PauseIcon, PlayIcon, RotateCwIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -159,7 +159,7 @@ export function WrappedStory({
   const step = useStableCallback((delta: number) => goTo(at.index + delta));
   const close = useStableCallback(onClose);
 
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- slide sizes follow the measured canvas
+  // oxlint-disable-next-line aterus/no-unreasoned-state-sync -- slide sizes follow the measured canvas
   useEffect(() => {
     const element = canvasRef.current;
     if (!element) return;
@@ -168,7 +168,7 @@ export function WrappedStory({
     return observeResize(element, read);
   }, []);
 
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- the card measures its text, so it is drawn again once fonts load
+  // oxlint-disable-next-line aterus/no-unreasoned-state-sync -- the card measures its text, so it is drawn again once fonts load
   useEffect(() => {
     let alive = true;
     void ensureWrappedFonts().then(() => alive && setFontsReady(true));
@@ -177,7 +177,7 @@ export function WrappedStory({
     };
   }, []);
 
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- arrow, space and escape keys work wherever focus is
+  // oxlint-disable-next-line aterus/no-unreasoned-state-sync -- arrow, space and escape keys work wherever focus is
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.metaKey || event.ctrlKey || event.altKey) return;
@@ -199,7 +199,7 @@ export function WrappedStory({
   }, [close, step, toggle]);
 
   const tellTone = useStableCallback((dark: boolean) => onToneChange?.(dark));
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- the phone's status bar follows the slide's colour
+  // oxlint-disable-next-line aterus/no-unreasoned-state-sync -- the phone's status bar follows the slide's colour
   useEffect(() => tellTone(look.dark), [look.dark, tellTone]);
   const threadTitle = (threadId: string) => threadTitles?.[threadId];
   const props = { report, vp, look, threadTitle };

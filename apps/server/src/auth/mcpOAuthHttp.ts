@@ -5,11 +5,11 @@ import {
   AuthMcpClientRegistration,
   AuthMcpRegistrationError,
   mcpClientScopes,
-} from "@t3tools/contracts/auth";
+} from "@aterus/contracts/auth";
 import {
   type EnvironmentCloudLinkStateResult,
   EnvironmentHttpApi,
-} from "@t3tools/contracts/environmentHttp";
+} from "@aterus/contracts/environmentHttp";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
@@ -21,7 +21,7 @@ import * as HttpServerResponse from "effect/http/HttpServerResponse";
 import * as HttpEffect from "effect/http/HttpEffect";
 import * as HttpApiBuilder from "effect/http-api/HttpApiBuilder";
 
-import { DEFAULT_HOSTED_APP_URL } from "@t3tools/shared/connectAuth";
+import { DEFAULT_HOSTED_APP_URL } from "@aterus/shared/connectAuth";
 
 import * as CloudLink from "../cloud/CloudLink.ts";
 import { agentApprovalAppUrlConfig } from "../cloud/publicConfig.ts";
@@ -95,7 +95,7 @@ export const layerWithLinkState = <E = never>(
       const hostedAppUrl = yield* agentApprovalAppUrlConfig.pipe(
         Effect.orElseSucceed(() => DEFAULT_HOSTED_APP_URL),
       );
-      // T3 Connect serves this host, so the owner can approve on the hosted app by signing in there.
+      // Aterus Connect serves this host, so the owner can approve on the hosted app by signing in there.
       const hostedApprovalUrl = (issuer: string, search: string) =>
         readLinkState().pipe(
           Effect.flatMap((state) =>

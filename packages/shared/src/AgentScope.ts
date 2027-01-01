@@ -31,7 +31,7 @@ export interface AgentScopeShape {
   /**
    * Reaps processes left after the owning agent exits, including setsid
    * descendants outside its process group. `sigkill` says the agent died of a SIGKILL
-   * T3 did not send, which `oomKilled` reports if the kernel counted an OOM kill.
+   * Aterus did not send, which `oomKilled` reports if the kernel counted an OOM kill.
    */
   readonly stop: (
     unit: string,
@@ -96,7 +96,7 @@ export function exitSignalFromCause(error: unknown): NodeJS.Signals | undefined 
 
 /**
  * Stops an agent's scope once, whether its exit or its session's close comes first.
- * Call `beginTeardown` before T3 kills the agent, so that SIGKILL is not taken for an OOM kill.
+ * Call `beginTeardown` before Aterus kills the agent, so that SIGKILL is not taken for an OOM kill.
  */
 export function createScopeStopper(agentScope: AgentScopeShape, unit: string | undefined) {
   let stopped: Deferred.Deferred<void> | undefined;
@@ -122,7 +122,7 @@ export function createScopeStopper(agentScope: AgentScopeShape, unit: string | u
 }
 
 export interface AgentControlGroups {
-  /** Relative to the cgroup root, such as `/user.slice/.../app-t3code-agents.slice`. */
+  /** Relative to the cgroup root, such as `/user.slice/.../app-aterus-agents.slice`. */
   readonly slice: string;
   readonly scopes: ReadonlyArray<{
     readonly path: string;
@@ -142,7 +142,7 @@ export interface AgentScopeCommand {
   readonly shell?: string | undefined;
 }
 
-export const AgentScope = Context.Reference<AgentScopeShape>("@t3tools/shared/AgentScope", {
+export const AgentScope = Context.Reference<AgentScopeShape>("@aterus/shared/AgentScope", {
   defaultValue: () => ({
     wrap: ({ command, args }) => Effect.succeed({ command, args }),
     oomKilled: () => Effect.succeed(false),
@@ -155,7 +155,7 @@ export const AgentScope = Context.Reference<AgentScopeShape>("@t3tools/shared/Ag
 });
 
 export const AgentScopeThreadId = Context.Reference<string | undefined>(
-  "@t3tools/shared/AgentScope/ThreadId",
+  "@aterus/shared/AgentScope/ThreadId",
   { defaultValue: () => undefined },
 );
 
@@ -206,14 +206,14 @@ export function agentScopeCommand(input: {
 }): AgentScopeCommand {
   const { command, args, scope, shell = DEFAULT_SHELL } = input;
   if (scope === undefined) {
-    return { command: shell, args: ["-c", LAUNCH_SCRIPT, "t3-agent", command, ...args], shell };
+    return { command: shell, args: ["-c", LAUNCH_SCRIPT, "aterus-agent", command, ...args], shell };
   }
   return {
     command: shell,
     args: [
       "-c",
       SCOPED_LAUNCH_SCRIPT,
-      "t3-agent",
+      "aterus-agent",
       scope.runtimeDir,
       scope.systemdRun,
       "--user",

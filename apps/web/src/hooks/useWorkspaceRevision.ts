@@ -1,7 +1,7 @@
 import { useAtomValue } from "@effect/atom-react";
-import { revisionedQuery } from "@t3tools/client-runtime/state/revisionedQuery";
-import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
-import type { ScopedThreadRef } from "@t3tools/contracts/environment";
+import { revisionedQuery } from "@aterus/client-runtime/state/revisionedQuery";
+import type { EnvironmentId } from "@aterus/contracts/baseSchemas";
+import type { ScopedThreadRef } from "@aterus/contracts/environment";
 import * as Equal from "effect/Equal";
 import * as Atom from "effect/reactivity/Atom";
 import { useId, useState } from "react";

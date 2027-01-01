@@ -1,10 +1,10 @@
 import { RegistryContext, useAtomValue } from "@effect/atom-react";
 import { StackActions, useNavigation, type StaticScreenProps } from "@react-navigation/native";
-import { issueEventSentence } from "@t3tools/client-runtime/issue-presentation";
-import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
-import { createIssueCommentPager } from "@t3tools/client-runtime/state/issues";
-import { visibleLinkedThreads } from "@t3tools/client-runtime/state/threads";
-import { workflowRunsAboutIssue } from "@t3tools/client-runtime/workflows";
+import { issueEventSentence } from "@aterus/client-runtime/issue-presentation";
+import { sourceControlClients } from "@aterus/client-runtime/source-control-clients";
+import { createIssueCommentPager } from "@aterus/client-runtime/state/issues";
+import { visibleLinkedThreads } from "@aterus/client-runtime/state/threads";
+import { workflowRunsAboutIssue } from "@aterus/client-runtime/workflows";
 import type {
   IssueComment,
   IssueCommentAudience,
@@ -14,7 +14,7 @@ import type {
   IssueReaction,
   IssueState,
   IssueSummary,
-} from "@t3tools/contracts/issue";
+} from "@aterus/contracts/issue";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { T, useGT, useMessages, plural, part } from "gt-react-native";
 import { useContext, useState } from "react";
@@ -40,7 +40,7 @@ import {
   closedAgo,
   formatCompactRelativeTime,
   openedAgo,
-} from "@t3tools/client-runtime/relative-time";
+} from "@aterus/client-runtime/relative-time";
 import { deriveBottomControlInsets, type NativeLayoutMetrics } from "../../lib/reserved-regions";
 import { NativeLayoutObserver } from "../../native/NativeLayoutObserver";
 import { useOpenThread } from "../threads/thread-inspector-navigation";
@@ -127,7 +127,7 @@ function IssueStateControl(props: {
       className="min-h-8 flex-row items-center gap-1.5 active:opacity-70"
     >
       <SymbolView name={status.icon} size={14} tintColorClassName={status.tint} />
-      <Text className={`text-xs font-t3-medium ${status.text}`}>{status.label}</Text>
+      <Text className={`text-xs font-aterus-medium ${status.text}`}>{status.label}</Text>
       {moves.length ? (
         <SymbolView name="chevron.down" size={9} tintColorClassName="accent-icon-muted" />
       ) : null}
@@ -172,12 +172,12 @@ function IssueIdentity(props: {
         busy={props.busy}
         onMove={props.onMove}
       />
-      <Text selectable className="text-xl font-t3-bold leading-7">
+      <Text selectable className="text-xl font-aterus-bold leading-7">
         {issue.title}
       </Text>
       <View className="flex-row items-center gap-2">
         <PullRequestAvatar actor={issue.author} size={20} />
-        <Text className="min-w-0 flex-1 text-xs font-t3-medium" numberOfLines={1}>
+        <Text className="min-w-0 flex-1 text-xs font-aterus-medium" numberOfLines={1}>
           {issue.author?.login ?? gt`Unknown author`}
         </Text>
         <Text className="shrink text-right text-2xs text-foreground-muted" numberOfLines={1}>
@@ -218,7 +218,7 @@ function IssueIdentity(props: {
         {issue.assignees.map((actor) => (
           <View key={actor.login} className="flex-row items-center gap-1.5">
             <PullRequestAvatar actor={actor} size={18} />
-            <Text className="text-xs font-t3-medium">{actor.login}</Text>
+            <Text className="text-xs font-aterus-medium">{actor.login}</Text>
           </View>
         ))}
         {canAssign ? (
@@ -377,11 +377,11 @@ function IssueCommentCard(props: {
     >
       <View accessible accessibilityRole="header" className="flex-row items-center gap-2">
         <PullRequestAvatar actor={comment.author} size={22} />
-        <Text className="min-w-0 flex-1 text-sm font-t3-medium" numberOfLines={1}>
+        <Text className="min-w-0 flex-1 text-sm font-aterus-medium" numberOfLines={1}>
           {comment.author?.login ?? gt`Unknown author`}
         </Text>
         {comment.internal ? (
-          <Text className="text-2xs font-t3-medium text-warning-foreground">
+          <Text className="text-2xs font-aterus-medium text-warning-foreground">
             {gt`Internal note`}
           </Text>
         ) : null}
@@ -448,7 +448,7 @@ function IssueEventRow({
     <View className="flex-row items-center gap-2 px-1">
       <PullRequestAvatar actor={event.actor} size={18} />
       <Text className="min-w-0 flex-1 text-xs text-foreground-muted">
-        <Text className="text-xs font-t3-medium">
+        <Text className="text-xs font-aterus-medium">
           {event.actor?.login ?? gt({ context: "an unknown person" })`Someone`}
         </Text>{" "}
         {source === undefined || event.detail === null || at < 0 ? (
@@ -458,7 +458,7 @@ function IssueEventRow({
             {sentence.slice(0, at)}
             <Text
               accessibilityRole="link"
-              className="text-xs font-t3-medium text-primary-text"
+              className="text-xs font-aterus-medium text-primary-text"
               onPress={() => openSource(source)}
             >
               {event.detail}

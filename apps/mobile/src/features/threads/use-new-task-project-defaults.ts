@@ -1,11 +1,11 @@
-import { resolveFilesystemReadAccess } from "@t3tools/client-runtime/state/filesystem";
-import { isScratchProject } from "@t3tools/client-runtime/state/projects";
-import type { EnvironmentProject } from "@t3tools/client-runtime/state/shell";
-import type { ProjectReadFileResult } from "@t3tools/contracts/project";
-import { DEFAULT_SERVER_SETTINGS } from "@t3tools/contracts/settings";
-import { T3_PROJECT_FILE_NAME } from "@t3tools/contracts/t3ProjectFile";
-import { resolveNewThreadEnvMode, resolveProjectSettings } from "@t3tools/shared/projectSettings";
-import { parseT3ProjectFile } from "@t3tools/shared/t3ProjectFile";
+import { resolveFilesystemReadAccess } from "@aterus/client-runtime/state/filesystem";
+import { isScratchProject } from "@aterus/client-runtime/state/projects";
+import type { EnvironmentProject } from "@aterus/client-runtime/state/shell";
+import type { ProjectReadFileResult } from "@aterus/contracts/project";
+import { DEFAULT_SERVER_SETTINGS } from "@aterus/contracts/settings";
+import { ATERUS_PROJECT_FILE_NAME } from "@aterus/contracts/aterusProjectFile";
+import { resolveNewThreadEnvMode, resolveProjectSettings } from "@aterus/shared/projectSettings";
+import { parseT3ProjectFile } from "@aterus/shared/aterusProjectFile";
 
 import { useMessages } from "gt-react-native";
 
@@ -17,7 +17,7 @@ import { useEnvironmentQuery } from "../../state/query";
 import { environmentSession } from "../../state/session";
 
 /**
- * A project's new-task defaults: server settings merged with its t3.json. The
+ * A project's new-task defaults: server settings merged with its aterus.json. The
  * new-task flow and the home pending-drafts list both read the default
  * workspace mode here, so a draft that never picked one shows what it sends.
  * Every read is a shared per-environment or per-project atom.
@@ -42,28 +42,30 @@ export function useNewTaskProjectDefaults(project: EnvironmentProject | null) {
     m,
   );
   const fileAccessPending = hasWorkspace && fileAccess.isPending;
-  const t3ProjectFileQuery = useEnvironmentQuery(
+  const aterusProjectFileQuery = useEnvironmentQuery(
     fileAccess.canReadFiles && hasWorkspace
       ? projectEnvironment.readFile({
           environmentId: project.environmentId,
           input: {
             cwd: project.workspaceRoot,
-            relativePath: T3_PROJECT_FILE_NAME,
+            relativePath: ATERUS_PROJECT_FILE_NAME,
             allowMissing: true,
           },
         })
       : null,
   );
-  const t3ProjectFileData = t3ProjectFileQuery.data as ProjectReadFileResult | null;
-  const t3ProjectFile =
-    t3ProjectFileData === null || t3ProjectFileData.exists === false || t3ProjectFileData.truncated
+  const aterusProjectFileData = aterusProjectFileQuery.data as ProjectReadFileResult | null;
+  const aterusProjectFile =
+    aterusProjectFileData === null ||
+    aterusProjectFileData.exists === false ||
+    aterusProjectFileData.truncated
       ? null
-      : parseT3ProjectFile(t3ProjectFileData.contents);
+      : parseT3ProjectFile(aterusProjectFileData.contents);
   const projectSettings = resolveProjectSettings(
     serverConfig?.settings ?? DEFAULT_SERVER_SETTINGS,
     project?.id ?? null,
     project,
-    t3ProjectFile,
+    aterusProjectFile,
   );
   const projectHasThreads = useProjectHasThreads(project);
   const defaultWorkspaceMode = isScratch
@@ -74,13 +76,13 @@ export function useNewTaskProjectDefaults(project: EnvironmentProject | null) {
         newProjectsRoot: serverConfig?.newProjectsRoot,
         projectHasThreads,
       });
-  // While t3.json loads, the environment default is provisional; t3.json may replace it.
+  // While aterus.json loads, the environment default is provisional; aterus.json may replace it.
   const defaultWorkspaceModeSettled =
     projectSettings.sources.defaultThreadEnvMode !== "environment" ||
-    (!t3ProjectFileQuery.isPending && !fileAccessPending);
+    (!aterusProjectFileQuery.isPending && !fileAccessPending);
   const retryFailedProjectFile = () => {
-    if (t3ProjectFileQuery.error !== null && !t3ProjectFileQuery.isPending) {
-      t3ProjectFileQuery.refresh();
+    if (aterusProjectFileQuery.error !== null && !aterusProjectFileQuery.isPending) {
+      aterusProjectFileQuery.refresh();
     }
   };
   return {

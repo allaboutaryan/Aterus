@@ -1,7 +1,7 @@
-import type { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
-import { ProviderSetupError, type ProviderAuthMethod } from "@t3tools/contracts/providerSetup";
-import * as ProviderAuthFlow from "@t3tools/provider-core/server/providerAuthFlow";
-import { AgentScope } from "@t3tools/shared/AgentScope";
+import type { ProviderInstanceId } from "@aterus/contracts/providerInstance";
+import { ProviderSetupError, type ProviderAuthMethod } from "@aterus/contracts/providerSetup";
+import * as ProviderAuthFlow from "@aterus/provider-core/server/providerAuthFlow";
+import { AgentScope } from "@aterus/shared/AgentScope";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
@@ -64,7 +64,7 @@ function failedStepDetail({ reason, message }: FailedStep): string {
 
 /**
  * Sign-in for the login Copilot keeps itself. Each flow runs its own short-lived CLI, which saves
- * the login, so T3 Code never sees a GitHub token.
+ * the login, so Aterus never sees a GitHub token.
  */
 export const makeCopilotAuth = Effect.fn("makeCopilotAuth")(function* (options: {
   readonly instanceId: ProviderInstanceId;

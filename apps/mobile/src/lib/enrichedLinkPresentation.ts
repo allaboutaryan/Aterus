@@ -1,5 +1,5 @@
-import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
-import type { ComposerContextRecord } from "@t3tools/contracts/composerContext";
+import type { EnvironmentId, ThreadId } from "@aterus/contracts/baseSchemas";
+import type { ComposerContextRecord } from "@aterus/contracts/composerContext";
 import {
   composerChipSizeSuffix,
   contextChipIcon,
@@ -9,7 +9,7 @@ import {
   UNAVAILABLE_CONTEXT_CHIP_PRESENTATION,
 } from "./composerChipPresentation";
 import type { MessageResolver } from "../i18n/messages";
-import { formatComposerModelMention } from "@t3tools/client-runtime/composer-model-mentions";
+import { formatComposerModelMention } from "@aterus/client-runtime/composer-model-mentions";
 import type {
   SelectableMarkdownModel,
   SelectableMarkdownSkill,
@@ -17,9 +17,9 @@ import type {
 import {
   formatComposerContextHref,
   parseComposerContextHref,
-} from "@t3tools/shared/composerContextReferences";
-import { hasThreadLinks, parseThreadLinkHref } from "@t3tools/shared/threadLinks";
-import { INLINE_CODE_FILE_LINK_REGEX } from "@t3tools/shared/markdownLinks";
+} from "@aterus/shared/composerContextReferences";
+import { hasThreadLinks, parseThreadLinkHref } from "@aterus/shared/threadLinks";
+import { INLINE_CODE_FILE_LINK_REGEX } from "@aterus/shared/markdownLinks";
 
 export function enrichedContextLinkPresentation(
   href: string,
@@ -68,7 +68,9 @@ export function threadChipTargets(
 ): ReadonlyArray<ThreadChipTarget> {
   const targets = new Map<string, ThreadChipTarget>();
   if (hasThreadLinks(markdown)) {
-    for (const [, href = ""] of markdown.matchAll(/\]\(<?(t3-thread:\/\/v[12]\/[^\s>)]+)>?\)/g)) {
+    for (const [, href = ""] of markdown.matchAll(
+      /\]\(<?(aterus-thread:\/\/v[12]\/[^\s>)]+)>?\)/g,
+    )) {
       const link = parseThreadLinkHref(href);
       if (link) {
         targets.set(href, {

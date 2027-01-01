@@ -1,5 +1,5 @@
 {
-  "name": "@t3tools/shared",
+  "name": "@aterus/shared",
   "private": true,
   "type": "module",
   "exports": {
@@ -75,7 +75,7 @@
     "./String": "./src/String.ts",
     "./projectScripts": "./src/projectScripts.ts",
     "./projectSettings": "./src/projectSettings.ts",
-    "./t3ProjectFile": "./src/t3ProjectFile.ts",
+    "./aterusProjectFile": "./src/aterusProjectFile.ts",
     "./orchestrationTiming": "./src/orchestrationTiming.ts",
     "./remote": "./src/remote.ts",
     "./relaySigning": "./src/relaySigning.ts",
@@ -154,8 +154,8 @@
     "./orchestrationV2BoundedSnapshot": "./src/orchestrationV2BoundedSnapshot.ts",
     "./orchestrationV2DedupedBodies": "./src/orchestrationV2DedupedBodies.ts",
     "./orchestrationV2Timeline": "./src/orchestrationV2Timeline.ts",
-    "./t3McpToolPresentation": "./src/t3McpToolPresentation.ts",
-    "./t3McpToolPresentationCopy": "./src/t3McpToolPresentationCopy.ts",
+    "./aterusMcpToolPresentation": "./src/aterusMcpToolPresentation.ts",
+    "./aterusMcpToolPresentationCopy": "./src/aterusMcpToolPresentationCopy.ts",
     "./Array": "./src/Array.ts",
     "./orchestrationV2PendingBackgroundWork": "./src/orchestrationV2PendingBackgroundWork.ts",
     "./orchestrationV2ManualContinuation": "./src/orchestrationV2ManualContinuation.ts",
@@ -220,9 +220,9 @@
     "./turnFoldReplies": "./src/turnFoldReplies.ts"
   },
   "dependencies": {
+    "@aterus/contracts": "workspace:*",
     "@noble/curves": "catalog:",
     "@noble/hashes": "catalog:",
-    "@t3tools/contracts": "workspace:*",
     "culori": "catalog:",
     "effect": "catalog:",
     "ffi-rs": "1.3.7",

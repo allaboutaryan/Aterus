@@ -6,14 +6,14 @@ import {
   type AcpRegistryImportSessionResult,
   type AcpRegistryListSessionsInput,
   type AcpRegistryListSessionsResult,
-} from "@t3tools/contracts/acpRegistry";
-import { CommandId, ThreadId, type ProjectId } from "@t3tools/contracts/baseSchemas";
-import type { Project } from "@t3tools/contracts/project";
-import type { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
-import * as AcpRegistryRuntimeCoordinator from "@t3tools/provider-acp-registry/server/AcpRegistryRuntimeCoordinator";
-import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
-import * as NodeSqliteClient from "@t3tools/shared/nodeSqliteClient";
-import type { ProviderInstance } from "@t3tools/provider-core/server/driver";
+} from "@aterus/contracts/acpRegistry";
+import { CommandId, ThreadId, type ProjectId } from "@aterus/contracts/baseSchemas";
+import type { Project } from "@aterus/contracts/project";
+import type { ProviderDriverKind, ProviderInstanceId } from "@aterus/contracts/providerInstance";
+import * as AcpRegistryRuntimeCoordinator from "@aterus/provider-acp-registry/server/AcpRegistryRuntimeCoordinator";
+import * as IdAllocator from "@aterus/provider-core/server/IdAllocator";
+import * as NodeSqliteClient from "@aterus/shared/nodeSqliteClient";
+import type { ProviderInstance } from "@aterus/provider-core/server/driver";
 import * as Context from "effect/Context";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as Effect from "effect/Effect";
@@ -66,14 +66,14 @@ export class AcpRegistrySessions extends Context.Service<
       input: AcpRegistryDeleteSessionInput,
     ) => Effect.Effect<AcpRegistryDeleteSessionResult, AcpRegistryOperationError>;
     /**
-     * Binds a native ACP session to a T3 thread and copies its history in. Importing a
+     * Binds a native ACP session to a Aterus thread and copies its history in. Importing a
      * session whose thread still lacks its history repairs that thread instead.
      */
     readonly importSession: (
       input: AcpRegistryImportSessionInput,
     ) => Effect.Effect<AcpRegistryImportSessionResult, AcpRegistryOperationError>;
   }
->()("t3/provider/AcpRegistrySessions") {}
+>()("aterus/provider/AcpRegistrySessions") {}
 
 const make = Effect.gen(function* () {
   const projectService = yield* ProjectService.ProjectService;
@@ -284,7 +284,7 @@ const make = Effect.gen(function* () {
       if (racedOwner !== null) return { threadId: racedOwner, imported: false } as const;
       return yield* new AcpRegistryOperationError({
         reason: "session_import_failed",
-        message: "Could not create a T3 thread for the ACP session.",
+        message: "Could not create a Aterus thread for the ACP session.",
         cause: launched.failure,
       });
     }
@@ -391,7 +391,7 @@ const make = Effect.gen(function* () {
     if (importedThread !== null) {
       return yield* new AcpRegistryOperationError({
         reason: "session_delete_failed",
-        message: "Delete the imported T3 thread before deleting its native ACP session.",
+        message: "Delete the imported Aterus thread before deleting its native ACP session.",
       });
     }
     yield* manager.deleteSession({

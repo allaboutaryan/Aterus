@@ -1,6 +1,6 @@
 import { useAtomValue } from "@effect/atom-react";
-import { runAtomCommand } from "@t3tools/client-runtime/state/runtime";
-import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { runAtomCommand } from "@aterus/client-runtime/state/runtime";
+import type { EnvironmentId } from "@aterus/contracts/baseSchemas";
 import * as Option from "effect/Option";
 import * as Atom from "effect/reactivity/Atom";
 import { useEffect, useRef } from "react";
@@ -8,7 +8,7 @@ import { Platform } from "nitro-ui-core";
 
 import { useLocale, useMessages, type MessageResolver } from "../i18n/messages.ts";
 import { currentAppState, onAppStateChange } from "../platform/deviceSignals.ts";
-import { t3Platform } from "../platform/native.ts";
+import { aterusPlatform } from "../platform/native.ts";
 import {
   environmentCatalog,
   environmentPresentations,
@@ -84,7 +84,7 @@ const refreshableEnvironmentsAtom = Atom.make((get) =>
 );
 
 const subscriptionUsageWidgetPresence = createWidgetPresenceTracker(() =>
-  t3Platform().hasInstalledWidget("SubscriptionUsage"),
+  aterusPlatform().hasInstalledWidget("SubscriptionUsage"),
 );
 
 function installSubscriptionUsageRefresh(): () => void {
@@ -153,7 +153,7 @@ export function WidgetSyncCoordinator() {
       try {
         const theme = widgetTheme(preferences);
         const deadlines = subscriptionUsageDeadlines(snapshot, Date.now());
-        t3Platform().setWidgetSnapshot(
+        aterusPlatform().setWidgetSnapshot(
           "SubscriptionUsage",
           JSON.stringify({ ...snapshot, theme }),
           deadlines,

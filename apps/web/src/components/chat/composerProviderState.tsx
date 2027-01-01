@@ -1,9 +1,9 @@
 import { type M, mSource } from "gt-react";
-import type { ScopedThreadRef } from "@t3tools/contracts/environment";
-import type { ModelCapabilities, ProviderOptionSelection } from "@t3tools/contracts/model";
-import type { ModelSelection } from "@t3tools/contracts/modelSelection";
-import type { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
-import type { ServerProviderModel } from "@t3tools/contracts/server";
+import type { ScopedThreadRef } from "@aterus/contracts/environment";
+import type { ModelCapabilities, ProviderOptionSelection } from "@aterus/contracts/model";
+import type { ModelSelection } from "@aterus/contracts/modelSelection";
+import type { ProviderDriverKind, ProviderInstanceId } from "@aterus/contracts/providerInstance";
+import type { ServerProviderModel } from "@aterus/contracts/server";
 import {
   buildExplicitProviderOptionSelectionsFromDescriptors,
   getProviderOptionCurrentValue,
@@ -11,7 +11,7 @@ import {
   isClaudeUltrathinkPrompt,
   resolveSelectableModel,
   withImplicitFastModeDefault,
-} from "@t3tools/shared/model";
+} from "@aterus/shared/model";
 
 import type { DraftId } from "../../composerDraftStore";
 import { getProviderModelCapabilities, keepsUnavailableModelOptions } from "../../providerModels";

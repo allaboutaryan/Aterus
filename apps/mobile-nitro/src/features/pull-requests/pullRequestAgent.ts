@@ -4,19 +4,16 @@ import {
   pullRequestAgentThread,
   pullRequestComposerContext,
   type PullRequestAgentTask,
-} from "@t3tools/client-runtime/pull-request-agent-tasks";
-import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
-import { visibleLinkedThreads } from "@t3tools/client-runtime/state/threads";
-import { threadPullRequestLinkMode } from "@t3tools/client-runtime/thread-pull-request-compatibility";
-import { normalizeThreadPullRequestKey } from "@t3tools/client-runtime/thread-pull-requests";
-import {
-  AuthOrchestrationOperateScope,
-  AuthSourceControlWriteScope,
-} from "@t3tools/contracts/auth";
+} from "@aterus/client-runtime/pull-request-agent-tasks";
+import { sourceControlClients } from "@aterus/client-runtime/source-control-clients";
+import { visibleLinkedThreads } from "@aterus/client-runtime/state/threads";
+import { threadPullRequestLinkMode } from "@aterus/client-runtime/thread-pull-request-compatibility";
+import { normalizeThreadPullRequestKey } from "@aterus/client-runtime/thread-pull-requests";
+import { AuthOrchestrationOperateScope, AuthSourceControlWriteScope } from "@aterus/contracts/auth";
 import type {
   PullRequestDetail,
   PullRequestLinkedThreadsResult,
-} from "@t3tools/contracts/pullRequest";
+} from "@aterus/contracts/pullRequest";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
 import { msg, select } from "gt-i18n";

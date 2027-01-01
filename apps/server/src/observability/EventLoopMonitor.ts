@@ -1,8 +1,8 @@
 import * as NodeOS from "node:os";
 import * as NodePerfHooks from "node:perf_hooks";
 
-import type { ServerEventLoopStall } from "@t3tools/contracts/server";
-import { RotatingFileSink, RotatingFileSinkError } from "@t3tools/shared/logging";
+import type { ServerEventLoopStall } from "@aterus/contracts/server";
+import { RotatingFileSink, RotatingFileSinkError } from "@aterus/shared/logging";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
@@ -36,7 +36,7 @@ export class EventLoopMonitor extends Context.Reference<{
    * first, so a stall that ended just before a client reconnected is included.
    */
   readonly latestNoticeableStall: Effect.Effect<ServerEventLoopStall | undefined>;
-}>("t3/observability/EventLoopMonitor", {
+}>("aterus/observability/EventLoopMonitor", {
   defaultValue: () => ({ latestNoticeableStall: Effect.undefined }),
 }) {}
 

@@ -1,4 +1,4 @@
-import type { PreviewAnnotationPayload } from "@t3tools/contracts/ipc";
+import type { PreviewAnnotationPayload } from "@aterus/contracts/ipc";
 import { expect, it, vi } from "vite-plus/test";
 
 import {
@@ -120,17 +120,17 @@ it("keeps the tool while typing a tool key in the comment", () => {
   comment.focus();
   comment.dispatchEvent(new KeyboardEvent("keydown", { key: "r", bubbles: true, composed: true }));
 
-  expect(document.documentElement.getAttribute("data-t3code-annotation-tool")).toBe("select");
+  expect(document.documentElement.getAttribute("data-aterus-annotation-tool")).toBe("select");
 });
 
 it("switches tools by physical key on a non-Latin layout, but not for punctuation", () => {
   startAnnotation();
 
   window.dispatchEvent(new KeyboardEvent("keydown", { key: ".", code: "KeyE" }));
-  expect(document.documentElement.getAttribute("data-t3code-annotation-tool")).toBe("select");
+  expect(document.documentElement.getAttribute("data-aterus-annotation-tool")).toBe("select");
   window.dispatchEvent(new KeyboardEvent("keydown", { key: "в", code: "KeyD" }));
 
-  expect(document.documentElement.getAttribute("data-t3code-annotation-tool")).toBe("draw");
+  expect(document.documentElement.getAttribute("data-aterus-annotation-tool")).toBe("draw");
 });
 
 it("keeps only the well-typed fields of what the page reports about an element", async () => {

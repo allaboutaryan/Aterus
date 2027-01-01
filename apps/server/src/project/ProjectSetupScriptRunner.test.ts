@@ -4,11 +4,11 @@ import * as NodeChildProcess from "node:child_process";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, describe, expect, it } from "@effect/vitest";
-import { ProjectId } from "@t3tools/contracts/baseSchemas";
-import type { TerminalEvent, TerminalSessionSnapshot } from "@t3tools/contracts/terminal";
-import * as HostProcess from "@t3tools/shared/HostProcess";
-import * as PtyAdapter from "@t3tools/shared/PtyAdapter";
-import { SpawnExecutableResolution } from "@t3tools/shared/shell";
+import { ProjectId } from "@aterus/contracts/baseSchemas";
+import type { TerminalEvent, TerminalSessionSnapshot } from "@aterus/contracts/terminal";
+import * as HostProcess from "@aterus/shared/HostProcess";
+import * as PtyAdapter from "@aterus/shared/PtyAdapter";
+import { SpawnExecutableResolution } from "@aterus/shared/shell";
 import * as Context from "effect/Context";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
@@ -22,7 +22,7 @@ import * as ChildProcess from "effect/process/ChildProcess";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 import * as TestClock from "effect/testing/TestClock";
 
-import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
+import * as IdAllocator from "@aterus/provider-core/server/IdAllocator";
 import * as ServerConfig from "../config.ts";
 import * as CommandReceiptStore from "../orchestration-v2/CommandReceiptStore.ts";
 import * as EffectOutbox from "../orchestration-v2/EffectOutbox.ts";
@@ -43,7 +43,7 @@ import * as ProjectFaviconResolver from "./ProjectFaviconResolver.ts";
 import * as ProjectService from "./ProjectService.ts";
 import * as ProjectSetupScriptRunner from "./ProjectSetupScriptRunner.ts";
 import * as RepositoryIdentityResolver from "./RepositoryIdentityResolver.ts";
-import * as T3ProjectFileLoader from "./T3ProjectFileLoader.ts";
+import * as AterusProjectFileLoader from "./AterusProjectFileLoader.ts";
 
 const threadId = "thread-1";
 const terminalId = "setup-setup";
@@ -110,10 +110,10 @@ const makeHarness = Effect.fn(function* (options: {
   const nodeContext = yield* Layer.build(layerNode);
   const fs = Context.get(nodeContext, FileSystem.FileSystem);
   const path = Context.get(nodeContext, Path.Path);
-  const tempRoot = yield* fs.makeTempDirectoryScoped({ prefix: "t3-setup-runner-" });
+  const tempRoot = yield* fs.makeTempDirectoryScoped({ prefix: "aterus-setup-runner-" });
   const logsDir = path.join(tempRoot, "logs");
   const projectRoot = path.join(tempRoot, "repo");
-  const worktreePath = path.join(projectRoot, ".t3", "worktrees", "feature");
+  const worktreePath = path.join(projectRoot, ".aterus", "worktrees", "feature");
   yield* fs.makeDirectory(worktreePath, { recursive: true });
 
   const listeners = new Set<(event: TerminalEvent) => Effect.Effect<void>>();
@@ -219,7 +219,7 @@ const makeHarness = Effect.fn(function* (options: {
   const layerSettings = ServerSettings.layerTest();
   const layerWorkspacePaths = WorkspacePaths.layer.pipe(Layer.provide(NodeServices.layer));
   const layerConfig = ServerConfig.layerTest(projectRoot, {
-    prefix: "t3-setup-runner-config-",
+    prefix: "aterus-setup-runner-config-",
   }).pipe(Layer.provide(layerNode));
   const layerProjectionStore = ProjectionStore.layer.pipe(
     Layer.provide(NodeCrypto.layerDigest),
@@ -258,7 +258,7 @@ const makeHarness = Effect.fn(function* (options: {
                 Layer.provide(
                   Layer.mergeAll(
                     layerWorkspacePaths,
-                    T3ProjectFileLoader.layer.pipe(Layer.provide(NodeServices.layer)),
+                    AterusProjectFileLoader.layer.pipe(Layer.provide(NodeServices.layer)),
                     NodeServices.layer,
                   ),
                 ),
@@ -637,25 +637,25 @@ const pwshAvailable =
 
 describe.skipIf(!pwshAvailable)("PowerShell setup completion", () => {
   it.live.each([
-    { name: "a failed cmdlet", command: "Get-Item ./.t3-missing-path", exitCode: 1 },
-    { name: "a missing command", command: "t3-missing-command", exitCode: 1 },
+    { name: "a failed cmdlet", command: "Get-Item ./.aterus-missing-path", exitCode: 1 },
+    { name: "a missing command", command: "aterus-missing-command", exitCode: 1 },
     { name: "a throw", command: "Write-Output started\r\nthrow 'boom'", exitCode: 1 },
     { name: "a syntax error", command: "if (", exitCode: 1 },
     { name: "a native exit code", command: "pwsh -NoProfile -Command 'exit 7'", exitCode: 7 },
     { name: "an explicit exit", command: "Write-Output started\r\nexit 5", exitCode: 5 },
     {
       name: "a missing command before an exit",
-      command: "t3-missing-command\r\nexit $LASTEXITCODE",
+      command: "aterus-missing-command\r\nexit $LASTEXITCODE",
       exitCode: 1,
     },
     {
       name: "a failed cmdlet beside an exit not taken",
-      command: "if ($false) { exit 2 }\r\nGet-Item ./.t3-missing-path",
+      command: "if ($false) { exit 2 }\r\nGet-Item ./.aterus-missing-path",
       exitCode: 1,
     },
     {
       name: "a failed cmdlet after a native success",
-      command: "pwsh -NoProfile -Command 'exit 0'\r\nGet-Item ./.t3-missing-path",
+      command: "pwsh -NoProfile -Command 'exit 0'\r\nGet-Item ./.aterus-missing-path",
       exitCode: 1,
     },
     {
@@ -665,7 +665,7 @@ describe.skipIf(!pwshAvailable)("PowerShell setup completion", () => {
     },
     {
       name: "a failed cmdlet in a named block",
-      command: "end {\r\n  Get-Item ./.t3-missing-path\r\n}",
+      command: "end {\r\n  Get-Item ./.aterus-missing-path\r\n}",
       exitCode: 1,
     },
     { name: "a script of named blocks", command: "end {\r\n  Write-Output ok\r\n}", exitCode: 0 },

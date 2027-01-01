@@ -1,16 +1,16 @@
 import { useAtomValue } from "@effect/atom-react";
 import { useNavigation } from "@react-navigation/native";
-import { managedRelaySessionAtom } from "@t3tools/client-runtime/relay";
+import { managedRelaySessionAtom } from "@aterus/client-runtime/relay";
 import {
   connectableWrappedEnvironments,
   deduplicateWrappedEnvironments,
   WRAPPED_START as START,
   type WrappedMachineStatus,
   wrappedWebDocument,
-} from "@t3tools/client-runtime/state/wrapped";
-import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
-import type { RelayClientEnvironmentRecord } from "@t3tools/contracts/relay";
-import { WRAPPED_MIN_PROMPTS, type WrappedReport } from "@t3tools/shared/wrappedReport";
+} from "@aterus/client-runtime/state/wrapped";
+import type { EnvironmentId } from "@aterus/contracts/baseSchemas";
+import type { RelayClientEnvironmentRecord } from "@aterus/contracts/relay";
+import { WRAPPED_MIN_PROMPTS, type WrappedReport } from "@aterus/shared/wrappedReport";
 import * as FileSystem from "expo-file-system/legacy";
 import * as Sharing from "expo-sharing";
 import { T, useGT, useLocale } from "gt-react-native";
@@ -33,7 +33,7 @@ import { useAtomCommand } from "../../state/use-atom-command";
 import { useWrapped } from "../../state/wrapped";
 import { markWrappedOpened } from "../../state/wrapped-notice";
 import { UsageAccessCard } from "../usage/UsageAccessCard";
-import { T3Reflection } from "./WrappedHorizonVisuals";
+import { AterusReflection } from "./WrappedHorizonVisuals";
 import wrappedBundle from "./wrappedWebBundle.generated.json";
 
 const EASE = Easing.bezier(0.22, 1, 0.36, 1);
@@ -58,7 +58,7 @@ function SlideButton(props: {
       }}
     >
       <Text
-        className="font-t3-medium"
+        className="font-aterus-medium"
         style={{ color: props.primary ? "#FFFFFF" : START.ink, fontSize: 16 }}
       >
         {props.label}
@@ -109,18 +109,18 @@ function WrappedWebViewStage({
   const [fileUri, setFileUri] = useState<string | null>(null);
   const [isDarkSlide, setIsDarkSlide] = useState(false);
 
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- sync native stack statusBarStyle with active WebView slide contrast
+  // oxlint-disable-next-line aterus/no-unreasoned-state-sync -- sync native stack statusBarStyle with active WebView slide contrast
   useEffect(() => {
     onStatusBarTone(isDarkSlide);
   }, [isDarkSlide, onStatusBarTone]);
 
   const bundleVersion = wrappedBundle.js.length;
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- write standalone HTML bundle to cache dir so Android/iOS WebView loads via file:// without Binder IPC limits
+  // oxlint-disable-next-line aterus/no-unreasoned-state-sync -- write standalone HTML bundle to cache dir so Android/iOS WebView loads via file:// without Binder IPC limits
   useEffect(() => {
     let active = true;
     const dir = FileSystem.cacheDirectory ?? FileSystem.documentDirectory;
     if (!dir) return;
-    const uri = `${dir}t3-wrapped-${report.year}-${appearance}-${locale}-${bundleVersion}.html`;
+    const uri = `${dir}aterus-wrapped-${report.year}-${appearance}-${locale}-${bundleVersion}.html`;
     const html = wrappedWebDocument({
       bundle: wrappedBundle,
       report,
@@ -140,7 +140,7 @@ function WrappedWebViewStage({
     };
   }, [report, topInset, bottomInset, appearance, locale, bundleVersion]);
 
-  const filename = `t3-code-wrapped-${report.year}.png`;
+  const filename = `aterus-code-wrapped-${report.year}.png`;
   const handleMessage = (event: WebViewMessageEvent) => {
     const payload = parseWrappedWebViewMessage(event.nativeEvent.data);
     if (!payload) return;
@@ -198,7 +198,7 @@ function WrappedWebViewStage({
   );
 }
 
-/** The account's other T3 Connect machines, and adding them without leaving Wrapped. */
+/** The account's other Aterus Connect machines, and adding them without leaving Wrapped. */
 function useConnectableMachines(live: ReturnType<typeof useWrapped>) {
   const { relayEnvironments, relayDiscovery, connectRelayEnvironment, refreshRelayEnvironments } =
     useConnectionController();
@@ -208,7 +208,7 @@ function useConnectableMachines(live: ReturnType<typeof useWrapped>) {
   const refreshOnOpen = useEffectEvent(() => {
     if (!relayDiscovery.isRefreshing) void refreshRelayEnvironments();
   });
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- look for the account's machines once Wrapped opens signed in
+  // oxlint-disable-next-line aterus/no-unreasoned-state-sync -- look for the account's machines once Wrapped opens signed in
   useEffect(() => {
     if (signedIn) refreshOnOpen();
   }, [signedIn]);
@@ -240,12 +240,12 @@ export function WrappedRouteScreen() {
   const [playing, setPlaying] = useState<WrappedReport | null>(null);
   const [statusBarDark, setStatusBarDark] = useState(false);
 
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- a deep link or /wrapped opens this screen without the Usage card
+  // oxlint-disable-next-line aterus/no-unreasoned-state-sync -- a deep link or /wrapped opens this screen without the Usage card
   useEffect(() => {
     markWrappedOpened();
   }, []);
 
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- sync native stack statusBarStyle with active Wrapped screen tone on iOS
+  // oxlint-disable-next-line aterus/no-unreasoned-state-sync -- sync native stack statusBarStyle with active Wrapped screen tone on iOS
   useEffect(() => {
     const dark = playing !== null && statusBarDark;
     navigation.setOptions({ statusBarStyle: dark ? "light" : "dark" });
@@ -261,7 +261,7 @@ export function WrappedRouteScreen() {
     ready: null,
     loading: gt`reading…`,
     offline: gt`offline`,
-    outdated: gt`update T3 Code there`,
+    outdated: gt`update Aterus there`,
     denied: gt`no access to its history`,
     failed: gt`could not be read`,
   };
@@ -328,7 +328,7 @@ export function WrappedRouteScreen() {
       <StatusBar barStyle="dark-content" />
 
       <Text
-        className="font-t3-bold"
+        className="font-aterus-bold"
         style={{
           color: START.ink,
           fontSize: 48,
@@ -338,11 +338,11 @@ export function WrappedRouteScreen() {
           paddingHorizontal: 24,
         }}
       >
-        {isTooFew ? <T>Not enough prompts.</T> : <T>Your year in T3 Code.</T>}
+        {isTooFew ? <T>Not enough prompts.</T> : <T>Your year in Aterus.</T>}
       </Text>
 
       <Animated.View entering={FadeIn.duration(650).easing(EASE)}>
-        <T3Reflection width={width} />
+        <AterusReflection width={width} />
 
         <View style={{ paddingHorizontal: 24, marginTop: 16, gap: 4, alignItems: "flex-start" }}>
           {machines.map((machine) => (

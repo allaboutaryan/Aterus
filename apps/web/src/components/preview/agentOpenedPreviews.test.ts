@@ -1,8 +1,8 @@
-import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
-import { type EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
-import type { DeviceServiceState } from "@t3tools/contracts/device";
-import type { PreviewSessionSnapshot } from "@t3tools/contracts/preview";
-import type { ServerConfig } from "@t3tools/contracts/server";
+import { scopedThreadKey, scopeThreadRef } from "@aterus/client-runtime/environment";
+import { type EnvironmentId, ThreadId } from "@aterus/contracts/baseSchemas";
+import type { DeviceServiceState } from "@aterus/contracts/device";
+import type { PreviewSessionSnapshot } from "@aterus/contracts/preview";
+import type { ServerConfig } from "@aterus/contracts/server";
 import * as Atom from "effect/reactivity/Atom";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { describe, expect, it, vi } from "vite-plus/test";

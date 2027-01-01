@@ -8,18 +8,18 @@ import {
   ProjectId,
   ThreadId,
   TurnItemId,
-} from "@t3tools/contracts/baseSchemas";
-import { IssueTrackerKind } from "@t3tools/contracts/issue";
-import type { ModelSelection } from "@t3tools/contracts/modelSelection";
-import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+} from "@aterus/contracts/baseSchemas";
+import { IssueTrackerKind } from "@aterus/contracts/issue";
+import type { ModelSelection } from "@aterus/contracts/modelSelection";
+import { ProviderDriverKind, ProviderInstanceId } from "@aterus/contracts/providerInstance";
 import {
   type PullRequestComment,
   type PullRequestDetail,
   PullRequestOperationError,
-} from "@t3tools/contracts/pullRequest";
-import { SourceControlProviderKind } from "@t3tools/contracts/sourceControl";
-import type * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
-import { fakePullRequestProvider } from "@t3tools/source-control-testing/fakeSourceControlDriver";
+} from "@aterus/contracts/pullRequest";
+import { SourceControlProviderKind } from "@aterus/contracts/sourceControl";
+import type * as ProviderAdapter from "@aterus/provider-core/server/ProviderAdapter";
+import { fakePullRequestProvider } from "@aterus/source-control-testing/fakeSourceControlDriver";
 import * as DateTime from "effect/DateTime";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
@@ -142,11 +142,11 @@ const watchedPullRequestDetail = (input: {
     projectId: input.projectId,
     projectTitle: "Watch wake",
     workspaceRoot: "/workspace/watch",
-    repository: "pingdotgg/t3code",
+    repository: "allaboutaryan/Aterus",
     number: input.number,
     title: "Watched pull request",
     body: "",
-    url: `https://github.com/pingdotgg/t3code/pull/${input.number}`,
+    url: `https://github.com/allaboutaryan/Aterus/pull/${input.number}`,
     author: { login: "agent-user", name: null, avatarUrl: null },
     state: "open",
     isDraft: false,
@@ -244,7 +244,7 @@ it.layer(layerTest)("PullRequestWatchReactor", (it) => {
         threadId,
         ...key,
         host: "github.com",
-        scope: "pingdotgg/t3code",
+        scope: "allaboutaryan/Aterus",
         projectId,
         url: "https://github.com/pingdotgg/t3code/issues/42",
         displayKey: "#42",
@@ -302,7 +302,7 @@ it.layer(layerTest)("PullRequestWatchReactor", (it) => {
         branch: null,
         worktreePath: null,
       });
-      const key = { host: "github.com", repository: "pingdotgg/t3code", number: 7 };
+      const key = { host: "github.com", repository: "allaboutaryan/Aterus", number: 7 };
       const url = "https://github.com/pingdotgg/t3code/pull/7";
       const watchOf = Effect.map(
         orchestrator.getThreadShell(threadId),
@@ -436,7 +436,7 @@ it.layer(layerTest)("PullRequestWatchReactor", (it) => {
         type: "thread.pull-request.watch" as const,
         threadId,
         host: "github.com",
-        repository: "pingdotgg/t3code",
+        repository: "allaboutaryan/Aterus",
         number: 7,
         watching: true,
         link: { url: "https://github.com/pingdotgg/t3code/pull/7", source: "agent" as const },
@@ -502,7 +502,7 @@ it.layer(layerTest)("PullRequestWatchReactor", (it) => {
         commandId: CommandId.make("pr-watch-merged-start"),
         threadId,
         host: "github.com",
-        repository: "pingdotgg/t3code",
+        repository: "allaboutaryan/Aterus",
         number: 15,
         watching: true,
         link: { url: "https://github.com/pingdotgg/t3code/pull/15", source: "agent" },
@@ -595,7 +595,7 @@ it.layer(layerTest)("PullRequestWatchReactor", (it) => {
           commandId: CommandId.make(`pr-watch-told-${id}`),
           threadId,
           host: "github.com",
-          repository: "pingdotgg/t3code",
+          repository: "allaboutaryan/Aterus",
           number: 12,
           watching: on,
           link: { url: "https://github.com/pingdotgg/t3code/pull/12", source: "agent" },
@@ -710,7 +710,7 @@ it.layer(layerTest)("PullRequestWatchReactor", (it) => {
           commandId: CommandId.make(`pr-watch-owed-${initialStatus}-${id}`),
           threadId,
           host: "github.com",
-          repository: "pingdotgg/t3code",
+          repository: "allaboutaryan/Aterus",
           number: 12,
           watching: on,
           link: { url: "https://github.com/pingdotgg/t3code/pull/12", source: "agent" },
@@ -719,7 +719,7 @@ it.layer(layerTest)("PullRequestWatchReactor", (it) => {
 
       let remainingStatus: "pending" | "action-required" | "success" = initialStatus;
       const approval = initialStatus === "action-required";
-      const runUrl = "https://github.com/pingdotgg/t3code/actions/runs/123";
+      const runUrl = "https://github.com/allaboutaryan/Aterus/actions/runs/123";
       const host = Layer.mergeAll(
         NodeServices.layer,
         NodeCrypto.layer,
@@ -983,7 +983,7 @@ it.layer(layerTest)("PullRequestWatchReactor", (it) => {
           branch: null,
           worktreePath: null,
         });
-        const key = { host: "github.com", repository: "pingdotgg/t3code", number: 15 };
+        const key = { host: "github.com", repository: "allaboutaryan/Aterus", number: 15 };
         yield* orchestrator.dispatch({
           type: "thread.pull-request.watch",
           commandId: CommandId.make("pr-watch-host-event-start"),
@@ -1175,7 +1175,7 @@ it.layer(layerTest)("PullRequestWatchReactor", (it) => {
         branch: null,
         worktreePath: null,
       });
-      const key = { host: "github.com", repository: "pingdotgg/t3code", number: 7 };
+      const key = { host: "github.com", repository: "allaboutaryan/Aterus", number: 7 };
       const url = "https://github.com/pingdotgg/t3code/pull/7";
       yield* orchestrator.dispatch({
         type: "thread.pull-request.link",
@@ -1412,7 +1412,7 @@ it.layer(layerTest)("PullRequestWatchReactor", (it) => {
       branch: null,
       worktreePath: process.cwd(),
     });
-    const key = { host: "github.com", repository: "pingdotgg/t3code", number: 7 };
+    const key = { host: "github.com", repository: "allaboutaryan/Aterus", number: 7 };
     yield* orchestrator.dispatch({
       type: "thread.pull-request.watch",
       commandId: CommandId.make(`${threadId}-watch`),

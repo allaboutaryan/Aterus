@@ -1,12 +1,12 @@
 import { useAtomValue } from "@effect/atom-react";
-import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
+import { errorDisplayMessage } from "@aterus/client-runtime/errors";
 import {
   isAtomCommandInterrupted,
   runAtomCommand,
   squashAtomCommandFailure,
-} from "@t3tools/client-runtime/state/runtime";
-import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
-import { databaseReclaimMinutes, type DatabaseStorageStatus } from "@t3tools/contracts/settings";
+} from "@aterus/client-runtime/state/runtime";
+import type { EnvironmentId } from "@aterus/contracts/baseSchemas";
+import { databaseReclaimMinutes, type DatabaseStorageStatus } from "@aterus/contracts/settings";
 import { msg } from "gt-i18n";
 import { useState } from "react";
 
@@ -87,7 +87,7 @@ function ReclaimRow(props: {
     const confirmed = await confirmAlert({
       title: m(msg`Reclaim ${{ amount }} on ${{ environment }}?`),
       message: m(
-        msg`T3 Code on ${{ environment }} stops, rebuilds its database, and starts again. It will be offline for about ${{ minutes }} min. Running agents stop when it restarts.`,
+        msg`Aterus on ${{ environment }} stops, rebuilds its database, and starts again. It will be offline for about ${{ minutes }} min. Running agents stop when it restarts.`,
       ),
       confirmTitle: m(msg("Restart and reclaim")),
     });
@@ -115,8 +115,8 @@ function ReclaimRow(props: {
         status.reclaimFailure !== undefined
           ? msg`The last attempt failed: ${{ reason: status.reclaimFailure }}`
           : status.incrementalVacuumEnabled
-            ? msg`Shrinks on its own over time. Reclaiming it now restarts T3 Code there. It will be offline for about ${{ minutes }} min.`
-            : msg`Restarts T3 Code there. It will be offline for about ${{ minutes }} min.`,
+            ? msg`Shrinks on its own over time. Reclaiming it now restarts Aterus there. It will be offline for about ${{ minutes }} min.`
+            : msg`Restarts Aterus there. It will be offline for about ${{ minutes }} min.`,
       )}
       subtitleLines={0}
       disabled={restarting}

@@ -1,20 +1,20 @@
-// T3 ingest retains events and deduplicates retries by UUID.
-import * as HostProcess from "@t3tools/shared/HostProcess";
-import { resolveTelemetryStatus } from "@t3tools/shared/otelEnvironment";
-import { hashTelemetryId } from "@t3tools/shared/telemetryId";
-import { scrubErrorTag, scrubModelId } from "@t3tools/shared/telemetryScrub";
-import type { ClientOs } from "@t3tools/contracts/baseSchemas";
+// Aterus ingest retains events and deduplicates retries by UUID.
+import * as HostProcess from "@aterus/shared/HostProcess";
+import { resolveTelemetryStatus } from "@aterus/shared/otelEnvironment";
+import { hashTelemetryId } from "@aterus/shared/telemetryId";
+import { scrubErrorTag, scrubModelId } from "@aterus/shared/telemetryScrub";
+import type { ClientOs } from "@aterus/contracts/baseSchemas";
 import {
   sendingTelemetryTier,
   TelemetryLockedError,
   type ServerSetTelemetryTierInput,
   type ServerTelemetryStatus,
-} from "@t3tools/contracts/server";
+} from "@aterus/contracts/server";
 import {
   isTelemetryTierBelow,
   type ServerSettingsError,
   type TelemetryTier,
-} from "@t3tools/contracts/settings";
+} from "@aterus/contracts/settings";
 import * as Clock from "effect/Clock";
 import * as Config from "effect/Config";
 import * as Context from "effect/Context";
@@ -114,11 +114,11 @@ function retryDelayMs(failures: number, random: number): number {
 }
 
 const TelemetryEnvConfig = Config.all({
-  ingestHost: Config.String("T3CODE_TELEMETRY_HOST").pipe(
+  ingestHost: Config.String("ATERUS_TELEMETRY_HOST").pipe(
     Config.withDefault("https://ingest.t3.codes"),
   ),
-  flushBatchSize: Config.Number("T3CODE_TELEMETRY_FLUSH_BATCH_SIZE").pipe(Config.withDefault(20)),
-  maxBufferedEvents: Config.Number("T3CODE_TELEMETRY_MAX_BUFFERED_EVENTS").pipe(
+  flushBatchSize: Config.Number("ATERUS_TELEMETRY_FLUSH_BATCH_SIZE").pipe(Config.withDefault(20)),
+  maxBufferedEvents: Config.Number("ATERUS_TELEMETRY_MAX_BUFFERED_EVENTS").pipe(
     Config.withDefault(1_000),
   ),
   wslDistroName: Config.String("WSL_DISTRO_NAME").pipe(Config.option),
@@ -199,7 +199,7 @@ export class AnalyticsService extends Context.Service<
       observedBy: "server" | "client",
     ) => Effect.Effect<void, never, Scope.Scope>;
   }
->()("t3/telemetry/AnalyticsService") {}
+>()("aterus/telemetry/AnalyticsService") {}
 
 function serverOsFromNodePlatform(platform: string): ClientOs {
   switch (platform) {
@@ -236,7 +236,7 @@ export const make = Effect.gen(function* () {
   const resolveStatus = (configuredTier: TelemetryTier | undefined): ServerTelemetryStatus => {
     const status = resolveTelemetryStatus({ env: hostEnvironment, configuredTier, deniedByPolicy });
     // A cached PATH does not establish consent from the current login shell.
-    return hostEnvironment.T3CODE_DESKTOP_SHELL_DISCOVERY_PENDING === "1" &&
+    return hostEnvironment.ATERUS_DESKTOP_SHELL_DISCOVERY_PENDING === "1" &&
       status.effectiveTier !== "off"
       ? { ...status, paused: true }
       : status;

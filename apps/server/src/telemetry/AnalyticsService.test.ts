@@ -13,11 +13,11 @@ import * as TestClock from "effect/testing/TestClock";
 import * as HttpClient from "effect/http/HttpClient";
 import type * as HttpClientRequest from "effect/http/HttpClientRequest";
 import * as HttpClientResponse from "effect/http/HttpClientResponse";
-import * as HostProcess from "@t3tools/shared/HostProcess";
+import * as HostProcess from "@aterus/shared/HostProcess";
 
-import type { ManagedPolicyDocument } from "@t3tools/contracts/managedPolicy";
-import { sendingTelemetryTier } from "@t3tools/contracts/server";
-import type { ServerSettings as Settings } from "@t3tools/contracts/settings";
+import type { ManagedPolicyDocument } from "@aterus/contracts/managedPolicy";
+import { sendingTelemetryTier } from "@aterus/contracts/server";
+import type { ServerSettings as Settings } from "@aterus/contracts/settings";
 
 import * as ServerConfig from "../config.ts";
 import * as ManagedPolicy from "../policy/ManagedPolicy.ts";
@@ -76,10 +76,10 @@ const sentBy = <E>(
         AnalyticsService.layer.pipe(
           Layer.provide(
             Layer.mergeAll(
-              ServerConfig.ServerConfig.layerTest(process.cwd(), { prefix: "t3-telemetry-" }),
+              ServerConfig.ServerConfig.layerTest(process.cwd(), { prefix: "aterus-telemetry-" }),
               ConfigProvider.layer(
                 ConfigProvider.fromUnknown({
-                  T3CODE_TELEMETRY_HOST: "http://localhost",
+                  ATERUS_TELEMETRY_HOST: "http://localhost",
                   // A name its user chose; only the family may leave the machine.
                   WSL_DISTRO_NAME: "Acme-Client-Secret-Ubuntu",
                 }),
@@ -112,7 +112,7 @@ const TURN = {
   model: "custom:codex",
   rawModel: "acme-internal-model",
   commandExecutionCount: 3,
-  toolNameCounts: { Read: 2, "t3.delegate_task": 1, "mcp__acme-internal__deploy": 4 },
+  toolNameCounts: { Read: 2, "aterus.delegate_task": 1, "mcp__acme-internal__deploy": 4 },
   providerCliVersion: "2.1.34",
   repo: "never listed, so never sent",
   prompt: "never listed, so never sent",
@@ -213,7 +213,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("AnalyticsService
         rawModel: "acme-internal-model",
         commandExecutionCount: 3,
         // A tool name outside the closed list never leaves the device.
-        toolNameCounts: { Read: 2, "t3.delegate_task": 1 },
+        toolNameCounts: { Read: 2, "aterus.delegate_task": 1 },
         providerCliVersion: "2.1.34",
       });
       assert.isUndefined(turn?.properties.repo);
@@ -387,8 +387,8 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("AnalyticsService
     (cached) =>
       Effect.gen(function* () {
         const env: NodeJS.ProcessEnv = {
-          T3CODE_DESKTOP_SHELL_DISCOVERY_PENDING: "1",
-          ...(cached === undefined ? {} : { T3CODE_TELEMETRY_ENABLED: cached }),
+          ATERUS_DESKTOP_SHELL_DISCOVERY_PENDING: "1",
+          ...(cached === undefined ? {} : { ATERUS_TELEMETRY_ENABLED: cached }),
         };
         const feature = (name: string) => ({ feature: name });
         const batches = yield* sentBy(
@@ -398,11 +398,11 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("AnalyticsService
               assert.equal(sendingTelemetryTier(yield* analytics.status), "off");
               yield* analytics.record("feature.used", feature("before_discovery"));
               yield* analytics.flush;
-              env.T3CODE_TELEMETRY_ENABLED = "false";
-              delete env.T3CODE_DESKTOP_SHELL_DISCOVERY_PENDING;
+              env.ATERUS_TELEMETRY_ENABLED = "false";
+              delete env.ATERUS_DESKTOP_SHELL_DISCOVERY_PENDING;
               yield* analytics.record("feature.used", feature("opted_out"));
               yield* analytics.flush;
-              delete env.T3CODE_TELEMETRY_ENABLED;
+              delete env.ATERUS_TELEMETRY_ENABLED;
               yield* analytics.record("feature.used", feature("allowed"));
               yield* analytics.flush;
             }),
@@ -458,14 +458,14 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("AnalyticsService
           .record("feature.used", { feature: "terminal.open" })
           .pipe(Effect.andThen(analytics.flush));
       const denied = yield* sentBy(record, {
-        env: { T3CODE_TELEMETRY_ENABLED: "true" },
+        env: { ATERUS_TELEMETRY_ENABLED: "true" },
         policy: { schemaVersion: 1, organization: "Example Corp", limits: { telemetry: false } },
       });
       assert.deepEqual(denied, []);
       const ci = yield* sentBy(record, { env: { CI: "true" } });
       assert.deepEqual(ci, []);
       assert.lengthOf(
-        yield* sentBy(record, { env: { CI: "true", T3CODE_TELEMETRY_TIER: "full" } }),
+        yield* sentBy(record, { env: { CI: "true", ATERUS_TELEMETRY_TIER: "full" } }),
         1,
       );
     }),
@@ -492,7 +492,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("AnalyticsService
         AnalyticsService.layer.pipe(
           Layer.provide(
             Layer.mergeAll(
-              ServerConfig.ServerConfig.layerTest(process.cwd(), { prefix: "t3-telemetry-" }),
+              ServerConfig.ServerConfig.layerTest(process.cwd(), { prefix: "aterus-telemetry-" }),
               Layer.succeed(HostProcess.Environment, {}),
               Layer.succeed(
                 HttpClient.HttpClient,

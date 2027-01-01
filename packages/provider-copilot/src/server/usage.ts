@@ -1,5 +1,5 @@
-import { TrimmedNonEmptyString } from "@t3tools/contracts/baseSchemas";
-import { expandHomePath } from "@t3tools/provider-core/server/pathExpansion";
+import { TrimmedNonEmptyString } from "@aterus/contracts/baseSchemas";
+import { expandHomePath } from "@aterus/provider-core/server/pathExpansion";
 import {
   parseTimestampMs,
   tokenCount,
@@ -7,8 +7,8 @@ import {
   type ProviderUsageReader,
   type TranscriptUsageFormat,
   type UsageRecord,
-} from "@t3tools/provider-core/server/usage";
-import * as HostProcess from "@t3tools/shared/HostProcess";
+} from "@aterus/provider-core/server/usage";
+import * as HostProcess from "@aterus/shared/HostProcess";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Path from "effect/Path";

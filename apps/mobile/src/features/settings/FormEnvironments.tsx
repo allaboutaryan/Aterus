@@ -3,9 +3,9 @@ import {
   environmentFormFixedNote,
   environmentFormProblem,
   type FormEnvironment,
-} from "@t3tools/client-runtime/environment-form";
-import type { MatrixEnvironment } from "@t3tools/client-runtime/environment-matrix";
-import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+} from "@aterus/client-runtime/environment-form";
+import type { MatrixEnvironment } from "@aterus/client-runtime/environment-matrix";
+import type { EnvironmentId } from "@aterus/contracts/baseSchemas";
 import { type Msg, useGT, useMessages } from "gt-react-native";
 
 import { EnvironmentMachineSymbol } from "../../components/EnvironmentMachineSymbol";

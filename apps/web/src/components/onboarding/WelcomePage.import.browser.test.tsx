@@ -1,16 +1,16 @@
 import { RegistryContext } from "@effect/atom-react";
-import type { AgentSessionProjectCandidate } from "@t3tools/contracts/agentSessions";
+import type { AgentSessionProjectCandidate } from "@aterus/contracts/agentSessions";
 import {
   AuthOrchestrationOperateScope,
   AuthOrchestrationReadScope,
   AuthTerminalOperateScope,
   type AuthEnvironmentScope,
   type AuthSessionState,
-} from "@t3tools/contracts/auth";
-import { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
-import type { EnvironmentCloudLinkStateResult } from "@t3tools/contracts/environmentHttp";
-import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
-import type { ServerProvider } from "@t3tools/contracts/server";
+} from "@aterus/contracts/auth";
+import { EnvironmentId, ProjectId } from "@aterus/contracts/baseSchemas";
+import type { EnvironmentCloudLinkStateResult } from "@aterus/contracts/environmentHttp";
+import { ProviderDriverKind, ProviderInstanceId } from "@aterus/contracts/providerInstance";
+import type { ServerProvider } from "@aterus/contracts/server";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
 import { expect, it, vi } from "vite-plus/test";
@@ -52,7 +52,7 @@ const state = vi.hoisted(() => ({
   closeTerminal: vi.fn(),
 }));
 
-vi.mock(import("@t3tools/client-runtime/state/session"), async (original) => {
+vi.mock(import("@aterus/client-runtime/state/session"), async (original) => {
   const actual = await original();
   return {
     ...actual,

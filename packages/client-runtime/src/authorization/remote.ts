@@ -6,10 +6,10 @@ import {
   type AuthEnvironmentScope,
   type AuthWebSocketTicketResult,
   type AuthWebSocketTicketUse,
-} from "@t3tools/contracts/auth";
-import type { ClientConnectionMethod } from "@t3tools/contracts/baseSchemas";
-import { encodeOAuthScope } from "@t3tools/shared/oauthScope";
-import { hashTelemetryId } from "@t3tools/shared/telemetryId";
+} from "@aterus/contracts/auth";
+import type { ClientConnectionMethod } from "@aterus/contracts/baseSchemas";
+import { encodeOAuthScope } from "@aterus/shared/oauthScope";
+import { hashTelemetryId } from "@aterus/shared/telemetryId";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Redacted from "effect/Redacted";

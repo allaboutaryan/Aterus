@@ -1,5 +1,5 @@
-import { EnvironmentId, GuestShareId, ThreadId } from "@t3tools/contracts/baseSchemas";
-import type { ThreadGuestShare } from "@t3tools/contracts/guestShare";
+import { EnvironmentId, GuestShareId, ThreadId } from "@aterus/contracts/baseSchemas";
+import type { ThreadGuestShare } from "@aterus/contracts/guestShare";
 import * as DateTime from "effect/DateTime";
 import { act, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
@@ -90,13 +90,13 @@ it.each(["expired", "stopped", "redeemed"] as const)(
     sharing.messages = [];
     const share: ThreadGuestShare = {
       id: GuestShareId.make("created"),
-      host: "env.t3.test",
+      host: "env.aterus.test",
       createdAt: "1970-01-01T00:00:00.100Z",
       expiresAt: "1970-01-01T00:00:01.000Z",
       guestName: null,
       messages: [],
     };
-    const url = "https://env.t3.test/guest#invite";
+    const url = "https://env.aterus.test/guest#invite";
     created.command.mockResolvedValue({ _tag: "Success", value: { url, share } });
     vi.useFakeTimers();
     vi.setSystemTime(0);

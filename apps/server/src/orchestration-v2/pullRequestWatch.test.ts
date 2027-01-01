@@ -1,8 +1,8 @@
-import { MessageId, ThreadId } from "@t3tools/contracts/baseSchemas";
-import { type PullRequestCheck, PullRequestComment } from "@t3tools/contracts/pullRequest";
-import { ThreadPullRequestWatch } from "@t3tools/contracts/threadPullRequest";
+import { MessageId, ThreadId } from "@aterus/contracts/baseSchemas";
+import { type PullRequestCheck, PullRequestComment } from "@aterus/contracts/pullRequest";
+import { ThreadPullRequestWatch } from "@aterus/contracts/threadPullRequest";
 import { assert, describe, it } from "@effect/vitest";
-import { offerablePromptSuggestion } from "@t3tools/provider-core/server/promptSuggestion";
+import { offerablePromptSuggestion } from "@aterus/provider-core/server/promptSuggestion";
 
 import {
   PULL_REQUEST_WATCH_WAKE_LIMIT,

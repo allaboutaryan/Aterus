@@ -1,31 +1,31 @@
 import {
   collectComposerModelMentions,
   type ComposerModelMentionOccurrence,
-} from "@t3tools/client-runtime/composer-model-mentions";
-import { pastedSecretReferenceFiles } from "@t3tools/client-runtime/secret-request";
-import { formatAttachmentSize } from "@t3tools/client-runtime/state/attachments";
-import type { ComposerContextRecord } from "@t3tools/contracts/composerContext";
+} from "@aterus/client-runtime/composer-model-mentions";
+import { pastedSecretReferenceFiles } from "@aterus/client-runtime/secret-request";
+import { formatAttachmentSize } from "@aterus/client-runtime/state/attachments";
+import type { ComposerContextRecord } from "@aterus/contracts/composerContext";
 import {
   assistantCitationLabel,
   collectAssistantCitations,
-} from "@t3tools/shared/assistantCitations";
-import { collectComposerContextReferences } from "@t3tools/shared/composerContextReferences";
+} from "@aterus/shared/assistantCitations";
+import { collectComposerContextReferences } from "@aterus/shared/composerContextReferences";
 import {
   collectComposerInlineTokens,
   composerMathRanges,
   excludeOverlappingRanges,
   type ComposerInlineToken,
-} from "@t3tools/shared/composerInlineTokens";
-import { imageMimeType } from "@t3tools/shared/image";
-import { resolveMarkdownFileIcon } from "@t3tools/shared/markdownFileIcon";
-import { markdownMathRanges } from "@t3tools/shared/markdownMath";
+} from "@aterus/shared/composerInlineTokens";
+import { imageMimeType } from "@aterus/shared/image";
+import { resolveMarkdownFileIcon } from "@aterus/shared/markdownFileIcon";
+import { markdownMathRanges } from "@aterus/shared/markdownMath";
 import {
   flattenThemeColor,
   isDarkThemeColor,
   themeAccentWithContrast,
-} from "@t3tools/shared/mobileTheme";
-import { fileDisplayName } from "@t3tools/shared/path";
-import { videoMimeType } from "@t3tools/shared/video";
+} from "@aterus/shared/mobileTheme";
+import { fileDisplayName } from "@aterus/shared/path";
+import { videoMimeType } from "@aterus/shared/video";
 import { msg } from "gt-i18n";
 
 import { currentFormattingLocale, m as mNow, type MessageResolver } from "../../i18n/messages.ts";

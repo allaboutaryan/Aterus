@@ -1,4 +1,4 @@
-import type { AuthClientPresentationMetadata } from "@t3tools/contracts/auth";
+import type { AuthClientPresentationMetadata } from "@aterus/contracts/auth";
 import * as Device from "expo-device";
 import { Platform } from "react-native";
 
@@ -7,8 +7,8 @@ export function authClientMetadata(appVersion?: string): AuthClientPresentationM
   const deviceModel = Device.modelName?.trim();
 
   return {
-    // oxlint-disable-next-line t3code/no-untranslated-copy -- product name
-    label: "T3 Code Mobile",
+    // oxlint-disable-next-line aterus/no-untranslated-copy -- product name
+    label: "Aterus Mobile",
     deviceType:
       Device.deviceType === Device.DeviceType.TABLET
         ? "tablet"

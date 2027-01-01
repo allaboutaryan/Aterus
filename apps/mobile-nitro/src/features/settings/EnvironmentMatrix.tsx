@@ -1,4 +1,4 @@
-import { MACHINE_SYMBOLS } from "@t3tools/client-runtime/machine-symbols";
+import { MACHINE_SYMBOLS } from "@aterus/client-runtime/machine-symbols";
 import {
   type MatrixAside,
   type MatrixEnvironment,
@@ -9,8 +9,8 @@ import {
   type MatrixState,
   matrixState,
   matrixStateLabel,
-} from "@t3tools/client-runtime/environment-matrix";
-import type { ProviderNote } from "@t3tools/client-runtime/providers-matrix";
+} from "@aterus/client-runtime/environment-matrix";
+import type { ProviderNote } from "@aterus/client-runtime/providers-matrix";
 import { msg, type Msg } from "gt-i18n";
 import { Platform } from "nitro-ui-core";
 import { Text, View } from "nitro-ui-renderer";

@@ -1,13 +1,13 @@
-import type { RepositoryIdentity } from "@t3tools/contracts/environment";
+import type { RepositoryIdentity } from "@aterus/contracts/environment";
 import type {
   SourceControlProviderAuth,
   SourceControlProviderKind,
-} from "@t3tools/contracts/sourceControl";
+} from "@aterus/contracts/sourceControl";
 import {
   type HostCredentialSettings,
   hostAccountsFor,
   sourceControlClients,
-} from "@t3tools/client-runtime/source-control-clients";
+} from "@aterus/client-runtime/source-control-clients";
 
 export type DiscoveredAccount = NonNullable<SourceControlProviderAuth["accounts"]>[number];
 

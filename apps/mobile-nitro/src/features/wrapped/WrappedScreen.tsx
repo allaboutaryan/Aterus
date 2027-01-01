@@ -1,15 +1,15 @@
 import { useAtomValue } from "@effect/atom-react";
-import { runAtomCommand } from "@t3tools/client-runtime/state/runtime";
+import { runAtomCommand } from "@aterus/client-runtime/state/runtime";
 import {
   connectableWrappedEnvironments,
   deduplicateWrappedEnvironments,
-  T3_WORDMARK_PATH,
+  ATERUS_WORDMARK_PATH,
   WRAPPED_START as START,
   type WrappedMachineStatus,
-} from "@t3tools/client-runtime/state/wrapped";
-import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
-import type { RelayClientEnvironmentRecord } from "@t3tools/contracts/relay";
-import { WRAPPED_MIN_PROMPTS, type WrappedReport } from "@t3tools/shared/wrappedReport";
+} from "@aterus/client-runtime/state/wrapped";
+import type { EnvironmentId } from "@aterus/contracts/baseSchemas";
+import type { RelayClientEnvironmentRecord } from "@aterus/contracts/relay";
+import { WRAPPED_MIN_PROMPTS, type WrappedReport } from "@aterus/shared/wrappedReport";
 import { msg } from "gt-i18n";
 import { Platform } from "nitro-ui-core";
 import { useEffect, useState } from "react";
@@ -42,7 +42,7 @@ const MARK = 230;
 const HORIZON = Math.round(MARK * 0.6034);
 
 // The mark is 94.4 wide and 57 tall, so this square holds it and two thirds of its reflection.
-const MARK_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="15.5309 37 94.3941 94.3941"><path fill="${START.accent}" d="${T3_WORDMARK_PATH}"/><path fill="${START.accent}" transform="matrix(1 0 0 -1 0 187.92)" d="${T3_WORDMARK_PATH}"/></svg>`;
+const MARK_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="15.5309 37 94.3941 94.3941"><path fill="${START.accent}" d="${ATERUS_WORDMARK_PATH}"/><path fill="${START.accent}" transform="matrix(1 0 0 -1 0 187.92)" d="${ATERUS_WORDMARK_PATH}"/></svg>`;
 
 /** The app's button in the slide's colors. */
 function SlideButton(props: {
@@ -69,8 +69,8 @@ function SlideButton(props: {
   );
 }
 
-/** The T3 on its own reflection. */
-function T3Reflection() {
+/** The Aterus on its own reflection. */
+function AterusReflection() {
   const [image] = useState(
     () => new ImageLoader(() => rasterizeSvg(MARK_SVG, MARK * 3), { allowCaching: true }),
   );
@@ -105,7 +105,7 @@ function T3Reflection() {
   );
 }
 
-/** The account's other T3 Connect machines, and adding them without leaving Wrapped. */
+/** The account's other Aterus Connect machines, and adding them without leaving Wrapped. */
 function useConnectableMachines(live: ReturnType<typeof useWrapped>) {
   const m = useMessages();
   const signedIn = useAtomValue(cloudAccountAtom) !== null;
@@ -163,7 +163,7 @@ export function WrappedScreen() {
     ready: null,
     loading: m(msg("reading…")),
     offline: m(msg("offline")),
-    outdated: m(msg("update T3 Code there")),
+    outdated: m(msg("update Aterus there")),
     denied: m(msg("no access to its history")),
     failed: m(msg("could not be read")),
   };
@@ -228,10 +228,10 @@ export function WrappedScreen() {
               }}
             >
               <Text fontSize={46} fontWeight="bold" color={START.ink} layout={{ maxWidth: 300 }}>
-                {isTooFew ? m(msg("Not enough prompts.")) : m(msg("Your year in T3 Code."))}
+                {isTooFew ? m(msg("Not enough prompts.")) : m(msg("Your year in Aterus."))}
               </Text>
               <View layout={{ height: 18 }} />
-              <T3Reflection />
+              <AterusReflection />
               <View layout={{ gap: 6, paddingTop: 18 }}>
                 {machines.map((machine) => (
                   <View

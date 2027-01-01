@@ -1,43 +1,43 @@
 import { useAtomValue } from "@effect/atom-react";
-import type { ThreadStructure } from "@t3tools/client-runtime/state/models";
+import type { ThreadStructure } from "@aterus/client-runtime/state/models";
 import {
   makeQueuedRunEditStore,
   makeQueuedRunsAtom,
   resolveQueuedEditExit,
-} from "@t3tools/client-runtime/queued-run-edit";
-import { resumeThread } from "@t3tools/client-runtime/state/resume-thread";
-import { runAtomCommand } from "@t3tools/client-runtime/state/runtime";
-import { threadRuntimeIsActive } from "@t3tools/client-runtime/state/shell";
+} from "@aterus/client-runtime/queued-run-edit";
+import { resumeThread } from "@aterus/client-runtime/state/resume-thread";
+import { runAtomCommand } from "@aterus/client-runtime/state/runtime";
+import { threadRuntimeIsActive } from "@aterus/client-runtime/state/shell";
 import {
   canResumeThread,
   deriveResumableRunId,
   deriveThreadRuntime,
   deriveThreadStructureRuntime,
   threadRuntimeHasInterruptibleRun,
-} from "@t3tools/client-runtime/state/thread-execution";
-import { runStopRequested } from "@t3tools/client-runtime/state/thread-workflows";
+} from "@aterus/client-runtime/state/thread-execution";
+import { runStopRequested } from "@aterus/client-runtime/state/thread-workflows";
 import {
   type EnvironmentId,
   type RunId,
   type ThreadId,
   MessageId,
-} from "@t3tools/contracts/baseSchemas";
+} from "@aterus/contracts/baseSchemas";
 import {
   type ChatAttachment,
   PROVIDER_SEND_TURN_MAX_ATTACHMENTS,
-} from "@t3tools/contracts/chatAttachment";
+} from "@aterus/contracts/chatAttachment";
 import type {
   ComposerContextRecord,
   OrchestrationMessageContext,
-} from "@t3tools/contracts/composerContext";
-import type { ModelSelection } from "@t3tools/contracts/modelSelection";
+} from "@aterus/contracts/composerContext";
+import type { ModelSelection } from "@aterus/contracts/modelSelection";
 import {
   collectComposerContextReferences,
   replaceComposerContextReferences,
   restoreAttachmentOnlyBootstrapPrompt,
-} from "@t3tools/shared/composerContextReferences";
-import { trimMessageText } from "@t3tools/shared/model";
-import { subscribeMovedThreadDrafts } from "@t3tools/client-runtime/state/peerLinks";
+} from "@aterus/shared/composerContextReferences";
+import { trimMessageText } from "@aterus/shared/model";
+import { subscribeMovedThreadDrafts } from "@aterus/client-runtime/state/peerLinks";
 import * as Atom from "effect/reactivity/Atom";
 import { msg } from "gt-i18n";
 import { useMemo } from "react";

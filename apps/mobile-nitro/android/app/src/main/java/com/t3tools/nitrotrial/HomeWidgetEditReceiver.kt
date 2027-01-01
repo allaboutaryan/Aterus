@@ -1,10 +1,10 @@
-package com.t3tools.nitrotrial
+package com.aterus.nitrotrial
 
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import com.margelo.nitro.app.t3platform.T3AndroidHomeWidgetEdits
+import com.margelo.nitro.app.t3platform.AterusAndroidHomeWidgetEdits
 import org.json.JSONObject
 
 /**
@@ -19,7 +19,7 @@ class HomeWidgetEditReceiver : BroadcastReceiver() {
     val result = goAsync()
     Thread {
       try {
-        T3AndroidHomeWidgetEdits.update(context) { edits ->
+        AterusAndroidHomeWidgetEdits.update(context) { edits ->
           val entry = edits.optJSONObject(key) ?: JSONObject()
           // Bumped on every tap, so the app's removal skips an entry tapped again while it synced.
           entry.put("rev", entry.optLong("rev") + 1)
@@ -57,8 +57,8 @@ class HomeWidgetEditReceiver : BroadcastReceiver() {
   }
 
   companion object {
-    private const val ACTION_TOGGLE = "com.t3tools.nitrotrial.HOME_WIDGET_TOGGLE"
-    private const val ACTION_COUNTER = "com.t3tools.nitrotrial.HOME_WIDGET_COUNTER"
+    private const val ACTION_TOGGLE = "com.aterus.nitrotrial.HOME_WIDGET_TOGGLE"
+    private const val ACTION_COUNTER = "com.aterus.nitrotrial.HOME_WIDGET_COUNTER"
     private const val EXTRA_KEY = "key"
     /** The list item text or counter label tapped, so the edit applies only while it matches. */
     private const val EXTRA_NAME = "name"

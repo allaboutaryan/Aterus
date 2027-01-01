@@ -1,7 +1,7 @@
 import {
   parsePullRequestAnchor,
   pullRequestAnchorMatchesUrl,
-} from "@t3tools/shared/pullRequestAnchor";
+} from "@aterus/shared/pullRequestAnchor";
 import { PullRequestEntryRow } from "./PullRequestEntryRow";
 import { PullRequestBodyToggle } from "./PullRequestBodyToggle";
 import { useAppearancePreferences } from "../settings/appearance/AppearancePreferencesProvider";
@@ -10,8 +10,8 @@ import {
   pullRequestConversationThreads,
   type PullRequestActivity,
   type PullRequestComment,
-} from "@t3tools/contracts/pullRequest";
-import type { SourceControlProviderKind } from "@t3tools/contracts/sourceControl";
+} from "@aterus/contracts/pullRequest";
+import type { SourceControlProviderKind } from "@aterus/contracts/sourceControl";
 import { StackActions, type NavigationProp } from "@react-navigation/native";
 import { msg, T, useGT, useMessages, Var } from "gt-react-native";
 import { useMemo, useState, type ComponentProps, type ReactNode } from "react";
@@ -19,9 +19,9 @@ import { Pressable, View } from "react-native";
 import { parseMarkdownDocument } from "../../lib/markdownDocument";
 import { AppText as Text } from "../../components/ui/AppText";
 import { SymbolView, type AppSymbolName } from "../../components/ui/AppSymbol";
-import { isGitLabApprovalWithdrawal } from "@t3tools/client-runtime/pull-request-activity-filter";
-import { orderByTime } from "@t3tools/client-runtime/time-order";
-import { formatCompactRelativeTime } from "@t3tools/client-runtime/relative-time";
+import { isGitLabApprovalWithdrawal } from "@aterus/client-runtime/pull-request-activity-filter";
+import { orderByTime } from "@aterus/client-runtime/time-order";
+import { formatCompactRelativeTime } from "@aterus/client-runtime/relative-time";
 import { PullRequestAvatar } from "./PullRequestPresentation";
 import { PullRequestMarkdown } from "./PullRequestMarkdown";
 import { PullRequestCommentFooter } from "./PullRequestReactions";
@@ -127,35 +127,35 @@ function TimelineComment({
           <Text className="text-sm">
             {historical ? (
               <T>
-                <Text className="font-t3-medium">
+                <Text className="font-aterus-medium">
                   <Var>{comment.author?.login ?? gt`Unknown author`}</Var>
                 </Text>
                 <Text className="text-foreground-muted"> previously approved</Text>
               </T>
             ) : approved ? (
               <T>
-                <Text className="font-t3-medium">
+                <Text className="font-aterus-medium">
                   <Var>{comment.author?.login ?? gt`Unknown author`}</Var>
                 </Text>
                 <Text className="text-foreground-muted"> approved</Text>
               </T>
             ) : isGitLabApprovalWithdrawal(comment, actions.provider) ? (
               <T>
-                <Text className="font-t3-medium">
+                <Text className="font-aterus-medium">
                   <Var>{comment.author?.login ?? gt`Unknown author`}</Var>
                 </Text>
                 <Text className="text-foreground-muted"> withdrew approval</Text>
               </T>
             ) : changes ? (
               <T>
-                <Text className="font-t3-medium">
+                <Text className="font-aterus-medium">
                   <Var>{comment.author?.login ?? gt`Unknown author`}</Var>
                 </Text>
                 <Text className="text-foreground-muted"> requested changes</Text>
               </T>
             ) : (
               <T>
-                <Text className="font-t3-medium">
+                <Text className="font-aterus-medium">
                   <Var>{comment.author?.login ?? gt`Unknown author`}</Var>
                 </Text>
                 <Text className="text-foreground-muted"> commented</Text>
@@ -243,7 +243,7 @@ export function pullRequestTimelineRows(
             <PullRequestAvatar actor={thread.comments[0]?.author ?? null} size={22} />
             <Text className="flex-1 text-sm">
               <T>
-                <Text className="font-t3-medium">
+                <Text className="font-aterus-medium">
                   <Var>{thread.comments[0]?.author?.login ?? resolve(msg("Unknown author"))}</Var>
                 </Text>
                 <Text className="text-foreground-muted"> started a discussion</Text>

@@ -1,5 +1,5 @@
-import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
-import { READ_ALOUD_SPEEDS } from "@t3tools/contracts/readAloud";
+import type { EnvironmentId, ThreadId } from "@aterus/contracts/baseSchemas";
+import { READ_ALOUD_SPEEDS } from "@aterus/contracts/readAloud";
 import { useGT } from "gt-react-native";
 import { memo, useEffect, useSyncExternalStore } from "react";
 import { Pressable, View } from "react-native";
@@ -76,7 +76,7 @@ function ReadAloudBarControls(props: {
   const away = useSyncExternalStore(subscribeReadAloudAway, getReadAloudAway);
   const levels = useSharedValue(SILENT_LEVELS);
   const silent = useSharedValue(SILENT_LEVELS);
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- feeds the playback's loudness to the waveform's shared value, which moves the bars without re-rendering
+  // oxlint-disable-next-line aterus/no-unreasoned-state-sync -- feeds the playback's loudness to the waveform's shared value, which moves the bars without re-rendering
   useEffect(() => {
     let history = SILENT_LEVELS;
     return readAloudController.subscribeLevel((level) => {
@@ -136,7 +136,7 @@ function ReadAloudBarControls(props: {
                 type="monochrome"
               />
               <Text
-                className="min-w-0 shrink font-t3-medium text-sm text-foreground"
+                className="min-w-0 shrink font-aterus-medium text-sm text-foreground"
                 numberOfLines={1}
               >
                 {gt`Jump to current`}
@@ -144,7 +144,7 @@ function ReadAloudBarControls(props: {
             </Pressable>
           ) : (
             <Text
-              className="min-w-0 shrink font-t3-medium text-sm text-foreground"
+              className="min-w-0 shrink font-aterus-medium text-sm text-foreground"
               numberOfLines={1}
             >
               {status === "loading"
@@ -170,7 +170,7 @@ function ReadAloudBarControls(props: {
         >
           {/* As wide as the widest speed, so picking one never moves the waveform. */}
           <View className="h-11 w-17 flex-row items-center justify-end gap-1">
-            <Text className="font-t3-medium text-sm tabular-nums text-foreground-secondary">
+            <Text className="font-aterus-medium text-sm tabular-nums text-foreground-secondary">
               {speedLabel}
             </Text>
             <SymbolView

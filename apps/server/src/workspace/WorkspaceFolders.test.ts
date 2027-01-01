@@ -4,9 +4,9 @@ import * as NodeChildProcess from "node:child_process";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, it } from "@effect/vitest";
-import { EventId, ProjectId } from "@t3tools/contracts/baseSchemas";
-import { PROJECT_TRACKED_FOLDERS_MAX, type ProjectTrackedFolder } from "@t3tools/contracts/project";
-import * as HostProcess from "@t3tools/shared/HostProcess";
+import { EventId, ProjectId } from "@aterus/contracts/baseSchemas";
+import { PROJECT_TRACKED_FOLDERS_MAX, type ProjectTrackedFolder } from "@aterus/contracts/project";
+import * as HostProcess from "@aterus/shared/HostProcess";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
@@ -68,7 +68,9 @@ const layerFor = (project?: {
     Layer.provideMerge(TaskFolderStore.layer.pipe(Layer.provide(sqlite))),
     Layer.provideMerge(
       GitVcsDriver.layer.pipe(
-        Layer.provide(ServerConfig.layerTest(process.cwd(), { prefix: "t3-workspace-folders-" })),
+        Layer.provide(
+          ServerConfig.layerTest(process.cwd(), { prefix: "aterus-workspace-folders-" }),
+        ),
         Layer.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)),
       ),
     ),
@@ -99,7 +101,7 @@ const gitRepository = Effect.fnUntraced(function* (folder: string) {
 const makeTempDir = Effect.gen(function* () {
   const fileSystem = yield* FileSystem.FileSystem;
   return yield* fileSystem.realPath(
-    yield* fileSystem.makeTempDirectoryScoped({ prefix: "t3code-workspace-folders-" }),
+    yield* fileSystem.makeTempDirectoryScoped({ prefix: "aterus-workspace-folders-" }),
   );
 });
 
@@ -444,7 +446,7 @@ it.layer(NodeServices.layer)("WorkspaceFolders", (it) => {
         path.join(checkout, ".git"),
         `gitdir: ${path.relative(checkout, gitDir)}\n`,
       );
-      // A submodule's owning Git project may sit above the selected T3 project.
+      // A submodule's owning Git project may sit above the selected Aterus project.
       const submodule = path.join(workspaceRoot, "submodule");
       yield* fileSystem.makeDirectory(submodule);
       yield* fileSystem.makeDirectory(path.join(tmp, ".git"));
@@ -469,7 +471,7 @@ it.layer(NodeServices.layer)("WorkspaceFolders", (it) => {
       // A link to a repository elsewhere is not inside the project.
       yield* fileSystem.symlink(outside, path.join(workspaceRoot, "linked"));
       yield* fileSystem.writeFileString(
-        path.join(workspaceRoot, "t3.json"),
+        path.join(workspaceRoot, "aterus.json"),
         JSON.stringify({ ignoreRepositories: ["vendor/big"] }),
       );
       // The stored list is only trusted for what someone added.
@@ -502,7 +504,7 @@ it.layer(NodeServices.layer)("WorkspaceFolders", (it) => {
   );
 
   it.effect.skipIf(HostProcess.Platform.defaultValue() === "win32")(
-    "skips a FIFO t3.json or .gitmodules instead of blocking discovery",
+    "skips a FIFO aterus.json or .gitmodules instead of blocking discovery",
     () =>
       Effect.gen(function* () {
         const fileSystem = yield* FileSystem.FileSystem;
@@ -511,7 +513,7 @@ it.layer(NodeServices.layer)("WorkspaceFolders", (it) => {
         yield* fileSystem.makeDirectory(path.join(workspaceRoot, "api", ".git"), {
           recursive: true,
         });
-        for (const name of ["t3.json", ".gitmodules"]) {
+        for (const name of ["aterus.json", ".gitmodules"]) {
           NodeChildProcess.execFileSync("mkfifo", [path.join(workspaceRoot, name)]);
         }
 
@@ -524,7 +526,7 @@ it.layer(NodeServices.layer)("WorkspaceFolders", (it) => {
       }),
   );
 
-  it.effect("leaves out the git dependencies Mix clones into deps/ without a t3.json", () =>
+  it.effect("leaves out the git dependencies Mix clones into deps/ without a aterus.json", () =>
     Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
@@ -584,7 +586,7 @@ it.layer(NodeServices.layer)("WorkspaceFolders", (it) => {
       yield* fs.writeFileString(path.join(root, "AGENTS.md"), "");
       yield* fs.symlink(path.join(root, "AGENTS.md"), path.join(root, "CLAUDE.md"));
       yield* fs.writeFileString(
-        path.join(root, "t3.json"),
+        path.join(root, "aterus.json"),
         JSON.stringify({ ignoreRepositories: ["vendor", "packages/big"] }),
       );
       const vendor = path.join(root, "vendor");

@@ -1,5 +1,5 @@
 import { useAtomValue } from "@effect/atom-react";
-import { scopeThreadRef } from "@t3tools/client-runtime/environment";
+import { scopeThreadRef } from "@aterus/client-runtime/environment";
 import {
   resolveWorkflowOpening,
   workflowMemberCachedLabel,
@@ -7,10 +7,10 @@ import {
   workflowOpeningHeadline,
   workflowOpeningParentThreadId,
   type RuntimeSubagent,
-} from "@t3tools/client-runtime/state/subagentRuntime";
-import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
-import type { ScopedThreadRef } from "@t3tools/contracts/environment";
-import type { EnvironmentThread } from "@t3tools/client-runtime/state/shell";
+} from "@aterus/client-runtime/state/subagentRuntime";
+import type { EnvironmentId, ThreadId } from "@aterus/contracts/baseSchemas";
+import type { ScopedThreadRef } from "@aterus/contracts/environment";
+import type { EnvironmentThread } from "@aterus/client-runtime/state/shell";
 import * as Atom from "effect/reactivity/Atom";
 import { T, useGT, useMessages } from "gt-react-native";
 import { useState } from "react";
@@ -131,10 +131,10 @@ export function ThreadWorkflowOpening(props: {
       <View className="mb-5 gap-3">
         <View className="flex-row items-start gap-2">
           <View className="min-w-0 flex-1 gap-0.5">
-            <Text className="font-t3-medium text-2xs text-foreground-muted">
+            <Text className="font-aterus-medium text-2xs text-foreground-muted">
               <T>Workflow started</T>
             </Text>
-            <Text numberOfLines={1} className="font-t3-medium text-sm text-foreground">
+            <Text numberOfLines={1} className="font-aterus-medium text-sm text-foreground">
               {headline.title}
             </Text>
             {headline.description ? (
@@ -150,7 +150,7 @@ export function ThreadWorkflowOpening(props: {
         {canListMembers
           ? phases.map((phase) => (
               <View key={phase.index} className="gap-px">
-                <Text className="px-1 pt-1 font-t3-medium text-2xs text-foreground-muted">
+                <Text className="px-1 pt-1 font-aterus-medium text-2xs text-foreground-muted">
                   {phase.title} · {phase.settledCount}/{phase.members.length}
                 </Text>
                 {phase.members.map(renderMember)}
@@ -207,7 +207,7 @@ function WorkflowScript(props: { readonly script: string }) {
           onPress={() => setExpanded((value) => !value)}
           className="self-start py-1 active:opacity-70"
         >
-          <Text className="font-t3-medium text-xs text-foreground-muted">
+          <Text className="font-aterus-medium text-xs text-foreground-muted">
             {expanded
               ? gt({ context: "collapses the workflow script" })`Show less`
               : gt`Show full script`}

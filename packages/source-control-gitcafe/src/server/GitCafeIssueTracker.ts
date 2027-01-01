@@ -2,14 +2,14 @@
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
-import { IsoDateTime, PositiveInt, TrimmedNonEmptyString } from "@t3tools/contracts/baseSchemas";
-import { IssueTrackerKind, type IssueComment, type IssueState } from "@t3tools/contracts/issue";
+import { IsoDateTime, PositiveInt, TrimmedNonEmptyString } from "@aterus/contracts/baseSchemas";
+import { IssueTrackerKind, type IssueComment, type IssueState } from "@aterus/contracts/issue";
 import {
   IssueTrackerError,
   type IssueScopeTarget,
   type IssueTrackerApi,
   type TrackerIssueSummary,
-} from "@t3tools/source-control-core/server/IssueTracker";
+} from "@aterus/source-control-core/server/IssueTracker";
 
 import * as GitCafeApi from "./GitCafeApi.ts";
 import * as GitCafeHosts from "./gitCafeHosts.ts";

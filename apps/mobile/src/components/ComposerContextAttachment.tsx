@@ -1,12 +1,12 @@
-import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
+import { errorDisplayMessage } from "@aterus/client-runtime/errors";
 import { useMessages, T, useGT } from "gt-react-native";
 
 import { Button } from "./ui/Button";
-import { settlePromise, squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
+import { settlePromise, squashAtomCommandFailure } from "@aterus/client-runtime/state/runtime";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Dialog from "./ui/Dialog";
-import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
-import type { ComposerContextRecord } from "@t3tools/contracts/composerContext";
+import type { EnvironmentId } from "@aterus/contracts/baseSchemas";
+import type { ComposerContextRecord } from "@aterus/contracts/composerContext";
 import { Pressable, View } from "react-native";
 import { Image } from "expo-image";
 import { use, useEffect, useId, useRef, useState } from "react";
@@ -51,7 +51,7 @@ export function ComposerContextAttachment(props: {
   const [previewOpen, setPreviewOpen] = useState(false);
   const sheetOpen = use(SheetOpenContext);
   const shareRequest = useRef<AbortController | null>(null);
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- aborts the in-flight share once its sheet starts closing or unmounts
+  // oxlint-disable-next-line aterus/no-unreasoned-state-sync -- aborts the in-flight share once its sheet starts closing or unmounts
   useEffect(() => {
     if (!sheetOpen) shareRequest.current?.abort();
     return () => shareRequest.current?.abort();

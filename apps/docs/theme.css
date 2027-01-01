@@ -16,10 +16,10 @@
     -apple-system, BlinkMacSystemFont, var(--blume-font-body-src, "Segoe UI", system-ui, sans-serif);
   --blume-font-mono:
     ui-monospace, "SF Mono", "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace;
-  --t3-border-strong: rgba(255, 255, 255, 0.14);
+  --aterus-border-strong: rgba(255, 255, 255, 0.14);
   /* The t3.codes container (1240px) widened to fit the docs' three columns. */
-  --t3-frame: 82rem;
-  --t3-frame-inset: max(1.125rem, calc((100% - var(--t3-frame)) / 2 + 1.125rem));
+  --aterus-frame: 82rem;
+  --aterus-frame-inset: max(1.125rem, calc((100% - var(--aterus-frame)) / 2 + 1.125rem));
 }
 
 /* Header: the t3.codes nav, lined up with the sidebar text below it. */
@@ -48,12 +48,12 @@
 
 /* One centered frame for header, columns, and footer. */
 [data-blume-doc-grid] {
-  max-width: var(--t3-frame);
+  max-width: var(--aterus-frame);
 }
 @media (min-width: 64rem) {
   [data-blume-header],
   [data-blume-footer] {
-    padding-inline: var(--t3-frame-inset);
+    padding-inline: var(--aterus-frame-inset);
   }
   #blume-nav-drawer {
     padding-inline: 0.5rem;
@@ -91,10 +91,10 @@
 
 /* "Show more" (Sidebar.astro): a collapsed group keeps its first five links
    and the current page. */
-[data-t3-collapsed] > ul > li:nth-child(n + 6):not(:has([aria-current="page"])) {
+[data-aterus-collapsed] > ul > li:nth-child(n + 6):not(:has([aria-current="page"])) {
   display: none;
 }
-.t3-nav-more {
+.aterus-nav-more {
   display: flex;
   align-items: center;
   gap: 0.375rem;
@@ -108,17 +108,17 @@
   cursor: pointer;
 }
 @media (hover: hover) {
-  .t3-nav-more:hover {
+  .aterus-nav-more:hover {
     background: var(--blume-muted);
     color: var(--blume-foreground);
   }
 }
-.t3-nav-more svg {
+.aterus-nav-more svg {
   width: 1rem;
   height: 1rem;
   flex-shrink: 0;
 }
-.t3-nav-more[aria-expanded="true"] svg {
+.aterus-nav-more[aria-expanded="true"] svg {
   transform: rotate(180deg);
 }
 
@@ -192,7 +192,7 @@ nav[aria-label="Pagination"] a span {
   -webkit-line-clamp: unset;
 }
 nav[aria-label="Pagination"] a:hover {
-  border-color: var(--t3-border-strong);
+  border-color: var(--aterus-border-strong);
   background: rgba(255, 255, 255, 0.02);
 }
 

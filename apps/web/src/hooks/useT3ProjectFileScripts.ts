@@ -1,27 +1,32 @@
-import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { EnvironmentId } from "@aterus/contracts/baseSchemas";
 import {
-  T3_PROJECT_FILE_NAME,
-  type T3ProjectFile,
-  type T3ProjectFileScript,
-} from "@t3tools/contracts/t3ProjectFile";
-import { parseT3ProjectFile } from "@t3tools/shared/t3ProjectFile";
+  ATERUS_PROJECT_FILE_NAME,
+  type AterusProjectFile,
+  type AterusProjectFileScript,
+} from "@aterus/contracts/aterusProjectFile";
+import { parseT3ProjectFile } from "@aterus/shared/aterusProjectFile";
 
 import { useProjectFileQuery } from "~/components/files/projectFilesQueryState";
 
-const NO_SCRIPTS: ReadonlyArray<T3ProjectFileScript> = [];
+const NO_SCRIPTS: ReadonlyArray<AterusProjectFileScript> = [];
 
-export interface T3ProjectFileState {
+export interface AterusProjectFileState {
   status: "loading" | "missing" | "invalid" | "valid";
-  file: T3ProjectFile | null;
-  scripts: ReadonlyArray<T3ProjectFileScript>;
+  file: AterusProjectFile | null;
+  scripts: ReadonlyArray<AterusProjectFileScript>;
   refresh: () => void;
 }
 
 export function useT3ProjectFileState(
   environmentId: EnvironmentId,
   cwd: string | null,
-): T3ProjectFileState {
-  const query = useProjectFileQuery(environmentId, cwd ?? "", T3_PROJECT_FILE_NAME, cwd !== null);
+): AterusProjectFileState {
+  const query = useProjectFileQuery(
+    environmentId,
+    cwd ?? "",
+    ATERUS_PROJECT_FILE_NAME,
+    cwd !== null,
+  );
   const contents = query.data && !query.data.truncated ? query.data.contents : null;
   const isPending = query.isPending;
   const refresh = query.refresh;

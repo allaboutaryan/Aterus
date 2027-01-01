@@ -2,8 +2,8 @@ import * as NodeSqlite from "node:sqlite";
 
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { expect, it } from "@effect/vitest";
-import { updatingTroubleshootingUrl } from "@t3tools/contracts/server";
-import * as HostProcess from "@t3tools/shared/HostProcess";
+import { updatingTroubleshootingUrl } from "@aterus/contracts/server";
+import * as HostProcess from "@aterus/shared/HostProcess";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
@@ -37,10 +37,10 @@ it.each([1])("blocks legacy launcher protocol %i with exact recovery steps", (la
   const reason = result.status === "blocked" ? result.reason : "";
   expect(reason).toMatch(new RegExp(`\\b${launcherProtocol}\\b`));
   expect(reason).toMatch(new RegExp(`\\b${SERVICE_LAUNCHER_PROTOCOL}\\b`));
-  expect(reason).toContain("curl -fsSL https://t3.codes/install.sh | T3CODE_VERSION=9.8.7 sh");
-  expect(reason).toContain("~/.local/bin/t3 service install");
-  expect(reason).toContain("t3 --version");
-  expect(reason).toContain("which -a t3");
+  expect(reason).toContain("curl -fsSL https://t3.codes/install.sh | ATERUS_VERSION=9.8.7 sh");
+  expect(reason).toContain("~/.local/bin/aterus service install");
+  expect(reason).toContain("aterus --version");
+  expect(reason).toContain("which -a aterus");
 });
 
 // regression: #34502 every installed launcher was protocol 3, so protocol 4 blocked every remote update
@@ -59,7 +59,7 @@ it.each([3, SERVICE_LAUNCHER_PROTOCOL])(
 );
 
 const GiB = 1024 ** 3;
-const noMemory = { cacheBytes: 0, updateCommand: "t3 update --yes" };
+const noMemory = { cacheBytes: 0, updateCommand: "aterus update --yes" };
 const timedOut = {
   id: "update-1",
   fromVersion: "0.1.16",
@@ -105,7 +105,7 @@ it.each([
   });
 
   expect(result.status).toBe(status);
-  if (result.status === "blocked") expect(result.reason).toContain("`t3 update --yes`");
+  if (result.status === "blocked") expect(result.reason).toContain("`aterus update --yes`");
 });
 
 it.each([
@@ -114,18 +114,18 @@ it.each([
     {
       runningLauncherVersion: "0.1.17-nightly.20261217.6347",
       nextLauncherVersion: "0.1.18-nightly.20261223.6656",
-      restartCommand: "t3 service restart --base-dir /home/me/.t3",
+      restartCommand: "aterus service restart --base-dir /home/me/.aterus",
     },
-    "Run `t3 service restart --base-dir /home/me/.t3`",
+    "Run `aterus service restart --base-dir /home/me/.aterus`",
   ],
   [
     "an old launcher whose service would start an old launcher again",
     {
       runningLauncherVersion: "0.1.17-nightly.20261217.6347",
       nextLauncherVersion: "0.1.17-nightly.20261217.6347",
-      restartCommand: "t3 service restart --base-dir /home/me/.t3",
+      restartCommand: "aterus service restart --base-dir /home/me/.aterus",
     },
-    "The running t3@0.1.17-nightly.20261217.6347 service launcher cannot update safely.",
+    "The running aterus@0.1.17-nightly.20261217.6347 service launcher cannot update safely.",
   ],
   [
     "an unverified running launcher",
@@ -152,7 +152,7 @@ const makeDatabase = Effect.fn("makeDatabase")(function* () {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const databasePath = path.join(
-    yield* fs.makeTempDirectoryScoped({ prefix: "t3-preflight-" }),
+    yield* fs.makeTempDirectoryScoped({ prefix: "aterus-preflight-" }),
     "statev2.sqlite",
   );
   const db = new NodeSqlite.DatabaseSync(databasePath);
@@ -178,7 +178,7 @@ const askPreflight = (
   }).pipe(
     Effect.provideService(HostProcess.Environment, {
       ...env,
-      ...(context === undefined ? {} : { T3_SERVICE_LAUNCHER_CONTEXT: context }),
+      ...(context === undefined ? {} : { ATERUS_SERVICE_LAUNCHER_CONTEXT: context }),
     }),
     Effect.provide(Layer.fresh(TestConsole.layer)),
   );
@@ -201,12 +201,12 @@ it.layer(NodeServices.layer)("service preflight database", (it) => {
       {},
     ],
     [
-      "`t3 update` in a T3 terminal, after an older launcher timed out",
+      "`aterus update` in a Aterus terminal, after an older launcher timed out",
       "ready",
       { ...launcher, update: timedOut },
-      { T3CODE_THREAD_ID: "thread-1" },
+      { ATERUS_THREAD_ID: "thread-1" },
     ],
-    ["`t3 update` in a plain shell", "ready", undefined, {}],
+    ["`aterus update` in a plain shell", "ready", undefined, {}],
   ] as const)("an update of a small database asked for by %s is %s", ([, status, context, env]) =>
     Effect.gen(function* () {
       const databasePath = yield* makeDatabase();
@@ -225,14 +225,14 @@ it.layer(NodeServices.layer)("service preflight database", (it) => {
       const trial = yield* trialUnderLauncher("/missing/statev2.sqlite", SERVICE_LAUNCHER_PROTOCOL);
       expect(trial !== undefined).toBe(expected);
     }).pipe(
-      Effect.provideService(HostProcess.Environment, { T3_SERVICE_LAUNCHER_CONTEXT: context }),
+      Effect.provideService(HostProcess.Environment, { ATERUS_SERVICE_LAUNCHER_CONTEXT: context }),
     ),
   );
 
   // The steps must back up and update the home the service serves, not the shell's default.
   it.effect.each([
-    ["a V1 server in the default home", ".t3", "state.sqlite"],
-    ["a V2 server in another home", "t3-work", "statev2.sqlite"],
+    ["a V1 server in the default home", ".aterus", "state.sqlite"],
+    ["a V2 server in another home", "aterus-work", "statev2.sqlite"],
   ] as const)("the steps for %s name its database and home", ([, directory, file]) =>
     Effect.gen(function* () {
       const path = yield* Path.Path;
@@ -246,12 +246,12 @@ it.layer(NodeServices.layer)("service preflight database", (it) => {
       ).pipe(Effect.provideService(HostProcess.HomeDirectory, home));
       const word = hostShellWord(yield* HostProcess.Platform, baseDir);
       expect(reason).toContain(`copy ${databasePath} and any -wal and -shm files`);
-      expect(reason).toContain(`\`t3 update ${version} --yes --base-dir ${word}\``);
+      expect(reason).toContain(`\`aterus update ${version} --yes --base-dir ${word}\``);
     }),
   );
 
   it.effect.each([
-    ["a local update", undefined, { T3_SERVICE_LAUNCHER_CONTEXT: "" }],
+    ["a local update", undefined, { ATERUS_SERVICE_LAUNCHER_CONTEXT: "" }],
     ["the server's request", SERVICE_LAUNCHER_PROTOCOL, undefined],
   ] as const)("the staged preflight of %s gets the right context", ([, protocol, expected]) =>
     Effect.gen(function* () {
@@ -277,7 +277,11 @@ it.layer(NodeServices.layer)("service preflight database", (it) => {
               };
             }),
         }),
-        runtime: { versionDir: "/t3", entryPath: "/t3/t3", sentinelPath: "/t3/.install-complete" },
+        runtime: {
+          versionDir: "/aterus",
+          entryPath: "/aterus/aterus",
+          sentinelPath: "/aterus/.install-complete",
+        },
         targetVersion: "9.8.7",
         databasePath: "/missing/statev2.sqlite",
         ...(protocol === undefined ? {} : { launcherProtocol: protocol }),
@@ -291,7 +295,7 @@ it.layer(NodeServices.layer)("service preflight database", (it) => {
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
       const databasePath = path.join(
-        yield* fs.makeTempDirectoryScoped({ prefix: "t3-preflight-" }),
+        yield* fs.makeTempDirectoryScoped({ prefix: "aterus-preflight-" }),
         "state.sqlite",
       );
       const db = new NodeSqlite.DatabaseSync(databasePath);

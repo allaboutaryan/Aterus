@@ -5,8 +5,8 @@ import * as Path from "effect/Path";
 
 import { MOBILE, MOBILE_T3_HOME } from "../e2e.config.ts";
 import { run } from "./shell.ts";
-import { makeState, runPromise } from "./t3.ts";
-import { IOS, test } from "./t3-mobile.ts";
+import { makeState, runPromise } from "./aterus.ts";
+import { IOS, test } from "./aterus-mobile.ts";
 
 // Stand in for the Azure CLI upstream: 60 open work items, so the list's first 50 have a next
 // page. It counts each request for that page and refuses it while `next-page-fails` exists.
@@ -77,8 +77,8 @@ console.log(JSON.stringify(output));
 test(
   "A failed next page of issues waits for Try again instead of loading again on scroll",
   IOS,
-  async ({ t3, app, screen }) => {
-    const workspace = await t3.project("demo");
+  async ({ aterus, app, screen }) => {
+    const workspace = await aterus.project("demo");
     const { repository, fails, requests } = await runPromise(
       Effect.gen(function* () {
         const path = yield* Path.Path;
@@ -109,12 +109,12 @@ test(
         { cwd: repository },
       ),
     );
-    const primary = makeState(MOBILE_T3_HOME, { T3CODE_PORT: String(MOBILE.serverPort) });
+    const primary = makeState(MOBILE_T3_HOME, { ATERUS_PORT: String(MOBILE.serverPort) });
     await runPromise(primary.cli(["project", "add", repository, "--title", "Release"]));
     try {
       // A local simulator keeps the last run's pairing.
       await app.clearState().catch(() => {});
-      await t3.open();
+      await aterus.open();
       // Pull requests and issues share one tab; its title switches between them.
       await screen.getByRole("tab", "PRs").tap({ timeout: 120_000 });
       await screen.getByLabel("Pull requests, switch list").tap();

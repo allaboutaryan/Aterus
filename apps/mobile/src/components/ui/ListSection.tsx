@@ -31,7 +31,7 @@ export function ListSection(props: {
             }
           >
             {props.titleIcon}
-            <Text textRole="footnote" className="shrink font-t3-medium text-foreground-muted">
+            <Text textRole="footnote" className="shrink font-aterus-medium text-foreground-muted">
               {props.title}
             </Text>
           </View>
@@ -67,7 +67,7 @@ export function ListSection(props: {
 }
 
 function SectionProblem(props: { readonly message: string }) {
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- announces the message to VoiceOver through AccessibilityInfo
+  // oxlint-disable-next-line aterus/no-unreasoned-state-sync -- announces the message to VoiceOver through AccessibilityInfo
   useEffect(() => {
     // Live regions reach TalkBack; VoiceOver needs an explicit announcement.
     if (Platform.OS === "ios") AccessibilityInfo.announceForAccessibility(props.message);

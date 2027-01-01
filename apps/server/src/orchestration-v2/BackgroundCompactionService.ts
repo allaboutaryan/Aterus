@@ -5,9 +5,9 @@ import type {
   RunAttemptId,
   RunId,
   ThreadId,
-} from "@t3tools/contracts/baseSchemas";
-import type { OrchestrationV2DomainEvent } from "@t3tools/contracts/orchestrationV2";
-import type * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
+} from "@aterus/contracts/baseSchemas";
+import type { OrchestrationV2DomainEvent } from "@aterus/contracts/orchestrationV2";
+import type * as ProviderAdapter from "@aterus/provider-core/server/ProviderAdapter";
 import * as Cause from "effect/Cause";
 import * as Context from "effect/Context";
 import * as Deferred from "effect/Deferred";
@@ -92,7 +92,7 @@ export class BackgroundCompactions extends Context.Service<
       predicate: (source: BackgroundCompactionSource | BackgroundCompactionStart) => boolean,
     ) => Effect.Effect<ReadonlyArray<Entry>>;
   }
->()("t3/orchestration-v2/BackgroundCompactionService/BackgroundCompactions") {}
+>()("aterus/orchestration-v2/BackgroundCompactionService/BackgroundCompactions") {}
 
 const sourceOf = (entry: Entry): BackgroundCompactionSource | BackgroundCompactionStart =>
   entry.state === "starting" || entry.state === "preparing" ? entry.source : entry;

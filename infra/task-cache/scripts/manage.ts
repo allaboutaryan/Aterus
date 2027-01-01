@@ -32,7 +32,7 @@ const encodeCredential = Schema.encodeEffect(
 );
 
 // Owned by the prod stack (src/resources.ts); administered with the operator's Alchemy profile.
-const namespaceTitle = "t3-task-cache-credentials";
+const namespaceTitle = "aterus-task-cache-credentials";
 
 const hex = (bytes: Uint8Array) =>
   Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");

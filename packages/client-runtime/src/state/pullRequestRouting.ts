@@ -1,6 +1,6 @@
 import { msg } from "gt-i18n";
 import { translatableMessage } from "../errors/translatable.ts";
-import { ProjectId, type EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { ProjectId, type EnvironmentId } from "@aterus/contracts/baseSchemas";
 import {
   PullRequestRef,
   PullRequestInvalidateInput,
@@ -8,8 +8,8 @@ import {
   PullRequestUnavailableError,
   type PullRequestRoutingResult,
   type PullRequestRoutingIdentityResult,
-} from "@t3tools/contracts/pullRequest";
-import { WS_METHODS } from "@t3tools/contracts/rpc";
+} from "@aterus/contracts/pullRequest";
+import { WS_METHODS } from "@aterus/contracts/rpc";
 import * as Effect from "effect/Effect";
 import * as Cause from "effect/Cause";
 import * as Deferred from "effect/Deferred";

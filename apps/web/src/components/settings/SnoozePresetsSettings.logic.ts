@@ -1,5 +1,5 @@
-import type { SnoozePresetSetting } from "@t3tools/contracts/settings";
-import { resolveSnoozePreset } from "@t3tools/client-runtime/state/thread-settled";
+import type { SnoozePresetSetting } from "@aterus/contracts/settings";
+import { resolveSnoozePreset } from "@aterus/client-runtime/state/thread-settled";
 import * as Equal from "effect/Equal";
 
 /**

@@ -55,7 +55,7 @@ export const serveFakeGitHubProject = Effect.fn("devFakeGitHub.serve")(function*
   yield* Console.log(
     [
       `Fake GitHub Enterprise host ${forge.host} is up. Project: ${project} (branch bench/feature, PR #1).`,
-      `In another shell: source ${shellQuote(envFile)} && vp run dev   (a fresh T3CODE_HOME is best),`,
+      `In another shell: source ${shellQuote(envFile)} && vp run dev   (a fresh ATERUS_HOME is best),`,
       `then add the project. Ctrl-C here stops the host.`,
     ].join("\n"),
   );

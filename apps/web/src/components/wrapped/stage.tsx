@@ -234,7 +234,7 @@ export function CardStage({
   const [busy, setBusy] = useState(false);
   const noteTimer = useRef(0);
 
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- a note's timer must not outlive the card
+  // oxlint-disable-next-line aterus/no-unreasoned-state-sync -- a note's timer must not outlive the card
   useEffect(() => () => window.clearTimeout(noteTimer.current), []);
 
   const run = async (action: "copy" | "save", work: () => Promise<boolean>) => {
@@ -383,7 +383,7 @@ export function CardStage({
           <SceneSvg
             scene={scene}
             id={`card-${portrait ? "port" : "land"}-${frame}`}
-            label={gt`T3 Code Wrapped ${{ year }} share card`}
+            label={gt`Aterus Wrapped ${{ year }} share card`}
           />
         </div>
       </div>

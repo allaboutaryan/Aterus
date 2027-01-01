@@ -8,10 +8,10 @@ import {
   AuthSettingsWriteScope,
   AuthSourceControlWriteScope,
   AuthTerminalOperateScope,
-} from "@t3tools/contracts/auth";
-import { EnvironmentId, ScheduledTaskId, ThreadId } from "@t3tools/contracts/baseSchemas";
-import type { PeerLinkSummary } from "@t3tools/contracts/peerLink";
-import { WS_METHODS } from "@t3tools/contracts/rpc";
+} from "@aterus/contracts/auth";
+import { EnvironmentId, ScheduledTaskId, ThreadId } from "@aterus/contracts/baseSchemas";
+import type { PeerLinkSummary } from "@aterus/contracts/peerLink";
+import { WS_METHODS } from "@aterus/contracts/rpc";
 import { describe, expect, it } from "@effect/vitest";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";

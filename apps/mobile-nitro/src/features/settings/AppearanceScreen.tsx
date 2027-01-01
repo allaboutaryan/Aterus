@@ -1,11 +1,11 @@
 import { useAtomValue } from "@effect/atom-react";
-import type { ToolCallVisibility } from "@t3tools/contracts/settings";
+import type { ToolCallVisibility } from "@aterus/contracts/settings";
 import {
   getMobileThemePreviewColors,
   MOBILE_THEME_OPTIONS,
   type MobileThemeAppearance,
-} from "@t3tools/shared/mobileTheme";
-import { mixThemePreviewBase } from "@t3tools/shared/themePreview";
+} from "@aterus/shared/mobileTheme";
+import { mixThemePreviewBase } from "@aterus/shared/themePreview";
 import { msg, type Msg } from "gt-i18n";
 import { useEffect, useState } from "react";
 import { Platform } from "nitro-ui-core";
@@ -79,7 +79,7 @@ const FONT_CHOICES: ReadonlyArray<FontChoice<MobileFontId>> = [
   {
     id: "system",
     label: msg({ context: "font choice: the device's own system font" })`System`,
-    // oxlint-disable-next-line t3code/no-untranslated-copy -- typeface names are not translated
+    // oxlint-disable-next-line aterus/no-untranslated-copy -- typeface names are not translated
     detail: Platform.OS === "ios" ? "SF Pro" : "Roboto",
   },
   { id: "dm-sans", label: msg({ context: "font choice: the DM Sans typeface name" })`DM Sans` },

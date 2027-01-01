@@ -2,16 +2,13 @@ import type * as CopilotSdkModule from "@microsoft/copilot-sdk";
 import {
   ProviderDriverKind,
   type ProviderInstanceEnvironment,
-} from "@t3tools/contracts/providerInstance";
-import { mergeProviderInstanceEnvironment } from "@t3tools/provider-core/server/instanceEnvironment";
-import {
-  parseCliVersionResult,
-  spawnAndCollect,
-} from "@t3tools/provider-core/server/snapshotProbe";
-import { AgentScope, createScopeStopper, trackAgentProcess } from "@t3tools/shared/AgentScope";
-import * as HostProcess from "@t3tools/shared/HostProcess";
-import { resolveCommandPath } from "@t3tools/shared/shell";
-import { windowsSystem32Path } from "@t3tools/shared/windowsSystem";
+} from "@aterus/contracts/providerInstance";
+import { mergeProviderInstanceEnvironment } from "@aterus/provider-core/server/instanceEnvironment";
+import { parseCliVersionResult, spawnAndCollect } from "@aterus/provider-core/server/snapshotProbe";
+import { AgentScope, createScopeStopper, trackAgentProcess } from "@aterus/shared/AgentScope";
+import * as HostProcess from "@aterus/shared/HostProcess";
+import { resolveCommandPath } from "@aterus/shared/shell";
+import { windowsSystem32Path } from "@aterus/shared/windowsSystem";
 import * as Context from "effect/Context";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
@@ -259,7 +256,7 @@ export interface CopilotSessionHandle {
   readonly compact: (instructions?: string) => Promise<boolean>;
   /** `abort` leaves a running `compact` alone. */
   readonly abortCompaction: () => Promise<void>;
-  /** The skills, and those of Copilot's own commands that T3 offers. */
+  /** The skills, and those of Copilot's own commands that Aterus offers. */
   readonly commandNames: () => Promise<ReadonlyArray<string>>;
   /** The prompt a skill or command stands for, as when it is invoked in Copilot's own CLI. */
   readonly commandPrompt: (name: string, input: string) => Promise<string>;
@@ -355,7 +352,7 @@ export function copilotFailureMessage({ reason, operation, version }: CopilotSdk
     case "not_installed":
       return "GitHub Copilot CLI (`copilot`) was not found. Install it, or set its Command in Settings > Providers.";
     case "unsupported_version":
-      return `${version === undefined ? "This GitHub Copilot CLI version" : `GitHub Copilot CLI ${version}`} is not compatible with T3 Code. Update it in Settings > Providers or run \`copilot ${COPILOT_UPDATE_ARGS.join(" ")}\`, then try again.`;
+      return `${version === undefined ? "This GitHub Copilot CLI version" : `GitHub Copilot CLI ${version}`} is not compatible with Aterus. Update it in Settings > Providers or run \`copilot ${COPILOT_UPDATE_ARGS.join(" ")}\`, then try again.`;
     case "not_signed_in":
       return "GitHub Copilot is not signed in. Sign in from Settings > Providers, then try again.";
     case "session_missing":
@@ -574,7 +571,7 @@ function sessionHandle(
         ({ name, status }) => name === server && status === "connected",
       ),
     signInToMcp: async (server) =>
-      (await session.rpc.mcp.oauth.login({ serverName: server, clientName: "T3 Code" }))
+      (await session.rpc.mcp.oauth.login({ serverName: server, clientName: "Aterus" }))
         .authorizationUrl,
     events: () => session.getEvents(),
     disconnect: () => session.disconnect(),
@@ -1038,6 +1035,6 @@ export class CopilotSdk extends Context.Reference<{
     CopilotSdkError,
     ChildProcessSpawner.ChildProcessSpawner | FileSystem.FileSystem | Path.Path | Scope.Scope
   >;
-}>("@t3tools/provider-copilot/server/CopilotSdk", {
+}>("@aterus/provider-copilot/server/CopilotSdk", {
   defaultValue: () => ({ open: openClient }),
 }) {}
