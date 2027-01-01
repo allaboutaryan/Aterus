@@ -212,7 +212,7 @@ jobs:
           sudo apt-get update && sudo apt-get install -y libsecret-1-dev pkg-config build-essential
 
       - name: Test
-        run: vp run --parallel --concurrency-limit 4 --filter '!t3' --filter '!@aterus/monorepo' --filter '!@aterus/web' test
+        run: vp run --parallel --concurrency-limit 4 --filter '!aterus' --filter '!@aterus/monorepo' --filter '!@aterus/web' test
 
   # Web browser tests time out when they share a runner with the other package
   # suites: Chromium gets too little CPU and diff workers miss their 10s start budget.
@@ -526,7 +526,7 @@ jobs:
       - name: Setup dependencies
         uses: ./.github/actions/setup-ci-deps
         with:
-          install-args: --filter=t3... --filter=@aterus/web... --filter=@aterus/desktop... --filter=@aterus/scripts...
+          install-args: --filter=aterus... --filter=@aterus/web... --filter=@aterus/desktop... --filter=@aterus/scripts...
 
       # Polls instead of using `needs` so the setup above overlaps the read. The
       # artifact is resolved by ID, because a re-run of every job leaves the
@@ -597,7 +597,7 @@ jobs:
         if: steps.bundle_build.outputs.script == 'build:desktop'
         run: sudo apt-get update && sudo apt-get install -y libsecret-1-dev pkg-config
 
-      # Runs t3#build (which depends on @aterus/web#build) and the desktop
+      # Runs aterus#build (which depends on @aterus/web#build) and the desktop
       # bundle, so apps/server/dist holds the server bundle plus the web client
       # and apps/desktop/dist-electron the Electron main. build:desktop:bundle
       # skips the Linux browser secret helper, which this artifact does not
@@ -645,7 +645,7 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: npm-launcher
-          path: npm-packages/t3.tgz
+          path: npm-packages/aterus.tgz
           if-no-files-found: error
           retention-days: 30
 
@@ -1073,7 +1073,7 @@ jobs:
           set -euo pipefail
           cd release-assets
           shopt -s nullglob
-          archives=(t3-*.tar.gz t3-*.zip)
+          archives=(aterus-*.tar.gz aterus-*.zip)
           if [[ ${#archives[@]} -eq 0 ]]; then
             echo "No CLI archives were produced." >&2
             exit 1
@@ -1129,7 +1129,7 @@ jobs:
             echo 'files<<EOF'
             printf 'release-assets/Aterus-*%s\n' \
               {arm64,x64}.{dmg,zip,exe} {arm64,x86_64}.AppImage {arm64,amd64}.deb
-            printf 'release-assets/t3-*%s\n' \
+            printf 'release-assets/aterus-*%s\n' \
               -{darwin-arm64,linux-arm64,linux-x64}.tar.gz -win32-{arm64,x64}.zip
             if [[ "${{ needs.preflight.outputs.release_channel }}" != "preview" ]]; then
               printf 'release-assets/Aterus-*%s.blockmap\n' {arm64,x64}.{dmg,zip,exe}
@@ -1350,9 +1350,9 @@ jobs:
         env:
           RELEASE_VERSION: ${{ needs.preflight.outputs.version }}
         run: |
-          built="$(tar -xzOf npm-packages/t3.tgz package/package.json | jq -r .version)"
+          built="$(tar -xzOf npm-packages/aterus.tgz package/package.json | jq -r .version)"
           if [[ "$built" != "$RELEASE_VERSION" ]]; then
-            echo "::error::npm-launcher holds t3@$built, expected t3@$RELEASE_VERSION." >&2
+            echo "::error::npm-launcher holds aterus@$built, expected aterus@$RELEASE_VERSION." >&2
             exit 1
           fi
 
@@ -1361,8 +1361,8 @@ jobs:
           DIST_TAG: ${{ needs.preflight.outputs.cli_dist_tag }}
         run: |
           # The ./ keeps npm from reading the path as a GitHub owner/repo spec.
-          if ! npm publish --access public --tag "$DIST_TAG" --provenance ./npm-packages/t3.tgz; then
-            echo "::error::npm publish failed. Make sure package t3 has a trusted publisher registered for .github/workflows/release.yml (see docs/operations/03_release.md)." >&2
+          if ! npm publish --access public --tag "$DIST_TAG" --provenance ./npm-packages/aterus.tgz; then
+            echo "::error::npm publish failed. Make sure package aterus has a trusted publisher registered for .github/workflows/release.yml (see docs/operations/03_release.md)." >&2
             exit 1
           fi
 

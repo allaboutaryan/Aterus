@@ -47,7 +47,7 @@ const identityEnv = (home) => {
 };
 
 /**
- * A fresh T3 home whose server calls itself `label` on a `machine`. `settings` merge into
+ * A fresh Aterus home whose server calls itself `label` on a `machine`. `settings` merge into
  * settings.json. With `claude` (scripted turns) the real Claude provider runs fake-claude.mjs
  * and `model` is a Claude model id; without it `model` is a replay-agent scenario.
  */
@@ -103,7 +103,6 @@ function spawn(args, env, log) {
   const handle = {
     kill: (s) => {
       try {
-        // oxlint-disable-next-line typescript/no-unsafe-unary-minus -- a negative pid signals the whole process group; a child that never spawned has no pid, and the catch swallows that kill failing
         process.kill(-child.pid, s);
       } catch {}
     },
@@ -188,7 +187,7 @@ export async function startEnvironment(
     processes.push(spawn(runner("dev:web", ["--", "--host", "127.0.0.1"]), baseEnv, log));
     for (let i = 0; ; i++) {
       try {
-        if ((await fetch(`${webOrigin}/.well-known/t3/environment`)).ok) break;
+        if ((await fetch(`${webOrigin}/.well-known/aterus/environment`)).ok) break;
       } catch {}
       if (i > 300) throw new Error(`web client for ${home} never answered; see ${log}`);
       await new Promise((r) => setTimeout(r, 500));
@@ -196,7 +195,7 @@ export async function startEnvironment(
   }
   const reachableHost = host === "0.0.0.0" || host === "::" ? "127.0.0.1" : host;
   const origin = `http://${reachableHost.includes(":") ? `[${reachableHost}]` : reachableHost}:${serverPort}`;
-  const descriptor = await (await fetch(`${origin}/.well-known/t3/environment`)).json();
+  const descriptor = await (await fetch(`${origin}/.well-known/aterus/environment`)).json();
   return {
     home,
     origin,

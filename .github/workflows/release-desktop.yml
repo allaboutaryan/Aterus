@@ -308,7 +308,7 @@ jobs:
       - name: Setup dependencies
         uses: ./.github/actions/setup-ci-deps
         with:
-          install-args: --filter=@aterus/desktop... --filter=t3... --filter=@aterus/scripts...
+          install-args: --filter=@aterus/desktop... --filter=aterus... --filter=@aterus/scripts...
           # On the Macs a save takes about 34s and a later hit wins back about 8s.
           save-pnpm-store: ${{ inputs.platform != 'mac' }}
         env:
@@ -542,7 +542,7 @@ jobs:
           mkdir -p "$target_dir"
           cp "native/resource-monitor/target/${{ inputs.rust_target }}/release/${binary_name}" "$target_dir/$binary_name"
 
-      # The Linux archive ships libatomic.so.1 and points t3's RUNPATH at it. Runner
+      # The Linux archive ships libatomic.so.1 and points aterus's RUNPATH at it. Runner
       # images that carry patchelf skip this wait, so slow apt mirrors cannot delay the
       # archive the Windows builds wait for.
       - name: Wait for patchelf
@@ -759,7 +759,7 @@ jobs:
           elif [[ "${{ inputs.platform }}" == "win" ]]; then
             # Embed the Linux CLI archive built by the same-arch Linux job as
             # the WSL runtime. Required for a working WSL backend on Windows.
-            args+=(--wsl-runtime "$GITHUB_WORKSPACE"/wsl-runtime/t3-*-linux-${{ inputs.arch }}.tar.gz)
+            args+=(--wsl-runtime "$GITHUB_WORKSPACE"/wsl-runtime/aterus-*-linux-${{ inputs.arch }}.tar.gz)
             if has_all \
               "$AZURE_TENANT_ID" \
               "$AZURE_CLIENT_ID" \
@@ -1030,10 +1030,10 @@ jobs:
           if ($archive) {
             Add-Type -AssemblyName System.IO.Compression.FileSystem
             $zip = [IO.Compression.ZipFile]::OpenRead($archive.FullName)
-            $entry = $zip.Entries | Where-Object { $_.Name -eq 't3.exe' }
-            [IO.Compression.ZipFileExtensions]::ExtractToFile($entry, "$PWD/t3.exe")
+            $entry = $zip.Entries | Where-Object { $_.Name -eq 'aterus.exe' }
+            [IO.Compression.ZipFileExtensions]::ExtractToFile($entry, "$PWD/aterus.exe")
             $zip.Dispose()
-            $files += Get-Item t3.exe
+            $files += Get-Item aterus.exe
           }
           # Every file carries the app's own certificate, including files their vendor had signed.
           # Get-AuthenticodeSignature reports the catalog signer for files Windows also ships

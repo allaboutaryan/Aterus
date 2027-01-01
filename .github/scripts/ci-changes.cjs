@@ -21,14 +21,14 @@ const RUNS_EVERYTHING = [
 // Includes cross-package reads absent from package.json dependencies.
 const EXTRA_OWNERS = [
   // Vite configs and tsconfigs of these apps import scripts/lib directly.
-  [/^scripts\/lib\//, ["@aterus/desktop", "@aterus/mobile", "@aterus/web", "t3"]],
+  [/^scripts\/lib\//, ["@aterus/desktop", "@aterus/mobile", "@aterus/web", "aterus"]],
   // scripts/build-desktop-artifact.ts reads the GNOME extension manifest.
   [/^apps\/desktop\/gnome-extension\//, ["@aterus/scripts"]],
   [/^native\/browser-secret\//, ["@aterus/desktop"]],
   [/^native\/kde-snap-shot\//, ["@aterus/desktop"]],
   [/^native\/libghostty-vt\//, ["@aterus/web", "@aterus/mobile-nitro"]],
   // apps/server/src/cloud/ConnectReachability.test.ts checks the guide's headings.
-  [/^docs\/user\/aterus-connect-troubleshooting\.md$/, ["t3"]],
+  [/^docs\/user\/aterus-connect-troubleshooting\.md$/, ["aterus"]],
   // apps/mobile-nitro imports/bundles/symlinks shared catalogs, assets, browser streams, and native sources from apps/mobile.
   [/^apps\/mobile\/gt\.config\.json$/, ["@aterus/mobile-nitro"]],
   [/^apps\/mobile\/src\/i18n\/translations\//, ["@aterus/mobile-nitro"]],
@@ -50,7 +50,7 @@ const TEST_ONLY_DEPS = {
   // Evals import the server's source to test its real model-facing text, and each client's search
   // order to test where results land.
   "@aterus/evals": [
-    "t3",
+    "aterus",
     "@aterus/client-runtime",
     "@aterus/mobile",
     "@aterus/mobile-nitro",
@@ -61,12 +61,12 @@ const TEST_ONLY_DEPS = {
     "@aterus/desktop",
     "@aterus/mobile",
     "@aterus/web",
-    "t3",
+    "aterus",
     "@aterus/provider-cursor",
   ],
 };
 // The server bundles the web build without importing it.
-const BUILD_ONLY_DEPS = { t3: ["@aterus/web"] };
+const BUILD_ONLY_DEPS = { aterus: ["@aterus/web"] };
 
 const MOBILE_NATIVE =
   /^apps\/mobile\/.*\.(swift|kt|kts)$|^apps\/mobile\/(\.swiftlint\.yml|detekt\.yml|\.editorconfig|Brewfile)$|^scripts\/mobile-native-static-check\.ts$|^package\.json$|^\.github\/workflows\/ci\.yml$|^\.github\/scripts\/ci-changes\.cjs$|^\.github\/actions\/ci-changes\//s;
@@ -86,7 +86,7 @@ const DESKTOP_LAUNCH = [
   /^scripts\/(smoke-desktop-app\.ts|fixtures\/desktop-launch\/)/,
 ];
 
-const OWN_TEST_JOB = new Set(["t3", "@aterus/web", "@aterus/monorepo"]);
+const OWN_TEST_JOB = new Set(["aterus", "@aterus/web", "@aterus/monorepo"]);
 // Packages whose `test` task lives in vite.config.ts (for Vite+ caching) rather than package.json scripts.
 const VITE_TASK_TEST_PACKAGES = new Set([
   "@aterus/client-runtime",
@@ -222,13 +222,13 @@ function decide(files, packages, full) {
   return {
     affected: [...affected].sort(),
     outputs: {
-      build: has("@aterus/desktop") || has("t3") || has("@aterus/web") || desktopLaunch,
+      build: has("@aterus/desktop") || has("aterus") || has("@aterus/web") || desktopLaunch,
       desktop_launch: desktopLaunch,
       test: tested.length > 0,
       // Empty means every package the Test job covers.
       test_packages: everything ? "" : tested.map((pkg) => pkg.name).join(" "),
       test_web: has("@aterus/web"),
-      test_server: has("t3"),
+      test_server: has("aterus"),
       rust: everything || rust,
       release_smoke: scriptsChanged,
       mobile_native: files === null || files.some((file) => MOBILE_NATIVE.test(file)),
