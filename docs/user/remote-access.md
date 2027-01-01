@@ -38,9 +38,9 @@ Environments use their machine's name. To rename one on every device, choose **R
 
 By default, any device signed into your Aterus Connect account can connect. Turn on **Require approval for new devices** in **Settings → Sharing & access** on the host so new devices must present a short code (valid 10 minutes) that you approve from an existing device or via `aterus auth connect-device approve <code>`. Revoke devices anytime in **Settings → Sharing & access** or `aterus auth connect-device revoke <code>`.
 
-### More machines with Aterus Chat
+### More machines
 
-Free Aterus Connect accounts can link up to **3 host machines** (phones and browsers don't count). Link a paid Aterus Chat account from your account menu → **Aterus Chat → Link Aterus Chat** to raise the limit to **10** (Pro) or **100** (Premier).
+Free Aterus Connect accounts can link up to **3 host machines** (phones and browsers don't count). Deregister a host you no longer use from **Settings → Sharing & access**, or ask the relay operator to raise the cap for your account. A self-hosted relay chooses its own default cap.
 
 ## Pair over a LAN or private network
 

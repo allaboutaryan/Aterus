@@ -308,7 +308,7 @@ private constructor(
       gravity = Gravity.CENTER_VERTICAL
       contentDescription = "Aterus"
     }
-    val wordmarkId = context.resources.getIdentifier("ic_t3_wordmark", "drawable", context.packageName)
+    val wordmarkId = context.resources.getIdentifier("ic_aterus_wordmark", "drawable", context.packageName)
     if (wordmarkId != 0) {
       val mark = ImageView(context).apply {
         setImageResource(wordmarkId)

@@ -27,7 +27,7 @@ Yes, for the source code. The [MIT License](https://github.com/allaboutaryan/Ate
 
 ## Can I connect more than 3 machines with Aterus Connect?
 
-Yes. Link a paid Aterus Chat account from your account menu → **Aterus Chat → Link Aterus Chat**: Aterus Chat Pro raises the limit to 10 machines, and Premier raises it to 100. See [More machines with Aterus Chat](./remote-access.md#more-machines-with-aterus-chat).
+Free Aterus Connect accounts can link up to 3 host machines. The relay operator can raise a specific account's cap, and a self-hosted relay sets its own default (see [Aterus Connect setup](../operations/02_connect-setup.md)). Phones and browsers don't count toward the cap.
 
 ## Why is my Claude 5-hour limit draining so fast?
 

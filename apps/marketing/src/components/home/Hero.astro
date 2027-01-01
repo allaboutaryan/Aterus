@@ -4,10 +4,8 @@ import desktopScreenshot from "../../assets/app-desktop.webp";
 import { messagesFor } from "../../i18n";
 import { type Locale, templateParts } from "../../i18n/locales";
 import { fitLines } from "../../lib/fitLines";
-import { MACSTORIES_AWARD } from "../../lib/macstories";
 import DownloadButtons from "./DownloadButtons.astro";
 import FloatingLogos from "./FloatingLogos.astro";
-import Laurel from "./Laurel.astro";
 import Phone from "./Phone.astro";
 
 interface Props {
@@ -27,23 +25,6 @@ const t = messagesFor(locale).home;
     <p data-rise style="--d:90ms">{templateParts(t.heroSub).map((part) => (typeof part === "string" ? part : <strong>{t.heroSubs}</strong>))}</p>
     <div class="actions">
       <div data-rise style="--d:180ms"><DownloadButtons locale={locale} withSource /></div>
-      <div class="award" data-rise style="--d:240ms">
-        <span class="wreath">
-          <Laurel side="left" />
-          <span>
-            <strong>{t.appOfTheYear}</strong>
-            <a href={MACSTORIES_AWARD.url} target="_blank" rel="noopener noreferrer">{MACSTORIES_AWARD.name}</a>
-          </span>
-          <Laurel side="right" />
-        </span>
-        <span class="said">
-          <q lang="en">{MACSTORIES_AWARD.heroQuote}</q>
-          <a class="who" href={MACSTORIES_AWARD.url} target="_blank" rel="noopener noreferrer">
-            <img src="/pfps/viticci.webp" alt="" width="22" height="22" />
-            Federico Viticci, MacStories
-          </a>
-        </span>
-      </div>
     </div>
   </div>
   <div class="hero-stage">
@@ -98,7 +79,6 @@ const t = messagesFor(locale).home;
   /* On narrow laptops the last button sits on top of the app window. */
   .hero-copy :global(.dl-btn:not(.dl-btn--main)) { background: #000; }
 
-  /* The buttons set the width of this block, and the award is centered under them. */
   .actions { display: grid; width: max-content; min-width: calc(var(--u) * 430); }
 
   @media (min-width: 481px) {
@@ -106,25 +86,6 @@ const t = messagesFor(locale).home;
     .actions :global(.dl-btn--main) { grid-column: 1 / -1; }
   }
 
-  .award {
-    display: grid;
-    justify-items: center;
-    justify-self: center;
-    gap: 20px;
-    max-width: 100%;
-    margin-top: calc(var(--u) * 52);
-  }
-
-  .wreath { display: flex; align-items: center; gap: 12px; }
-  .wreath > span { display: grid; gap: 6px; text-align: center; }
-  .award :global(.laurel) { height: 112px; }
-  .award strong { font-size: 38px; letter-spacing: -0.035em; line-height: 1.05; }
-  .wreath a { color: var(--fg-muted); font-size: 17px; }
-  .award a:hover { color: var(--fg); text-decoration: underline; text-underline-offset: 3px; }
-  .said { display: grid; justify-items: center; gap: 12px; text-align: center; }
-  .award q { font-size: 22px; font-weight: 500; letter-spacing: -0.025em; line-height: 1.25; quotes: "“" "”"; white-space: pre-line; text-wrap: balance; }
-  .who { display: flex; align-items: center; gap: 8px; color: var(--fg-muted); font-size: 14px; }
-  .who img { border-radius: 50%; }
 
   .hero-desktop {
     --r: -4deg;
@@ -151,17 +112,11 @@ const t = messagesFor(locale).home;
   }
 
   @media (max-width: 1240px) {
-    .award { gap: 16px; margin-top: 34px; }
-    .award :global(.laurel) { height: 78px; }
-    .award strong { font-size: 23px; }
     .wreath a { font-size: 14px; }
-    .award q { font-size: 18px; }
   }
 
-  /* Here the window leaves less height, so only the award stays. */
   @media (min-width: 901px) and (max-width: 1240px) {
     .said { display: none; }
-    .award { margin-top: 24px; }
   }
 
   /* The buttons stand next to the phone or the window. */
@@ -199,7 +154,6 @@ const t = messagesFor(locale).home;
   @media (max-width: 560px) {
     h1 { font-size: calc(clamp(38px, 11.6vw, 92px) * var(--fit)); }
     .actions { width: auto; }
-    .award { margin-top: 40px; }
     .hero-stage { position: relative; height: 128vw; margin-top: 30px; }
     .hero-desktop { top: 15%; left: -6vw; width: 135vw; }
     .hero-phone { top: 0; right: 2vw; left: auto; width: 50vw; }
