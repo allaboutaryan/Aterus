@@ -128,7 +128,7 @@ function DiskTooltip({
                 >
                   {disk.displayName}
                 </span>
-                {disk.isT3Storage ? (
+                {disk.isAterusStorage ? (
                   <span className="shrink-0 text-3xs text-muted-foreground">Aterus</span>
                 ) : null}
               </span>

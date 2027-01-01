@@ -4,7 +4,7 @@ import {
   ATERUS_PROJECT_FILE_NAME,
   type AterusProjectFile,
 } from "@aterus/contracts/aterusProjectFile";
-import { parseT3ProjectFile } from "@aterus/shared/aterusProjectFile";
+import { parseAterusProjectFile } from "@aterus/shared/aterusProjectFile";
 import { executeAtomQuery } from "@aterus/client-runtime/state/runtime";
 import * as Option from "effect/Option";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
@@ -15,7 +15,7 @@ import {
 } from "~/components/files/projectFilesQueryState";
 import { appAtomRegistry } from "~/rpc/atomRegistry";
 
-function toT3ProjectFile(
+function toAterusProjectFile(
   environmentId: EnvironmentId,
   workspaceRoot: string,
   result: ProjectReadFileResult | null,
@@ -27,13 +27,13 @@ function toT3ProjectFile(
     result,
   );
   if (data === null || data.exists === false || data.truncated) return null;
-  return parseT3ProjectFile(data.contents);
+  return parseAterusProjectFile(data.contents);
 }
 
 // Matches the destination read bound used when a draft changes project or machine.
 const REFRESH_WAIT_MS = 5_000;
 
-export async function readT3ProjectFile(
+export async function readAterusProjectFile(
   environmentId: EnvironmentId,
   workspaceRoot: string,
   signal?: AbortSignal,
@@ -51,7 +51,7 @@ export async function readT3ProjectFile(
     signal:
       lastRead === null ? signal : AbortSignal.any(signal ? [signal, refreshWait] : [refreshWait]),
   });
-  return toT3ProjectFile(
+  return toAterusProjectFile(
     environmentId,
     workspaceRoot,
     result._tag === "Success" ? result.value : lastRead,
@@ -59,7 +59,7 @@ export async function readT3ProjectFile(
 }
 
 /** The project's settled aterus.json, or `undefined` while none has loaded or a refresh is in flight. */
-export function peekT3ProjectFile(
+export function peekAterusProjectFile(
   environmentId: EnvironmentId,
   workspaceRoot: string,
 ): AterusProjectFile | null | undefined {
@@ -67,6 +67,6 @@ export function peekT3ProjectFile(
     getProjectFileQueryAtom(environmentId, workspaceRoot, ATERUS_PROJECT_FILE_NAME),
   );
   return AsyncResult.isSuccess(result) && !result.waiting
-    ? toT3ProjectFile(environmentId, workspaceRoot, result.value)
+    ? toAterusProjectFile(environmentId, workspaceRoot, result.value)
     : undefined;
 }

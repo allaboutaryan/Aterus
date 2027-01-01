@@ -59,7 +59,7 @@ import * as KeyedLock from "@aterus/shared/KeyedLock";
 import { compactTraceAttributes } from "@aterus/shared/observability";
 import { decodeJsonResult } from "@aterus/shared/schemaJson";
 import { resolveSpawnCommand, runsGitWithoutConsole } from "@aterus/shared/shell";
-import { parseT3ProjectFile } from "@aterus/shared/aterusProjectFile";
+import { parseAterusProjectFile } from "@aterus/shared/aterusProjectFile";
 import { resolveProjectFileBackedSetting } from "@aterus/shared/projectSettings";
 import { gitCommandDuration, gitCommandsTotal, withMetrics } from "../observability/Metrics.ts";
 import { collapseBinaryFormatPatches, isBinaryFormat } from "./binaryFormatDiff.ts";
@@ -10434,7 +10434,7 @@ export const makeGitVcsDriverCore = Effect.fn("makeGitVcsDriverCore")(function* 
       { allowNonZeroExit: true },
     );
     if (projectFile.exitCode !== 0) return null;
-    const file = parseT3ProjectFile(projectFile.stdout);
+    const file = parseAterusProjectFile(projectFile.stdout);
     if (file === null) {
       yield* Effect.logWarning("aterus.json is invalid; checking out the full worktree", {
         cwd,
@@ -10644,7 +10644,7 @@ export const makeGitVcsDriverCore = Effect.fn("makeGitVcsDriverCore")(function* 
               ).pipe(
                 Effect.flatMap((result) => {
                   if (result.exitCode !== 0) return Effect.succeed(null);
-                  const file = parseT3ProjectFile(result.stdout);
+                  const file = parseAterusProjectFile(result.stdout);
                   return file === null
                     ? Effect.logWarning(
                         "aterus.json is invalid; initializing submodules recursively",

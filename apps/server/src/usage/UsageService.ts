@@ -364,7 +364,7 @@ export const make = Effect.gen(function* () {
 
   // Without them usage still adds up, only not how much of it Aterus ran. An imported session ran
   // elsewhere until Aterus resumes it, and then a run attempt names it.
-  const readT3Sessions = sql<{ readonly sessionId: string }>`
+  const readAterusSessions = sql<{ readonly sessionId: string }>`
     SELECT json_extract(payload_json, '$.nativeThreadRef.nativeId') AS "sessionId"
     FROM orchestration_v2_projection_provider_threads
     WHERE json_extract(payload_json, '$.nativeThreadRef.nativeId') IS NOT NULL
@@ -389,7 +389,7 @@ export const make = Effect.gen(function* () {
         Effect.as<ReadonlySet<string>>(new Set()),
       ),
     ),
-    Effect.withSpan("UsageService.readT3Sessions"),
+    Effect.withSpan("UsageService.readAterusSessions"),
   );
   const hostScope = hostEnvironment[DESKTOP_HOST_SCOPE_ENV]?.trim();
   // A mount or a directory's on-disk name does not change under a running server.
@@ -2367,7 +2367,7 @@ export const make = Effect.gen(function* () {
     const rateModelResolver = (provider: UsageProviderKind, model: string) =>
       providerRateModels.get(provider)?.(model);
 
-    const aterusSessions = yield* readT3Sessions;
+    const aterusSessions = yield* readAterusSessions;
     const aggregator = new UsageAggregator({
       timeZone: input.timeZone,
       sinceDay: input.sinceDay,

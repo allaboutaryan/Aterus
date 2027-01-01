@@ -1,7 +1,7 @@
 internal import Foundation
 internal import NitroModules
 
-final class HybridT3WebSocket: HybridT3WebSocketSpec, @unchecked Sendable {
+final class HybridAterusWebSocket: HybridAterusWebSocketSpec, @unchecked Sendable {
   private let task: URLSessionWebSocketTask
   private let delegate: AterusWebSocketDelegate?
   private let preconnected: AterusPreconnectedWebSocket?
@@ -235,7 +235,7 @@ final class HybridT3WebSocket: HybridT3WebSocketSpec, @unchecked Sendable {
 }
 
 private final class AterusWebSocketDelegate: NSObject, URLSessionWebSocketDelegate, @unchecked Sendable {
-  weak var socket: HybridT3WebSocket?
+  weak var socket: HybridAterusWebSocket?
 
   func urlSession(
     _ session: URLSession,

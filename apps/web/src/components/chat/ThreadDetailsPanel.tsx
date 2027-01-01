@@ -7,7 +7,7 @@ import { scopeProjectRef } from "@aterus/client-runtime/environment";
 import { isScratchProject } from "@aterus/client-runtime/state/projects";
 
 import type { ComposerThreadTarget, DraftId } from "../../composerDraftStore";
-import { useT3ProjectFileState } from "../../hooks/useT3ProjectFileScripts";
+import { useAterusProjectFileState } from "../../hooks/useAterusProjectFileScripts";
 import { type EnvMode, type EnvironmentOption } from "../BranchToolbar.logic";
 import { BranchToolbar } from "../BranchToolbar";
 import GitActionsControl from "../GitActionsControl";
@@ -113,7 +113,7 @@ export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
   const visible = useClientSettings(resolveThreadDetailsVisibility);
   const order = useClientSettings(resolveThreadDetailsOrder);
   const [menuPosition, setMenuPosition] = useState<{ x: number; y: number } | null>(null);
-  const aterusFile = useT3ProjectFileState(
+  const aterusFile = useAterusProjectFileState(
     props.environmentId,
     props.activeProjectScripts && visible.scripts ? props.gitCwd : null,
   );

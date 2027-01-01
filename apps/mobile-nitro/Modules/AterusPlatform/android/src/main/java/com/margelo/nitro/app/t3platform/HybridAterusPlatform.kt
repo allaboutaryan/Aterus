@@ -88,7 +88,7 @@ import okio.BufferedSink
 import okio.source
 import org.json.JSONObject
 
-class HybridT3Platform : HybridT3PlatformSpec() {
+class HybridAterusPlatform : HybridAterusPlatformSpec() {
   private val random = SecureRandom()
 
   init {
@@ -664,7 +664,7 @@ class HybridT3Platform : HybridT3PlatformSpec() {
   private fun privateKey(scalar: ArrayBuffer) =
     KeyFactory.getInstance("EC").generatePrivate(ECPrivateKeySpec(BigInteger(1, scalar.toByteArray()), P256))
 
-  companion object : HybridT3PlatformSpec.Companion {
+  companion object : HybridAterusPlatformSpec.Companion {
     const val EXTRA_NOTIFICATION_BODY = "com.aterus.nitrotrial.NOTIFICATION_BODY"
     const val EXTRA_SHORTCUT_HREF = AterusAndroidAppShortcutsStore.EXTRA_SHORTCUT_HREF
     const val EXTRA_PINNED_WIDGET_KEY = "com.aterus.nitrotrial.PINNED_WIDGET_KEY"
@@ -766,7 +766,7 @@ class HybridT3Platform : HybridT3PlatformSpec() {
       return integers[0] + integers[1]
     }
 
-    override fun constructor() = HybridT3Platform()
+    override fun constructor() = HybridAterusPlatform()
   }
 }
 

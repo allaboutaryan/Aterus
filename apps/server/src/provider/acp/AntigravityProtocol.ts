@@ -4,7 +4,7 @@ import type {
 } from "@aterus/contracts/providerPolicy";
 import type { UserInputQuestion } from "@aterus/contracts/providerRuntime";
 import { isWorkspaceImagePreviewPath } from "@aterus/shared/filePreview";
-import { resolveT3McpToolId } from "@aterus/shared/aterusMcpToolPresentation";
+import { resolveAterusMcpToolId } from "@aterus/shared/aterusMcpToolPresentation";
 import {
   MAX_TOOL_OUTPUT_IMAGE_BASE64_LENGTH,
   MAX_TOOL_OUTPUT_IMAGES,
@@ -721,7 +721,7 @@ function stripAntigravityToolSummary(value: unknown): unknown {
  * arguments it received, so the summary is dropped before the shared adapter matches them.
  * Untitled updates cannot be identified and are stripped too; titled non-Aterus calls keep it.
  */
-function withoutT3McpToolSummary(
+function withoutAterusMcpToolSummary(
   update: Extract<
     EffectAcpSchema.SessionNotification["update"],
     { readonly sessionUpdate: "tool_call" | "tool_call_update" }
@@ -741,7 +741,7 @@ function withoutT3McpToolSummary(
     });
     if (
       identity === undefined ||
-      resolveT3McpToolId(`${identity.server}.${identity.tool}`) === null
+      resolveAterusMcpToolId(`${identity.server}.${identity.tool}`) === null
     ) {
       return rawInput;
     }
@@ -832,7 +832,7 @@ export function normalizeAntigravitySessionUpdate(
               update.rawInput,
               withSentRawInputPaths(
                 update.rawInput,
-                sanitizeAntigravityToolPayload(withoutT3McpToolSummary(update)),
+                sanitizeAntigravityToolPayload(withoutAterusMcpToolSummary(update)),
               ),
               update.status,
             ),

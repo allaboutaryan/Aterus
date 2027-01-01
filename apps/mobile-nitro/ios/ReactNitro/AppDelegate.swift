@@ -71,7 +71,7 @@ final class AppDelegate: NitroUIAppDelegate {
     return super.canPerformAction(action, withSender: sender)
   }
 
-  @objc func handleT3HardwareKeyboardCommand(_ sender: UIKeyCommand) {
+  @objc func handleAterusHardwareKeyboardCommand(_ sender: UIKeyCommand) {
     AterusHardwareKeyboardManager.shared.handle(sender)
   }
 }

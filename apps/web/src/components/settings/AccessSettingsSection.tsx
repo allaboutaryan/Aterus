@@ -38,7 +38,7 @@ import { environmentPresentations } from "../../state/presentation";
 import { relayEnvironmentDiscovery } from "../../state/relay";
 import { serverEnvironment } from "../../state/server";
 import { environmentSession } from "../../state/session";
-import { useT3ConnectAuthPrompt } from "../clerk/useT3ConnectAuthPrompt";
+import { useAterusConnectAuthPrompt } from "../clerk/useAterusConnectAuthPrompt";
 import { textDirection } from "../../textDirection";
 import { Button } from "../ui/button";
 import {
@@ -221,7 +221,7 @@ export function AccessSettingsSection() {
 
 /** On its own, because a build without Aterus Connect has no account provider to ask. */
 function SignInButton() {
-  const { openAuthPrompt } = useT3ConnectAuthPrompt();
+  const { openAuthPrompt } = useAterusConnectAuthPrompt();
   return (
     <Button size="sm" variant="outline" onClick={openAuthPrompt}>
       <T>Sign in</T>

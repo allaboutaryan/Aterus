@@ -1203,7 +1203,7 @@ describe("AcpRegistryAdapter", () => {
                     prompt: "test prompt",
                     state: {
                       interactionMode: "default",
-                      hasT3Mcp: false,
+                      hasAterusMcp: false,
                       hasDeviceTools: false,
                       hasBrowserTools: false,
                     },

@@ -37,7 +37,7 @@ import {
 import * as HostProcess from "@aterus/shared/HostProcess";
 import { windowsSystem32Path } from "@aterus/shared/windowsSystem";
 import * as KeyedLock from "@aterus/shared/KeyedLock";
-import { parseT3ProjectFile } from "@aterus/shared/aterusProjectFile";
+import { parseAterusProjectFile } from "@aterus/shared/aterusProjectFile";
 import * as Cause from "effect/Cause";
 import * as Context from "effect/Context";
 import * as Digest from "effect/crypto/Digest";
@@ -528,7 +528,7 @@ const make = Effect.gen(function* () {
   // A project that lays its own thread folder out says so in its `aterus.json`.
   const projectFile = (projectRoot: string) =>
     fileSystem.readFileString(path.join(projectRoot, ATERUS_PROJECT_FILE_NAME)).pipe(
-      Effect.map(parseT3ProjectFile),
+      Effect.map(parseAterusProjectFile),
       Effect.orElseSucceed(() => null),
     );
   const worktreeLayout = (projectRoot: string) =>

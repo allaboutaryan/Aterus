@@ -47,7 +47,7 @@ import {
   resolveProjectSettings,
 } from "@aterus/shared/projectSettings";
 import { resolveProjectScripts } from "@aterus/shared/projectScripts";
-import { parseT3ProjectFile } from "@aterus/shared/aterusProjectFile";
+import { parseAterusProjectFile } from "@aterus/shared/aterusProjectFile";
 import {
   providerOptionDescriptors,
   refuseAgentModePick,
@@ -152,7 +152,7 @@ const projectFileThreadEnvMode = Effect.fn("mcp.projectFileThreadEnvMode")(funct
   return resolveProjectFileBackedSetting(
     "defaultThreadEnvMode",
     null,
-    contents === null ? null : parseT3ProjectFile(contents),
+    contents === null ? null : parseAterusProjectFile(contents),
   ).value;
 });
 

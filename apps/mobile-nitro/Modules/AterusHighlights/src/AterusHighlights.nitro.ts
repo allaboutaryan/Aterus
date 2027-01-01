@@ -5,11 +5,11 @@ export * from "#nitro/AterusHighlights";
 /** apps/mobile's @pierre/highlights lexer (modules/aterus-highlights), compiled to C with wasm2c. */
 @iOS({
   language: "c++",
-  implementation: { include: '"HybridT3Highlights.hpp"', className: "HybridT3Highlights" },
+  implementation: { include: '"HybridAterusHighlights.hpp"', className: "HybridAterusHighlights" },
 })
 @Android({
   language: "c++",
-  implementation: { include: '"HybridT3Highlights.hpp"', className: "HybridT3Highlights" },
+  implementation: { include: '"HybridAterusHighlights.hpp"', className: "HybridAterusHighlights" },
 })
 export declare class AterusHighlights extends HybridObject {
   public constructor();

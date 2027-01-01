@@ -93,7 +93,7 @@ import {
 } from "./rpc.ts";
 import {
   buildPiRpcLaunch,
-  materializePiT3McpExtension,
+  materializePiAterusMcpExtension,
   resolvePiLaunchArgs,
 } from "./mcpInjection.ts";
 import {
@@ -479,7 +479,7 @@ export const makePiAdapter = Effect.fn("makePiAdapter")(function* (options: PiAd
         );
       // Always inject the permission hook even without MCP credentials; otherwise Supervised becomes unrestricted.
       const extensionPath = yield* provideCacheFs(
-        materializePiT3McpExtension(host.paths.providerStatusCacheDir),
+        materializePiAterusMcpExtension(host.paths.providerStatusCacheDir),
       );
       const resolvedLaunchArgs = resolvePiLaunchArgs(options.settings.launchArgs);
       if (!resolvedLaunchArgs.ok) {

@@ -10,7 +10,7 @@ std::mutex& aterusHighlightsLexerMutex();
 }
 
 extern "C" JNIEXPORT jintArray JNICALL
-Java_com_margelo_nitro_app_t3highlights_T3HighlightsNative_nativeTokenize(
+Java_com_margelo_nitro_app_t3highlights_AterusHighlightsNative_nativeTokenize(
     JNIEnv* env, jclass /*clazz*/, jbyteArray utf8Source, jint languageId) {
   if (utf8Source == nullptr || languageId <= 0 || languageId > UINT8_MAX) {
     return nullptr;

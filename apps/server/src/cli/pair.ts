@@ -4,7 +4,7 @@ import {
   ExecutionEnvironmentDescriptor,
   ORCHESTRATION_PROTOCOL_VERSION,
 } from "@aterus/contracts/environment";
-import { resolveWorktreeT3Home } from "@aterus/shared/devHome";
+import { resolveWorktreeAterusHome } from "@aterus/shared/devHome";
 import * as HostProcess from "@aterus/shared/HostProcess";
 import { formatHostForUrl, isWildcardHost } from "@aterus/shared/hostClassification";
 import { DEFAULT_SIGNAL_EXPORT } from "@aterus/shared/observability";
@@ -322,7 +322,7 @@ const discoverPairTarget = Effect.fn("pair.discoverPairTarget")(function* (
     // `.aterus` counts. Minting opens the target database with this checkout's
     // migrations, so falling back to the shared home could migrate the live
     // install with unreleased schema.
-    const worktreeHome = yield* resolveWorktreeT3Home(yield* HostProcess.WorkingDirectory);
+    const worktreeHome = yield* resolveWorktreeAterusHome(yield* HostProcess.WorkingDirectory);
     if (worktreeHome !== undefined) {
       bases.push(worktreeHome);
       inLinkedWorktree = true;

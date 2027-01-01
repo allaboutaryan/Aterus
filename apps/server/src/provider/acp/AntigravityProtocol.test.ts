@@ -1063,7 +1063,7 @@ describe("Antigravity served reads", () => {
     );
     expect(aterusCall.data.rawInput).toEqual({ message: "Hello" });
 
-    const proxiedT3Call = normalizeAntigravityToolCall(
+    const proxiedAterusCall = normalizeAntigravityToolCall(
       parseToolUpdate(
         normalizeAntigravitySessionUpdate({
           sessionId: "session-1",
@@ -1082,12 +1082,12 @@ describe("Antigravity served reads", () => {
         }),
       ).toolCall,
     );
-    expect(proxiedT3Call.data.rawInput).toEqual({
+    expect(proxiedAterusCall.data.rawInput).toEqual({
       name: "send_to_user",
       arguments: { message: "Hello" },
     });
 
-    const callMcpProxiedT3Call = normalizeAntigravityToolCall(
+    const callMcpProxiedAterusCall = normalizeAntigravityToolCall(
       parseToolUpdate(
         normalizeAntigravitySessionUpdate({
           sessionId: "session-1",
@@ -1110,7 +1110,7 @@ describe("Antigravity served reads", () => {
         }),
       ).toolCall,
     );
-    expect(callMcpProxiedT3Call.data.rawInput).toEqual({
+    expect(callMcpProxiedAterusCall.data.rawInput).toEqual({
       ServerName: "aterus-code",
       ToolName: "tool_call",
       Arguments: {

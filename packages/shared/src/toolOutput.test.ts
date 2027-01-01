@@ -3,7 +3,7 @@ import { describe, expect, it } from "vite-plus/test";
 import {
   commandIndicatesFailure,
   compactDynamicToolOutput,
-  compactT3McpToolOutput,
+  compactAterusMcpToolOutput,
   homeWidgetIdFromToolItem,
   mcpToolResultOutput,
   SEND_TO_USER_MAX_LENGTH,
@@ -39,21 +39,21 @@ describe("compactDynamicToolOutput", () => {
     // OpenCode 2 Code Mode reports a script's nested send_to_user call as one `execute` item.
     const output = JSON.stringify({ sentMessage: "Draft", message: "Shown to the user." });
     expect(sentMessageFromToolItem({ toolName: "execute", output })).toBe("Draft");
-    expect(compactT3McpToolOutput("aterus-code.send_to_user", output)).toEqual({
+    expect(compactAterusMcpToolOutput("aterus-code.send_to_user", output)).toEqual({
       sentMessage: "Draft",
     });
     expect(
-      compactT3McpToolOutput("aterus-code.preview_recording_stop", {
+      compactAterusMcpToolOutput("aterus-code.preview_recording_stop", {
         structuredContent: { id: "thread-rec-1", path: "/tmp/rec.webm" },
       }),
     ).toEqual({ id: "thread-rec-1" });
     expect(
-      compactT3McpToolOutput("aterus-code.preview_recording_stop", {
+      compactAterusMcpToolOutput("aterus-code.preview_recording_stop", {
         isError: true,
         id: "ignored",
       }),
     ).toEqual({ isError: true });
-    expect(compactT3McpToolOutput("other.send_to_user", output)).toBeUndefined();
+    expect(compactAterusMcpToolOutput("other.send_to_user", output)).toBeUndefined();
   });
 
   it("keeps a saved widget's id through the server's compaction and the client's", () => {

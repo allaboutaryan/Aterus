@@ -125,11 +125,11 @@ export const layer = Api.make(
     );
     const aterusChatLinkSecret = Option.getOrUndefined(
       Option.filter(
-        yield* Config.option(Config.Redacted("AterusCHAT_LINK_SECRET")),
+        yield* Config.option(Config.Redacted("ATERUS_CHAT_LINK_SECRET")),
         (value) => Redacted.value(value).trim().length > 0,
       ),
     );
-    const aterusChatBaseUrl = yield* Config.String("AterusCHAT_URL").pipe(
+    const aterusChatBaseUrl = yield* Config.String("ATERUS_CHAT_URL").pipe(
       Config.withDefault("https://t3.chat"),
     );
 

@@ -1,5 +1,5 @@
 import {
-  resolveT3McpToolId,
+  resolveAterusMcpToolId,
   ATERUS_MCP_TOOL_NAMES,
 } from "@aterus/shared/aterusMcpToolPresentation";
 
@@ -53,7 +53,7 @@ export const TOOL_NAME_KEYS: ReadonlySet<string> = new Set([
 /** The key a generic tool call is counted under. Never an MCP server or a custom tool name. */
 export function toolNameKey(toolName: string | null): string {
   if (toolName !== null && BUILT_IN.has(toolName)) return toolName;
-  const aterusTool = resolveT3McpToolId(toolName);
+  const aterusTool = resolveAterusMcpToolId(toolName);
   return aterusTool === null ? OTHER_TOOL : `aterus.${aterusTool}`;
 }
 

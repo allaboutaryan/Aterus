@@ -1234,8 +1234,8 @@ export const layerClientApi = HttpApiBuilder.group(
         }, mapRelayCommonApiErrors("not_authorized")),
       )
       .handle(
-        "getT3ChatLink",
-        Effect.fn("relay.api.client.getT3ChatLink")(function* () {
+        "getAterusChatLink",
+        Effect.fn("relay.api.client.getAterusChatLink")(function* () {
           yield* appendRelayCredentialResponseHeaders;
           const { userId } = yield* RelayClientPrincipal;
           const link = aterusChat.available
@@ -1254,8 +1254,8 @@ export const layerClientApi = HttpApiBuilder.group(
         }, mapRelayCommonApiErrors("not_authorized")),
       )
       .handle(
-        "createT3ChatLinkRequest",
-        Effect.fn("relay.api.client.createT3ChatLinkRequest")(function* () {
+        "createAterusChatLinkRequest",
+        Effect.fn("relay.api.client.createAterusChatLinkRequest")(function* () {
           const { userId } = yield* RelayClientPrincipal;
           const url = yield* aterusChat.createLinkUrl({ userId }).pipe(
             Effect.catchTags({
@@ -1267,8 +1267,8 @@ export const layerClientApi = HttpApiBuilder.group(
         }, mapRelayCommonApiErrors("not_authorized")),
       )
       .handle(
-        "unlinkT3Chat",
-        Effect.fn("relay.api.client.unlinkT3Chat")(function* () {
+        "unlinkAterusChat",
+        Effect.fn("relay.api.client.unlinkAterusChat")(function* () {
           const { userId } = yield* RelayClientPrincipal;
           yield* aterusChat
             .unlink({ userId })

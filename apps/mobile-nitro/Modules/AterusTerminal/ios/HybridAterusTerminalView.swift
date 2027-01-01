@@ -5,7 +5,7 @@ internal import UIKit
 
 /// The Nitro face of apps/mobile's terminal surface (`AterusTerminalCore.TerminalSurfaceView`). Props
 /// forward to its properties, events to JS callbacks.
-final class HybridT3TerminalView: HybridT3TerminalViewSpec {
+final class HybridAterusTerminalView: HybridAterusTerminalViewSpec {
   typealias AllowedChildrenType = Never
 
   let view = TerminalSurfaceView()

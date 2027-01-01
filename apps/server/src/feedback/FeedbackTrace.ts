@@ -4,7 +4,11 @@ import type {
 } from "@aterus/contracts/orchestrationV2";
 import * as DateTime from "effect/DateTime";
 
-import { FEEDBACK_TRACE_TURNS, type FeedbackTrace, resolveT3ToolName } from "./FeedbackReport.ts";
+import {
+  FEEDBACK_TRACE_TURNS,
+  type FeedbackTrace,
+  resolveAterusToolName,
+} from "./FeedbackReport.ts";
 import { scrubFeedbackText } from "@aterus/shared/telemetryScrub";
 
 const MAX_ENTRIES = 80;
@@ -44,7 +48,7 @@ const toolName = (
   if (item.type === "command_execution") return "shell";
   if (item.type !== "dynamic_tool") return item.type;
   const name = item.toolName ?? "";
-  const aterus = resolveT3ToolName(name, aterusTools);
+  const aterus = resolveAterusToolName(name, aterusTools);
   if (aterus !== undefined) return aterus;
   return namesBuiltIns &&
     item.toolSource?.kind !== "integration" &&
@@ -95,7 +99,7 @@ export const buildFeedbackTrace = (input: {
     item.runId === input.submittingRunId &&
     item.type === "dynamic_tool" &&
     outcome(item) === "unfinished" &&
-    resolveT3ToolName(item.toolName ?? "", input.aterusTools) === "t3_feedback";
+    resolveAterusToolName(item.toolName ?? "", input.aterusTools) === "t3_feedback";
   // Asked for more turns than the window holds, in a thread long enough to have them.
   let truncated = input.turns > window && started.length >= window;
   const entries = input.items

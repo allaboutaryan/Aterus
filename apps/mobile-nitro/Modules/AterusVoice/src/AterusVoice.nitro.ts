@@ -16,8 +16,8 @@ export interface VoiceAudioInput {
 }
 
 /** Dictation for the composer: a recorder, PCM decoder, audio route picker, and Apple on-device speech (iOS 26+). */
-@iOS({ language: "swift", implementation: { className: "HybridT3Voice" } })
-@Android({ language: "kotlin", implementation: { className: "HybridT3Voice" } })
+@iOS({ language: "swift", implementation: { className: "HybridAterusVoice" } })
+@Android({ language: "kotlin", implementation: { className: "HybridAterusVoice" } })
 export declare class AterusVoice extends HybridObject {
   public constructor();
 

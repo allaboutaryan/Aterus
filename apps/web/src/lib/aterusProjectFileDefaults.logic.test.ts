@@ -25,7 +25,7 @@ vi.mock("~/state/projects", async () => {
 });
 
 import { appAtomRegistry } from "~/rpc/atomRegistry";
-import { peekT3ProjectFile, readT3ProjectFile } from "./aterusProjectFileDefaults";
+import { peekAterusProjectFile, readAterusProjectFile } from "./aterusProjectFileDefaults";
 
 const environmentId = EnvironmentId.make("environment-1");
 
@@ -33,7 +33,7 @@ function aterusJson(contents: string): ProjectReadFileResult {
   return { relativePath: "aterus.json", contents, byteLength: contents.length, truncated: false };
 }
 
-describe("peekT3ProjectFile", () => {
+describe("peekAterusProjectFile", () => {
   it.each([
     [
       "after a read",
@@ -47,11 +47,11 @@ describe("peekT3ProjectFile", () => {
     ],
   ])("returns the cached file %s", async (_, result, expected) => {
     appAtomRegistry.set((await projectFile).query, result);
-    expect(peekT3ProjectFile(environmentId, "/repo")).toEqual(expected);
+    expect(peekAterusProjectFile(environmentId, "/repo")).toEqual(expected);
   });
 });
 
-describe("readT3ProjectFile", () => {
+describe("readAterusProjectFile", () => {
   const cached = aterusJson('{"defaultThreadEnvMode":"worktree"}');
 
   it.each([
@@ -70,7 +70,7 @@ describe("readT3ProjectFile", () => {
   ])("%s", async (_, settled, expected) => {
     const { query } = await projectFile;
     appAtomRegistry.set(query, AsyncResult.waiting(AsyncResult.success(cached)));
-    const read = readT3ProjectFile(environmentId, "/repo");
+    const read = readAterusProjectFile(environmentId, "/repo");
     appAtomRegistry.set(query, settled);
     await expect(read).resolves.toEqual(expected);
   });

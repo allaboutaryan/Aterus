@@ -1342,13 +1342,13 @@ export const makeOpenCodeAdapter = Effect.fn("makeOpenCodeAdapter")(function* (
         });
 
         const mcpSession = yield* mcpSessions.read(input.threadId);
-        const hasT3Mcp = mcpSession !== undefined && !connection.external;
+        const hasAterusMcp = mcpSession !== undefined && !connection.external;
         const orchestrationSystemPrompt = aterusOrchestrationSystemPrompt(
-          hasT3Mcp,
+          hasAterusMcp,
           mcpSession?.capabilities?.has("device") === true,
           mcpSession?.capabilities?.has("preview") === true,
         );
-        if (hasT3Mcp) {
+        if (hasAterusMcp) {
           yield* OpenCodeRuntime.runOpenCodeSdk("mcp.add", () =>
             client.mcp.add({
               name: "aterus-code",
@@ -4085,7 +4085,7 @@ export const makeOpenCodeAdapter = Effect.fn("makeOpenCodeAdapter")(function* (
               harness: "OpenCode",
               model: turn.modelSelection.model,
               reasoningEffort: variant,
-              agentFeedback: hasT3Mcp ? turn.agentFeedback : "off",
+              agentFeedback: hasAterusMcp ? turn.agentFeedback : "off",
               runtimePolicy: turn.runtimePolicy,
             }),
           ]

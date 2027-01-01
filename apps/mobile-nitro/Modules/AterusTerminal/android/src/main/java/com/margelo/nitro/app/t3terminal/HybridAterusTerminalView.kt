@@ -7,11 +7,11 @@ import com.margelo.nitro.renderer.NativeView
 import com.margelo.nitro.renderer.ViewOperations
 import com.margelo.nitro.renderer.ViewState
 
-class HybridT3TerminalView
+class HybridAterusTerminalView
 private constructor(
   private val terminalView: AterusTerminalView,
   override val nativeState: ViewState,
-) : HybridT3TerminalViewSpec(), NativeView, ViewOperations by nativeState {
+) : HybridAterusTerminalViewSpec(), NativeView, ViewOperations by nativeState {
   override var terminalKey: String = ""
     set(value) {
       if (field == value) return
@@ -148,10 +148,10 @@ private constructor(
     terminalView.reapplyBackground()
   }
 
-  companion object : HybridT3TerminalViewSpec.Companion {
-    override fun constructor(): HybridT3TerminalView {
+  companion object : HybridAterusTerminalViewSpec.Companion {
+    override fun constructor(): HybridAterusTerminalView {
       val view = AterusTerminalView(AndroidHost.context)
-      return HybridT3TerminalView(view, ViewState(view))
+      return HybridAterusTerminalView(view, ViewState(view))
     }
   }
 }

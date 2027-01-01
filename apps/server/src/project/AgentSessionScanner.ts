@@ -1008,7 +1008,7 @@ function normalizeForWorktreeMatch(value: string, caseFold: boolean): string {
   return caseFold ? normalized.toLowerCase() : normalized;
 }
 
-function isT3ManagedWorktree(
+function isAterusManagedWorktree(
   candidatePath: string,
   worktreesDir: string,
   caseFold: boolean,
@@ -1136,16 +1136,16 @@ export const make = Effect.gen(function* () {
   const serverSettings = yield* ServerSettings.ServerSettingsService;
   const projectStore = yield* ProjectStore.ProjectStoreV2;
   const runtimes = yield* ProviderSessionRuntime.ProviderSessionRuntimeRepository;
-  const configuredT3Dirs = {
+  const configuredAterusDirs = {
     baseDir: path.resolve(serverConfig.baseDir),
     worktreesDir: path.resolve(serverConfig.worktreesDir),
   };
   // Resolved candidates are compared with Aterus's folders as resolved too, so a symlinked base still matches.
   const realPathOf = (directory: string) =>
     fileSystem.realPath(directory).pipe(Effect.orElseSucceed(() => directory));
-  const realT3Dirs = {
-    baseDir: yield* realPathOf(configuredT3Dirs.baseDir),
-    worktreesDir: yield* realPathOf(configuredT3Dirs.worktreesDir),
+  const realAterusDirs = {
+    baseDir: yield* realPathOf(configuredAterusDirs.baseDir),
+    worktreesDir: yield* realPathOf(configuredAterusDirs.worktreesDir),
   };
   const platform = yield* HostProcess.Platform;
   const isWindows = platform === "win32";
@@ -1170,19 +1170,19 @@ export const make = Effect.gen(function* () {
         normalizeForWorktreeMatch(ancestor, foldWorktreeCase),
       ),
     );
-  const isT3OwnedPath = (candidatePath: string, aterusDirs = configuredT3Dirs) =>
+  const isAterusOwnedPath = (candidatePath: string, aterusDirs = configuredAterusDirs) =>
     normalizeForWorktreeMatch(candidatePath, foldWorktreeCase).startsWith(
       normalizeForWorktreeMatch(aterusDirs.baseDir, foldWorktreeCase),
-    ) || isT3ManagedWorktree(candidatePath, aterusDirs.worktreesDir, foldWorktreeCase);
+    ) || isAterusManagedWorktree(candidatePath, aterusDirs.worktreesDir, foldWorktreeCase);
   // Scratch roots are never discovered, but one the user added as a project imports like any other.
   const isExcludedProjectPath = (
     candidatePath: string,
     explicitRoots: ReadonlySet<string>,
-    aterusDirs = configuredT3Dirs,
+    aterusDirs = configuredAterusDirs,
   ) =>
     (isScratchPath(candidatePath) &&
       !explicitRoots.has(normalizeProjectPathForComparison(candidatePath))) ||
-    isT3OwnedPath(candidatePath, aterusDirs);
+    isAterusOwnedPath(candidatePath, aterusDirs);
 
   /** Reads the stored projects once per operation, with the comparison keys of their roots. */
   const listProjects = Effect.fn("AgentSessionScanner.listProjects")(function* () {
@@ -1275,7 +1275,7 @@ export const make = Effect.gen(function* () {
       .realPath(directory)
       .pipe(Effect.orElseSucceed(() => directory));
     // Symlinks can disguise excluded worktree paths; re-check their targets.
-    return isExcludedProjectPath(realPath, explicitRoots, realT3Dirs) ? Option.none() : stats;
+    return isExcludedProjectPath(realPath, explicitRoots, realAterusDirs) ? Option.none() : stats;
   });
 
   // Paths whose own read outlived the deadline, mapped to when they may be read
@@ -1984,7 +1984,7 @@ export const make = Effect.gen(function* () {
   });
 
   const isMovableScratchPath = (resolved: string) =>
-    isScratchPath(resolved) && !isT3OwnedPath(resolved);
+    isScratchPath(resolved) && !isAterusOwnedPath(resolved);
 
   // Only chats left in a scratch folder, such as Codex's, take their project's root; Aterus's own stay excluded.
   const projectCwd = Effect.fnUntraced(function* (
@@ -1995,7 +1995,7 @@ export const make = Effect.gen(function* () {
     const resolved = path.resolve(expandHomePath(cwd, homeDir));
     if (!isMovableScratchPath(resolved)) return cwd;
     const realCwd = yield* realPathOf(resolved);
-    return isT3OwnedPath(realCwd, realT3Dirs) ? cwd : projectRoots[0]!;
+    return isAterusOwnedPath(realCwd, realAterusDirs) ? cwd : projectRoots[0]!;
   });
 
   const discoverCodexTranscripts = Effect.fn("AgentSessionScanner.discoverCodexTranscripts")(
@@ -2523,7 +2523,7 @@ export const make = Effect.gen(function* () {
     const realRoot = yield* fileSystem.realPath(root).pipe(Effect.orElseSucceed(() => root));
     if (
       isExcludedProjectPath(root, explicitRoots) ||
-      isExcludedProjectPath(realRoot, explicitRoots, realT3Dirs)
+      isExcludedProjectPath(realRoot, explicitRoots, realAterusDirs)
     ) {
       return Stream.empty;
     }

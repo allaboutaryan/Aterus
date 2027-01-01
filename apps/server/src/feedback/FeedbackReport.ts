@@ -1,5 +1,5 @@
 import { AgentFeedbackKind, AgentFeedbackTrace } from "@aterus/contracts/agentFeedback";
-import { resolveT3McpToolId } from "@aterus/shared/aterusMcpToolPresentation";
+import { resolveAterusMcpToolId } from "@aterus/shared/aterusMcpToolPresentation";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 import * as Struct from "effect/Struct";
@@ -242,8 +242,8 @@ export type FeedbackReport = typeof FeedbackReport.Type;
 const ATERUS_PREFIX = /^(?:mcp[-_]{1,2})?aterus[-_]?code(?:[-_]direct)?(?:_{1,2}|[.:/])/iu;
 
 /** The bare name of a registered Aterus tool however a provider prefixed it, else undefined. */
-export const resolveT3ToolName = (name: string, toolNames: ReadonlyArray<string>) => {
-  const tool = resolveT3McpToolId(name) ?? name.replace(ATERUS_PREFIX, "");
+export const resolveAterusToolName = (name: string, toolNames: ReadonlyArray<string>) => {
+  const tool = resolveAterusMcpToolId(name) ?? name.replace(ATERUS_PREFIX, "");
   if (toolNames.includes(tool)) return tool;
   // OpenCode 2 prefixes tools with `aterus-code-<thread>_`, underscores and all: the longest name wins.
   if (!/^aterus-code-/iu.test(name)) return undefined;
@@ -260,5 +260,5 @@ export const resolveT3ToolName = (name: string, toolNames: ReadonlyArray<string>
 export const resolveFeedbackSubject = (value: string, toolNames: ReadonlyArray<string>) => {
   const subject = value.trim();
   if (ATERUS_CLI_COMMANDS.includes(subject)) return subject;
-  return resolveT3ToolName(subject, toolNames) ?? "general";
+  return resolveAterusToolName(subject, toolNames) ?? "general";
 };

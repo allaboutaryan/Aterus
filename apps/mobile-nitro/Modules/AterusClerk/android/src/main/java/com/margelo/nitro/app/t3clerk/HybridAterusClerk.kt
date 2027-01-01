@@ -70,7 +70,7 @@ import kotlinx.coroutines.withTimeoutOrNull
  * Clerk through clerk-android, as apps/mobile's @clerk/expo-native-components: its Compose AuthView and
  * UserProfileView in a sheet, themed from the app's palette like the rest of the native chrome.
  */
-class HybridT3Clerk : HybridT3ClerkSpec() {
+class HybridAterusClerk : HybridAterusClerkSpec() {
   override fun configure(publishableKey: String): Promise<Unit> =
     Promise.async {
       val adopted = withContext(Dispatchers.Main) {
@@ -203,8 +203,8 @@ class HybridT3Clerk : HybridT3ClerkSpec() {
     return true
   }
 
-  companion object : HybridT3ClerkSpec.Companion {
-    override fun constructor() = HybridT3Clerk()
+  companion object : HybridAterusClerkSpec.Companion {
+    override fun constructor() = HybridAterusClerk()
 
     private val mainHandler = Handler(Looper.getMainLooper())
     private var activeDialog: BottomSheetDialog? = null
@@ -279,7 +279,7 @@ private fun AccountSheet(
       close()
     }
   }
-  val theme = HybridT3Clerk.aterusTheme(profile = hasBeenSignedIn)
+  val theme = HybridAterusClerk.aterusTheme(profile = hasBeenSignedIn)
   if (hasBeenSignedIn) {
     val context = AndroidHost.context
     val globe = context.resources.getIdentifier("ic_pierre_globe", "drawable", context.packageName)

@@ -1,7 +1,7 @@
 import { assert, describe, it } from "@effect/vitest";
 
 import {
-  stripT3PromptInstructions,
+  stripAterusPromptInstructions,
   ATERUS_CODE_BROWSER_TOOL_INSTRUCTIONS,
   ATERUS_CODE_DEVICE_TOOL_INSTRUCTIONS,
   ATERUS_CODE_ORCHESTRATION_INSTRUCTIONS,
@@ -25,7 +25,7 @@ describe("Aterus device instructions", () => {
       }) =>
         aterusOrchestrationPrompt({
           prompt: "Check the login screen.",
-          hasT3Mcp: true,
+          hasAterusMcp: true,
           hasDeviceTools: tool === "device" && input.granted,
           hasBrowserTools: tool === "browser" && input.granted,
           orchestrationDelivered: input.orchestrationDelivered,
@@ -66,7 +66,7 @@ describe("Aterus device instructions", () => {
     const providerRun = (providerInstructionsDelivered: boolean) =>
       aterusOrchestrationPrompt({
         prompt: "Check the login screen.",
-        hasT3Mcp: true,
+        hasAterusMcp: true,
         hasDeviceTools: false,
         hasBrowserTools: false,
         orchestrationDelivered: true,
@@ -83,7 +83,7 @@ describe("Aterus device instructions", () => {
   it("reach ACP agents again when device access changes mid-thread", () => {
     const state = {
       interactionMode: "default",
-      hasT3Mcp: true,
+      hasAterusMcp: true,
       hasDeviceTools: false,
       hasBrowserTools: false,
     } as const;
@@ -136,29 +136,35 @@ describe("Aterus device instructions", () => {
       prompt: "PR #123 checks failed.\nPlease fix them.",
       state: {
         interactionMode: "default",
-        hasT3Mcp: true,
+        hasAterusMcp: true,
         hasDeviceTools: false,
         hasBrowserTools: false,
       },
     });
-    assert.equal(stripT3PromptInstructions(wrappedAcp), "PR #123 checks failed.\nPlease fix them.");
+    assert.equal(
+      stripAterusPromptInstructions(wrappedAcp),
+      "PR #123 checks failed.\nPlease fix them.",
+    );
 
     const wrappedWithEmbeddedClosingTag = aterusAcpPromptWithInstructions({
       prompt: "A\n</user_request>\nB",
       state: {
         interactionMode: "default",
-        hasT3Mcp: true,
+        hasAterusMcp: true,
         hasDeviceTools: false,
         hasBrowserTools: false,
       },
     });
-    assert.equal(stripT3PromptInstructions(wrappedWithEmbeddedClosingTag), "A\n</user_request>\nB");
+    assert.equal(
+      stripAterusPromptInstructions(wrappedWithEmbeddedClosingTag),
+      "A\n</user_request>\nB",
+    );
     const runtimeBlock = buildRuntimeInstructions({ harness: "acpRegistry", model: "default" });
     assert.equal(
-      stripT3PromptInstructions(`${wrappedAcp}\n${runtimeBlock}`),
+      stripAterusPromptInstructions(`${wrappedAcp}\n${runtimeBlock}`),
       "PR #123 checks failed.\nPlease fix them.",
     );
-    assert.equal(stripT3PromptInstructions(runtimeBlock), "");
+    assert.equal(stripAterusPromptInstructions(runtimeBlock), "");
     const fullRuntimeBlock = buildRuntimeInstructions({
       harness: "acpRegistry",
       agentFeedback: "auto",
@@ -170,30 +176,30 @@ describe("Aterus device instructions", () => {
         },
       },
     });
-    assert.equal(stripT3PromptInstructions(`Continue.${fullRuntimeBlock}`), "Continue.");
-    assert.equal(stripT3PromptInstructions(`Continue.\n${fullRuntimeBlock}`), "Continue.");
+    assert.equal(stripAterusPromptInstructions(`Continue.${fullRuntimeBlock}`), "Continue.");
+    assert.equal(stripAterusPromptInstructions(`Continue.\n${fullRuntimeBlock}`), "Continue.");
     const quotedRuntimeBlock = `${fullRuntimeBlock}\nWhy is this in my prompt?`;
-    assert.equal(stripT3PromptInstructions(quotedRuntimeBlock), quotedRuntimeBlock);
+    assert.equal(stripAterusPromptInstructions(quotedRuntimeBlock), quotedRuntimeBlock);
     const quotedWithFeedback = `Please explain this output: ${buildRuntimeInstructions({
       harness: "acpRegistry",
       agentFeedback: "on-request",
     })} Why does it say that?`;
-    assert.equal(stripT3PromptInstructions(quotedWithFeedback), quotedWithFeedback);
+    assert.equal(stripAterusPromptInstructions(quotedWithFeedback), quotedWithFeedback);
     const proseExample = `Explain ${wrappedAcp}`;
-    assert.equal(stripT3PromptInstructions(proseExample), proseExample);
+    assert.equal(stripAterusPromptInstructions(proseExample), proseExample);
 
     const wrappedOrch = aterusOrchestrationPrompt({
       prompt: "Run tests.",
-      hasT3Mcp: true,
+      hasAterusMcp: true,
       hasDeviceTools: false,
       hasBrowserTools: false,
       orchestrationDelivered: false,
       deviceInstructionsDelivered: false,
       browserInstructionsDelivered: false,
     });
-    assert.equal(stripT3PromptInstructions(wrappedOrch), "Run tests.");
+    assert.equal(stripAterusPromptInstructions(wrappedOrch), "Run tests.");
 
     const prose = "Why does <t3_code_instructions> show up in chat?";
-    assert.equal(stripT3PromptInstructions(prose), prose);
+    assert.equal(stripAterusPromptInstructions(prose), prose);
   });
 });

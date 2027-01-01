@@ -12,7 +12,7 @@ internal import UniformTypeIdentifiers
   saved: "Saved to Photos", saveFailed: "Could not save image", saveFailedDetail: "Try again.",
   photosDenied: "Allow Aterus to add photos in Settings.", ok: "OK", counter: "{position} of {total}")
 
-extension HybridT3UIKit {
+extension HybridAterusUIKit {
   @MainActor private static var imageViewer: AterusNativeImageViewer?
 
   func presentImageViewer(

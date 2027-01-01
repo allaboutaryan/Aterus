@@ -10,14 +10,14 @@ import { fromLenientJson } from "./schemaJson.ts";
 
 export const AterusProjectFileFromJson = fromLenientJson(AterusProjectFile);
 
-const decodeT3ProjectFile = Schema.decodeExit(AterusProjectFileFromJson);
+const decodeAterusProjectFile = Schema.decodeExit(AterusProjectFileFromJson);
 
-export function parseT3ProjectFile(contents: string): AterusProjectFile | null {
-  const decoded = decodeT3ProjectFile(contents);
+export function parseAterusProjectFile(contents: string): AterusProjectFile | null {
+  const decoded = decodeAterusProjectFile(contents);
   return Exit.isSuccess(decoded) ? decoded.value : null;
 }
 
-export function buildT3ProjectFileJsonSchema(): Record<string, unknown> {
+export function buildAterusProjectFileJsonSchema(): Record<string, unknown> {
   const document = Schema.toJsonSchemaDocument(AterusProjectFile, { onExcessProperty: "error" });
   const jsonSchema: Record<string, unknown> = {
     $schema: "https://json-schema.org/draft/2020-12/schema",

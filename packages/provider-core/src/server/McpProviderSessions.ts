@@ -6,7 +6,7 @@ import type { ProviderApprovalPushHooks } from "@aterus/contracts/providerPolicy
 import type { McpStartupFailure } from "@aterus/contracts/server";
 import type { HtmlRenderReference } from "@aterus/shared/htmlRender";
 import { stableStringify } from "@aterus/shared/relaySigning";
-import { resolveT3McpToolId } from "@aterus/shared/aterusMcpToolPresentation";
+import { resolveAterusMcpToolId } from "@aterus/shared/aterusMcpToolPresentation";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -515,7 +515,7 @@ const make = Effect.gen(function* () {
     recordToolResult: Effect.fn("McpProviderSessions.recordToolResult")(
       function (threadId, toolName, input, output, options) {
         const providerSessionId = options?.providerSessionId;
-        const canonicalTool = resolveT3McpToolId(toolName) ?? toolName;
+        const canonicalTool = resolveAterusMcpToolId(toolName) ?? toolName;
         const entry: KeptToolResult = {
           toolName: canonicalTool,
           inputHash: hashToolInput(input),
@@ -547,7 +547,7 @@ const make = Effect.gen(function* () {
     ),
     takeToolResult: Effect.fn("McpProviderSessions.takeToolResult")(
       function (threadId, toolName, input, reported) {
-        const canonicalTool = resolveT3McpToolId(toolName) ?? toolName;
+        const canonicalTool = resolveAterusMcpToolId(toolName) ?? toolName;
         return Ref.modify(store, (current) => {
           const state = current.toolResultState;
           const kept = state.entries.get(threadId) ?? [];

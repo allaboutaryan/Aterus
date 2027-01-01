@@ -4,7 +4,7 @@ internal import NitroUIRenderer
 internal import AterusMarkdownCore
 internal import UIKit
 
-final class HybridT3MarkdownView: HybridT3MarkdownViewSpec {
+final class HybridAterusMarkdownView: HybridAterusMarkdownViewSpec {
   typealias AllowedChildrenType = Never
 
   let view = AterusNitroMarkdownView(frame: .zero)

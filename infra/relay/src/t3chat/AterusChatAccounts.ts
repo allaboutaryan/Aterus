@@ -10,16 +10,16 @@ import * as Base64Url from "effect/encoding/Base64Url";
 import * as HttpClient from "effect/http/HttpClient";
 import * as HttpClientRequest from "effect/http/HttpClientRequest";
 import * as HttpClientResponse from "effect/http/HttpClientResponse";
-import { RelayT3ChatLink } from "@aterus/contracts/relay";
+import { RelayAterusChatLink } from "@aterus/contracts/relay";
 
 import * as IdentityProvider from "../auth/IdentityProvider.ts";
 import * as RelayConfiguration from "../Config.ts";
 
 const LINK_TOKEN_TTL_SECONDS = 10 * 60;
-const AterusCHAT_REQUEST_TIMEOUT = "5 seconds";
+const ATERUS_CHAT_REQUEST_TIMEOUT = "5 seconds";
 
 const decodeLinkResponse = Schema.decodeUnknownEffect(
-  Schema.Struct({ link: Schema.NullOr(RelayT3ChatLink) }),
+  Schema.Struct({ link: Schema.NullOr(RelayAterusChatLink) }),
 );
 
 export class AterusChatNotConfigured extends Schema.TaggedError<AterusChatNotConfigured>()(
@@ -65,7 +65,10 @@ export class AterusChatAccounts extends Context.Service<
     }) => Effect.Effect<string, AterusChatNotConfigured | ClerkUserLookupFailed>;
     readonly getLink: (input: {
       readonly userId: string;
-    }) => Effect.Effect<RelayT3ChatLink | null, AterusChatNotConfigured | AterusChatRequestFailed>;
+    }) => Effect.Effect<
+      RelayAterusChatLink | null,
+      AterusChatNotConfigured | AterusChatRequestFailed
+    >;
     readonly unlink: (input: {
       readonly userId: string;
     }) => Effect.Effect<void, AterusChatNotConfigured | AterusChatRequestFailed>;
@@ -109,7 +112,7 @@ export const make = Effect.gen(function* () {
       client.execute,
       Effect.flatMap(HttpClientResponse.filterStatusOk),
       Effect.flatMap((response) => response.json),
-      Effect.timeout(AterusCHAT_REQUEST_TIMEOUT),
+      Effect.timeout(ATERUS_CHAT_REQUEST_TIMEOUT),
       Effect.mapError((cause) => new AterusChatRequestFailed({ operation, cause })),
     );
   });
@@ -133,7 +136,7 @@ export const make = Effect.gen(function* () {
           : new ClerkUserLookupFailed({ cause: error.cause }),
       ),
       Effect.timeoutOrElse({
-        duration: AterusCHAT_REQUEST_TIMEOUT,
+        duration: ATERUS_CHAT_REQUEST_TIMEOUT,
         orElse: () => Effect.fail(new ClerkUserLookupFailed({ cause: "timed out" })),
       }),
     );

@@ -6,7 +6,7 @@
 
 using namespace facebook::react;
 
-@interface AterusSourceTextRun () <RCTT3SourceTextRunViewProtocol>
+@interface AterusSourceTextRun () <RCTAterusSourceTextRunViewProtocol>
 
 @end
 

@@ -94,7 +94,7 @@ final class ComposerCamera: UIViewController, AVCapturePhotoCaptureDelegate,
   override func viewDidLoad() {
     super.viewDidLoad()
     view.accessibilityViewIsModal = true
-    cancel.accessibilityLabel = HybridT3UIKit.cancelTitle
+    cancel.accessibilityLabel = HybridAterusUIKit.cancelTitle
     cancel.addTarget(self, action: #selector(close), for: .touchUpInside)
     view.addSubview(cancel)
 

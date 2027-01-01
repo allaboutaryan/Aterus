@@ -3119,7 +3119,7 @@ export const makeCursorAdapter = Effect.fn("makeCursorAdapter")(function* (
               resolveAttachmentPath: host.resolveAttachmentPath,
               resolveExtractedTextPath: host.resolveExtractedTextPath,
             }),
-            hasT3Mcp: mcpServers !== undefined,
+            hasAterusMcp: mcpServers !== undefined,
             hasDeviceTools,
             hasBrowserTools,
             orchestrationDelivered: delivered.orchestration,

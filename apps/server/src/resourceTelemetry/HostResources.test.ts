@@ -288,7 +288,7 @@ describe("HostResources.layer", () => {
         );
 
         expect(snapshot.disks).toEqual([
-          { mount: "/work", freeBytes: 750 * GiB, totalBytes: 1500 * GiB, isT3Storage: true },
+          { mount: "/work", freeBytes: 750 * GiB, totalBytes: 1500 * GiB, isAterusStorage: true },
           { mount: "/run/media/theo/Backup", freeBytes: 1000 * GiB, totalBytes: 2000 * GiB },
           { mount: "/windows/c", freeBytes: 256 * GiB, totalBytes: 512 * GiB, isWslDrive: true },
           { mount: "/", freeBytes: 20 * GiB, totalBytes: 100 * GiB },
@@ -354,7 +354,7 @@ describe("HostResources.layer", () => {
         const snapshot = yield* Fiber.join(sampleFiber);
         expect(snapshot.diskFreeBytes).toBe(2 * GiB);
         expect(snapshot.disks).toEqual([
-          { mount: "/", freeBytes: 256 * GiB, totalBytes: 512 * GiB, isT3Storage: true },
+          { mount: "/", freeBytes: 256 * GiB, totalBytes: 512 * GiB, isAterusStorage: true },
         ]);
         const pressure = yield* hostResources.readPressure;
         expect(pressure).toMatchObject({ disk: "severe", diskFreeBytes: 2 * GiB });
@@ -551,7 +551,7 @@ module.exports = {
           label: "System",
           freeBytes: 100 * 1024,
           totalBytes: 500 * 1024,
-          isT3Storage: true,
+          isAterusStorage: true,
         },
         { mount: "D:\\", freeBytes: 200 * 1024, totalBytes: 1000 * 1024 },
       ]);
@@ -583,11 +583,11 @@ describe("host mount parsers", () => {
         "/home/theo/.aterus/worktrees",
       ]),
     ).toEqual([
-      { mount: "/", isT3Storage: false },
-      { mount: "/work", isT3Storage: true },
-      { mount: "/run/media/theo/My Drive", isT3Storage: false },
-      { mount: "/mnt/btrfs", isT3Storage: false },
-      { mount: "/mnt/c", isT3Storage: false, isWslDrive: true },
+      { mount: "/", isAterusStorage: false },
+      { mount: "/work", isAterusStorage: true },
+      { mount: "/run/media/theo/My Drive", isAterusStorage: false },
+      { mount: "/mnt/btrfs", isAterusStorage: false },
+      { mount: "/mnt/c", isAterusStorage: false, isWslDrive: true },
     ]);
   });
 
@@ -608,8 +608,8 @@ describe("host mount parsers", () => {
         "/Volumes/Samsung T7/worktrees",
       ]),
     ).toEqual([
-      { mount: "/", isT3Storage: true },
-      { mount: "/Volumes/Samsung T7", label: "Samsung T7", isT3Storage: true },
+      { mount: "/", isAterusStorage: true },
+      { mount: "/Volumes/Samsung T7", label: "Samsung T7", isAterusStorage: true },
     ]);
   });
 });

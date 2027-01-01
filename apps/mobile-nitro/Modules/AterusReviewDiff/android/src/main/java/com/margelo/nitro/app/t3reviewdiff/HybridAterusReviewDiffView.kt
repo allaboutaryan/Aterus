@@ -12,11 +12,11 @@ import com.margelo.nitro.renderer.ViewState
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.resume
 
-class HybridT3ReviewDiffView
+class HybridAterusReviewDiffView
 private constructor(
   private val diffView: AterusReviewDiffView,
   override val nativeState: ViewState,
-) : HybridT3ReviewDiffViewSpec(), NativeView, ViewOperations by nativeState {
+) : HybridAterusReviewDiffViewSpec(), NativeView, ViewOperations by nativeState {
   override var contentInsetTop: Double = 0.0
     set(value) {
       if (field == value) return
@@ -197,12 +197,12 @@ private constructor(
     nativeState.bind(this)
   }
 
-  companion object : HybridT3ReviewDiffViewSpec.Companion {
+  companion object : HybridAterusReviewDiffViewSpec.Companion {
     private val mainHandler = Handler(Looper.getMainLooper())
 
-    override fun constructor(): HybridT3ReviewDiffView {
+    override fun constructor(): HybridAterusReviewDiffView {
       val view = AterusReviewDiffView(AndroidHost.context)
-      return HybridT3ReviewDiffView(view, ViewState(view))
+      return HybridAterusReviewDiffView(view, ViewState(view))
     }
   }
 }

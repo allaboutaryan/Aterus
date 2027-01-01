@@ -28,7 +28,7 @@ import { usageLimitNoticeResetAt } from "@aterus/shared/orchestrationV2ThreadErr
 import { writeFileStringAtomically } from "@aterus/shared/atomicWrite";
 import { unquoteGitPatchPath } from "@aterus/shared/gitPatchPath";
 import { resolveWorktreeCleanup } from "@aterus/shared/projectSettings";
-import { resolveWorktreeT3Home } from "@aterus/shared/devHome";
+import { resolveWorktreeAterusHome } from "@aterus/shared/devHome";
 import { makeDrainableWorker } from "@aterus/shared/DrainableWorker";
 import * as Context from "effect/Context";
 import * as Deferred from "effect/Deferred";
@@ -1685,7 +1685,7 @@ const make = Effect.gen(function* () {
     // A git worktree's dev home is seeded from real data, so its threads and any
     // copied settings can point at the developer's real worktrees.
     const isWorktreeDevHome =
-      (yield* resolveWorktreeT3Home(config.baseDir)) === path.resolve(config.baseDir);
+      (yield* resolveWorktreeAterusHome(config.baseDir)) === path.resolve(config.baseDir);
     for (const directory of isWorktreeDevHome
       ? [config.worktreesDir]
       : managedWorktreesDirectories(

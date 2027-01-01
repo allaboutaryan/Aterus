@@ -239,21 +239,21 @@ export const deregisterManagedRelayEnvironment = Effect.fn(
 });
 
 /** Returns the Aterus Chat page URL where the signed-in user confirms the link. */
-export const createManagedRelayT3ChatLinkRequest = Effect.fn(
-  "clientRuntime.managedRelaySession.createT3ChatLinkRequest",
+export const createManagedRelayAterusChatLinkRequest = Effect.fn(
+  "clientRuntime.managedRelaySession.createAterusChatLinkRequest",
 )(function* (registry: AtomRegistry.AtomRegistry, input: { readonly accountId: string }) {
   const clerkToken = yield* requireSessionClerkToken(registry, input.accountId, "link-t3chat");
   const relay = yield* ManagedRelay.ManagedRelayClient;
-  return (yield* relay.createT3ChatLinkRequest({ clerkToken })).url;
+  return (yield* relay.createAterusChatLinkRequest({ clerkToken })).url;
 });
 
-export const unlinkManagedRelayT3Chat = Effect.fn("clientRuntime.managedRelaySession.unlinkT3Chat")(
-  function* (registry: AtomRegistry.AtomRegistry, input: { readonly accountId: string }) {
-    const clerkToken = yield* requireSessionClerkToken(registry, input.accountId, "unlink-t3chat");
-    const relay = yield* ManagedRelay.ManagedRelayClient;
-    yield* relay.unlinkT3Chat({ clerkToken });
-  },
-);
+export const unlinkManagedRelayAterusChat = Effect.fn(
+  "clientRuntime.managedRelaySession.unlinkAterusChat",
+)(function* (registry: AtomRegistry.AtomRegistry, input: { readonly accountId: string }) {
+  const clerkToken = yield* requireSessionClerkToken(registry, input.accountId, "unlink-t3chat");
+  const relay = yield* ManagedRelay.ManagedRelayClient;
+  yield* relay.unlinkAterusChat({ clerkToken });
+});
 
 export type HostRequestDecision = "approve" | "reject";
 
@@ -426,7 +426,7 @@ export function createManagedRelayQueryManager(
           const relay = yield* ManagedRelay.ManagedRelayClient;
           return yield* observe(
             { ...base, stage: "relay-request" },
-            relay.getT3ChatLink({ clerkToken }),
+            relay.getAterusChatLink({ clerkToken }),
           );
         }),
       )
@@ -535,7 +535,7 @@ export function createManagedRelayQueryManager(
     refreshDevices(registry: AtomRegistry.AtomRegistry, accountId: string): void {
       registry.refresh(devicesAtom(accountId));
     },
-    refreshT3ChatLink(registry: AtomRegistry.AtomRegistry, accountId: string): void {
+    refreshAterusChatLink(registry: AtomRegistry.AtomRegistry, accountId: string): void {
       registry.refresh(aterusChatLinkAtom(accountId));
     },
   };

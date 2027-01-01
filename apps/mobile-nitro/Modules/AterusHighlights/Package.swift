@@ -115,7 +115,7 @@ let package = Package(
     ),
   ],
   // Under C11, wasm2c makes its stack depth counter thread-local, which costs a TLS lookup per
-  // lexer call. The lexer is serialized by a lock (cpp/HybridT3Highlights.cpp), so gnu99 it is.
+  // lexer call. The lexer is serialized by a lock (cpp/HybridAterusHighlights.cpp), so gnu99 it is.
   cLanguageStandard: .gnu99,
   cxxLanguageStandard: .cxx20
 )

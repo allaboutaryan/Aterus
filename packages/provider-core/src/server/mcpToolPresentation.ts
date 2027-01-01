@@ -1,7 +1,7 @@
 import type { ToolActivityIcon, ToolActivitySource } from "@aterus/contracts/providerRuntime";
 import {
-  isT3McpServerName,
-  resolveT3McpToolDefinition,
+  isAterusMcpServerName,
+  resolveAterusMcpToolDefinition,
 } from "@aterus/shared/aterusMcpToolPresentation";
 
 export function normalizeMcpText(value: unknown, maxLength = 160): string | undefined {
@@ -41,12 +41,12 @@ export function mcpToolPresentation(input: {
     typeof input.toolName === "string" ? /^mcp__(.+?)__(.+)$/i.exec(input.toolName) : null;
   const server = normalizeMcpText(input.serverName ?? qualified?.[1] ?? input.serverDisplayName);
   const tool = normalizeMcpText(qualified?.[2] ?? input.toolName);
-  if (server && tool && resolveT3McpToolDefinition(`${server}.${tool}`)) return {};
+  if (server && tool && resolveAterusMcpToolDefinition(`${server}.${tool}`)) return {};
   const title =
     normalizeMcpText(input.title) ??
     (server && tool ? normalizeMcpText(tool.replace(/[_-]+/gu, " ")) : undefined);
   // Aterus's own tools are never a third-party integration, even ones the summary registry lacks.
-  if (!server || isT3McpServerName(server)) return title ? { title } : {};
+  if (!server || isAterusMcpServerName(server)) return title ? { title } : {};
   const name =
     normalizeMcpText(input.serverDisplayName) ??
     normalizeMcpText(source && Reflect.get(source, "name")) ??

@@ -25,7 +25,7 @@ interface DiskUsage {
 interface HostDiskEntry extends DiskUsage {
   readonly mount: string;
   readonly displayName: string;
-  readonly isT3Storage: boolean;
+  readonly isAterusStorage: boolean;
 }
 
 export interface HostStorageSummary {
@@ -57,7 +57,7 @@ export function summarizeHostStorage(
       usedBytes,
       totalBytes: entry.totalBytes,
       usedPercent: percentUsed(usedBytes, entry.totalBytes),
-      isT3Storage: entry.isT3Storage === true,
+      isAterusStorage: entry.isAterusStorage === true,
     });
   }
   const usedAllBytes = Math.max(0, totalAllBytes - freeAllBytes);

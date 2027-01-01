@@ -1,4 +1,4 @@
-#include "HybridT3Highlights.hpp"
+#include "HybridAterusHighlights.hpp"
 
 #include <cstdint>
 #include <mutex>
@@ -12,7 +12,7 @@ namespace {
 std::mutex lexerMutex;
 } // namespace
 
-std::optional<std::shared_ptr<ArrayBuffer>> HybridT3Highlights::tokenize(SourceText source,
+std::optional<std::shared_ptr<ArrayBuffer>> HybridAterusHighlights::tokenize(SourceText source,
                                                                          double language) {
   if (!(language >= 0 && language <= UINT8_MAX)) return std::nullopt;
   const auto languageId = static_cast<uint8_t>(language);

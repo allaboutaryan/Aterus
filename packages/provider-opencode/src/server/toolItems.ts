@@ -2,7 +2,7 @@ import type { OrchestrationV2TurnItem } from "@aterus/contracts/orchestrationV2"
 import { splitsSurrogatePair } from "@aterus/shared/assistantCitations";
 import { parseGrepOutput } from "@aterus/shared/grepOutput";
 import { HTML_RENDER_TOOL_NAME } from "@aterus/shared/htmlRender";
-import { resolveT3McpToolId } from "@aterus/shared/aterusMcpToolPresentation";
+import { resolveAterusMcpToolId } from "@aterus/shared/aterusMcpToolPresentation";
 import {
   commandDescription,
   formatReadToolLabel,
@@ -53,7 +53,8 @@ type ToolItemBase = Omit<
 function openCodeToolProjectionKind(
   toolName: string,
 ): "command_execution" | "file_change" | "file_search" | "web_search" | "dynamic_tool" {
-  if (toolName.startsWith("mcp__") || resolveT3McpToolId(toolName) !== null) return "dynamic_tool";
+  if (toolName.startsWith("mcp__") || resolveAterusMcpToolId(toolName) !== null)
+    return "dynamic_tool";
   // OpenCode 2 registers the user's MCP servers as `t3u-<digest>-<server>`, so their tool names
   // say nothing about what the tool does.
   if (toolName.startsWith("t3u-")) return "dynamic_tool";

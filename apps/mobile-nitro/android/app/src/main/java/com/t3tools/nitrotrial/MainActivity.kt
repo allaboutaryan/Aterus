@@ -6,8 +6,8 @@ import android.os.Bundle
 import android.view.KeyEvent
 import android.view.View
 import androidx.core.view.WindowCompat
-import com.margelo.nitro.app.t3platform.HybridT3Platform
-import com.margelo.nitro.app.t3uikit.HybridT3UIKit
+import com.margelo.nitro.app.t3platform.HybridAterusPlatform
+import com.margelo.nitro.app.t3uikit.HybridAterusUIKit
 import com.margelo.nitro.navigation.AndroidNavigationChrome
 import com.margelo.nitroui.runtime.NitroActivity
 import org.json.JSONObject
@@ -16,7 +16,7 @@ class MainActivity : NitroActivity() {
   override fun onCreate(savedInstanceState: Bundle?) {
     // Preload libghostty-vt.so before NitroUIRuntime loads so Android's linker satisfies its SONAME.
     System.loadLibrary("ghostty-vt")
-    HybridT3Platform.startStartupPrefetch(applicationContext)
+    HybridAterusPlatform.startStartupPrefetch(applicationContext)
     val launchedFromHistory = isLaunchedFromHistory(intent)
     if (savedInstanceState != null || launchedFromHistory) {
       clearNavigationIntent()
@@ -45,13 +45,13 @@ class MainActivity : NitroActivity() {
   }
 
   override fun dispatchKeyEvent(event: KeyEvent): Boolean {
-    if (HybridT3UIKit.handleHardwareKeyEvent(event)) return true
+    if (HybridAterusUIKit.handleHardwareKeyEvent(event)) return true
     return super.dispatchKeyEvent(event)
   }
 
   override fun onWindowFocusChanged(hasFocus: Boolean) {
     super.onWindowFocusChanged(hasFocus)
-    if (!hasFocus) HybridT3UIKit.releaseJumpModifier()
+    if (!hasFocus) HybridAterusUIKit.releaseJumpModifier()
   }
 
   private fun isLaunchedFromHistory(intent: Intent?): Boolean =
@@ -64,14 +64,14 @@ class MainActivity : NitroActivity() {
   private fun forwardIntent(intent: Intent?) {
     if (intent == null) return
     if (intent.action == Intent.ACTION_SEND || intent.action == Intent.ACTION_SEND_MULTIPLE) {
-      if (HybridT3Platform.handleIncomingShareIntent(this, intent)) {
+      if (HybridAterusPlatform.handleIncomingShareIntent(this, intent)) {
         clearNavigationIntent()
       }
       return
     }
-    val shortcutHref = intent.getStringExtra(HybridT3Platform.EXTRA_SHORTCUT_HREF)
+    val shortcutHref = intent.getStringExtra(HybridAterusPlatform.EXTRA_SHORTCUT_HREF)
     if (!shortcutHref.isNullOrBlank()) {
-      HybridT3Platform.handleAppShortcut(shortcutHref)
+      HybridAterusPlatform.handleAppShortcut(shortcutHref)
       clearNavigationIntent()
       return
     }
@@ -86,12 +86,12 @@ class MainActivity : NitroActivity() {
         url.startsWith("aterus-preview://") ||
         url.startsWith("https://app.t3.codes")
       ) {
-        HybridT3Platform.handleOpenURL(url)
+        HybridAterusPlatform.handleOpenURL(url)
         consumed = true
       }
     }
     extractNotificationBody(intent)?.let { bodyJson ->
-      HybridT3Platform.handleNotificationResponse(bodyJson)
+      HybridAterusPlatform.handleNotificationResponse(bodyJson)
       consumed = true
     }
     if (consumed) {
@@ -100,7 +100,7 @@ class MainActivity : NitroActivity() {
   }
 
   private fun extractNotificationBody(intent: Intent): String? {
-    val explicit = intent.getStringExtra(HybridT3Platform.EXTRA_NOTIFICATION_BODY)
+    val explicit = intent.getStringExtra(HybridAterusPlatform.EXTRA_NOTIFICATION_BODY)
     if (!explicit.isNullOrBlank()) return explicit
     val extras = intent.extras ?: return null
     val rawBody = extras.getString("body")

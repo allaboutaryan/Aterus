@@ -1,5 +1,5 @@
-// apps/mobile's modules/aterus-highlights/cpp/HybridT3Highlights.cpp, on nitro-core's value ArrayBuffer.
-#include "HybridT3Highlights.hpp"
+// apps/mobile's modules/aterus-highlights/cpp/HybridAterusHighlights.cpp, on nitro-core's value ArrayBuffer.
+#include "HybridAterusHighlights.hpp"
 
 #include <cstdint>
 #include <mutex>
@@ -17,7 +17,7 @@ std::mutex& aterusHighlightsLexerMutex() {
   return lexerMutex;
 }
 
-std::optional<ArrayBuffer> HybridT3Highlights::tokenize(const std::string& source, double language) {
+std::optional<ArrayBuffer> HybridAterusHighlights::tokenize(const std::string& source, double language) {
   if (!(language >= 0 && language <= UINT8_MAX)) return std::nullopt;
   const auto languageId = static_cast<uint8_t>(language);
   if (languageId != language) return std::nullopt;

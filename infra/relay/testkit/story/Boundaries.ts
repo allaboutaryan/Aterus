@@ -2,7 +2,7 @@
 import * as NodeCrypto from "node:crypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import type * as Cloudflare from "@alchemy.run/cloudflare";
-import type { RelayT3ChatLink } from "@aterus/contracts/relay";
+import type { RelayAterusChatLink } from "@aterus/contracts/relay";
 import * as NodeSqliteClient from "@aterus/shared/nodeSqliteClient";
 import {
   RELAY_HEALTH_REQUEST_TYP,
@@ -564,7 +564,7 @@ const makeFakeExternalHttp = (
   const axiomRequests: Array<RecordedExternalRequest> = [];
   const hostHookRequests = new Map<string, Array<RecordedExternalRequest>>();
   const aterusChatUnlinks: Array<string> = [];
-  const aterusChatLinks = new Map<string, RelayT3ChatLink | null>();
+  const aterusChatLinks = new Map<string, RelayAterusChatLink | null>();
   const hostResponders = new Map<
     string,
     (
@@ -910,8 +910,8 @@ export const makeRelayTestContext = Effect.fn("RelayStory.makeContext")(function
     managedEndpointCleanupMode: "enabled",
     legacyManagedEndpointCleanupMode: "off",
     aterusChat: {
-      baseUrl: Crypto.TEST_T3CHAT_BASE_URL,
-      linkSecret: Redacted.make(Crypto.TEST_T3CHAT_SECRET),
+      baseUrl: Crypto.TEST_AterusCHAT_BASE_URL,
+      linkSecret: Redacted.make(Crypto.TEST_AterusCHAT_SECRET),
     },
     ...options.config,
   };

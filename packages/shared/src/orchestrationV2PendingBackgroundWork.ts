@@ -10,7 +10,7 @@ import {
 import type { ThreadPullRequestLink } from "@aterus/contracts/threadPullRequest";
 import * as Predicate from "effect/Predicate";
 
-import { resolveT3McpToolId } from "./aterusMcpToolPresentation.ts";
+import { resolveAterusMcpToolId } from "./aterusMcpToolPresentation.ts";
 
 const BACKGROUND_TURN_ITEM_TYPES = new Set<OrchestrationV2TurnItem["type"]>([
   "command_execution",
@@ -61,7 +61,7 @@ export function deriveBlockedOnThreadWait(input: {
       continue;
     }
     if (item.type !== "dynamic_tool") return false;
-    const tool = resolveT3McpToolId(item.toolName);
+    const tool = resolveAterusMcpToolId(item.toolName);
     if (
       tool !== "t3_thread_wait" &&
       !(

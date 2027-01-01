@@ -33,7 +33,7 @@ import {
   isCodexRejectedAudioInput,
 } from "../provider/CodexManagedErrors.ts";
 import { modelSelectionsEqual } from "@aterus/shared/model";
-import { resolveT3McpToolId } from "@aterus/shared/aterusMcpToolPresentation";
+import { resolveAterusMcpToolId } from "@aterus/shared/aterusMcpToolPresentation";
 import { projectComposerContextForProvider } from "@aterus/shared/composerContextReferences";
 import { expandAssistantCitationsForProvider } from "@aterus/shared/assistantCitations";
 import * as Cause from "effect/Cause";
@@ -620,7 +620,7 @@ export const layer: Layer.Layer<
                 (candidate.providerTurnId === null ||
                   candidate.providerTurnId === providerTurnId) &&
                 candidate.toolNonExecutionKind !== "declined" &&
-                resolveT3McpToolId(candidate.toolName) === "t3_worktree_handoff" &&
+                resolveAterusMcpToolId(candidate.toolName) === "t3_worktree_handoff" &&
                 (!Predicate.hasProperty(candidate.input, "branch") ||
                   candidate.input.branch === thread.branch),
             );

@@ -13,8 +13,8 @@ import {
 } from "@aterus/contracts/providerRuntime";
 import type { ToolCallVisibility } from "@aterus/contracts/settings";
 import {
-  resolveT3McpSummaryAction,
-  resolveT3McpToolDefinition,
+  resolveAterusMcpSummaryAction,
+  resolveAterusMcpToolDefinition,
   type AterusMcpToolDefinition,
   type AterusMcpToolSummaryAction,
 } from "@aterus/shared/aterusMcpToolPresentation";
@@ -34,7 +34,7 @@ import {
 import { toolOutputIndicatesFailure } from "@aterus/shared/toolOutput";
 
 import {
-  summarizeT3ToolCalls,
+  summarizeAterusToolCalls,
   aterusToolOutcomeLabel,
   aterusToolResultIndicatesFailure,
   type AterusToolSummaryCall,
@@ -233,7 +233,7 @@ function workEntryToolName(
     return `${data.server}.${data.tool}`;
   }
   if (typeof data?.toolName === "string") return data.toolName;
-  return resolveT3McpToolDefinition(entry.toolTitle) ? entry.toolTitle : entry.label;
+  return resolveAterusMcpToolDefinition(entry.toolTitle) ? entry.toolTitle : entry.label;
 }
 
 function workEntryToolInput(
@@ -266,7 +266,7 @@ function aterusToolStatusKey(status: string | undefined) {
     : "other";
 }
 
-function resolveT3McpToolPresentation(
+function resolveAterusMcpToolPresentation(
   definition: AterusMcpToolDefinition | null,
   status: string | undefined,
   data: unknown,
@@ -406,14 +406,14 @@ export function resolveWorkEntryToolPresentation(
   fallbackStatus?: "inProgress" | "completed",
   resolve: M = mSource,
 ) {
-  const definition = resolveT3McpToolDefinition(
+  const definition = resolveAterusMcpToolDefinition(
     workEntryToolName(entry),
     workEntryToolInput(entry),
   );
   const output = workEntryToolOutput(entry);
   const failed = definition !== null && aterusToolResultIndicatesFailure(output);
   const status = entry.toolLifecycleStatus ?? fallbackStatus;
-  const presentation = resolveT3McpToolPresentation(
+  const presentation = resolveAterusMcpToolPresentation(
     definition,
     failed ? "failed" : status,
     entry.toolData,
@@ -459,7 +459,7 @@ function workEntryIndicatesToolFailureFromOutput(
   // "that exit code 2 is expected" as a failed tool.
   if (!workLogEntryIsToolLike(entry) || entry.itemType === "reasoning") return false;
   if (
-    resolveT3McpToolDefinition(workEntryToolName(entry)) &&
+    resolveAterusMcpToolDefinition(workEntryToolName(entry)) &&
     aterusToolResultIndicatesFailure(workEntryToolOutput(entry))
   ) {
     return true;
@@ -1043,7 +1043,7 @@ export function summarizeToolGroup(
   >();
   const sources = new Map<string, ToolActivitySource>();
   for (const entry of entries) {
-    const aterusAction = resolveT3McpSummaryAction(
+    const aterusAction = resolveAterusMcpSummaryAction(
       workEntryToolName(entry),
       aterusToolSummaryCall(entry).input,
     );
@@ -1062,7 +1062,11 @@ export function summarizeToolGroup(
     count: group.entries.length,
     priority: summaryActionPriority(action),
     ...(group.aterusAction
-      ? summarizeT3ToolCalls(group.aterusAction, group.entries.map(aterusToolSummaryCall), resolve)
+      ? summarizeAterusToolCalls(
+          group.aterusAction,
+          group.entries.map(aterusToolSummaryCall),
+          resolve,
+        )
       : {
           label: toolGroupActionLabel(
             group.action,
@@ -1099,7 +1103,7 @@ export function summarizeToolGroup(
   const sourcedCount = entries.filter(
     (entry) =>
       entry.toolSource !== undefined &&
-      resolveT3McpToolDefinition(workEntryToolName(entry)) === null,
+      resolveAterusMcpToolDefinition(workEntryToolName(entry)) === null,
   ).length;
   const remainingCount =
     entries.length - sourcedCount - selected.reduce((count, group) => count + group.count, 0);

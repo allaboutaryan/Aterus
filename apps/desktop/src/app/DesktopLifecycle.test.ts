@@ -272,7 +272,7 @@ describe("DesktopLifecycle", () => {
         Effect.provideService(HostProcess.Arguments, [
           "/opt/Aterus/aterus",
           "--no-sandbox",
-          "AterusCODE://pair?token=spent",
+          "ATERUS://pair?token=spent",
           "aterus://new?prompt=hello",
         ]),
       );

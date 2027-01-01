@@ -233,8 +233,8 @@ vi.mock("../lib/chatThreadActions", async (importOriginal) => ({
 }));
 vi.mock("../providerInstances", () => ({ resolveDefaultProviderModelSelection: () => null }));
 vi.mock("../lib/aterusProjectFileDefaults", () => ({
-  readT3ProjectFile: () => testState.projectFileRead,
-  peekT3ProjectFile: () => undefined,
+  readAterusProjectFile: () => testState.projectFileRead,
+  peekAterusProjectFile: () => undefined,
 }));
 vi.mock("../lib/utils", () => ({
   newDraftId: () => "draft-delayed",

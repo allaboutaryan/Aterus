@@ -2,7 +2,7 @@ package com.margelo.nitro.app.t3highlights
 
 /**
  * Direct JNI entry point into the bundled @pierre/highlights C lexer (shared with
- * HybridT3Highlights via its mutex) so native Android views like AterusMarkdownView can
+ * HybridAterusHighlights via its mutex) so native Android views like AterusMarkdownView can
  * tokenize fenced code blocks without a JS round-trip.
  */
 object AterusHighlightsNative {

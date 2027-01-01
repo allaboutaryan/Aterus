@@ -8,7 +8,7 @@ public import UIKit
 @MainActor
 public final class AterusHardwareKeyboardManager {
   public static let shared = AterusHardwareKeyboardManager()
-  public static let commandSelector = Selector(("handleT3HardwareKeyboardCommand:"))
+  public static let commandSelector = Selector(("handleAterusHardwareKeyboardCommand:"))
 
   private var enabledCommands = Set<String>()
   private var listener: (any Callback<(String), Void>)?

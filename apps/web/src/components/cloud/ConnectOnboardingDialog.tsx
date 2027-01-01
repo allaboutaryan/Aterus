@@ -39,7 +39,7 @@ import {
 } from "~/state/session";
 import {
   type AterusConnectAccountPageUrl,
-  useT3ConnectAccountPage,
+  useAterusConnectAccountPage,
 } from "../clerk/AterusConnectAccountPages";
 import {
   CloudEnvironmentConnectRows,
@@ -108,7 +108,7 @@ function ConfiguredConnectOnboardingDialog() {
     primaryEnvironmentId === null ? environmentsReady : primarySessionState._tag !== "Initial";
 
   const controller = useCloudLinkController(primaryEnvironmentId);
-  const accountPage = useT3ConnectAccountPage();
+  const accountPage = useAterusConnectAccountPage();
   const showPublishStep = canManageRelay && controller.linkState.target !== null;
   const steps: ReadonlyArray<OnboardingStep> = showPublishStep
     ? ["publish", "devices"]
@@ -413,7 +413,7 @@ function OnboardingTunnelLimitAlert({
   return (
     <TunnelLimitAlert
       upgrade={upgrade}
-      onLinkT3Chat={onOpenAccountPage ? () => onOpenAccountPage("aterus-chat") : null}
+      onLinkAterusChat={onOpenAccountPage ? () => onOpenAccountPage("aterus-chat") : null}
       onManageTunnels={onOpenAccountPage ? () => onOpenAccountPage("aterus-connect") : null}
     />
   );

@@ -7,7 +7,7 @@ internal import NitroUIRenderer
 internal import SwiftUI
 internal import UIKit
 
-final class HybridT3Clerk: HybridT3ClerkSpec {
+final class HybridAterusClerk: HybridAterusClerkSpec {
   @MainActor private static var configured = false
 
   func configure(publishableKey: String) throws -> any Promise<Void> {

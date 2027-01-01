@@ -4,7 +4,7 @@ import android.appwidget.AppWidgetManager
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import com.margelo.nitro.app.t3platform.HybridT3Platform
+import com.margelo.nitro.app.t3platform.HybridAterusPlatform
 
 /**
  * Gives a widget the app asked the launcher to place the agent widget it was placed for. Pinned
@@ -12,7 +12,7 @@ import com.margelo.nitro.app.t3platform.HybridT3Platform
  */
 class HomeWidgetPinnedReceiver : BroadcastReceiver() {
   override fun onReceive(context: Context, intent: Intent) {
-    val key = intent.getStringExtra(HybridT3Platform.EXTRA_PINNED_WIDGET_KEY) ?: return
+    val key = intent.getStringExtra(HybridAterusPlatform.EXTRA_PINNED_WIDGET_KEY) ?: return
     val widgetId = intent.getIntExtra(
       AppWidgetManager.EXTRA_APPWIDGET_ID,
       AppWidgetManager.INVALID_APPWIDGET_ID,

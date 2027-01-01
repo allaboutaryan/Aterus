@@ -42,7 +42,7 @@ export const DesktopConfig = Config.all({
   /** Development only: its own profile, so side-by-side dev windows don't share one or its lock. */
   userDataDirectoryOverride: trimmedString("ATERUS_DESKTOP_USER_DATA_DIR"),
   appUserModelIdOverride: trimmedString("ATERUS_DESKTOP_APP_USER_MODEL_ID"),
-  devRemoteT3ServerEntryPath: trimmedString("ATERUS_DEV_REMOTE_T3_SERVER_ENTRY_PATH"),
+  devRemoteAterusServerEntryPath: trimmedString("ATERUS_DEV_REMOTE_T3_SERVER_ENTRY_PATH"),
   configuredBackendPort: Config.Port("ATERUS_PORT").pipe(Config.option),
   commitHashOverride: trimmedString("ATERUS_COMMIT_HASH"),
   desktopLanHostOverride: trimmedString("ATERUS_DESKTOP_LAN_HOST"),

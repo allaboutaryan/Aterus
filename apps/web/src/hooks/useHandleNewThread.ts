@@ -45,7 +45,7 @@ import {
 } from "../lib/chatThreadActions";
 import type { EnvironmentProject } from "@aterus/client-runtime/state/shell";
 import { trackPendingWorkspaceDefault } from "../lib/draftWorkspaceDefaults";
-import { peekT3ProjectFile, readT3ProjectFile } from "../lib/aterusProjectFileDefaults";
+import { peekAterusProjectFile, readAterusProjectFile } from "../lib/aterusProjectFileDefaults";
 import { appAtomRegistry } from "../rpc/atomRegistry";
 import { environmentSummaries } from "../state/presentation";
 import { environmentServerConfigsAtom } from "../state/server";
@@ -251,8 +251,8 @@ export function createNewThreadHandler(router: AnyRouter) {
           .get(environmentSummaries.connectedEnvironmentIdsAtom)
           .includes(project.environmentId);
       if (!consultProjectFile) return { envMode: envModeFor(null), applyProjectFile: () => {} };
-      const projectFileRead = readT3ProjectFile(project.environmentId, project.workspaceRoot);
-      const cachedProjectFile = peekT3ProjectFile(project.environmentId, project.workspaceRoot);
+      const projectFileRead = readAterusProjectFile(project.environmentId, project.workspaceRoot);
+      const cachedProjectFile = peekAterusProjectFile(project.environmentId, project.workspaceRoot);
       if (cachedProjectFile !== undefined) {
         return { envMode: envModeFor(cachedProjectFile), applyProjectFile: () => {} };
       }

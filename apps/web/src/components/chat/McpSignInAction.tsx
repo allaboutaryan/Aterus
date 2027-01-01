@@ -3,7 +3,7 @@ import type { EnvironmentId, ProviderThreadId, ThreadId } from "@aterus/contract
 import type { McpStartupFailure } from "@aterus/contracts/server";
 import { useAtomValue } from "@effect/atom-react";
 import { writeAgentMcpServerOff } from "@aterus/client-runtime/state/server";
-import { isAgentMcpServerOff, isT3McpServer } from "@aterus/shared/agentTools";
+import { isAgentMcpServerOff, isAterusMcpServer } from "@aterus/shared/agentTools";
 import { getMessages, T, useGT } from "gt-react";
 import { type KeyboardEvent } from "react";
 
@@ -46,7 +46,8 @@ export function McpSignInAction({
   const dismissedServers = settings?.dismissedMcpSignIns;
   // A server Aterus gives agents is switched in Settings → Tools; the agent's own one is turned off.
   // Codex config overrides split keys on every dot, so a dotted name cannot be turned off there.
-  const ownServer = settings != null && !isT3McpServer(settings, server) && !server.includes(".");
+  const ownServer =
+    settings != null && !isAterusMcpServer(settings, server) && !server.includes(".");
   const turnedOff = settings != null && isAgentMcpServerOff(settings, server);
   const updateSettings = useAtomCommand(serverEnvironment.updateSettings);
   if (!allowed) return null;

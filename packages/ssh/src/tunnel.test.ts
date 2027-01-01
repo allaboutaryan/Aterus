@@ -124,14 +124,14 @@ describe("ssh tunnel scripts", () => {
       "v1.2.3",
     ]) {
       assert.throws(
-        () => SshTunnel.buildRemoteT3RunnerScript({ archiveVersion }),
+        () => SshTunnel.buildRemoteAterusRunnerScript({ archiveVersion }),
         SshTunnel.SshInvalidArchiveVersionError,
         undefined,
         archiveVersion,
       );
     }
     assert.include(
-      SshTunnel.buildRemoteT3RunnerScript(ARCHIVE),
+      SshTunnel.buildRemoteAterusRunnerScript(ARCHIVE),
       "ATERUS_ARCHIVE_VERSION='1.2.3-preview.20260911.4'",
     );
   });
@@ -151,7 +151,7 @@ describe("ssh tunnel scripts", () => {
       const runner = NodePath.join(root, "run-aterus.sh");
       NodeFS.writeFileSync(
         runner,
-        SshTunnel.buildRemoteT3RunnerScript({
+        SshTunnel.buildRemoteAterusRunnerScript({
           ...ARCHIVE,
           releaseBaseUrl: "https://mirror-user:mirror-secret@mirror.example/aterus",
         }),
@@ -191,7 +191,7 @@ describe("ssh tunnel scripts", () => {
           { mode: 0o755 },
         );
         const runner = NodePath.join(root, "run-aterus.sh");
-        NodeFS.writeFileSync(runner, SshTunnel.buildRemoteT3RunnerScript(ARCHIVE));
+        NodeFS.writeFileSync(runner, SshTunnel.buildRemoteAterusRunnerScript(ARCHIVE));
         const result = NodeChildProcess.spawnSync("sh", [runner, "serve"], {
           encoding: "utf8",
           env: { HOME: NodePath.join(root, "home"), PATH: `${bin}:${process.env.PATH ?? ""}` },

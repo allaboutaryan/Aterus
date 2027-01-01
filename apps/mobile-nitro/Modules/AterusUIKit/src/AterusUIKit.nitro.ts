@@ -95,8 +95,8 @@ export interface ImageViewerLabels {
 }
 
 /** UIKit behavior Nitro UI does not expose directly: sheets, keyboard dismissal, scroll edge effects. */
-@iOS({ language: "swift", implementation: { className: "HybridT3UIKit" } })
-@Android({ language: "kotlin", implementation: { className: "HybridT3UIKit" } })
+@iOS({ language: "swift", implementation: { className: "HybridAterusUIKit" } })
+@Android({ language: "kotlin", implementation: { className: "HybridAterusUIKit" } })
 export declare class AterusUIKit extends HybridObject {
   public constructor();
 

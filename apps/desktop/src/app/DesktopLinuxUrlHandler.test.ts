@@ -43,7 +43,7 @@ const makeEnvironment = (path: Path.Path, overrides: Record<string, unknown> = {
     linuxApplicationsDir: "/home/alice/.local/share/applications",
     desktopLauncherPath: Option.none(),
     appImagePath: Option.some("/home/alice/Applications/Aterus.AppImage"),
-    configuredT3Home: Option.none(),
+    configuredAterusHome: Option.none(),
     path,
     ...overrides,
   } as unknown as DesktopEnvironment.DesktopEnvironment["Service"]);
@@ -271,7 +271,7 @@ describe("DesktopLinuxUrlHandler", () => {
       const refreshed = emptyRecording();
       yield* runRegister(refreshed, {
         existingHandler: CURRENT_HANDLER,
-        environment: { configuredT3Home: Option.some("/home/alice/Aterus's $HOME") },
+        environment: { configuredAterusHome: Option.some("/home/alice/Aterus's $HOME") },
       });
       assert.include(
         refreshed.files[0]?.content,

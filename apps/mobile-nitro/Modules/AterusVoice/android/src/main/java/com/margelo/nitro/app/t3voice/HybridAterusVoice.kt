@@ -47,7 +47,7 @@ import kotlin.math.sqrt
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeoutOrNull
 
-class HybridT3Voice : HybridT3VoiceSpec() {
+class HybridAterusVoice : HybridAterusVoiceSpec() {
   private val mainHandler = Handler(Looper.getMainLooper())
   private val speechExecutor = Executors.newSingleThreadExecutor { runnable ->
     Thread(runnable, "aterus-voice-speech").apply { isDaemon = true }
@@ -598,12 +598,12 @@ class HybridT3Voice : HybridT3VoiceSpec() {
     else -> "Microphone"
   }
 
-  companion object : HybridT3VoiceSpec.Companion {
+  companion object : HybridAterusVoiceSpec.Companion {
     private const val SAMPLE_RATE = 16_000
     private const val HAS_SPEECH_TIMEOUT_MS = 3_000L
     private const val BYTES_PER_SECOND = SAMPLE_RATE * 2
     private val permissionSeq = AtomicInteger(0)
 
-    override fun constructor() = HybridT3Voice()
+    override fun constructor() = HybridAterusVoice()
   }
 }

@@ -186,8 +186,8 @@ The `production` GitHub environment must define these Actions secrets:
 - `CLERK_SECRET_KEY`
 - `APNS_PRIVATE_KEY`
 - `FCM_SERVICE_ACCOUNT` when Android push is enabled
-- `AterusCHAT_LINK_SECRET`, optional, shared with Aterus Chat's `ATERUS_LINK_SECRET`. Without it the
-  Aterus Chat account link is off. Local and preview stages can set `AterusCHAT_URL` to point
+- `ATERUS_CHAT_LINK_SECRET`, optional, shared with Aterus Chat's `ATERUS_LINK_SECRET`. Without it the
+  Aterus Chat account link is off. Local and preview stages can set `ATERUS_CHAT_URL` to point
   at another Aterus Chat deployment; production uses `https://t3.chat`.
 
 The account-scoped repository credentials are consumed by Alchemy while provisioning relay stages; they

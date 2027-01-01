@@ -386,7 +386,7 @@ describe("Spec: Managed Tunnels, Connect, Limits, Aterus Chat, and Reaper", () =
         ),
 
         // Aterus Chat link URL signs HMAC-SHA256 verifiable with raw Web Crypto.
-        Story.User.createT3ChatLinkUrl(alice),
+        Story.User.createAterusChatLinkUrl(alice),
         Story.response("HMAC-signed Aterus Chat link URL", (res) =>
           Effect.gen(function* () {
             expect(res.status).toBe(200);
@@ -395,7 +395,7 @@ describe("Spec: Managed Tunnels, Connect, Limits, Aterus Chat, and Reaper", () =
             const [payloadB64 = "", sigB64 = ""] = (url.searchParams.get("token") ?? "").split(".");
             expect(
               yield* Crypto.verifyHmacSha256Base64Url(
-                Crypto.TEST_T3CHAT_SECRET,
+                Crypto.TEST_AterusCHAT_SECRET,
                 payloadB64,
                 sigB64,
               ),
@@ -409,8 +409,8 @@ describe("Spec: Managed Tunnels, Connect, Limits, Aterus Chat, and Reaper", () =
         ),
 
         // Linking Aterus Chat pro plan raises the cap so a 4th environment provisions cleanly.
-        Story.External.setT3ChatLink(alice, { email: "limits@t3.chat", plan: "pro" }),
-        Story.User.getT3ChatLink(alice),
+        Story.External.setAterusChatLink(alice, { email: "limits@t3.chat", plan: "pro" }),
+        Story.User.getAterusChatLink(alice),
         Story.ok({ available: true, link: { email: "limits@t3.chat", plan: "pro" } }),
         Story.User.link(alice, fourth),
         Story.expect("4th tunnel allocated under pro plan", ({ ctx }) => {
@@ -453,7 +453,7 @@ describe("Spec: Managed Tunnels, Connect, Limits, Aterus Chat, and Reaper", () =
         ),
 
         // Unlinking Aterus Chat forwards to Aterus Chat with the shared secret.
-        Story.User.unlinkT3Chat(alice),
+        Story.User.unlinkAterusChat(alice),
         Story.ok(),
         Story.expect("Aterus Chat unlink forwarded", ({ ctx }) => {
           expect(ctx.http.aterusChatUnlinks).toEqual([alice.userId]);

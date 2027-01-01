@@ -14,7 +14,7 @@ import org.json.JSONObject
 class AterusFirebaseMessagingService : FirebaseMessagingService() {
   override fun onNewToken(token: String) {
     super.onNewToken(token)
-    HybridT3Platform.handlePushToken(token)
+    HybridAterusPlatform.handlePushToken(token)
   }
 
   override fun onMessageReceived(message: RemoteMessage) {
@@ -27,7 +27,7 @@ class AterusFirebaseMessagingService : FirebaseMessagingService() {
     val deepLink = bodyJson?.optString("deepLink")?.takeIf { it.isNotEmpty() }
       ?: message.data["deepLink"]?.takeIf { it.isNotEmpty() }
 
-    if (HybridT3Platform.isDeepLinkForegroundSuppressed(deepLink)) {
+    if (HybridAterusPlatform.isDeepLinkForegroundSuppressed(deepLink)) {
       return
     }
 
@@ -62,7 +62,7 @@ class AterusFirebaseMessagingService : FirebaseMessagingService() {
     val launchIntent = packageManager.getLaunchIntentForPackage(packageName)?.apply {
       flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
       if (!bodyJson.isNullOrEmpty()) {
-        putExtra(HybridT3Platform.EXTRA_NOTIFICATION_BODY, bodyJson)
+        putExtra(HybridAterusPlatform.EXTRA_NOTIFICATION_BODY, bodyJson)
       }
     }
     val pendingIntent = launchIntent?.let {

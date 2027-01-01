@@ -4,7 +4,7 @@ internal import Foundation
 internal import NitroModules
 internal import UIKit
 
-final class HybridT3Voice: HybridT3VoiceSpec {
+final class HybridAterusVoice: HybridAterusVoiceSpec {
   private var recorder: AVAudioRecorder?
   private var sessionConfigured = false
 

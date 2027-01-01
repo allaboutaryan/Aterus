@@ -6,7 +6,7 @@ internal import Photos
 internal import UIKit
 internal import UniformTypeIdentifiers
 
-final class HybridT3UIKit: HybridT3UIKitSpec {
+final class HybridAterusUIKit: HybridAterusUIKitSpec {
   /// Every sheet that is up, bottom first. Only this keeps a controller alive: UIKit holds its
   /// close action and delegate weakly, so a sheet dropped from here stops reporting its dismissal.
   @MainActor private static var sheets: [SheetController] = []

@@ -5726,7 +5726,7 @@ export const make = Effect.fn("OpenCode2Adapter.make")(function* (instanceId: Pr
     });
 
     /** Adds Aterus's own server and reconnects it if OpenCode left it failed. True once connected. */
-    const startT3Mcp = Effect.fnUntraced(function* (
+    const startAterusMcp = Effect.fnUntraced(function* (
       mcp: NonNullable<ThreadState["mcp"]>,
       endpoint: string,
     ) {
@@ -5805,7 +5805,7 @@ export const make = Effect.fn("OpenCode2Adapter.make")(function* (instanceId: Pr
         const mcp: NonNullable<ThreadState["mcp"]> = (state.mcp ??= wanted);
         if (mcp.start === undefined || mcp.start.fiber.pollUnsafe() !== undefined) {
           mcp.start = {
-            fiber: yield* startT3Mcp(mcp, mcpSession!.endpoint).pipe(
+            fiber: yield* startAterusMcp(mcp, mcpSession!.endpoint).pipe(
               // Longer than OpenCode tries, so that it is not cut short.
               Effect.timeout("1 minute"),
               Effect.catchCause((cause) =>

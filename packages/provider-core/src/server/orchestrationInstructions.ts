@@ -113,7 +113,7 @@ Investigate with read-only actions and do not edit files or otherwise execute th
 
 export interface AterusAcpInstructionState {
   readonly interactionMode: ProviderInteractionMode;
-  readonly hasT3Mcp: boolean;
+  readonly hasAterusMcp: boolean;
   readonly hasDeviceTools: boolean;
   readonly hasBrowserTools: boolean;
   readonly toolExposure?: McpToolExposureMode | undefined;
@@ -124,7 +124,7 @@ export function aterusAcpInstructions(state: AterusAcpInstructionState): string 
     state.interactionMode === "plan"
       ? ATERUS_CODE_ACP_PLAN_MODE_INSTRUCTIONS
       : ATERUS_CODE_ACP_DEFAULT_MODE_INSTRUCTIONS,
-    ...(state.hasT3Mcp
+    ...(state.hasAterusMcp
       ? [
           ...(state.hasBrowserTools ? [ATERUS_CODE_BROWSER_TOOL_INSTRUCTIONS.trim()] : []),
           ...(state.hasDeviceTools ? [ATERUS_CODE_DEVICE_TOOL_INSTRUCTIONS] : []),
@@ -146,7 +146,7 @@ export function aterusAcpPromptWithInstructions(input: {
 }): string {
   if (
     input.previousState?.interactionMode === input.state.interactionMode &&
-    input.previousState.hasT3Mcp === input.state.hasT3Mcp &&
+    input.previousState.hasAterusMcp === input.state.hasAterusMcp &&
     input.previousState.hasDeviceTools === input.state.hasDeviceTools &&
     input.previousState.hasBrowserTools === input.state.hasBrowserTools &&
     input.previousState.toolExposure === input.state.toolExposure
@@ -170,7 +170,7 @@ const skipSection = (text: string, open: string, close: string): string | null =
 };
 
 /** Whether `text` is exactly a buildRuntimeInstructions block; a quoted one with more text after is not. */
-function isT3RuntimeBlock(text: string): boolean {
+function isAterusRuntimeBlock(text: string): boolean {
   const infoEnd = text.indexOf("</runtime_info>");
   if (infoEnd === -1 || /[\r\n]/.test(text.slice(0, infoEnd))) return false;
   const rest = skipSection(
@@ -190,24 +190,24 @@ function isT3RuntimeBlock(text: string): boolean {
 }
 
 /** Whether text opens like Aterus's prompt envelope, before its end has been seen. */
-export function startsWithT3PromptInstructions(text: string): boolean {
+export function startsWithAterusPromptInstructions(text: string): boolean {
   return ATERUS_PROMPT_START.test(text);
 }
 
 /** The display cut can split the envelope or a trailing runtime block. */
-export function mayContainT3PromptInstructions(text: string): boolean {
+export function mayContainAterusPromptInstructions(text: string): boolean {
   return ATERUS_PROMPT_START.test(text) || text.includes(ATERUS_RUNTIME_START);
 }
 
 /** Where the user's text ends before a trailing runtime block, or -1 when the text ends otherwise. */
 export function aterusRuntimeSuffixStart(text: string): number {
   const start = text.lastIndexOf(ATERUS_RUNTIME_START);
-  if (start === -1 || !isT3RuntimeBlock(text.slice(start))) return -1;
+  if (start === -1 || !isAterusRuntimeBlock(text.slice(start))) return -1;
   return text.slice(0, start).replace(/(?:^\s+|\r?\n)$/, "").length;
 }
 
 /** Unwraps Aterus's prompt envelope and drops its runtime block when a provider echoes or replays a user prompt. */
-export function stripT3PromptInstructions(text: string): string {
+export function stripAterusPromptInstructions(text: string): string {
   if (ATERUS_PROMPT_START.test(text)) {
     const match = ATERUS_PROMPT_INSTRUCTIONS_ENVELOPE.exec(text);
     return match?.[1] ?? match?.[2] ?? text;
@@ -222,14 +222,14 @@ const orchestrationInstructions = (hasDeviceTools: boolean, hasBrowserTools: boo
   (hasBrowserTools ? `\n${ATERUS_CODE_BROWSER_TOOL_INSTRUCTIONS.trim()}\n` : "") +
   (hasDeviceTools ? `\n${ATERUS_CODE_DEVICE_TOOL_INSTRUCTIONS}\n` : "");
 
-function prependT3OrchestrationInstructions(prompt: string, instructions: string): string {
+function prependAterusOrchestrationInstructions(prompt: string, instructions: string): string {
   return `<t3_code_orchestration_instructions>${instructions.trim()}</t3_code_orchestration_instructions>\n\n<user_request>\n${prompt}\n</user_request>`;
 }
 
 /** For providers whose instructions ride on the prompt, so a compacted conversation loses them. */
 export function aterusOrchestrationPrompt(input: {
   readonly prompt: string;
-  readonly hasT3Mcp: boolean;
+  readonly hasAterusMcp: boolean;
   readonly hasDeviceTools: boolean;
   readonly hasBrowserTools: boolean;
   readonly orchestrationDelivered: boolean;
@@ -239,7 +239,7 @@ export function aterusOrchestrationPrompt(input: {
   readonly providerInstructions?: string;
   readonly providerInstructionsDelivered?: boolean;
 }): string {
-  if (!input.hasT3Mcp) return input.prompt;
+  if (!input.hasAterusMcp) return input.prompt;
   const instructions = [
     ...(input.orchestrationDelivered
       ? [
@@ -255,13 +255,13 @@ export function aterusOrchestrationPrompt(input: {
   ].flatMap((part) => (part === undefined ? [] : [part.trim()]));
   return instructions.length === 0
     ? input.prompt
-    : prependT3OrchestrationInstructions(input.prompt, instructions.join("\n\n"));
+    : prependAterusOrchestrationInstructions(input.prompt, instructions.join("\n\n"));
 }
 
 export function aterusOrchestrationSystemPrompt(
-  hasT3Mcp: boolean,
+  hasAterusMcp: boolean,
   hasDeviceTools: boolean,
   hasBrowserTools: boolean,
 ): string | undefined {
-  return hasT3Mcp ? orchestrationInstructions(hasDeviceTools, hasBrowserTools) : undefined;
+  return hasAterusMcp ? orchestrationInstructions(hasDeviceTools, hasBrowserTools) : undefined;
 }

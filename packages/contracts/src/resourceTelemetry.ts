@@ -128,7 +128,7 @@ export const HostDiskSnapshot = Schema.Struct({
   freeBytes: NonNegativeInt,
   totalBytes: NonNegativeInt,
   /** True when Aterus keeps its data or worktrees on this volume. */
-  isT3Storage: Schema.optionalKey(Schema.Boolean),
+  isAterusStorage: Schema.optionalKey(Schema.Boolean),
   /** A Windows drive mounted in WSL can also hold the distro's virtual disk. */
   isWslDrive: Schema.optionalKey(Schema.Boolean),
 });

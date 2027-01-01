@@ -3,7 +3,7 @@ internal import Foundation
 internal import NitroModules
 internal import UIKit
 
-extension HybridT3UIKit {
+extension HybridAterusUIKit {
   func videoPoster(url: String, maxEdge: Double) throws -> any Promise<ArrayBuffer> {
     return .async {
       guard let target = URL(string: url) else { throw URLError(.badURL) }

@@ -95,7 +95,7 @@ import kotlin.math.abs
 import kotlin.math.max
 import org.json.JSONObject
 
-class HybridT3UIKit : HybridT3UIKitSpec(), ActivityAttachment {
+class HybridAterusUIKit : HybridAterusUIKitSpec(), ActivityAttachment {
   init {
     AndroidHost.register(this)
     mainHandler.post {
@@ -1599,7 +1599,7 @@ class HybridT3UIKit : HybridT3UIKitSpec(), ActivityAttachment {
     capture.onDone(result)
   }
 
-  companion object : HybridT3UIKitSpec.Companion {
+  companion object : HybridAterusUIKitSpec.Companion {
     /**
      * The theme's prominent action background and foreground, for a sheet's confirm button.
      * Shared: the theme reaches one AterusUIKit instance and a sheet may open from another.
@@ -1718,6 +1718,6 @@ class HybridT3UIKit : HybridT3UIKitSpec(), ActivityAttachment {
       AndroidNavigationChrome.applyWindowChrome(activity)
     }
 
-    override fun constructor() = HybridT3UIKit()
+    override fun constructor() = HybridAterusUIKit()
   }
 }

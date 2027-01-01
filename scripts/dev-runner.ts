@@ -5,7 +5,7 @@ import * as NodeOS from "node:os";
 import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import * as NetService from "@aterus/shared/Net";
-import { resolveGitWorktreePath, resolveWorktreeT3Home } from "@aterus/shared/devHome";
+import { resolveGitWorktreePath, resolveWorktreeAterusHome } from "@aterus/shared/devHome";
 import * as HostProcess from "@aterus/shared/HostProcess";
 import { resolveSpawnCommand } from "@aterus/shared/shell";
 import * as Config from "effect/Config";
@@ -821,11 +821,11 @@ export const runDevRunnerWithInput = Effect.fn("dev-runner.runDevRunnerWithInput
   // A dev server started inside a worktree defaults to that worktree's own
   // (gitignored) `.aterus` — see @aterus/shared/devHome for why this must
   // outrank an ambient ATERUS_HOME. `--home-dir` still wins.
-  const worktreeHome = yield* resolveWorktreeT3Home(yield* HostProcess.WorkingDirectory);
+  const worktreeHome = yield* resolveWorktreeAterusHome(yield* HostProcess.WorkingDirectory);
   // Trim before choosing: `--home-dir ""` is not a selection, and treating it
   // as one would skip the worktree default and land on the shared home —
   // exactly the outcome this precedence exists to prevent.
-  const resolvedT3Home =
+  const resolvedAterusHome =
     (input.aterusHome?.trim() || undefined) ??
     worktreeHome ??
     (hostEnvironment.ATERUS_HOME?.trim() || undefined);
@@ -834,7 +834,7 @@ export const runDevRunnerWithInput = Effect.fn("dev-runner.runDevRunnerWithInput
     baseEnv: hostEnvironment,
     serverOffset,
     webOffset,
-    aterusHome: resolvedT3Home,
+    aterusHome: resolvedAterusHome,
     browser: input.browser,
     autoBootstrapProjectFromCwd: input.autoBootstrapProjectFromCwd,
     logWebSocketEvents: input.logWebSocketEvents,

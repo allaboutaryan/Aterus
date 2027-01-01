@@ -12,7 +12,7 @@ import {
 } from "@aterus/contracts/aterusProjectFile";
 import { AterusProjectFileFromJson } from "@aterus/shared/aterusProjectFile";
 
-const decodeT3ProjectFileJson = Schema.decodeEffect(AterusProjectFileFromJson);
+const decodeAterusProjectFileJson = Schema.decodeEffect(AterusProjectFileFromJson);
 
 export class AterusProjectFileLoadError extends Schema.TaggedError<AterusProjectFileLoadError>()(
   "AterusProjectFileLoadError",
@@ -36,7 +36,7 @@ export class AterusProjectFileLoader extends Context.Service<
   }
 >()("aterus/project/AterusProjectFileLoader") {}
 
-const logT3ProjectFileLoadError = (error: AterusProjectFileLoadError) =>
+const logAterusProjectFileLoadError = (error: AterusProjectFileLoadError) =>
   Effect.logWarning(error).pipe(
     Effect.annotateLogs({
       operation: error.operation,
@@ -61,7 +61,7 @@ export const make = Effect.gen(function* () {
         PlatformError: (error) =>
           error.reason._tag === "NotFound"
             ? Effect.succeed(Option.none<string>())
-            : logT3ProjectFileLoadError(
+            : logAterusProjectFileLoadError(
                 new AterusProjectFileLoadError({
                   operation: "read",
                   workspaceRoot,
@@ -74,11 +74,11 @@ export const make = Effect.gen(function* () {
     if (Option.isNone(raw)) {
       return Option.none<AterusProjectFile>();
     }
-    return yield* decodeT3ProjectFileJson(raw.value).pipe(
+    return yield* decodeAterusProjectFileJson(raw.value).pipe(
       Effect.asSome,
       Effect.catchTags({
         SchemaError: (error) =>
-          logT3ProjectFileLoadError(
+          logAterusProjectFileLoadError(
             new AterusProjectFileLoadError({
               operation: "decode",
               workspaceRoot,

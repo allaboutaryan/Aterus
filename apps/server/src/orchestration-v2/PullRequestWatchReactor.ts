@@ -13,7 +13,7 @@ import type {
   ThreadPullRequestLink,
   ThreadPullRequestWatch,
 } from "@aterus/contracts/threadPullRequest";
-import { resolveT3McpToolId } from "@aterus/shared/aterusMcpToolPresentation";
+import { resolveAterusMcpToolId } from "@aterus/shared/aterusMcpToolPresentation";
 import { commandIndicatesFailure, compactDynamicToolOutput } from "@aterus/shared/toolOutput";
 import {
   changeRequestsClosedBy,
@@ -69,7 +69,7 @@ const changeRequestsMergedByTool = (
   toolName: string | null,
   input: unknown,
 ): ReadonlySet<number> | "any" | undefined => {
-  if (resolveT3McpToolId(toolName) !== "pull_request_merge") return undefined;
+  if (resolveAterusMcpToolId(toolName) !== "pull_request_merge") return undefined;
   const fields = Predicate.isObject(input)
     ? Predicate.isObject(input.args)
       ? input.args

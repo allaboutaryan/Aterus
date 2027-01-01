@@ -5,7 +5,7 @@ import type { ProjectReadFileResult } from "@aterus/contracts/project";
 import { DEFAULT_SERVER_SETTINGS } from "@aterus/contracts/settings";
 import { ATERUS_PROJECT_FILE_NAME } from "@aterus/contracts/aterusProjectFile";
 import { resolveNewThreadEnvMode, resolveProjectSettings } from "@aterus/shared/projectSettings";
-import { parseT3ProjectFile } from "@aterus/shared/aterusProjectFile";
+import { parseAterusProjectFile } from "@aterus/shared/aterusProjectFile";
 
 import { useMessages } from "gt-react-native";
 
@@ -60,7 +60,7 @@ export function useNewTaskProjectDefaults(project: EnvironmentProject | null) {
     aterusProjectFileData.exists === false ||
     aterusProjectFileData.truncated
       ? null
-      : parseT3ProjectFile(aterusProjectFileData.contents);
+      : parseAterusProjectFile(aterusProjectFileData.contents);
   const projectSettings = resolveProjectSettings(
     serverConfig?.settings ?? DEFAULT_SERVER_SETTINGS,
     project?.id ?? null,

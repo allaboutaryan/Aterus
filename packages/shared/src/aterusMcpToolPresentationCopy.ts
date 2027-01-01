@@ -2,7 +2,7 @@ import { mSource, msg } from "gt-i18n";
 import type { M } from "gt-i18n";
 
 import {
-  resolveT3McpToolDefinition,
+  resolveAterusMcpToolDefinition,
   type AterusMcpToolPresentation,
 } from "./aterusMcpToolPresentation.ts";
 
@@ -129,12 +129,12 @@ const DISPLAY_NAMES: ReadonlyMap<string, string> = new Map([
 ]);
 
 /** @public */
-export function resolveT3McpToolPresentation(
+export function resolveAterusMcpToolPresentation(
   toolName: string | null | undefined,
   input?: unknown,
   resolve: M = mSource,
 ): AterusMcpToolPresentation | null {
-  const definition = resolveT3McpToolDefinition(toolName, input);
+  const definition = resolveAterusMcpToolDefinition(toolName, input);
   if (definition === null) return null;
   const displayName = DISPLAY_NAMES.get(definition.displayName);
   return {

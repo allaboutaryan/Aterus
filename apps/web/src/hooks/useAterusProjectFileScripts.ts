@@ -4,7 +4,7 @@ import {
   type AterusProjectFile,
   type AterusProjectFileScript,
 } from "@aterus/contracts/aterusProjectFile";
-import { parseT3ProjectFile } from "@aterus/shared/aterusProjectFile";
+import { parseAterusProjectFile } from "@aterus/shared/aterusProjectFile";
 
 import { useProjectFileQuery } from "~/components/files/projectFilesQueryState";
 
@@ -17,7 +17,7 @@ export interface AterusProjectFileState {
   refresh: () => void;
 }
 
-export function useT3ProjectFileState(
+export function useAterusProjectFileState(
   environmentId: EnvironmentId,
   cwd: string | null,
 ): AterusProjectFileState {
@@ -38,7 +38,7 @@ export function useT3ProjectFileState(
       refresh,
     } as const;
   }
-  const file = parseT3ProjectFile(contents);
+  const file = parseAterusProjectFile(contents);
   if (file === null) {
     return { status: "invalid", file: null, scripts: NO_SCRIPTS, refresh } as const;
   }

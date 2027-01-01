@@ -8,8 +8,8 @@ export * from "#nitro/AterusReviewDiffView";
  * hunks and lines from row JSON. Give it a fixed or flex size; it does not size itself.
  * Rows and tokens go through methods because they are large and change often.
  */
-@iOS({ language: "swift", implementation: { className: "HybridT3ReviewDiffView" } })
-@Android({ language: "kotlin", implementation: { className: "HybridT3ReviewDiffView" } })
+@iOS({ language: "swift", implementation: { className: "HybridAterusReviewDiffView" } })
+@Android({ language: "kotlin", implementation: { className: "HybridAterusReviewDiffView" } })
 export declare class AterusReviewDiffView extends View {
   public constructor();
   contentInsetTop: number;

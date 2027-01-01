@@ -8,7 +8,7 @@ import * as Schema from "effect/Schema";
 import * as SqlError from "effect/sql/SqlError";
 import {
   DEFAULT_MANAGED_TUNNEL_LIMIT,
-  AterusCHAT_PLAN_TUNNEL_LIMITS,
+  ATERUS_CHAT_PLAN_TUNNEL_LIMITS,
 } from "@aterus/contracts/relay";
 
 import * as RelayDb from "../db.ts";
@@ -124,7 +124,7 @@ const make = Effect.gen(function* () {
   const aterusChatTunnelLimit = (userId: string) =>
     aterusChat.getLink({ userId }).pipe(
       Effect.map((link) =>
-        link && link.plan !== "free" ? AterusCHAT_PLAN_TUNNEL_LIMITS[link.plan] : 0,
+        link && link.plan !== "free" ? ATERUS_CHAT_PLAN_TUNNEL_LIMITS[link.plan] : 0,
       ),
       Effect.catch((error) =>
         Effect.logWarning("Aterus Chat plan check failed", { userId, error: error.message }).pipe(

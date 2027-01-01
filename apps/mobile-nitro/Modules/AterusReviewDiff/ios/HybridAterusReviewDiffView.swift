@@ -4,7 +4,7 @@ internal import UIKit
 
 /// The Nitro face of apps/mobile's `AterusReviewDiffView`, which is copied unchanged apart from its
 /// Expo base class and event dispatchers. Props forward to its setters; events to JS callbacks.
-final class HybridT3ReviewDiffView: HybridT3ReviewDiffViewSpec {
+final class HybridAterusReviewDiffView: HybridAterusReviewDiffViewSpec {
   typealias AllowedChildrenType = Never
 
   let view = AterusReviewDiffView()

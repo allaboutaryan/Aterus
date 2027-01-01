@@ -12,7 +12,7 @@ import type { McpGatewayServer, McpGatewaySignOutInput } from "@aterus/contracts
 import type { ProviderInstanceId } from "@aterus/contracts/providerInstance";
 import type { McpStartupFailure, ServerProvider } from "@aterus/contracts/server";
 import type { ServerSettings, ServerSettingsPatch } from "@aterus/contracts/settings";
-import { isAgentMcpServerOff, isT3McpServer } from "@aterus/shared/agentTools";
+import { isAgentMcpServerOff, isAterusMcpServer } from "@aterus/shared/agentTools";
 import { fileDisplayName } from "@aterus/shared/path";
 import * as Atom from "effect/reactivity/Atom";
 import { msg, type Msg } from "gt-i18n";
@@ -170,7 +170,7 @@ export function mcpFailureSource(
       return projectId && transport ? { transport, projectId } : null;
     }
     case "agent":
-      return canDisable && !isT3McpServer(settings, name) ? "agent" : null;
+      return canDisable && !isAterusMcpServer(settings, name) ? "agent" : null;
   }
 }
 

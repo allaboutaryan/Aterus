@@ -17,7 +17,7 @@ import { type ManagedPolicySummary, isManagedSettingPath } from "@aterus/contrac
 import type { McpGatewayServer, McpGatewayServers } from "@aterus/contracts/provider";
 import { resolveEnvironmentMachineKind } from "@aterus/contracts/server";
 import type { ServerSettings } from "@aterus/contracts/settings";
-import { isAgentMcpServerOff, isT3McpServer } from "@aterus/shared/agentTools";
+import { isAgentMcpServerOff, isAterusMcpServer } from "@aterus/shared/agentTools";
 import * as Cause from "effect/Cause";
 import * as Schema from "effect/Schema";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
@@ -745,7 +745,7 @@ const agentLock = (environment: ToolsEnvironment, projectSelected: boolean): Too
  */
 const canTurnCopyOff = ({ settings }: ToolsEnvironment, copy: AgentMcpServer) =>
   settings !== null &&
-  !isT3McpServer(settings, copy.name) &&
+  !isAterusMcpServer(settings, copy.name) &&
   copy.sources.some(
     ({ driver }) =>
       driver === "claudeAgent" ||

@@ -13,7 +13,7 @@ import type { ServerSettings } from "@aterus/contracts/settings";
 import {
   applyThreadToolOverrides,
   isSkillDisabled,
-  isT3McpServer,
+  isAterusMcpServer,
   mcpServerStartsEagerly,
 } from "@aterus/shared/agentTools";
 import { resolveProjectSettings } from "@aterus/shared/projectSettings";
@@ -46,7 +46,7 @@ export function resolveAgentTools(
     .toSorted((left, right) => left.name.localeCompare(right.name));
   // A server Aterus itself gives the agent has its own switch; the list only reaches the agent's own.
   const agentServersOff = settings.disabledAgentMcpServers.filter(
-    (name) => !isT3McpServer(settings, name),
+    (name) => !isAterusMcpServer(settings, name),
   );
   return agentTools(servers, effective.disabledSkills, agentServersOff);
 }

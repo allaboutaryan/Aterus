@@ -377,7 +377,7 @@ const MAX_IN_FLIGHT_OPTIONAL_PROBES = 1;
 export interface DiscoveredMount {
   readonly mount: string;
   readonly label?: string;
-  readonly isT3Storage: boolean;
+  readonly isAterusStorage: boolean;
   readonly isWslDrive?: boolean;
 }
 
@@ -536,7 +536,7 @@ export function parseLinuxMounts(
 
   return [...kept.values()].map((entry) => ({
     mount: entry.mount,
-    isT3Storage: aterusKeys.has(entry.key),
+    isAterusStorage: aterusKeys.has(entry.key),
     ...(entry.isWslDrive ? { isWslDrive: true } : {}),
   }));
 }
@@ -617,7 +617,7 @@ export function parseDarwinMounts(
     return {
       mount: entry.mount,
       ...(volumeName ? { label: volumeName } : {}),
-      isT3Storage: aterusKeys.has(entry.key),
+      isAterusStorage: aterusKeys.has(entry.key),
     };
   });
 }
@@ -643,7 +643,7 @@ function buildWindowsMounts(
     kept.set(letter, {
       mount: `${letter}:\\`,
       ...(rawLabel ? { label: rawLabel } : {}),
-      isT3Storage: aterusLetters.has(letter),
+      isAterusStorage: aterusLetters.has(letter),
     });
   }
   return [...kept.values()];
@@ -1008,8 +1008,8 @@ const make = Effect.fn("makeHostResources")(function* () {
     yield* Effect.gen(function* () {
       const discovered = yield* discoverMounts;
       mounts = [
-        ...discovered.filter((entry) => entry.isT3Storage),
-        ...discovered.filter((entry) => !entry.isT3Storage),
+        ...discovered.filter((entry) => entry.isAterusStorage),
+        ...discovered.filter((entry) => !entry.isAterusStorage),
       ].slice(0, MAX_REPORTED_DISKS);
       const optionalMounts = mounts
         .filter((entry) => !statsByPath.has(entry.mount))
@@ -1036,12 +1036,13 @@ const make = Effect.fn("makeHostResources")(function* () {
         ...(entry.label ? { label: entry.label } : {}),
         freeBytes: stats.free,
         totalBytes: stats.total,
-        ...(entry.isT3Storage ? { isT3Storage: true } : {}),
+        ...(entry.isAterusStorage ? { isAterusStorage: true } : {}),
         ...(entry.isWslDrive ? { isWslDrive: true } : {}),
       });
     }
     disks.sort((left, right) => {
-      const aterusDelta = Number(right.isT3Storage === true) - Number(left.isT3Storage === true);
+      const aterusDelta =
+        Number(right.isAterusStorage === true) - Number(left.isAterusStorage === true);
       if (aterusDelta !== 0) return aterusDelta;
       if (right.totalBytes !== left.totalBytes) return right.totalBytes - left.totalBytes;
       return left.mount.localeCompare(right.mount);

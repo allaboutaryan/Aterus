@@ -12,7 +12,7 @@ export function isSkillDisabled(disabledSkills: ReadonlyArray<string>, name: str
 }
 
 /** Whether Aterus itself gives agents a server named `name`, on the environment or in any project. */
-export function isT3McpServer(
+export function isAterusMcpServer(
   settings: Pick<ServerSettings, "mcpServers" | "projectSettingsOverrides">,
   name: string,
 ): boolean {
@@ -35,7 +35,7 @@ export function isAgentMcpServerOff(
   >,
   name: string,
 ): boolean {
-  return settings.disabledAgentMcpServers.includes(name) && !isT3McpServer(settings, name);
+  return settings.disabledAgentMcpServers.includes(name) && !isAterusMcpServer(settings, name);
 }
 
 /** Whether a command server starts with every session. A project's own server has its own choice. */

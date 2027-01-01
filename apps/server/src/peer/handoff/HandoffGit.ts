@@ -5,7 +5,7 @@ import { VcsProcessTimeoutError } from "@aterus/contracts/vcs";
 import * as HostProcess from "@aterus/shared/HostProcess";
 import * as KeyedLock from "@aterus/shared/KeyedLock";
 import { resolveProjectFileBackedSetting } from "@aterus/shared/projectSettings";
-import { parseT3ProjectFile } from "@aterus/shared/aterusProjectFile";
+import { parseAterusProjectFile } from "@aterus/shared/aterusProjectFile";
 import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
@@ -1611,7 +1611,7 @@ const make = Effect.gen(function* () {
             }).pipe(
               Effect.map((result) =>
                 result.exitCode === 0 && !result.stdoutTruncated
-                  ? parseT3ProjectFile(result.stdout)
+                  ? parseAterusProjectFile(result.stdout)
                   : null,
               ),
               Effect.orElseSucceed(() => null),

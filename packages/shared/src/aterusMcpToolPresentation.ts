@@ -501,7 +501,7 @@ const ATERUS_MCP_TOOLS: Readonly<Record<string, AterusMcpToolDefinition>> =
 
 export const ATERUS_MCP_TOOL_NAMES: ReadonlySet<string> = new Set(Object.keys(ATERUS_MCP_TOOLS));
 
-function normalizeT3McpToolLabel(value: string): string {
+function normalizeAterusMcpToolLabel(value: string): string {
   return value.replace(/\s+(?:complete|completed)\s*$/i, "").trim();
 }
 
@@ -511,19 +511,19 @@ const toolNameCache = new Map<string, string | null>();
 const TOOL_NAME_CACHE_LIMIT = 10_000;
 const TOOL_NAME_CACHE_MAX_KEY_LENGTH = 256;
 
-function resolveT3McpToolName(value: string): string | null {
-  if (value.length > TOOL_NAME_CACHE_MAX_KEY_LENGTH) return parseT3McpToolName(value);
+function resolveAterusMcpToolName(value: string): string | null {
+  if (value.length > TOOL_NAME_CACHE_MAX_KEY_LENGTH) return parseAterusMcpToolName(value);
   const cached = toolNameCache.get(value);
   if (cached !== undefined) return cached;
-  const name = parseT3McpToolName(value);
+  const name = parseAterusMcpToolName(value);
   if (toolNameCache.size >= TOOL_NAME_CACHE_LIMIT) toolNameCache.clear();
   toolNameCache.set(value, name);
   return name;
 }
 
 // ACP tool prefixes vary; match loosely but require a known display-name entry.
-function parseT3McpToolName(value: string): string | null {
-  const label = normalizeT3McpToolLabel(value);
+function parseAterusMcpToolName(value: string): string | null {
+  const label = normalizeAterusMcpToolLabel(value);
   const mcpMatch = /^mcp__(?<server>.+?)__(?<tool>.+)$/i.exec(label);
   if (mcpMatch?.groups) {
     const { server, tool } = mcpMatch.groups;
@@ -554,12 +554,12 @@ function parseT3McpToolName(value: string): string | null {
   return longest;
 }
 
-export function isT3McpServerName(server: string): boolean {
+export function isAterusMcpServerName(server: string): boolean {
   return ATERUS_MCP_SERVER_ALIASES.has(server.toLowerCase());
 }
 
-export function resolveT3McpToolId(toolName: string | null | undefined): string | null {
-  const name = toolName == null ? null : resolveT3McpToolName(toolName);
+export function resolveAterusMcpToolId(toolName: string | null | undefined): string | null {
+  const name = toolName == null ? null : resolveAterusMcpToolName(toolName);
   return name !== null && Object.hasOwn(ATERUS_MCP_TOOLS, name) ? name : null;
 }
 
@@ -580,11 +580,11 @@ const ACTION_TOOLS: Readonly<Record<string, (action: string) => string | undefin
 };
 
 /** Pass the call's input so an action tool resolves to the labels and summary of its action. */
-export function resolveT3McpToolDefinition(
+export function resolveAterusMcpToolDefinition(
   toolName: string | null | undefined,
   input?: unknown,
 ): AterusMcpToolDefinition | null {
-  const name = toolName == null ? null : resolveT3McpToolName(toolName);
+  const name = toolName == null ? null : resolveAterusMcpToolName(toolName);
   if (name === null || !Object.hasOwn(ATERUS_MCP_TOOLS, name)) return null;
   const fields = asSummaryInput(input);
   if (name === "pull_request_list") {
@@ -612,17 +612,17 @@ export function resolveT3McpToolDefinition(
     : ATERUS_MCP_TOOLS[name]!;
 }
 
-export function resolveT3McpSummaryAction(
+export function resolveAterusMcpSummaryAction(
   toolName: string | null | undefined,
   input: unknown,
 ): AterusMcpToolSummaryAction | null {
-  return resolveT3McpToolDefinition(toolName, input)?.summaryAction ?? null;
+  return resolveAterusMcpToolDefinition(toolName, input)?.summaryAction ?? null;
 }
 
-export function resolveT3McpToolPresentation(
+export function resolveAterusMcpToolPresentation(
   toolName: string | null | undefined,
   input?: unknown,
 ): AterusMcpToolPresentation | null {
-  const definition = resolveT3McpToolDefinition(toolName, input);
+  const definition = resolveAterusMcpToolDefinition(toolName, input);
   return definition === null ? null : { displayName: definition.displayName, logo: "aterus-code" };
 }

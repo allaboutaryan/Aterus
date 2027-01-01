@@ -56,7 +56,7 @@ describe("Spec: Account Deletion and Mobile Telemetry", () => {
       });
 
       return story(
-        Story.External.setT3ChatLink(doomed, { email: "doomed@t3.chat", plan: "pro" }),
+        Story.External.setAterusChatLink(doomed, { email: "doomed@t3.chat", plan: "pro" }),
         Story.User.link(doomed, doomedBox),
         Story.User.listHostRequests(doomed),
         Story.ok(),

@@ -1,39 +1,39 @@
-import { AterusCHAT_PLAN_TUNNEL_LIMITS, type RelayT3ChatLink } from "@aterus/contracts/relay";
+import { ATERUS_CHAT_PLAN_TUNNEL_LIMITS, type RelayAterusChatLink } from "@aterus/contracts/relay";
 import { MessageSquareIcon } from "lucide-react";
 import { T, useGT, Var } from "gt-react";
 import type { ReactNode } from "react";
 
 import { useManagedTunnelUsage } from "../../cloud/managedRelayState";
-import { AterusCHAT_SUBSCRIPTION_URL, TunnelUsageMeter } from "../cloud/TunnelUsage";
+import { ATERUS_CHAT_SUBSCRIPTION_URL, TunnelUsageMeter } from "../cloud/TunnelUsage";
 import { Button } from "../ui/button";
 import {
   ClerkUserProfilePage,
   ClerkUserProfileRefreshButton,
   ClerkUserProfileRow,
 } from "./ClerkUserProfilePage";
-import { useT3ChatLink } from "./useT3ChatLink";
+import { useAterusChatLink } from "./useAterusChatLink";
 
-function planLabel(link: RelayT3ChatLink): ReactNode {
+function planLabel(link: RelayAterusChatLink): ReactNode {
   switch (link.plan) {
     case "premier":
       return (
         <T>
-          Premier · up to <Var>{AterusCHAT_PLAN_TUNNEL_LIMITS.premier}</Var> tunnels
+          Premier · up to <Var>{ATERUS_CHAT_PLAN_TUNNEL_LIMITS.premier}</Var> tunnels
         </T>
       );
     case "pro":
       return (
         <T>
-          Pro · up to <Var>{AterusCHAT_PLAN_TUNNEL_LIMITS.pro}</Var> tunnels.{" "}
+          Pro · up to <Var>{ATERUS_CHAT_PLAN_TUNNEL_LIMITS.pro}</Var> tunnels.{" "}
           <a
             className="underline"
-            href={AterusCHAT_SUBSCRIPTION_URL}
+            href={ATERUS_CHAT_SUBSCRIPTION_URL}
             target="_blank"
             rel="noopener noreferrer"
           >
             Upgrade on Aterus Chat
           </a>{" "}
-          to Premier for <Var>{AterusCHAT_PLAN_TUNNEL_LIMITS.premier}</Var>.
+          to Premier for <Var>{ATERUS_CHAT_PLAN_TUNNEL_LIMITS.premier}</Var>.
         </T>
       );
     case "free":
@@ -41,7 +41,7 @@ function planLabel(link: RelayT3ChatLink): ReactNode {
         <T>
           <a
             className="underline"
-            href={AterusCHAT_SUBSCRIPTION_URL}
+            href={ATERUS_CHAT_SUBSCRIPTION_URL}
             target="_blank"
             rel="noopener noreferrer"
           >
@@ -55,7 +55,13 @@ function planLabel(link: RelayT3ChatLink): ReactNode {
 
 /** Links a Aterus Chat account so paid subscribers get more tunnels. */
 export function AterusChatUserProfilePage() {
-  const { linkState, pending, linkUrl, link: handleLink, unlink: handleUnlink } = useT3ChatLink();
+  const {
+    linkState,
+    pending,
+    linkUrl,
+    link: handleLink,
+    unlink: handleUnlink,
+  } = useAterusChatLink();
   const usage = useManagedTunnelUsage();
   const gt = useGT();
 
@@ -65,7 +71,7 @@ export function AterusChatUserProfilePage() {
   return (
     <ClerkUserProfilePage
       title="Aterus Chat"
-      description={gt`Link a paid Aterus Chat account for more Aterus Connect tunnels: up to ${{ pro: AterusCHAT_PLAN_TUNNEL_LIMITS.pro }} with Pro, ${{ premier: AterusCHAT_PLAN_TUNNEL_LIMITS.premier }} with Premier.`}
+      description={gt`Link a paid Aterus Chat account for more Aterus Connect tunnels: up to ${{ pro: ATERUS_CHAT_PLAN_TUNNEL_LIMITS.pro }} with Pro, ${{ premier: ATERUS_CHAT_PLAN_TUNNEL_LIMITS.premier }} with Premier.`}
       action={
         <ClerkUserProfileRefreshButton
           disabled={pending !== null}

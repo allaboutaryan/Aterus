@@ -3,7 +3,7 @@ import {
   ATERUS_PROJECT_FILE_NAME,
   type AterusProjectFile,
 } from "@aterus/contracts/aterusProjectFile";
-import { parseT3ProjectFile } from "@aterus/shared/aterusProjectFile";
+import { parseAterusProjectFile } from "@aterus/shared/aterusProjectFile";
 import { useAtomValue } from "@effect/atom-react";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
@@ -46,7 +46,7 @@ const memberProjectFilesAtom = Atom.family((membersKey: string) => {
         physicalProjectKey,
         data === null || data.exists === false || data.truncated
           ? null
-          : parseT3ProjectFile(data.contents),
+          : parseAterusProjectFile(data.contents),
       );
     }
     return files;

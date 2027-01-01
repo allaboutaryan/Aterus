@@ -22,8 +22,8 @@ export const TEST_RELAY_ISSUER = "https://relay.example.test";
 export const TEST_CLERK_AUDIENCE = "aterus-code-relay";
 export const TEST_TUNNEL_DOMAIN = "tunnels.example.test";
 export const TEST_NAMESPACE = "dev-test";
-export const TEST_T3CHAT_BASE_URL = "https://t3.chat";
-export const TEST_T3CHAT_SECRET = "t3chat-test-shared-secret";
+export const TEST_AterusCHAT_BASE_URL = "https://t3.chat";
+export const TEST_AterusCHAT_SECRET = "t3chat-test-shared-secret";
 export const TEST_CLERK_WEBHOOK_SECRET = `whsec_${Buffer.from("relay-test-clerk-webhook-secret").toString("base64")}`;
 
 export interface CachedTestKeys {

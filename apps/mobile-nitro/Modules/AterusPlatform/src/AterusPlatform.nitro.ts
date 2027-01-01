@@ -50,8 +50,8 @@ export interface IncomingSharePayload {
 }
 
 /** Platform services Hermes lacks under Nitro UI: secure randomness, digests, P-256 and secret storage. */
-@iOS({ language: "swift", implementation: { className: "HybridT3Platform" } })
-@Android({ language: "kotlin", implementation: { className: "HybridT3Platform" } })
+@iOS({ language: "swift", implementation: { className: "HybridAterusPlatform" } })
+@Android({ language: "kotlin", implementation: { className: "HybridAterusPlatform" } })
 export declare class AterusPlatform extends HybridObject {
   public constructor();
 

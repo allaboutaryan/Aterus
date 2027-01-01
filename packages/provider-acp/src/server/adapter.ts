@@ -51,10 +51,10 @@ import { modelSelectionsEqual, SLASH_COMMAND_PATTERN, trimMessageText } from "@a
 import { looksLikeInterimNarration } from "@aterus/shared/orchestrationV2Timeline";
 import { isSubstantiveReply } from "@aterus/shared/turnFoldReplies";
 import { type SelfInvocation, selfInvocationArgs } from "@aterus/shared/nodeRuntime";
-import { resolveT3McpToolId } from "@aterus/shared/aterusMcpToolPresentation";
+import { resolveAterusMcpToolId } from "@aterus/shared/aterusMcpToolPresentation";
 import {
   compactDynamicToolOutput,
-  compactT3McpToolOutput,
+  compactAterusMcpToolOutput,
   htmlRenderFromToolItem,
   mcpToolResultOutput,
   omitToolOutputImageData,
@@ -156,9 +156,9 @@ import {
 } from "./sessionConfig.ts";
 import * as AcpSessionRuntime from "./AcpSessionRuntime.ts";
 import {
-  mayContainT3PromptInstructions,
-  startsWithT3PromptInstructions,
-  stripT3PromptInstructions,
+  mayContainAterusPromptInstructions,
+  startsWithAterusPromptInstructions,
+  stripAterusPromptInstructions,
   aterusRuntimeSuffixStart,
   aterusAcpInstructions,
   aterusAcpPromptWithInstructions,
@@ -2653,15 +2653,15 @@ const shownOffset = (parts: UncutUserText["parts"], uncutOffset: number): number
 
 /** Keep the display text's own unwrap when the cut left the envelope intact. */
 const unwrapLoadedUserText = (text: string, uncut: UncutUserText | undefined): string => {
-  if (uncut === undefined) return stripT3PromptInstructions(text);
-  if (!startsWithT3PromptInstructions(uncut.text)) {
+  if (uncut === undefined) return stripAterusPromptInstructions(text);
+  if (!startsWithAterusPromptInstructions(uncut.text)) {
     // The cut can clip a quoted block or split a real one: judge on the uncut text, cut only the block.
     const end = aterusRuntimeSuffixStart(uncut.text);
     return end === -1 ? text : text.slice(0, shownOffset(uncut.parts, end));
   }
-  const shown = stripT3PromptInstructions(text);
+  const shown = stripAterusPromptInstructions(text);
   if (shown !== text) return shown;
-  const recovered = stripT3PromptInstructions(uncut.text);
+  const recovered = stripAterusPromptInstructions(uncut.text);
   return recovered === uncut.text ? shown : boundedContentText(recovered);
 };
 
@@ -5094,7 +5094,7 @@ export const makeAcpAdapter = Effect.fn("makeAcpAdapter")(function* (options: Ac
                 providerTurnId: null,
                 nativeItemRef: { driver, nativeId: nativeItemId, strength: "weak" },
                 role: "user",
-                text: stripT3PromptInstructions(entry.text),
+                text: stripAterusPromptInstructions(entry.text),
                 ordinal,
                 now: entry.createdAt ?? now,
               });
@@ -6866,18 +6866,18 @@ export const makeAcpAdapter = Effect.fn("makeAcpAdapter")(function* (options: Ac
             const input =
               mcpIdentity.input ?? unknownRecord(rawInputRecord?.arguments) ?? rawInputRecord ?? {};
             let output = rawOutput === undefined ? undefined : acpMcpToolCallOutput(rawOutput);
-            const resolvedT3Tool = resolveT3McpToolId(toolName);
-            const isHtmlRender = resolvedT3Tool === HTML_RENDER_TOOL_NAME;
+            const resolvedAterusTool = resolveAterusMcpToolId(toolName);
+            const isHtmlRender = resolvedAterusTool === HTML_RENDER_TOOL_NAME;
             const isError =
               compactDynamicToolOutput(output)?.isError === true ||
               compactDynamicToolOutput(rawOutputRecord?.result)?.isError === true;
             const callInputKey =
-              resolvedT3Tool !== null && !isHtmlRender
-                ? `${toolCall.toolCallId}\0${resolvedT3Tool}\0${McpProviderSessions.hashToolInput(input)}`
+              resolvedAterusTool !== null && !isHtmlRender
+                ? `${toolCall.toolCallId}\0${resolvedAterusTool}\0${McpProviderSessions.hashToolInput(input)}`
                 : undefined;
             if (
               status === "completed" &&
-              resolvedT3Tool !== null &&
+              resolvedAterusTool !== null &&
               callInputKey !== undefined &&
               isError
             ) {
@@ -6901,7 +6901,7 @@ export const makeAcpAdapter = Effect.fn("makeAcpAdapter")(function* (options: Ac
               context.claimedToolResults.set(callInputKey, output);
             }
             if (
-              resolvedT3Tool !== null &&
+              resolvedAterusTool !== null &&
               (status === "failed" || (status === "completed" && isError))
             ) {
               // A failed call may have completed on Aterus's MCP server before the provider lost its result.
@@ -6914,7 +6914,7 @@ export const makeAcpAdapter = Effect.fn("makeAcpAdapter")(function* (options: Ac
                   );
                 }
               } else if (callInputKey !== undefined) {
-                const reportedError = compactT3McpToolOutput(resolvedT3Tool, output);
+                const reportedError = compactAterusMcpToolOutput(resolvedAterusTool, output);
                 context.closedInputRecoveryKeys.add(callInputKey);
                 // Only drain when the failed call reported an explicit output to match;
                 // a bare failure without output must not consume a sibling's cached record.
@@ -6924,7 +6924,7 @@ export const makeAcpAdapter = Effect.fn("makeAcpAdapter")(function* (options: Ac
                 ) {
                   const drained = yield* mcpSessions.takeToolResult(
                     context.input.threadId,
-                    resolvedT3Tool,
+                    resolvedAterusTool,
                     input,
                     reportedError,
                   );
@@ -6955,11 +6955,11 @@ export const makeAcpAdapter = Effect.fn("makeAcpAdapter")(function* (options: Ac
             }
             if (
               status === "completed" &&
-              resolvedT3Tool !== null &&
+              resolvedAterusTool !== null &&
               callInputKey !== undefined &&
               !isError
             ) {
-              const reportedOutput = compactT3McpToolOutput(resolvedT3Tool, output);
+              const reportedOutput = compactAterusMcpToolOutput(resolvedAterusTool, output);
               // ACP runtimes may omit or summarize MCP results, including across repeated or
               // interleaved in_progress updates. Claims are keyed by (callId, tool, inputHash).
               const claimedOutput = context.claimedToolResults.get(callInputKey);
@@ -6968,7 +6968,7 @@ export const makeAcpAdapter = Effect.fn("makeAcpAdapter")(function* (options: Ac
                 if (!context.drainedToolResultKeys.has(callInputKey)) {
                   const drained = yield* mcpSessions.takeToolResult(
                     context.input.threadId,
-                    resolvedT3Tool,
+                    resolvedAterusTool,
                     input,
                     reportedOutput,
                   );
@@ -6986,7 +6986,7 @@ export const makeAcpAdapter = Effect.fn("makeAcpAdapter")(function* (options: Ac
                   context.closedInputRecoveryKeys.add(callInputKey);
                   recoveredOutput = yield* mcpSessions.takeToolResult(
                     context.input.threadId,
-                    resolvedT3Tool,
+                    resolvedAterusTool,
                     input,
                     undefined,
                   );
@@ -7337,7 +7337,7 @@ export const makeAcpAdapter = Effect.fn("makeAcpAdapter")(function* (options: Ac
                         ],
                       }
                     : undefined;
-                if (uncut !== undefined && mayContainT3PromptInstructions(uncut.text)) {
+                if (uncut !== undefined && mayContainAterusPromptInstructions(uncut.text)) {
                   current.uncutUserText.set(key, uncut);
                 } else {
                   current.uncutUserText.delete(key);
@@ -8198,8 +8198,8 @@ export const makeAcpAdapter = Effect.fn("makeAcpAdapter")(function* (options: Ac
                   // Unwrap before the display cut: the cut can drop the envelope's closing tag.
                   const shown =
                     content.type === "text"
-                      ? boundedContentText(stripT3PromptInstructions(content.text))
-                      : stripT3PromptInstructions(display);
+                      ? boundedContentText(stripAterusPromptInstructions(content.text))
+                      : stripAterusPromptInstructions(display);
                   return shown.length === 0 ? [] : [shown];
                 })
                 .join("\n");
@@ -11551,7 +11551,7 @@ export const makeAcpAdapter = Effect.fn("makeAcpAdapter")(function* (options: Ac
           const toolExposure = mcpToolExposureMode(flavor.deferMcpTools);
           const instructionState = {
             interactionMode: turnInput.runtimePolicy.interactionMode,
-            hasT3Mcp: mcpSession !== undefined,
+            hasAterusMcp: mcpSession !== undefined,
             hasDeviceTools: mcpSession?.capabilities?.has("device") === true,
             hasBrowserTools: mcpSession?.capabilities?.has("preview") === true,
             ...(toolExposure === undefined ? {} : { toolExposure }),
@@ -11608,7 +11608,9 @@ export const makeAcpAdapter = Effect.fn("makeAcpAdapter")(function* (options: Ac
             (option) => option.type === "select" && option.category === "thought_level",
           );
           const runtimeInstructions = buildRuntimeInstructions({
-            agentFeedback: instructionState.hasT3Mcp ? (turnInput.agentFeedback ?? "off") : "off",
+            agentFeedback: instructionState.hasAterusMcp
+              ? (turnInput.agentFeedback ?? "off")
+              : "off",
             harness: flavor.runtimeHarness ?? driver,
             model: turnInput.modelSelection.model,
             reasoningEffort:
@@ -11732,7 +11734,8 @@ export const makeAcpAdapter = Effect.fn("makeAcpAdapter")(function* (options: Ac
           if (
             acpIsAppOwnedWakeTurn(message) ||
             // Aterus's own tools can give the answer or end the turn, such as a message or a watch.
-            (call !== undefined && resolveT3McpToolId(`${call.server}.${call.tool}`) !== null) ||
+            (call !== undefined &&
+              resolveAterusMcpToolId(`${call.server}.${call.tool}`) !== null) ||
             // A scheduled check still blank when asked again has nothing to report.
             (message.scheduledTaskId !== undefined && (context.outcomeResumed || !steersWithPrompt))
           ) {

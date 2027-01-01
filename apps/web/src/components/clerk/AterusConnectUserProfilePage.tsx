@@ -20,7 +20,7 @@ import { relayEnvironmentDiscovery } from "../../state/relay";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { AterusConnectHostRequests } from "../cloud/HostRequests";
 import {
-  AterusCHAT_SUBSCRIPTION_URL,
+  ATERUS_CHAT_SUBSCRIPTION_URL,
   TunnelUsageMeter,
   tunnelUpgradeCopy,
 } from "../cloud/TunnelUsage";
@@ -36,7 +36,7 @@ import {
 } from "./ClerkUserProfilePage";
 import { type MessageResolver } from "../../i18n/messages";
 import { useFormattingLocale } from "../../i18n/I18nProvider";
-import { useT3ChatLink } from "./useT3ChatLink";
+import { useAterusChatLink } from "./useAterusChatLink";
 
 function linkedAtLabel(
   value: string,
@@ -142,7 +142,7 @@ function AterusConnectEnvironmentRow(props: {
 
 function AterusConnectTunnelUsage() {
   const usage = useManagedTunnelUsage();
-  const aterusChat = useT3ChatLink();
+  const aterusChat = useAterusChatLink();
   const gt = useGT();
   const m = useMessages();
   if (usage.used === null || usage.limit === null) return null;
@@ -177,7 +177,7 @@ function AterusConnectTunnelUsage() {
               ) : (
                 <a
                   className="underline"
-                  href={AterusCHAT_SUBSCRIPTION_URL}
+                  href={ATERUS_CHAT_SUBSCRIPTION_URL}
                   target="_blank"
                   rel="noopener noreferrer"
                 >

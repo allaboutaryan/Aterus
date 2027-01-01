@@ -104,7 +104,7 @@ static NSString *AterusIconPath(id name)
 #ifdef SWIFTPM_MODULE_BUNDLE
     NSBundle *bundle = SWIFTPM_MODULE_BUNDLE;
 #else
-    NSString *path = [NSBundle.mainBundle pathForResource:@"AterusMarkdown_T3MarkdownCore" ofType:@"bundle"];
+    NSString *path = [NSBundle.mainBundle pathForResource:@"AterusMarkdown_AterusMarkdownCore" ofType:@"bundle"];
     NSBundle *bundle = path != nil ? [NSBundle bundleWithPath:path] : NSBundle.mainBundle;
 #endif
     root = [bundle.resourcePath stringByAppendingPathComponent:@"icons"];
@@ -187,9 +187,9 @@ static NSArray<LinkVariantConfig *> *AterusLinkVariants(id value)
 @implementation AterusMarkdownWarmEntry
 @end
 
-static const NSUInteger kT3WarmCacheLimit = 32;
-static const NSUInteger kT3TextViewPoolLimit = 6;
-static const NSUInteger kT3BlockViewPoolLimit = 3;
+static const NSUInteger kAterusWarmCacheLimit = 32;
+static const NSUInteger kAterusTextViewPoolLimit = 6;
+static const NSUInteger kAterusBlockViewPoolLimit = 3;
 
 /** A parsed style JSON. Views showing the same style share it, and the configs derived from it. */
 @interface AterusMarkdownStyle : NSObject
@@ -225,13 +225,13 @@ static const NSUInteger kT3BlockViewPoolLimit = 3;
   if (self = [super init]) {
     _renderedSegments = [NSCache new];
     _renderedSegments.countLimit = 128;
-    _warmEntries = [NSMutableArray arrayWithCapacity:kT3WarmCacheLimit];
-    _textViewPool = [NSMutableArray arrayWithCapacity:kT3TextViewPoolLimit];
-    _codeBlockPool = [NSMutableArray arrayWithCapacity:kT3BlockViewPoolLimit];
-    _tablePool = [NSMutableArray arrayWithCapacity:kT3BlockViewPoolLimit];
-    _blockquotePool = [NSMutableArray arrayWithCapacity:kT3BlockViewPoolLimit];
+    _warmEntries = [NSMutableArray arrayWithCapacity:kAterusWarmCacheLimit];
+    _textViewPool = [NSMutableArray arrayWithCapacity:kAterusTextViewPoolLimit];
+    _codeBlockPool = [NSMutableArray arrayWithCapacity:kAterusBlockViewPoolLimit];
+    _tablePool = [NSMutableArray arrayWithCapacity:kAterusBlockViewPoolLimit];
+    _blockquotePool = [NSMutableArray arrayWithCapacity:kAterusBlockViewPoolLimit];
 #if ENRICHED_MARKDOWN_MATH
-    _mathPool = [NSMutableArray arrayWithCapacity:kT3BlockViewPoolLimit];
+    _mathPool = [NSMutableArray arrayWithCapacity:kAterusBlockViewPoolLimit];
 #endif
     [[NSNotificationCenter defaultCenter] addObserver:self
                                              selector:@selector(purgePools)
@@ -323,7 +323,7 @@ static const NSUInteger kT3BlockViewPoolLimit = 3;
     }
   }
   [_warmEntries addObject:entry];
-  while (_warmEntries.count > kT3WarmCacheLimit) {
+  while (_warmEntries.count > kAterusWarmCacheLimit) {
     AterusMarkdownWarmEntry *evicted = _warmEntries.firstObject;
     [_warmEntries removeObjectAtIndex:0];
     for (UIView *view in evicted.views) {
@@ -335,25 +335,25 @@ static const NSUInteger kT3BlockViewPoolLimit = 3;
 - (void)recycleSegmentView:(UIView *)view
 {
   if ([view isKindOfClass:[EnrichedMarkdownInternalText class]]) {
-    if (_textViewPool.count < kT3TextViewPoolLimit) {
+    if (_textViewPool.count < kAterusTextViewPoolLimit) {
       [_textViewPool addObject:(EnrichedMarkdownInternalText *)view];
     }
   } else if ([view isKindOfClass:[ENRMCodeBlockContainerView class]]) {
-    if (_codeBlockPool.count < kT3BlockViewPoolLimit) {
+    if (_codeBlockPool.count < kAterusBlockViewPoolLimit) {
       [_codeBlockPool addObject:(ENRMCodeBlockContainerView *)view];
     }
   } else if ([view isKindOfClass:[TableContainerView class]]) {
-    if (_tablePool.count < kT3BlockViewPoolLimit) {
+    if (_tablePool.count < kAterusBlockViewPoolLimit) {
       [_tablePool addObject:(TableContainerView *)view];
     }
   } else if ([view isKindOfClass:[ENRMBlockquoteContainerView class]]) {
-    if (_blockquotePool.count < kT3BlockViewPoolLimit) {
+    if (_blockquotePool.count < kAterusBlockViewPoolLimit) {
       [_blockquotePool addObject:(ENRMBlockquoteContainerView *)view];
     }
   }
 #if ENRICHED_MARKDOWN_MATH
   else if ([view isKindOfClass:[ENRMMathContainerView class]]) {
-    if (_mathPool.count < kT3BlockViewPoolLimit) {
+    if (_mathPool.count < kAterusBlockViewPoolLimit) {
       [_mathPool addObject:(ENRMMathContainerView *)view];
     }
   }
@@ -541,13 +541,13 @@ static const NSUInteger kT3BlockViewPoolLimit = 3;
   BOOL _needsSegmentViewportSync;
 }
 
-static void *kT3MarkdownGeometryContext = &kT3MarkdownGeometryContext;
+static void *kAterusMarkdownGeometryContext = &kAterusMarkdownGeometryContext;
 static CGFloat sLastMeasuredWidth = 0;
 
 /** In front of the cache key of a document rendered with its soft breaks kept. */
-static NSString *const kT3SoftBreaksKeyMarker = @"\x1E";
+static NSString *const kAterusSoftBreaksKeyMarker = @"\x1E";
 /** In front of the cache key of a document rendered with its math left as source. */
-static NSString *const kT3LiteralMathKeyMarker = @"\x1F";
+static NSString *const kAterusLiteralMathKeyMarker = @"\x1F";
 
 static NSString *AterusDocumentCacheKey(NSString *markdown, NSString *linksJSON)
 {
@@ -1698,14 +1698,14 @@ static void AterusAppendCitationText(NSArray<UIView *> *views, NSMutableString *
   // cached apart, under markers no other key starts with: a document that itself starts with one
   // is not cached.
   if (docKey != nil) {
-    if ([docKey hasPrefix:kT3SoftBreaksKeyMarker] || [docKey hasPrefix:kT3LiteralMathKeyMarker]) {
+    if ([docKey hasPrefix:kAterusSoftBreaksKeyMarker] || [docKey hasPrefix:kAterusLiteralMathKeyMarker]) {
       docKey = nil;
     } else {
       if (_literalMath) {
-        docKey = [kT3LiteralMathKeyMarker stringByAppendingString:docKey];
+        docKey = [kAterusLiteralMathKeyMarker stringByAppendingString:docKey];
       }
       if (_preserveSoftBreaks) {
-        docKey = [kT3SoftBreaksKeyMarker stringByAppendingString:docKey];
+        docKey = [kAterusSoftBreaksKeyMarker stringByAppendingString:docKey];
       }
     }
   }
@@ -2043,9 +2043,9 @@ static void AterusAppendCitationText(NSArray<UIView *> *views, NSMutableString *
   [_blockSlotReveal cancel];
   [[NSNotificationCenter defaultCenter] removeObserver:self];
   for (CALayer *layer in _observedLayers) {
-    [layer removeObserver:self forKeyPath:@"position" context:kT3MarkdownGeometryContext];
-    [layer removeObserver:self forKeyPath:@"bounds" context:kT3MarkdownGeometryContext];
-    [layer removeObserver:self forKeyPath:@"hidden" context:kT3MarkdownGeometryContext];
+    [layer removeObserver:self forKeyPath:@"position" context:kAterusMarkdownGeometryContext];
+    [layer removeObserver:self forKeyPath:@"bounds" context:kAterusMarkdownGeometryContext];
+    [layer removeObserver:self forKeyPath:@"hidden" context:kAterusMarkdownGeometryContext];
   }
   if (NSThread.isMainThread) {
     [self stashCurrentSegmentsInWarmCache];
@@ -2078,15 +2078,15 @@ static void AterusAppendCitationText(NSArray<UIView *> *views, NSMutableString *
     return;
   }
   for (CALayer *layer in _observedLayers) {
-    [layer removeObserver:self forKeyPath:@"position" context:kT3MarkdownGeometryContext];
-    [layer removeObserver:self forKeyPath:@"bounds" context:kT3MarkdownGeometryContext];
-    [layer removeObserver:self forKeyPath:@"hidden" context:kT3MarkdownGeometryContext];
+    [layer removeObserver:self forKeyPath:@"position" context:kAterusMarkdownGeometryContext];
+    [layer removeObserver:self forKeyPath:@"bounds" context:kAterusMarkdownGeometryContext];
+    [layer removeObserver:self forKeyPath:@"hidden" context:kAterusMarkdownGeometryContext];
   }
   _observedLayers = layers;
   for (CALayer *layer in layers) {
-    [layer addObserver:self forKeyPath:@"position" options:0 context:kT3MarkdownGeometryContext];
-    [layer addObserver:self forKeyPath:@"bounds" options:0 context:kT3MarkdownGeometryContext];
-    [layer addObserver:self forKeyPath:@"hidden" options:0 context:kT3MarkdownGeometryContext];
+    [layer addObserver:self forKeyPath:@"position" options:0 context:kAterusMarkdownGeometryContext];
+    [layer addObserver:self forKeyPath:@"bounds" options:0 context:kAterusMarkdownGeometryContext];
+    [layer addObserver:self forKeyPath:@"hidden" options:0 context:kAterusMarkdownGeometryContext];
   }
 }
 
@@ -2095,7 +2095,7 @@ static void AterusAppendCitationText(NSArray<UIView *> *views, NSMutableString *
                         change:(NSDictionary<NSKeyValueChangeKey, id> *)change
                        context:(void *)context
 {
-  if (context != kT3MarkdownGeometryContext) {
+  if (context != kAterusMarkdownGeometryContext) {
     [super observeValueForKeyPath:keyPath ofObject:object change:change context:context];
     return;
   }
@@ -2212,7 +2212,7 @@ static NSMutableSet<NSString *> *sPrewarmInFlightKeys;
   }
   NSString *safeLinks = linksJSON ?: @"";
   NSString *docKey = AterusDocumentCacheKey(markdown, safeLinks);
-  if ([docKey hasPrefix:kT3SoftBreaksKeyMarker] || [docKey hasPrefix:kT3LiteralMathKeyMarker] ||
+  if ([docKey hasPrefix:kAterusSoftBreaksKeyMarker] || [docKey hasPrefix:kAterusLiteralMathKeyMarker] ||
       [style.renderedSegments objectForKey:docKey] != nil || [style hasWarmEntryForKey:docKey]) {
     return;
   }

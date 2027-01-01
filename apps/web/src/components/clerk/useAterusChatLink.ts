@@ -7,9 +7,9 @@ import { type M, msg, useMessages } from "gt-react";
 import { useState } from "react";
 
 import {
-  createManagedRelayT3ChatLinkRequestCommand,
-  unlinkManagedRelayT3ChatCommand,
-  useManagedRelayT3ChatLink,
+  createManagedRelayAterusChatLinkRequestCommand,
+  unlinkManagedRelayAterusChatCommand,
+  useManagedRelayAterusChatLink,
 } from "../../cloud/managedRelayState";
 import { readLocalApi } from "../../localApi";
 import { useAtomCommand } from "../../state/use-atom-command";
@@ -33,13 +33,15 @@ function reportFailure(title: string, cause: unknown, m: M) {
 }
 
 /** Starts and removes the Aterus Chat link that raises the Aterus Connect tunnel cap. */
-export function useT3ChatLink() {
+export function useAterusChatLink() {
   const m = useMessages();
-  const linkState = useManagedRelayT3ChatLink();
-  const createLinkRequest = useAtomCommand(createManagedRelayT3ChatLinkRequestCommand, {
+  const linkState = useManagedRelayAterusChatLink();
+  const createLinkRequest = useAtomCommand(createManagedRelayAterusChatLinkRequestCommand, {
     reportFailure: false,
   });
-  const unlinkCommand = useAtomCommand(unlinkManagedRelayT3ChatCommand, { reportFailure: false });
+  const unlinkCommand = useAtomCommand(unlinkManagedRelayAterusChatCommand, {
+    reportFailure: false,
+  });
   const [pending, setPending] = useState<"link" | "unlink" | null>(null);
   // Kept so a blocked popup still leaves the user a link to open.
   const [linkUrl, setLinkUrl] = useState<string | null>(null);

@@ -12,7 +12,7 @@
     "AterusHighlights": {
       "all": {
         "language": "c++",
-        "implementationClassName": "HybridT3Highlights"
+        "implementationClassName": "HybridAterusHighlights"
       }
     }
   },

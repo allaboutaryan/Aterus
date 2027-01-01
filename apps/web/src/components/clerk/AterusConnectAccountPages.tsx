@@ -34,7 +34,7 @@ export type AterusConnectAccountPageUrl = (typeof ATERUS_CONNECT_ACCOUNT_PAGES)[
 type PortalTargets = Readonly<Record<string, HTMLDivElement | undefined>>;
 
 /** Keep portals rendered while the modal can open; Clerk owns the custom-page DOM nodes. */
-export function useT3ConnectAccountPage(): {
+export function useAterusConnectAccountPage(): {
   readonly open: ((page?: AterusConnectAccountPageUrl) => void) | null;
   readonly portals: ReactNode;
 } {

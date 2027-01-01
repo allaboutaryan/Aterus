@@ -112,7 +112,7 @@ export interface DesktopBackendStartConfig extends BackendProcessContext {
   };
   readonly runningDistro?: string;
   readonly wslRuntimeId?: string;
-  readonly wslT3Home?: string | null;
+  readonly wslAterusHome?: string | null;
 }
 
 export interface PreflightFailure {
@@ -291,7 +291,7 @@ export interface BackendInstanceSpec {
   readonly onPreflightFailed?: (failure: PreflightFailure) => Effect.Effect<boolean>;
   /** Receives the refused run's WSL fields: a WSL backend's home is the distro's, not the desktop's. */
   readonly onStateDirOwned?: (
-    run: Pick<DesktopBackendStartConfig, "runningDistro" | "wslT3Home">,
+    run: Pick<DesktopBackendStartConfig, "runningDistro" | "wslAterusHome">,
   ) => Effect.Effect<void>;
   /** Reports refusals immediately, as well as repeated crashes and readiness timeouts. */
   readonly onStartupFailure?: (failure: BackendStartupFailure) => Effect.Effect<void>;
@@ -1198,7 +1198,7 @@ export const makeBackendInstance = Effect.fn("makeBackendInstance")(function* (
                 yield* wslEnvironment.pruneRuntimes(
                   config.value.runningDistro,
                   config.value.wslRuntimeId,
-                  config.value.wslT3Home ?? null,
+                  config.value.wslAterusHome ?? null,
                 );
               }
             }),

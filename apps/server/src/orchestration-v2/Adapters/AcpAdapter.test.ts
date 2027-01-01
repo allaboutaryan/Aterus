@@ -3114,7 +3114,7 @@ describe("AcpAdapter", () => {
               prompt,
               state: {
                 interactionMode: "default",
-                hasT3Mcp: false,
+                hasAterusMcp: false,
                 hasDeviceTools: false,
                 hasBrowserTools: false,
               },
@@ -3140,7 +3140,7 @@ describe("AcpAdapter", () => {
     Effect.gen(function* () {
       const state = {
         interactionMode: "default",
-        hasT3Mcp: false,
+        hasAterusMcp: false,
         hasDeviceTools: false,
         hasBrowserTools: false,
       } as const;

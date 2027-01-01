@@ -1029,33 +1029,33 @@ export const RelayOkResponse = Schema.Struct({
 });
 export type RelayOkResponse = typeof RelayOkResponse.Type;
 
-export const RelayT3ChatPlan = Schema.Literals(["free", "pro", "premier"]);
-export type RelayT3ChatPlan = typeof RelayT3ChatPlan.Type;
+export const RelayAterusChatPlan = Schema.Literals(["free", "pro", "premier"]);
+export type RelayAterusChatPlan = typeof RelayAterusChatPlan.Type;
 
 export const DEFAULT_MANAGED_TUNNEL_LIMIT = 3;
 
 // A linked paid Aterus Chat plan raises the default managed tunnel cap.
-export const AterusCHAT_PLAN_TUNNEL_LIMITS = { pro: 10, premier: 100 } as const;
+export const ATERUS_CHAT_PLAN_TUNNEL_LIMITS = { pro: 10, premier: 100 } as const;
 
-export const RelayT3ChatLink = Schema.Struct({
+export const RelayAterusChatLink = Schema.Struct({
   email: Schema.String,
-  plan: RelayT3ChatPlan,
+  plan: RelayAterusChatPlan,
 });
-export type RelayT3ChatLink = typeof RelayT3ChatLink.Type;
+export type RelayAterusChatLink = typeof RelayAterusChatLink.Type;
 
-export const RelayT3ChatLinkResponse = Schema.Struct({
+export const RelayAterusChatLinkResponse = Schema.Struct({
   // False when this relay has no Aterus Chat secret, so clients hide the feature.
   available: Schema.Boolean,
-  link: Schema.NullOr(RelayT3ChatLink),
+  link: Schema.NullOr(RelayAterusChatLink),
   // A manual cap that replaces the plan's; Aterus Chat upgrades do not raise it.
   maxTunnelsOverride: Schema.optionalKey(Schema.Number),
 });
-export type RelayT3ChatLinkResponse = typeof RelayT3ChatLinkResponse.Type;
+export type RelayAterusChatLinkResponse = typeof RelayAterusChatLinkResponse.Type;
 
-export const RelayT3ChatLinkRequestResponse = Schema.Struct({
+export const RelayAterusChatLinkRequestResponse = Schema.Struct({
   url: TrimmedNonEmptyString,
 });
-export type RelayT3ChatLinkRequestResponse = typeof RelayT3ChatLinkRequestResponse.Type;
+export type RelayAterusChatLinkRequestResponse = typeof RelayAterusChatLinkRequestResponse.Type;
 
 export const RelayPublishResponse = Schema.Struct({
   ok: Schema.Boolean,
@@ -1266,17 +1266,17 @@ const RelayClientGroup = HttpApiGroup.make("client")
       success: RelayHostRequest,
       error: RelayHostRequestErrors,
     }).annotate(OpenApi.Summary, "Reject a host request"),
-    HttpApiEndpoint.get("getT3ChatLink", "/v1/client/t3chat-link", {
+    HttpApiEndpoint.get("getAterusChatLink", "/v1/client/t3chat-link", {
       headers: RelayBearerRequestHeaders,
-      success: RelayT3ChatLinkResponse,
+      success: RelayAterusChatLinkResponse,
       error: RelayAuthAndInternalErrors,
     }).annotate(OpenApi.Summary, "Get the linked Aterus Chat account"),
-    HttpApiEndpoint.post("createT3ChatLinkRequest", "/v1/client/t3chat-link-requests", {
+    HttpApiEndpoint.post("createAterusChatLinkRequest", "/v1/client/t3chat-link-requests", {
       headers: RelayBearerRequestHeaders,
-      success: RelayT3ChatLinkRequestResponse,
+      success: RelayAterusChatLinkRequestResponse,
       error: RelayAuthAndInternalErrors,
     }).annotate(OpenApi.Summary, "Start linking a Aterus Chat account"),
-    HttpApiEndpoint.delete("unlinkT3Chat", "/v1/client/t3chat-link", {
+    HttpApiEndpoint.delete("unlinkAterusChat", "/v1/client/t3chat-link", {
       headers: RelayBearerRequestHeaders,
       success: RelayOkResponse,
       error: RelayAuthAndInternalErrors,

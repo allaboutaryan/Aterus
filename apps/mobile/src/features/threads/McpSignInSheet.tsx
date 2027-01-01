@@ -8,7 +8,7 @@ import type {
 } from "@aterus/contracts/baseSchemas";
 import { errorDisplayMessage } from "@aterus/client-runtime/errors";
 import { writeAgentMcpServerOff } from "@aterus/client-runtime/state/server";
-import { isT3McpServer } from "@aterus/shared/agentTools";
+import { isAterusMcpServer } from "@aterus/shared/agentTools";
 import {
   type AtomCommandResult,
   isAtomCommandInterrupted,
@@ -85,7 +85,7 @@ export function McpSignInSheet(props: {
   // A server Aterus gives agents is switched in Settings; the agent's own one is turned off.
   // Codex config overrides split keys on every dot, so a dotted name cannot be turned off there.
   const ownServer =
-    !gateway && settings != null && !isT3McpServer(settings, server) && !server.includes(".");
+    !gateway && settings != null && !isAterusMcpServer(settings, server) && !server.includes(".");
   const updateSettings = useAtomCommand(serverEnvironment.updateSettings, {
     label: "stop MCP sign-in notices",
     reportFailure: false,

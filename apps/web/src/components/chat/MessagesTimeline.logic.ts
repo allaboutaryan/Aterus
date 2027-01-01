@@ -84,7 +84,7 @@ import type { WorktreeSetupSnapshot } from "@aterus/contracts/worktreeSetup";
 import type { ThreadRunSummary } from "@aterus/client-runtime/state/shell";
 import type { ThreadHistoryGapSeam } from "@aterus/client-runtime/state/threads";
 import type { ToolCallVisibility } from "@aterus/contracts/settings";
-import { resolveT3McpToolDefinition } from "@aterus/shared/aterusMcpToolPresentation";
+import { resolveAterusMcpToolDefinition } from "@aterus/shared/aterusMcpToolPresentation";
 import { compactDynamicToolOutput } from "@aterus/shared/toolOutput";
 import { htmlRenderReferencesEqual, type HtmlRenderReference } from "@aterus/shared/htmlRender";
 import { mcpAppReferencesEqual, type McpAppReference } from "@aterus/shared/mcpApp";
@@ -1748,7 +1748,7 @@ function withoutSubagentDelegationRows(entries: ReadonlyArray<TimelineEntry>) {
       item?.type !== "dynamic_tool" ||
       item.runId === null ||
       (item.status !== "running" && item.status !== "completed") ||
-      resolveT3McpToolDefinition(item.toolName)?.summaryAction !== "delegate"
+      resolveAterusMcpToolDefinition(item.toolName)?.summaryAction !== "delegate"
     )
       return true;
     const output = compactDynamicToolOutput(item.output);

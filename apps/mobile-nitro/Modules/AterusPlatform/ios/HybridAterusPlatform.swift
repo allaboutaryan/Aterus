@@ -10,7 +10,7 @@ internal import StoreKit
 internal import UIKit
 internal import UserNotifications
 
-final class HybridT3Platform: HybridT3PlatformSpec {
+final class HybridAterusPlatform: HybridAterusPlatformSpec {
   private static let launchLog = OSLog(subsystem: "com.aterus.nitrotrial", category: .pointsOfInterest)
 
   func markStartupPhase(phase: String) throws {
@@ -545,7 +545,7 @@ private final class UploadProgress: NSObject, URLSessionTaskDelegate, @unchecked
   }
 }
 
-/// App lifecycle and network path, observed once for the process; HybridT3Platform instances read it.
+/// App lifecycle and network path, observed once for the process; HybridAterusPlatform instances read it.
 private final class DeviceSignals: @unchecked Sendable {
   static let shared = DeviceSignals()
 

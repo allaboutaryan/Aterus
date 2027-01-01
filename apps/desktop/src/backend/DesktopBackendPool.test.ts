@@ -399,7 +399,11 @@ describe("DesktopBackendPool", () => {
       }).pipe(
         Effect.provide(
           layerPool(Ref.makeUnsafe("WSL (Ubuntu)"), {
-            config: { ...runningConfig, runningDistro: "Ubuntu", wslT3Home: "/home/me/.aterus" },
+            config: {
+              ...runningConfig,
+              runningDistro: "Ubuntu",
+              wslAterusHome: "/home/me/.aterus",
+            },
             fileSystem: {
               exists: () => Effect.succeed(true),
               readFileString: (path) => Effect.die(`read the desktop home's ${path}`),

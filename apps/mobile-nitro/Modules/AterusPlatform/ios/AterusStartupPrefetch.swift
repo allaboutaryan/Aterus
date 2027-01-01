@@ -15,7 +15,7 @@ enum AterusStartupNetwork {
 }
 
 /// Holds a pre-connected direct bearer WebSocket started immediately after descriptor verification
-/// in `AterusStartupPrefetch`, with race-free handoff into `HybridT3WebSocket`.
+/// in `AterusStartupPrefetch`, with race-free handoff into `HybridAterusWebSocket`.
 final class AterusPreconnectedWebSocket: @unchecked Sendable {
   let task: URLSessionWebSocketTask
   let authorization: String
@@ -24,7 +24,7 @@ final class AterusPreconnectedWebSocket: @unchecked Sendable {
   private var isOpened = false
   private var isCompleted = false
   private var completedError: Error?
-  private weak var owner: HybridT3WebSocket?
+  private weak var owner: HybridAterusWebSocket?
   private var timeoutWorkItem: DispatchWorkItem?
   private static let launchLog = OSLog(subsystem: "com.aterus.nitrotrial", category: .pointsOfInterest)
 
@@ -53,7 +53,7 @@ final class AterusPreconnectedWebSocket: @unchecked Sendable {
     self.task.resume()
   }
 
-  func attach(owner: HybridT3WebSocket) -> (opened: Bool, completed: Bool, error: Error?)? {
+  func attach(owner: HybridAterusWebSocket) -> (opened: Bool, completed: Bool, error: Error?)? {
     return lock.withLock {
       guard self.owner == nil, !self.isCompleted else { return nil }
       self.timeoutWorkItem?.cancel()
@@ -65,7 +65,7 @@ final class AterusPreconnectedWebSocket: @unchecked Sendable {
 
   fileprivate func handleOpen() {
     os_signpost(.event, log: Self.launchLog, name: "Startup phase", "%{public}@", "Native WebSocket preconnect opened")
-    let attached: HybridT3WebSocket? = lock.withLock {
+    let attached: HybridAterusWebSocket? = lock.withLock {
       guard !isCompleted else { return nil }
       isOpened = true
       return owner
@@ -74,7 +74,7 @@ final class AterusPreconnectedWebSocket: @unchecked Sendable {
   }
 
   fileprivate func handleComplete(error: Error?) {
-    let attached: HybridT3WebSocket? = lock.withLock {
+    let attached: HybridAterusWebSocket? = lock.withLock {
       guard !isCompleted else { return nil }
       isCompleted = true
       completedError = error

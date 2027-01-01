@@ -258,7 +258,7 @@ export const make = Effect.gen(function* () {
         appImagePath,
         executablePath: process.execPath,
         pid: process.pid,
-        aterusHome: Option.map(environment.configuredT3Home, environment.path.resolve),
+        aterusHome: Option.map(environment.configuredAterusHome, environment.path.resolve),
       });
       const currentScript = yield* fileSystem
         .readFileString(appImageHandlerPath)

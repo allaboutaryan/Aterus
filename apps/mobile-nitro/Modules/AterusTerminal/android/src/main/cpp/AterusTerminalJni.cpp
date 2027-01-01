@@ -10,7 +10,7 @@
 
 namespace {
 
-constexpr uint32_t kSnapshotMagic = 0x54563354;  // "AterusVT" in little endian.
+constexpr uint32_t kSnapshotMagic = 0x54563354;  // "T3VT" in little endian: the snapshot magic is kept for compatibility.
 constexpr uint16_t kSnapshotVersion = 1;
 // Match Ghostty's default scrollback-limit.
 constexpr size_t kMaxScrollbackBytes = 10'000'000;

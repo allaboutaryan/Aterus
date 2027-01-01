@@ -70,11 +70,14 @@ import * as ToolFailures from "./ToolFailures.ts";
 import * as McpWebhookTransport from "./McpWebhookTransport.ts";
 import { HTML_RENDER_TOOL_NAME } from "@aterus/shared/htmlRender";
 import {
-  compactT3McpToolOutput,
+  compactAterusMcpToolOutput,
   MAX_TOOL_OUTPUT_IMAGE_BASE64_LENGTH,
   MAX_TOOL_OUTPUT_IMAGES,
 } from "@aterus/shared/toolOutput";
-import { resolveT3McpToolId, type AterusMcpToolId } from "@aterus/shared/aterusMcpToolPresentation";
+import {
+  resolveAterusMcpToolId,
+  type AterusMcpToolId,
+} from "@aterus/shared/aterusMcpToolPresentation";
 import * as McpProviderSessions from "@aterus/provider-core/server/McpProviderSessions";
 import {
   CODEX_DIRECT_ONLY_T3_TOOL_SET,
@@ -1459,13 +1462,13 @@ const withToolResultCapture = Effect.fn("McpHttpServer.withToolResultCapture")(f
                 }
                 const screenshot =
                   exit._tag === "Success" &&
-                  SCREENSHOT_TOOLS.has(resolveT3McpToolId(toolName) ?? toolName) &&
+                  SCREENSHOT_TOOLS.has(resolveAterusMcpToolId(toolName) ?? toolName) &&
                   (yield* mcpSessions.value.areToolResultImagesRecovered(thread.providerInstanceId))
                     ? screenshotToolOutput(exit.value)
                     : undefined;
                 const output =
                   exit._tag === "Success"
-                    ? (screenshot ?? compactT3McpToolOutput(toolName, exit.value))
+                    ? (screenshot ?? compactAterusMcpToolOutput(toolName, exit.value))
                     : { isError: true };
                 if (output === undefined) return;
                 yield* mcpSessions.value.recordToolResult(
@@ -1620,7 +1623,7 @@ export const toolkitRegistration = <Tools extends Record<string, Tool.Any>, EX, 
 /** A served tool without work-log copy in `ATERUS_MCP_TOOLS` fails to compile here. */
 type RequirePresentation<Tools> = [Exclude<keyof Tools & string, AterusMcpToolId>] extends [never]
   ? unknown
-  : { readonly missingT3McpToolPresentation: Exclude<keyof Tools & string, AterusMcpToolId> };
+  : { readonly missingAterusMcpToolPresentation: Exclude<keyof Tools & string, AterusMcpToolId> };
 
 /** Registers one of Aterus's own toolkits. */
 const servedToolkitRegistration = <Tools extends Record<string, Tool.Any>, EX, RX>(

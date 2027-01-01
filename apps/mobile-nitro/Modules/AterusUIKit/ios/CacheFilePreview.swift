@@ -3,7 +3,7 @@ internal import NitroModules
 internal import QuickLook
 internal import UIKit
 
-extension HybridT3UIKit {
+extension HybridAterusUIKit {
   func previewCacheFiles(paths: [String], names: [String], index: Double) throws {
     DispatchQueue.main.async {
       CacheFilePreview.present(paths: paths, names: names, index: Int(index))

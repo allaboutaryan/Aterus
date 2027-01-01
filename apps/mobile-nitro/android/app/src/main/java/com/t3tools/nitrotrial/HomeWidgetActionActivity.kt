@@ -5,7 +5,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
-import com.margelo.nitro.app.t3platform.HybridT3Platform
+import com.margelo.nitro.app.t3platform.HybridAterusPlatform
 import org.json.JSONObject
 
 /**
@@ -15,7 +15,7 @@ import org.json.JSONObject
 class HomeWidgetActionActivity : Activity() {
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
-    intent.getStringExtra(EXTRA_REQUEST)?.let(HybridT3Platform::handleWidgetAction)
+    intent.getStringExtra(EXTRA_REQUEST)?.let(HybridAterusPlatform::handleWidgetAction)
     startActivity(
       Intent(this, MainActivity::class.java)
         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT),

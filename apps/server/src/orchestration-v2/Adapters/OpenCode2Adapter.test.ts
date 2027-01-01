@@ -141,7 +141,7 @@ const automationRules = [
 // Only a server Aterus started lacks the desktop window OpenCode's browser tools need.
 const browserRule = rule("browser", "*", "deny");
 const mcpRules = [...externalMcpRules, browserRule, ...automationRules];
-const externalT3Rules = [rule("*", "*", "allow"), ...externalMcpRules];
+const externalAterusRules = [rule("*", "*", "allow"), ...externalMcpRules];
 const aterusRules = [rule("*", "*", "allow"), ...mcpRules];
 const buildPaths = [
   rule("external_directory", "/home/.local/share/opencode/tool-output/*", "allow"),
@@ -527,7 +527,7 @@ const openResumed = Effect.fn("openResumed")(function* (
       ...reqData(
         "session.get",
         { sessionID: SESSION },
-        sessionInfo({ permissions: opts?.external ? externalT3Rules : aterusRules }),
+        sessionInfo({ permissions: opts?.external ? externalAterusRules : aterusRules }),
       ),
       ...openRequests(),
       ...(opts?.external ? [] : activeSeq()),
@@ -4012,7 +4012,7 @@ it.layer(testLayer)("OpenCode2 adapter", (it) => {
         req("session.update", {
           sessionID: SESSION,
           permissions: [
-            ...externalT3Rules,
+            ...externalAterusRules,
             ...[
               ...servers.map((s) => rule(`${uMcp(s)}_*`, "*", "allow")),
               ...stale.map((s) => rule(`${uMcp(s)}_*`, "*", "deny")),
@@ -4039,7 +4039,7 @@ it.layer(testLayer)("OpenCode2 adapter", (it) => {
           ...reqData(
             "session.get",
             { sessionID: SESSION },
-            sessionInfo({ permissions: externalT3Rules }),
+            sessionInfo({ permissions: externalAterusRules }),
           ),
           ...openRequests(),
           ...rulesOut(["docs", "docs_wiki"], ["grill-me"]),
@@ -4121,13 +4121,13 @@ it.layer(testLayer)("OpenCode2 adapter", (it) => {
             ...reqData(
               "session.get",
               { sessionID: SESSION },
-              sessionInfo({ permissions: externalT3Rules }),
+              sessionInfo({ permissions: externalAterusRules }),
             ),
             ...openRequests(),
             ...req("session.update", {
               sessionID: SESSION,
               permissions: [
-                ...externalT3Rules,
+                ...externalAterusRules,
                 ...servers
                   .map((s) => rule(`${uMcp(s)}_*`, "*", "allow"))
                   .toSorted((x, y) => x.action.length - y.action.length),

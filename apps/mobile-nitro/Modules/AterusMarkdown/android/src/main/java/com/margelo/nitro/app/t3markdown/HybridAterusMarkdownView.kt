@@ -71,11 +71,11 @@ import okhttp3.Request
 import org.json.JSONArray
 import org.json.JSONObject
 
-class HybridT3MarkdownView
+class HybridAterusMarkdownView
 private constructor(
   private val container: MarkdownContainerView,
   override val nativeState: ViewState,
-) : HybridT3MarkdownViewSpec(), NativeView, ViewOperations by nativeState {
+) : HybridAterusMarkdownViewSpec(), NativeView, ViewOperations by nativeState {
   private var dirty = false
   private var showsPlaceholder = false
   @Volatile private var pendingMath: RenderedDocument? = null
@@ -356,7 +356,7 @@ private constructor(
     container.callbacks.onTaskClick = { index, checked, text -> toggleTask(index, checked, text) }
   }
 
-  companion object : HybridT3MarkdownViewSpec.Companion {
+  companion object : HybridAterusMarkdownViewSpec.Companion {
     private val mainHandler = Handler(Looper.getMainLooper())
     private const val LOG_TAG = "AterusMarkdown"
     private val EMPTY_DOCUMENT = RenderedDocument(emptyList(), false, emptyMap())
@@ -378,7 +378,7 @@ private constructor(
       }
     }
 
-    override fun constructor(): HybridT3MarkdownView {
+    override fun constructor(): HybridAterusMarkdownView {
       val container = MarkdownContainerView(AndroidHost.context)
       val measure = LayoutNode.Measure { width, widthMode, _, _ ->
         if (!Log.isLoggable(LOG_TAG, Log.DEBUG)) {
@@ -391,7 +391,7 @@ private constructor(
           packed
         }
       }
-      return HybridT3MarkdownView(container, ViewState(container, measure))
+      return HybridAterusMarkdownView(container, ViewState(container, measure))
     }
 
     private fun cacheKey(

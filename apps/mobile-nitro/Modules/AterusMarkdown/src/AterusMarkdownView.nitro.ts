@@ -4,8 +4,8 @@ import type { View } from "nitro-ui-renderer/hybrids";
 export * from "#nitro/AterusMarkdownView";
 
 /** Markdown rendered by the enriched-markdown fork's native renderer, sized to its content. */
-@iOS({ language: "swift", implementation: { className: "HybridT3MarkdownView" } })
-@Android({ language: "kotlin", implementation: { className: "HybridT3MarkdownView" } })
+@iOS({ language: "swift", implementation: { className: "HybridAterusMarkdownView" } })
+@Android({ language: "kotlin", implementation: { className: "HybridAterusMarkdownView" } })
 export declare class AterusMarkdownView extends View {
   public constructor();
   markdown: string;

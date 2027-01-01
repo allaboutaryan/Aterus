@@ -53,11 +53,11 @@ import {
 } from "./presentation.ts";
 import type { ToolCallVisibility } from "@aterus/contracts/settings";
 import {
-  resolveT3McpToolDefinition,
+  resolveAterusMcpToolDefinition,
   type AterusMcpToolLogo,
   type AterusMcpToolPresentation,
 } from "@aterus/shared/aterusMcpToolPresentation";
-import { resolveT3McpToolPresentation } from "@aterus/shared/aterusMcpToolPresentationCopy";
+import { resolveAterusMcpToolPresentation } from "@aterus/shared/aterusMcpToolPresentationCopy";
 import {
   type EnvironmentId,
   type MessageId,
@@ -731,8 +731,8 @@ function itemToolPresentation(
     return null;
   }
   return (
-    resolveT3McpToolPresentation(item.toolName, item.input, resolve) ??
-    resolveT3McpToolPresentation(item.title, item.input, resolve)
+    resolveAterusMcpToolPresentation(item.toolName, item.input, resolve) ??
+    resolveAterusMcpToolPresentation(item.title, item.input, resolve)
   );
 }
 
@@ -1302,7 +1302,7 @@ function groupAdjacentActivities(
         item.type === "dynamic_tool" &&
         item.runId !== null &&
         (item.status === "running" || item.status === "completed") &&
-        resolveT3McpToolDefinition(item.toolName)?.summaryAction === "delegate" &&
+        resolveAterusMcpToolDefinition(item.toolName)?.summaryAction === "delegate" &&
         !workEntryDisplayIndicatesToolFailure(entry.activity.workEntry)
       ) {
         const output = compactDynamicToolOutput(item.output);

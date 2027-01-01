@@ -9,7 +9,7 @@ set(ATERUS_HIGHLIGHTS_ROOT "${CMAKE_SOURCE_DIR}/..")
 add_library(
   t3highlights SHARED
   src/main/cpp/cpp-adapter.cpp
-  "${ATERUS_HIGHLIGHTS_ROOT}/cpp/HybridT3Highlights.cpp"
+  "${ATERUS_HIGHLIGHTS_ROOT}/cpp/HybridAterusHighlights.cpp"
   "${ATERUS_HIGHLIGHTS_ROOT}/cpp/Utf16ToUtf8.cpp"
   "${ATERUS_HIGHLIGHTS_ROOT}/cpp/t3_highlights.c"
   "${ATERUS_HIGHLIGHTS_ROOT}/Vendor/highlights/highlights.c"

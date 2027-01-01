@@ -14,10 +14,10 @@ import okhttp3.WebSocketListener
 import okio.ByteString
 import okio.ByteString.Companion.toByteString
 
-class HybridT3WebSocket private constructor(
+class HybridAterusWebSocket private constructor(
   url: String,
   headers: Map<String, String>,
-) : HybridT3WebSocketSpec() {
+) : HybridAterusWebSocketSpec() {
   private val lock = Any()
   private var isOpened = false
   private var isClosed = false
@@ -220,7 +220,7 @@ class HybridT3WebSocket private constructor(
     closeListener?.callAndForget()
   }
 
-  companion object : HybridT3WebSocketSpec.Companion {
+  companion object : HybridAterusWebSocketSpec.Companion {
     private const val MAX_PENDING_MESSAGES = 64
     private const val MAX_PENDING_BYTES = 1_048_576
 
@@ -230,6 +230,6 @@ class HybridT3WebSocket private constructor(
       .build()
 
     override fun constructor(url: String, headers: Map<String, String>) =
-      HybridT3WebSocket(url, headers)
+      HybridAterusWebSocket(url, headers)
   }
 }

@@ -10,7 +10,7 @@ import {
   RelayMobileClientId,
   RelayMobileRegistrationScope,
   type RelayPublicClientId,
-  type RelayT3ChatLink,
+  type RelayAterusChatLink,
 } from "@aterus/contracts/relay";
 import { hostKeyThumbprint } from "@aterus/shared/hostRequest";
 import * as Clock from "effect/Clock";
@@ -690,7 +690,7 @@ export const User = {
       }),
     ),
 
-  createT3ChatLinkUrl: (user: Runner.UserRef): Runner.StoryStep =>
+  createAterusChatLinkUrl: (user: Runner.UserRef): Runner.StoryStep =>
     step("user", `${user.userId} creates Aterus Chat link URL`, (state) =>
       Effect.gen(function* () {
         const identity = state.ensureUser(user);
@@ -700,7 +700,7 @@ export const User = {
       }),
     ),
 
-  getT3ChatLink: (user: Runner.UserRef): Runner.StoryStep =>
+  getAterusChatLink: (user: Runner.UserRef): Runner.StoryStep =>
     step("user", `${user.userId} reads Aterus Chat link`, (state) =>
       Effect.gen(function* () {
         const identity = state.ensureUser(user);
@@ -710,7 +710,7 @@ export const User = {
       }),
     ),
 
-  unlinkT3Chat: (user: Runner.UserRef): Runner.StoryStep =>
+  unlinkAterusChat: (user: Runner.UserRef): Runner.StoryStep =>
     step("user", `${user.userId} unlinks Aterus Chat`, (state) =>
       Effect.gen(function* () {
         const identity = state.ensureUser(user);
@@ -1374,7 +1374,7 @@ export const Cloudflare = {
 };
 
 export const External = {
-  setT3ChatLink: (user: Runner.UserRef, link: RelayT3ChatLink | null): Runner.StoryStep =>
+  setAterusChatLink: (user: Runner.UserRef, link: RelayAterusChatLink | null): Runner.StoryStep =>
     step("external", `set Aterus Chat link for ${user.userId}`, (state) =>
       Effect.sync(() => {
         state.ctx.http.aterusChatLinks.set(user.userId, link);

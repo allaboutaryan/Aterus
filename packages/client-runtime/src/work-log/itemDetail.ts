@@ -20,7 +20,7 @@ import {
   toolOutputImageBlocks,
   toolOutputImages,
 } from "@aterus/shared/toolOutput";
-import { resolveT3McpToolId } from "@aterus/shared/aterusMcpToolPresentation";
+import { resolveAterusMcpToolId } from "@aterus/shared/aterusMcpToolPresentation";
 import { replaceThreadLinks, threadLinkCandidates } from "@aterus/shared/threadLinks";
 import * as DateTime from "effect/DateTime";
 
@@ -30,7 +30,7 @@ export function threadReadTarget(
   item: OrchestrationV2TurnItem | undefined,
   sourceEnvironmentId: EnvironmentId,
 ) {
-  if (item?.type !== "dynamic_tool" || resolveT3McpToolId(item.toolName) !== "t3_thread_read") {
+  if (item?.type !== "dynamic_tool" || resolveAterusMcpToolId(item.toolName) !== "t3_thread_read") {
     return null;
   }
   const input = isRecord(item.input) ? item.input : undefined;
@@ -80,7 +80,7 @@ export function threadActionReference(
   sourceEnvironmentId: EnvironmentId,
 ): OrchestrationV2ThreadReference | null {
   if (item?.type !== "dynamic_tool" || item.status !== "completed") return null;
-  const tool = resolveT3McpToolId(item.toolName) ?? "";
+  const tool = resolveAterusMcpToolId(item.toolName) ?? "";
   if (!THREAD_ACTION_TOOLS.has(tool)) return null;
   const output = compactDynamicToolOutput(item.output, item.toolName);
   if (output?.isError || output?.threadId === undefined) return null;

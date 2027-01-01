@@ -9,8 +9,8 @@ export interface ClerkUser {
 }
 
 /** Clerk sign-in through clerk-ios. Every method except `configure` needs `configure` first. */
-@iOS({ language: "swift", implementation: { className: "HybridT3Clerk" } })
-@Android({ language: "kotlin", implementation: { className: "HybridT3Clerk" } })
+@iOS({ language: "swift", implementation: { className: "HybridAterusClerk" } })
+@Android({ language: "kotlin", implementation: { className: "HybridAterusClerk" } })
 export declare class AterusClerk extends HybridObject {
   public constructor();
 

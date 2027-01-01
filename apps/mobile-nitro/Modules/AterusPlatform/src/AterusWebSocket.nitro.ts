@@ -3,8 +3,8 @@ import { Android, iOS, type HybridObject } from "nitro-core";
 export * from "#nitro/AterusWebSocket";
 
 /** Native WebSocket supporting custom HTTP handshake headers (e.g. Authorization: Bearer). */
-@iOS({ language: "swift", implementation: { className: "HybridT3WebSocket" } })
-@Android({ language: "kotlin", implementation: { className: "HybridT3WebSocket" } })
+@iOS({ language: "swift", implementation: { className: "HybridAterusWebSocket" } })
+@Android({ language: "kotlin", implementation: { className: "HybridAterusWebSocket" } })
 export declare class AterusWebSocket extends HybridObject {
   public constructor(url: string, headers: Record<string, string>);
 

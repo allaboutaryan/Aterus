@@ -14,7 +14,7 @@
 # ```
 
 # Define a flag to check if we are building properly
-add_definitions(-DBUILDING_T3HIGHLIGHTS_WITH_GENERATED_CMAKE_PROJECT)
+add_definitions(-DBUILDING_AterusHIGHLIGHTS_WITH_GENERATED_CMAKE_PROJECT)
 
 # Enable Raw Props parsing in react-native (for Nitro Views)
 add_definitions(-DRN_SERIALIZABLE_STATE)
@@ -33,7 +33,7 @@ target_sources(
   # Autolinking Setup
   ../nitrogen/generated/android/t3highlightsOnLoad.cpp
   # Shared Nitrogen C++ sources
-  ../nitrogen/generated/shared/c++/HybridT3HighlightsSpec.cpp
+  ../nitrogen/generated/shared/c++/HybridAterusHighlightsSpec.cpp
   # Android-specific Nitrogen C++ sources
   
 )

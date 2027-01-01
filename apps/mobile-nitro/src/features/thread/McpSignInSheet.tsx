@@ -16,7 +16,7 @@ import type {
 } from "@aterus/contracts/baseSchemas";
 import type { OrchestrationV2TurnItem } from "@aterus/contracts/orchestrationV2";
 import type { ServerSettings } from "@aterus/contracts/settings";
-import { isAgentMcpServerOff, isT3McpServer } from "@aterus/shared/agentTools";
+import { isAgentMcpServerOff, isAterusMcpServer } from "@aterus/shared/agentTools";
 import { AterusUIKit } from "app-t3uikit";
 import * as DateTime from "effect/DateTime";
 import { msg } from "gt-i18n";
@@ -159,7 +159,7 @@ function McpSignIn(props: {
   const ownServer =
     !gateway &&
     settings != null &&
-    !isT3McpServer(settings, props.target.server) &&
+    !isAterusMcpServer(settings, props.target.server) &&
     !props.target.server.includes(".");
   const [url, setUrl] = useState<string | null>(null);
   const callbackUrl = useRef("");

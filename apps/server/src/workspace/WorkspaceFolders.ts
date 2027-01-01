@@ -16,7 +16,7 @@ import { expandHomePath } from "@aterus/provider-core/server/pathExpansion";
 import * as HostProcess from "@aterus/shared/HostProcess";
 import { isWindowsAbsolutePath } from "@aterus/shared/path";
 import { fromLenientJson } from "@aterus/shared/schemaJson";
-import { parseT3ProjectFile } from "@aterus/shared/aterusProjectFile";
+import { parseAterusProjectFile } from "@aterus/shared/aterusProjectFile";
 import * as Cache from "effect/Cache";
 import * as Context from "effect/Context";
 import { directoryCandidateNames } from "@aterus/shared/directoryEntries";
@@ -493,7 +493,7 @@ export const discoverFolders = Effect.fn("WorkspaceFolders.discover")(function* 
   const { realPath, ownsHistory } = yield* folderProbes(declaredSubmodules);
   const root = path.resolve(expandHomePath(workspaceRoot.trim(), yield* HostProcess.HomeDirectory));
   const ignored = (
-    parseT3ProjectFile(
+    parseAterusProjectFile(
       yield* readRegularFile(path.join(root, ATERUS_PROJECT_FILE_NAME)).pipe(
         Effect.orElseSucceed(() => ""),
       ),

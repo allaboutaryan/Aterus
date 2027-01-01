@@ -8,8 +8,8 @@ export * from "#nitro/AterusTerminalView";
  * remote PTY output, a hidden text field for keyboard input, and a keyboard accessory bar. The
  * terminal shrinks above the keyboard itself. Give it a flex or fixed size.
  */
-@iOS({ language: "swift", implementation: { className: "HybridT3TerminalView" } })
-@Android({ language: "kotlin", implementation: { className: "HybridT3TerminalView" } })
+@iOS({ language: "swift", implementation: { className: "HybridAterusTerminalView" } })
+@Android({ language: "kotlin", implementation: { className: "HybridAterusTerminalView" } })
 export declare class AterusTerminalView extends View {
   public constructor();
   /** A new key recreates the surface. */

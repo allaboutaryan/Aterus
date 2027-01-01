@@ -6,7 +6,7 @@ internal import PhotosUI
 internal import UIKit
 internal import UniformTypeIdentifiers
 
-extension HybridT3UIKit {
+extension HybridAterusUIKit {
   func pickMedia(options: AttachmentPickerOptions) throws -> any Promise<AttachmentPickResult> {
     return .async {
       let picked = await AttachmentPicker.presentPhotos(options)

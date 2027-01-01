@@ -117,7 +117,7 @@ AterusSourceTextOutsideTapCoordinatorForWindow(UIWindow *window) {
   return coordinator;
 }
 
-@interface AterusSourceText () <RCTT3SourceTextViewProtocol, UITextViewDelegate,
+@interface AterusSourceText () <RCTAterusSourceTextViewProtocol, UITextViewDelegate,
                             AterusSourceTextOutsideTapTarget>
 @end
 

@@ -1,6 +1,6 @@
 import type { DpopFailureReason } from "@aterus/contracts/baseSchemas";
 import {
-  AterusCHAT_PLAN_TUNNEL_LIMITS,
+  ATERUS_CHAT_PLAN_TUNNEL_LIMITS,
   type RelayEnvironmentStatusResponse,
   type RelayProtectedError,
 } from "@aterus/contracts/relay";
@@ -87,9 +87,9 @@ export function relayProtectedErrorText(error: RelayProtectedError): MarkedText 
           ]
         : [msg`Relay cannot provision the managed endpoint (${{ reason: error.reason }}).`];
     case "RelayEnvironmentLinkLimitExceededError":
-      return error.maxTunnels < AterusCHAT_PLAN_TUNNEL_LIMITS.premier
+      return error.maxTunnels < ATERUS_CHAT_PLAN_TUNNEL_LIMITS.premier
         ? [
-            msg`Relay refused the link: this account already has its maximum of ${{ maxTunnels: error.maxTunnels }} managed tunnels. Unlink an environment, or link a paid Aterus Chat account in your Aterus Connect account settings on web or desktop. Pro raises the default limit to ${{ pro: AterusCHAT_PLAN_TUNNEL_LIMITS.pro }} and Premier to ${{ premier: AterusCHAT_PLAN_TUNNEL_LIMITS.premier }}.`,
+            msg`Relay refused the link: this account already has its maximum of ${{ maxTunnels: error.maxTunnels }} managed tunnels. Unlink an environment, or link a paid Aterus Chat account in your Aterus Connect account settings on web or desktop. Pro raises the default limit to ${{ pro: ATERUS_CHAT_PLAN_TUNNEL_LIMITS.pro }} and Premier to ${{ premier: ATERUS_CHAT_PLAN_TUNNEL_LIMITS.premier }}.`,
           ]
         : [
             msg`Relay refused the link: this account already has its maximum of ${{ maxTunnels: error.maxTunnels }} managed tunnels. Unlink an environment to free one up.`,
