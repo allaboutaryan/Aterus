@@ -213,9 +213,9 @@ describe("browse entry filtering", () => {
     filterFilesystemBrowseEntries(entries, query).visibleEntries.map((entry) => entry.name);
 
   it("matches substrings and subsequences, best match first", () => {
-    expect(names("code")).toEqual(["aterus", "Aterus-old", "my-aterus"]);
-    expect(names("t3c")).toEqual(["aterus", "Aterus-old", "my-aterus"]);
-    expect(names("tcd")).toEqual(["aterus", "Aterus-old", "my-aterus"]);
+    expect(names("erus")).toEqual(["aterus", "Aterus-old", "my-aterus"]);
+    expect(names("ater")).toEqual(["aterus", "Aterus-old", "my-aterus"]);
+    expect(names("trs")).toEqual(["aterus", "Aterus-old", "my-aterus"]);
     expect(names("xyz")).toEqual([]);
   });
 

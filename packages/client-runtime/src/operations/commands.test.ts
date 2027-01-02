@@ -918,7 +918,7 @@ describe("V2 environment commands", () => {
       const link = {
         host: "github.com",
         repository: "allaboutaryan/Aterus",
-        url: "https://github.com/pingdotgg/t3code/pull/7",
+        url: "https://github.com/allaboutaryan/Aterus/pull/7",
         source: "agent" as const,
         linkedAt: "2026-10-05T00:00:00.000Z",
         snapshot: null,

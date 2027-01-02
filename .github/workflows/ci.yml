@@ -946,10 +946,17 @@ jobs:
           curl -fsSL --retry 3 -o "$RUNNER_TEMP/detekt.zip" \
             "https://github.com/detekt/detekt/releases/download/v$DETEKT_VERSION/detekt-cli-$DETEKT_VERSION.zip"
           unzip -q "$RUNNER_TEMP/detekt.zip" -d "$RUNNER_TEMP/detekt"
-          ln -s "$(find "$RUNNER_TEMP/detekt" -type f -path '*/bin/detekt' | head -1)" "$tools/detekt"
+          detekt_bin="$(find "$RUNNER_TEMP/detekt" -type f -name detekt | head -1)"
+          if [ -z "$detekt_bin" ]; then
+            echo "detekt launcher not found in detekt-cli-$DETEKT_VERSION.zip:" >&2
+            find "$RUNNER_TEMP/detekt" | head -40 >&2
+            exit 1
+          fi
+          chmod +x "$detekt_bin"
           echo "$tools" >> "$GITHUB_PATH"
+          echo "$(dirname "$detekt_bin")" >> "$GITHUB_PATH"
           "$tools/ktlint" --version
-          "$tools/detekt" --version
+          "$detekt_bin" --version
 
       - name: Lint mobile native sources
         run: vp run lint:mobile
