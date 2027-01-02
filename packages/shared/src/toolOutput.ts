@@ -336,7 +336,7 @@ export function previewRecordingIdFromToolItem(item: {
 }
 
 /**
- * Compact structured result a Aterus MCP tool carries on its turn item.
+ * Compact structured result an Aterus MCP tool carries on its turn item.
  * Preserves every metadata field clients, summaries, and attachment retention read.
  */
 export function compactAterusMcpToolOutput(

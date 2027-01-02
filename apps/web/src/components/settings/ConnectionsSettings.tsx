@@ -684,7 +684,7 @@ function ConnectionsSettingsContent({
     }
   };
 
-  // Removing a Aterus Connect route preserves account registration; use a separate dialog pointing to
+  // Removing an Aterus Connect route preserves account registration; use a separate dialog pointing to
   // deregistration.
   const [pendingAterusConnectRemoval, setPendingAterusConnectRemoval] =
     useState<EnvironmentPresentation | null>(null);

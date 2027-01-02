@@ -817,7 +817,7 @@ describe("AcpAdapter", () => {
       assert.deepEqual(promptTexts.slice(3), ["continue"], "a turn resumes only once");
       assert.deepEqual(turnStarts, [undefined, watchedChecks[0], undefined, watchedChecks[2]]);
 
-      // A blank reply keeps the runtime, and may follow a Aterus tool that worked.
+      // A blank reply keeps the runtime, and may follow an Aterus tool that worked.
       blankReply = { blankReply: true };
       yield* acp.thread.turn("turn 3");
       const spawned = acp.spawnCount();

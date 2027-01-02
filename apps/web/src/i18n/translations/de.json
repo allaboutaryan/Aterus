@@ -1630,7 +1630,7 @@
       { "completed": "Aterus-Threads erstellt", "declined": "Erstellen von Aterus-Threads abgelehnt", "failed": "Aterus-Threads konnten nicht erstellt werden", "inProgress": "Aterus-Threads werden erstellt", "other": "Aterus-Threads werden erstellt", "stopped": "Erstellen von Aterus-Threads abgebrochen" }
     ]
   ],
-  "eda599928aeddda2": [
+  "db6a98d651998b0c": [
     [
       "status",
       "select",
@@ -1644,10 +1644,10 @@
       { "completed": "Aterus-Threads aufgelistet", "declined": "Auflisten von Aterus-Threads abgelehnt", "failed": "Aterus-Threads konnten nicht aufgelistet werden", "inProgress": "Aterus-Threads werden aufgelistet", "other": "Aterus-Threads werden aufgelistet", "stopped": "Auflisten von Aterus-Threads abgebrochen" }
     ]
   ],
-  "3cf52c637539ad1e": [
+  "95f39a3739541b99": [
     ["status", "select", { "completed": "Aterus-Thread gelesen", "declined": "Lesen eines Aterus-Threads abgelehnt", "failed": "Aterus-Thread konnte nicht gelesen werden", "inProgress": "Aterus-Thread wird gelesen", "other": "Aterus-Thread wird gelesen", "stopped": "Lesen eines Aterus-Threads abgebrochen" }]
   ],
-  "ff049462cbe78fe1": [
+  "5c00ad938d05a38f": [
     [
       "status",
       "select",
@@ -1661,7 +1661,7 @@
       }
     ]
   ],
-  "faf5c9da9eb3f3c3": [
+  "cc8dcd873992c6ea": [
     [
       "status",
       "select",
@@ -1685,7 +1685,7 @@
       }
     ]
   ],
-  "7b32e4124d12e154": [
+  "49f50b3ab824071e": [
     [
       "status",
       "select",
@@ -2549,14 +2549,14 @@
   "0e50139ae52e8574": "Geplante Aufgabe löschen",
   "426e688beafeafb5": "Nach einem Geheimnis fragen",
   "412b33763e5a58c1": "Aterus-Threads erstellen",
-  "6ec62eaf49ca3e20": "Aterus-Thread starten",
+  "cce128aa2c20335c": "Aterus-Thread starten",
   "989aefd4bf4b0c30": "Aterus-Threads auflisten",
-  "c69daa1a9e6f0605": "Aterus-Thread lesen",
-  "634b80b40671940c": "An einen Aterus-Thread senden",
-  "e9c7948da6583267": "Auf einen Aterus-Thread warten",
+  "093872d0a19fe1a8": "Aterus-Thread lesen",
+  "1ce64cf34b132c92": "An einen Aterus-Thread senden",
+  "a7b67fb1cd08a220": "Auf einen Aterus-Thread warten",
   "6c0f36e93d8e8707": "Workflow stoppen",
   "ad9eee7524568002": "Hintergrund-Wartevorgänge aktualisieren",
-  "9ab6dabd034676f3": "Aterus-Thread unterbrechen",
+  "f98f06f3d4cf49f5": "Aterus-Thread unterbrechen",
   "c2df5bdda884d8bc": "Thread an einen Git-Worktree übergeben",
   "d27ed5407327d529": "Worktree-Status des Threads abrufen",
   "fc504215ae399b8d": "Status des Vorschaubrowsers abrufen",
@@ -3206,7 +3206,7 @@
   "7ad1ff3a368cfe88": "Neuer Thread in...",
   "571ffaa4bc0b1432": "Neuer Thread ohne Projekt",
   "9a9813c9ac981d18": "Ein Issue einordnen",
-  "dfd80a9c2e9a0e9f": "Ein Agent untersucht ein Problem mit Aterus und hilft beim Erstellen eines Issues",
+  "7175cced4562f9c2": "Ein Agent untersucht ein Problem mit Aterus und hilft beim Erstellen eines Issues",
   "f6386ab1adfc0f0a": "Im aktuellen Thread suchen",
   "0a11016604287688": "Auf der Seite im Browser suchen",
   "1e4799a24780496c": "Prompt-Link kopieren",
@@ -10138,7 +10138,7 @@
   "9d9a2dbc8c0ad072": ["Update verfügbar: ", ["serverVersion"], " → ", ["clientVersion"]],
   "7f209eb6bb209579": "Routen",
   "079b2bbb90b80932": [["count", "plural", { "one": [["count"], " Route"], "other": [["count"], " Routen"] }]],
-  "5ed35807edb01634": ["Server ", ["label"]],
+  "956f9f01134d8b10": ["Server ", ["label"]],
   "7c16da895b8f6c2a": "Aktualisieren",
   "3d82e47755a19e14": [["name"], " entfernen?"],
   "3f98eba45c230647": "Dadurch werden auch seine Optionen, die Favoritenmarkierung und sein Platz in der Liste entfernt.",
@@ -10479,7 +10479,7 @@
   "44f0287ad13c4ac1": "Nie",
   "176d728cf19e8e2f": "Agenten senden kein Feedback an das Aterus-Team.",
   "ce0e98d82f19a174": "Wenn du darum bittest, zeigen Agenten dir einen kurzen Bericht über Aterus und senden ihn mit deiner Zustimmung an das Aterus-Team.",
-  "805c232013697281": "Agenten melden auch selbstständig Probleme mit Aterus, auf die sie stoßen, etwa ein fehlgeschlagenes Aterus-Tool.",
+  "44e8c1ef4309f1b8": "Agenten melden auch selbstständig Probleme mit Aterus, auf die sie stoßen, etwa ein fehlgeschlagenes Aterus-Tool.",
   "2fcaef7c15ea7ab2": "Update konnte nicht bestätigt werden",
   "a03f1edc7c67a30c": "Bestätigung des Updates fehlgeschlagen.",
   "d37284be709c98cf": "Update konnte nicht installiert werden",
@@ -12721,7 +12721,7 @@
   "16f1a3f1b6ae2035": "Diesen Thread gibt es nicht mehr.",
   "4963c6955bddfb92": "Thread wird geladen…",
   "11dd359b78813cb2": "Workflows-Breadcrumb",
-  "7aff374555445a63": "Umgebung",
+  "0dc503013e5f0070": "Umgebung",
   "1cc2901cea59419c": "Anzeige der Workflows",
   "5a91caa9e89d9378": "Definitionen",
   "97c2f81dfd3f97c7": "Workflows sind aus",

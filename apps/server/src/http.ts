@@ -348,7 +348,7 @@ export const assetFileResponse = Effect.fn("assetFileResponse")(function* (
     const info = yield* fs.stat(asset.path);
     const modifiedAt = Option.getOrUndefined(info.mtime);
     if (modifiedAt !== undefined) {
-      // The page is the file plus the script, so a Aterus update that changes the script must miss.
+      // The page is the file plus the script, so an Aterus update that changes the script must miss.
       const scriptHash = Hash.string(asset.htmlRenderScript).toString(16);
       headers.ETag = weakFileEtag(info.size, modifiedAt.getTime(), `${scriptHash}-`);
     }

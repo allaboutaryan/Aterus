@@ -271,7 +271,7 @@ const ThreadReadTool = Tool.make("t3_thread_read", {
   failureMode: "return",
   dependencies,
 })
-  .annotate(Tool.Title, "Read a Aterus thread")
+  .annotate(Tool.Title, "Read an Aterus thread")
   .annotate(Tool.Strict, true)
   .annotate(Tool.Readonly, false)
   .annotate(Tool.Destructive, false)
@@ -303,7 +303,7 @@ const ThreadSendTool = Tool.make("t3_thread_send", {
   failureMode: "return",
   dependencies: sendDependencies,
 })
-  .annotate(Tool.Title, "Send to a Aterus thread")
+  .annotate(Tool.Title, "Send to an Aterus thread")
   .annotate(Tool.Destructive, true)
   .annotate(Tool.OpenWorld, true);
 
@@ -316,7 +316,7 @@ const ThreadWaitTool = Tool.make("t3_thread_wait", {
   failureMode: "return",
   dependencies,
 })
-  .annotate(Tool.Title, "Wait for a Aterus thread")
+  .annotate(Tool.Title, "Wait for an Aterus thread")
   .annotate(Tool.Readonly, true)
   .annotate(Tool.Destructive, false)
   .annotate(Tool.Idempotent, true);
@@ -330,7 +330,7 @@ const ThreadInterruptTool = Tool.make("t3_thread_interrupt", {
   failureMode: "return",
   dependencies,
 })
-  .annotate(Tool.Title, "Interrupt a Aterus thread")
+  .annotate(Tool.Title, "Interrupt an Aterus thread")
   .annotate(Tool.Destructive, true);
 
 const ThreadForceStopTool = Tool.make("t3_thread_force_stop", {
@@ -342,7 +342,7 @@ const ThreadForceStopTool = Tool.make("t3_thread_force_stop", {
   failureMode: "return",
   dependencies,
 })
-  .annotate(Tool.Title, "Force stop a Aterus thread")
+  .annotate(Tool.Title, "Force stop an Aterus thread")
   .annotate(Tool.Destructive, true)
   .annotate(McpSchema.EnabledWhen, McpInvocationContext.hiddenFromThreads);
 

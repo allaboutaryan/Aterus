@@ -107,8 +107,8 @@ export class PullRequestThreadRequiredError extends Schema.TaggedError<PullReque
         : "Pass threadId explicitly for calls to a linked environment.";
     }
     return this.acceptsThreadId === false
-      ? "This tool requires a Aterus thread: this MCP client is not running inside one."
-      : "Pass threadId: this MCP client is not running inside a Aterus thread.";
+      ? "This tool requires an Aterus thread: this MCP client is not running inside one."
+      : "Pass threadId: this MCP client is not running inside an Aterus thread.";
   }
 }
 

@@ -552,7 +552,7 @@ export function isPairedOverConnect(route: ConnectionRoute): boolean {
 }
 
 /**
- * What a Aterus Connect sign-out leaves: no Connect route, nothing learned through it, and no
+ * What an Aterus Connect sign-out leaves: no Connect route, nothing learned through it, and no
  * address paired with a code minted over it, so the next account inherits none of them.
  */
 export function routesAfterSignOut(
@@ -618,7 +618,7 @@ export function pendingRouteOrder(
   return pending.some((id, index) => id !== savedIds[index]) ? pending : null;
 }
 
-/** Whether a Aterus Connect sign-out removes the whole environment. */
+/** Whether an Aterus Connect sign-out removes the whole environment. */
 export function removedWithRelay(entry: ConnectionCatalogEntry): boolean {
   return routesAfterSignOut(connectionRoutes(entry)).length === 0;
 }

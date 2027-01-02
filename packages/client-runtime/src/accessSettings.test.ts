@@ -101,7 +101,7 @@ class CommandError extends Schema.TaggedError<CommandError>()("CommandError", {}
 
 describe("createAccessSettingWriter", () => {
   it.effect(
-    "keeps what another switch or device changed when it saves a Aterus Connect setting",
+    "keeps what another switch or device changed when it saves an Aterus Connect setting",
     () =>
       Effect.gen(function* () {
         const mini = environment("mini");

@@ -53,7 +53,7 @@ Free Aterus Connect accounts can link up to **3 host machines** (phones and brow
 
 A host can have multiple routes (LAN, Tailscale, VPN, public URL, SSH, Aterus Connect). Aterus learns LAN and Tailscale routes from any host that has Aterus Connect or network access on. It reconnects over the route that worked last, then moves to a higher-priority route once that one is connected, so switching never interrupts your session. Reorder or add routes in **Settings → Environments** (**Add route**).
 
-Routes Aterus finds for a machine you added through Aterus Connect still sign in through Aterus Connect, so they stop working within an hour if Aterus Connect is unreachable. To make one independent, choose **Pair directly** on that route while you are connected through Aterus Connect. The button appears only when the machine runs a Aterus version that supports it; update the machine if you don't see it. The host then lists this device under **Sharing & access** like any paired device, and you can revoke it there. Signing out of Aterus Connect, or switching accounts, removes these routes from the device.
+Routes Aterus finds for a machine you added through Aterus Connect still sign in through Aterus Connect, so they stop working within an hour if Aterus Connect is unreachable. To make one independent, choose **Pair directly** on that route while you are connected through Aterus Connect. The button appears only when the machine runs an Aterus version that supports it; update the machine if you don't see it. The host then lists this device under **Sharing & access** like any paired device, and you can revoke it there. Signing out of Aterus Connect, or switching accounts, removes these routes from the device.
 
 ### Tailscale HTTPS
 

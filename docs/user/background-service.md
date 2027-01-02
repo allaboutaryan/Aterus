@@ -22,7 +22,7 @@ Install the `aterus` CLI first ([Command line](./install.md#command-line)), then
 
 ## Use the desktop app on the same computer
 
-Only one server can use a Aterus home at a time. If the service is already running when you open the desktop app, choose **Turn off and open**. This turns off **Settings → Environments → Local environment** and leaves the service running.
+Only one server can use an Aterus home at a time. If the service is already running when you open the desktop app, choose **Turn off and open**. This turns off **Settings → Environments → Local environment** and leaves the service running.
 
 If your projects don't appear, sign in to Aterus Connect, or run `aterus pair` and add the link in **Settings → Environments**. To go back to the app's own server, run `aterus service uninstall`, then turn **Local environment** back on.
 

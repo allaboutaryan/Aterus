@@ -4568,7 +4568,7 @@
   ],
   "ff6c7578d7672602": [["status", "select", { "completed": "Pediu um segredo", "declined": "Recusou-se a pedir um segredo", "failed": "Falha ao pedir um segredo", "inProgress": "Pedindo um segredo", "other": "Pedindo um segredo", "stopped": "Parou de pedir um segredo" }]],
   "ffa817c32df46333": [["status", "select", { "completed": "Criou threads do Aterus", "declined": "Recusou-se a criar threads do Aterus", "failed": "Falha ao criar threads do Aterus", "inProgress": "Criando threads do Aterus", "other": "Criando threads do Aterus", "stopped": "Parou de criar threads do Aterus" }]],
-  "eda599928aeddda2": [
+  "db6a98d651998b0c": [
     [
       "status",
       "select",
@@ -4578,10 +4578,10 @@
   "413a54b64bd5959c": [
     ["status", "select", { "completed": "Listou threads do Aterus", "declined": "Recusou-se a listar threads do Aterus", "failed": "Falha ao listar threads do Aterus", "inProgress": "Listando threads do Aterus", "other": "Listando threads do Aterus", "stopped": "Parou de listar threads do Aterus" }]
   ],
-  "3cf52c637539ad1e": [
+  "95f39a3739541b99": [
     ["status", "select", { "completed": "Leu uma thread do Aterus", "declined": "Recusou-se a ler uma thread do Aterus", "failed": "Falha ao ler uma thread do Aterus", "inProgress": "Lendo uma thread do Aterus", "other": "Lendo uma thread do Aterus", "stopped": "Parou de ler uma thread do Aterus" }]
   ],
-  "ff049462cbe78fe1": [
+  "5c00ad938d05a38f": [
     [
       "status",
       "select",
@@ -4595,7 +4595,7 @@
       }
     ]
   ],
-  "faf5c9da9eb3f3c3": [
+  "cc8dcd873992c6ea": [
     [
       "status",
       "select",
@@ -4617,7 +4617,7 @@
       }
     ]
   ],
-  "7b32e4124d12e154": [
+  "49f50b3ab824071e": [
     [
       "status",
       "select",
@@ -5486,14 +5486,14 @@
   "0e50139ae52e8574": "Excluir uma tarefa agendada",
   "426e688beafeafb5": "Pedir um segredo",
   "412b33763e5a58c1": "Criar threads do Aterus",
-  "6ec62eaf49ca3e20": "Iniciar uma thread do Aterus",
+  "cce128aa2c20335c": "Iniciar uma thread do Aterus",
   "989aefd4bf4b0c30": "Listar threads do Aterus",
-  "c69daa1a9e6f0605": "Ler uma thread do Aterus",
-  "634b80b40671940c": "Enviar para uma thread do Aterus",
-  "e9c7948da6583267": "Aguardar uma thread do Aterus",
+  "093872d0a19fe1a8": "Ler uma thread do Aterus",
+  "1ce64cf34b132c92": "Enviar para uma thread do Aterus",
+  "a7b67fb1cd08a220": "Aguardar uma thread do Aterus",
   "6c0f36e93d8e8707": "Parar um workflow",
   "ad9eee7524568002": "Atualizar esperas em segundo plano",
-  "9ab6dabd034676f3": "Interromper uma thread do Aterus",
+  "f98f06f3d4cf49f5": "Interromper uma thread do Aterus",
   "c2df5bdda884d8bc": "Transferir a thread para um worktree do git",
   "d27ed5407327d529": "Obter o status do worktree da thread",
   "fc504215ae399b8d": "Obter o status do navegador de pré-visualização",

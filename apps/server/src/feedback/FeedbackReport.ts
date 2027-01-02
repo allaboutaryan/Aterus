@@ -253,7 +253,7 @@ export const resolveAterusToolName = (name: string, toolNames: ReadonlyArray<str
 };
 
 /**
- * The stored subject: a Aterus tool, a `aterus` command, or `general` for anything else. An agent names
+ * The stored subject: an Aterus tool, a `aterus` command, or `general` for anything else. An agent names
  * what it had trouble with, such as a bundled CLI; refusing that loses the report, and storing it
  * would send its free text.
  */

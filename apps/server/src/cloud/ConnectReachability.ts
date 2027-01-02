@@ -116,7 +116,7 @@ export function classifyReachability(
     // A running server reads the link `aterus connect` stores only at startup.
     return fail(
       "not_linked",
-      "The server has not set up a Aterus Connect tunnel.",
+      "The server has not set up an Aterus Connect tunnel.",
       "Run `aterus connect`, then restart Aterus so it applies the link.",
     );
   }

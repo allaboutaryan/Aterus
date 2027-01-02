@@ -1,6 +1,6 @@
 # Aterus Connect troubleshooting
 
-A Aterus Connect connection passes through four stages:
+An Aterus Connect connection passes through four stages:
 
 1. **This device** reaches Aterus Connect over the internet.
 2. **Aterus Connect** verifies your sign-in and host link.

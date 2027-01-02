@@ -332,7 +332,7 @@ const serviceRestartCommand = Command.make("restart", projectLocationFlags).pipe
               : status.otherBaseDir !== undefined
                 ? `The Aterus service serves ${status.otherBaseDir}, so it was not restarted. Pass \`${BootService.formatBootServiceBaseDirOption(status.otherBaseDir)}\` to restart it.`
                 : status.installed
-                  ? `A Aterus service definition was found, but its Aterus home could not be determined, so it was not restarted. Check ${status.unitPath}.`
+                  ? `An Aterus service definition was found, but its Aterus home could not be determined, so it was not restarted. Check ${status.unitPath}.`
                   : "Aterus service is not installed.",
         );
       }),

@@ -36,7 +36,7 @@ the agent's maintainer, including a minimal protocol transcript and the relevant
 Missing portable capabilities belong upstream in ACP. Vendor-neutral primitives, including shared
 ACP text generation and user-hosted HTTP quota sources, are welcome.
 
-A misleading permission guarantee in Aterus is a Aterus bug. Correct the shared behavior so the capability
+A misleading permission guarantee in Aterus is an Aterus bug. Correct the shared behavior so the capability
 and permission claims match what the protocol can enforce.
 
 ## Honest capabilities and permissions

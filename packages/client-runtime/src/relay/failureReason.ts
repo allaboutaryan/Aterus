@@ -7,7 +7,7 @@ import * as ManagedRelay from "./managedRelay.ts";
 const isRequestFailed = Schema.is(ManagedRelay.ManagedRelayRequestFailedError);
 const isRequestTimeout = Schema.is(ManagedRelay.ManagedRelayRequestTimeoutError);
 
-/** One short line for an error toast saying why a Aterus Connect request failed. */
+/** One short line for an error toast saying why an Aterus Connect request failed. */
 export function relayFailureReason(cause: unknown, m: M): string | null {
   for (let current = cause, depth = 0; current instanceof Error && depth < 4; depth += 1) {
     if (isRequestTimeout(current)) return m(msg("Aterus Connect timed out. Try again."));

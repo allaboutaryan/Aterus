@@ -2587,7 +2587,7 @@ const AGENT_FEEDBACK_MODE_DESCRIPTIONS: Record<AgentFeedbackMode, string> = {
     "When you ask, agents show you a short report about Aterus and send it to the Aterus team if you approve.",
   ),
   auto: msg(
-    "Agents also report Aterus problems they hit on their own, such as a Aterus tool that failed.",
+    "Agents also report Aterus problems they hit on their own, such as an Aterus tool that failed.",
   ),
 };
 

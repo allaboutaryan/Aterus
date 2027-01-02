@@ -263,7 +263,7 @@ export function isServerNetworkAccessible(input: {
   return input.authPolicy === "loopback-browser" && (input.directEndpoints?.length ?? 0) > 0;
 }
 
-/** How a Aterus Connect device describes itself. It can say anything, so the code is what to trust. */
+/** How an Aterus Connect device describes itself. It can say anything, so the code is what to trust. */
 export function describeConnectDeviceClient(
   {
     client,

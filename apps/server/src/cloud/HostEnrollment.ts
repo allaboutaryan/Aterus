@@ -86,7 +86,7 @@ const terminalStatusForRefusal = (
     : null;
 };
 
-/** True when this machine holds a Aterus Connect link that was not revoked. */
+/** True when this machine holds an Aterus Connect link that was not revoked. */
 export const isLinkedLocally = Effect.gen(function* () {
   const secrets = yield* ServerSecretStore.ServerSecretStore;
   const [linkedUser, revoked] = yield* Effect.all([

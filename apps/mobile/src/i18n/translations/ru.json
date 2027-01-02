@@ -4859,7 +4859,7 @@
   ],
   "ff6c7578d7672602": [["status", "select", { "completed": "Секрет запрошен", "declined": "Отклонено: запрос секрета", "failed": "Не удалось запросить секрет", "inProgress": "Запрос секрета", "other": "Запрос секрета", "stopped": "Остановлено: запрос секрета" }]],
   "ffa817c32df46333": [["status", "select", { "completed": "Треды Aterus созданы", "declined": "Отклонено: создание тредов Aterus", "failed": "Не удалось создать треды Aterus", "inProgress": "Создание тредов Aterus", "other": "Создание тредов Aterus", "stopped": "Остановлено: создание тредов Aterus" }]],
-  "eda599928aeddda2": [["status", "select", { "completed": "Тред Aterus запущен", "declined": "Отклонено: запуск треда Aterus", "failed": "Не удалось запустить тред Aterus", "inProgress": "Запуск треда Aterus", "other": "Запуск треда Aterus", "stopped": "Остановлено: запуск треда Aterus" }]],
+  "db6a98d651998b0c": [["status", "select", { "completed": "Тред Aterus запущен", "declined": "Отклонено: запуск треда Aterus", "failed": "Не удалось запустить тред Aterus", "inProgress": "Запуск треда Aterus", "other": "Запуск треда Aterus", "stopped": "Остановлено: запуск треда Aterus" }]],
   "413a54b64bd5959c": [
     [
       "status",
@@ -4867,14 +4867,14 @@
       { "completed": "Список тредов Aterus получен", "declined": "Отклонено: получение списка тредов Aterus", "failed": "Не удалось получить список тредов Aterus", "inProgress": "Получение списка тредов Aterus", "other": "Получение списка тредов Aterus", "stopped": "Остановлено: получение списка тредов Aterus" }
     ]
   ],
-  "3cf52c637539ad1e": [["status", "select", { "completed": "Тред Aterus прочитан", "declined": "Отклонено: чтение треда Aterus", "failed": "Не удалось прочитать тред Aterus", "inProgress": "Чтение треда Aterus", "other": "Чтение треда Aterus", "stopped": "Остановлено: чтение треда Aterus" }]],
-  "ff049462cbe78fe1": [["status", "select", { "completed": "Отправлено в тред Aterus", "declined": "Отклонено: отправка в тред Aterus", "failed": "Не удалось отправить в тред Aterus", "inProgress": "Отправка в тред Aterus", "other": "Отправка в тред Aterus", "stopped": "Остановлено: отправка в тред Aterus" }]],
-  "faf5c9da9eb3f3c3": [["status", "select", { "completed": "Ожидание треда Aterus завершено", "declined": "Отклонено: ожидание треда Aterus", "failed": "Не удалось дождаться треда Aterus", "inProgress": "Ожидание треда Aterus", "other": "Ожидание треда Aterus", "stopped": "Остановлено: ожидание треда Aterus" }]],
+  "95f39a3739541b99": [["status", "select", { "completed": "Тред Aterus прочитан", "declined": "Отклонено: чтение треда Aterus", "failed": "Не удалось прочитать тред Aterus", "inProgress": "Чтение треда Aterus", "other": "Чтение треда Aterus", "stopped": "Остановлено: чтение треда Aterus" }]],
+  "5c00ad938d05a38f": [["status", "select", { "completed": "Отправлено в тред Aterus", "declined": "Отклонено: отправка в тред Aterus", "failed": "Не удалось отправить в тред Aterus", "inProgress": "Отправка в тред Aterus", "other": "Отправка в тред Aterus", "stopped": "Остановлено: отправка в тред Aterus" }]],
+  "cc8dcd873992c6ea": [["status", "select", { "completed": "Ожидание треда Aterus завершено", "declined": "Отклонено: ожидание треда Aterus", "failed": "Не удалось дождаться треда Aterus", "inProgress": "Ожидание треда Aterus", "other": "Ожидание треда Aterus", "stopped": "Остановлено: ожидание треда Aterus" }]],
   "f4dc2a76137673b2": [["status", "select", { "completed": "Запрошена остановка воркфлоу", "declined": "Отклонено: остановка воркфлоу", "failed": "Не удалось остановить воркфлоу", "inProgress": "Остановка воркфлоу", "other": "Остановка воркфлоу", "stopped": "Остановлено: остановка воркфлоу" }]],
   "9570b80e9d58c1e2": [
     ["status", "select", { "completed": "Фоновые ожидания обновлены", "declined": "Отклонено: обновление фоновых ожиданий", "failed": "Не удалось обновить фоновые ожидания", "inProgress": "Обновление фоновых ожиданий", "other": "Обновление фоновых ожиданий", "stopped": "Остановлено: обновление фоновых ожиданий" }]
   ],
-  "7b32e4124d12e154": [
+  "49f50b3ab824071e": [
     ["status", "select", { "completed": "Запрошено прерывание треда Aterus", "declined": "Отклонено: прерывание треда Aterus", "failed": "Не удалось прервать тред Aterus", "inProgress": "Прерывание треда Aterus", "other": "Прерывание треда Aterus", "stopped": "Остановлено: прерывание треда Aterus" }]
   ],
   "71f02ff85485981b": [
@@ -5729,14 +5729,14 @@
   "0e50139ae52e8574": "Удалить запланированную задачу",
   "426e688beafeafb5": "Запросить секрет",
   "412b33763e5a58c1": "Создать треды Aterus",
-  "6ec62eaf49ca3e20": "Запустить тред Aterus",
+  "cce128aa2c20335c": "Запустить тред Aterus",
   "989aefd4bf4b0c30": "Список тредов Aterus",
-  "c69daa1a9e6f0605": "Прочитать тред Aterus",
-  "634b80b40671940c": "Отправить в тред Aterus",
-  "e9c7948da6583267": "Дождаться треда Aterus",
+  "093872d0a19fe1a8": "Прочитать тред Aterus",
+  "1ce64cf34b132c92": "Отправить в тред Aterus",
+  "a7b67fb1cd08a220": "Дождаться треда Aterus",
   "6c0f36e93d8e8707": "Остановить воркфлоу",
   "ad9eee7524568002": "Обновить фоновые ожидания",
-  "9ab6dabd034676f3": "Прервать тред Aterus",
+  "f98f06f3d4cf49f5": "Прервать тред Aterus",
   "c2df5bdda884d8bc": "Передать тред в рабочее дерево git",
   "d27ed5407327d529": "Получить статус рабочего дерева треда",
   "fc504215ae399b8d": "Получить статус браузера предпросмотра",

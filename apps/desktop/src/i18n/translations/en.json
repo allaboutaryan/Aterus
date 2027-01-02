@@ -39,21 +39,21 @@
   ],
   "f280860b7bdec07d": ["The Aterus background service is using this Aterus home (PID ", ["pid"], ", port ", ["port"], ", version ", ["version"], "). Stop it with `", ["command"], "` and reopen Aterus. You can also set a separate ATERUS_HOME and pair with the running server."],
   "ab0ef69884c08db8": ["The Aterus background service is using this Aterus home (PID ", ["pid"], ", port ", ["port"], "). Stop it with `", ["command"], "` and reopen Aterus. You can also set a separate ATERUS_HOME and pair with the running server."],
-  "d2a9068dd08eb022": [
+  "fad4d9bfc2596a76": [
     "Another Aterus server (for example `aterus serve`, or one started over SSH) is using this Aterus home (PID ",
     ["pid"],
     ", port ",
     ["port"],
     ", version ",
     ["version"],
-    "). If a Aterus app on another machine started it over SSH, that app restarts it: remove or disconnect that SSH environment there, or quit that app. Then stop the server, and reopen Aterus. You can also set a separate ATERUS_HOME and pair with the running server."
+    "). If an Aterus app on another machine started it over SSH, that app restarts it: remove or disconnect that SSH environment there, or quit that app. Then stop the server, and reopen Aterus. You can also set a separate ATERUS_HOME and pair with the running server."
   ],
-  "0065862878b3c490": [
+  "1fa510b938464df3": [
     "Another Aterus server (for example `aterus serve`, or one started over SSH) is using this Aterus home (PID ",
     ["pid"],
     ", port ",
     ["port"],
-    "). If a Aterus app on another machine started it over SSH, that app restarts it: remove or disconnect that SSH environment there, or quit that app. Then stop the server, and reopen Aterus. You can also set a separate ATERUS_HOME and pair with the running server."
+    "). If an Aterus app on another machine started it over SSH, that app restarts it: remove or disconnect that SSH environment there, or quit that app. Then stop the server, and reopen Aterus. You can also set a separate ATERUS_HOME and pair with the running server."
   ],
   "98f22d2462790e6b": "Turn off local environment?",
   "054936d91250e7ad": "The background service is already running, so Aterus can't start its own server. The service keeps running, and you can connect to it in Settings → Environments.",

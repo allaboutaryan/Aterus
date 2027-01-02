@@ -200,10 +200,10 @@ const make = Effect.gen(function* () {
         if (activeTunnels < baseMaxTunnels) return yield* reserve;
 
         // An environment that already holds a counted slot relinks without asking Aterus Chat,
-        // so a downgrade or a Aterus Chat outage only blocks new environments.
+        // so a downgrade or an Aterus Chat outage only blocks new environments.
         if ((yield* countSlots(eq)) > 0) return yield* reserve;
 
-        // A manual override is the exact cap; a Aterus Chat plan raises only the default.
+        // A manual override is the exact cap; an Aterus Chat plan raises only the default.
         // Runs under the user lock, bounded by the Aterus Chat request timeout.
         const maxTunnels =
           aterusChat.available && override === null

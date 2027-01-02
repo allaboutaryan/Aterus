@@ -39,7 +39,7 @@
   ],
   "f280860b7bdec07d": ["Le service en arrière-plan de Aterus utilise ce home Aterus (PID ", ["pid"], ", port ", ["port"], ", version ", ["version"], "). Arrêtez-le avec `", ["command"], "`, puis rouvrez Aterus. Vous pouvez aussi définir un ATERUS_HOME distinct et vous appairer avec le serveur en cours d’exécution."],
   "ab0ef69884c08db8": ["Le service en arrière-plan de Aterus utilise ce home Aterus (PID ", ["pid"], ", port ", ["port"], "). Arrêtez-le avec `", ["command"], "`, puis rouvrez Aterus. Vous pouvez aussi définir un ATERUS_HOME distinct et vous appairer avec le serveur en cours d’exécution."],
-  "d2a9068dd08eb022": [
+  "fad4d9bfc2596a76": [
     "Un autre serveur Aterus (par exemple `aterus serve`, ou un serveur démarré via SSH) utilise ce home Aterus (PID ",
     ["pid"],
     ", port ",
@@ -48,7 +48,7 @@
     ["version"],
     "). Si une app Aterus sur une autre machine l’a démarré via SSH, cette app le redémarre : supprimez ou déconnectez-y cet environnement SSH, ou quittez cette app. Arrêtez ensuite le serveur et rouvrez Aterus. Vous pouvez aussi définir un ATERUS_HOME distinct et vous appairer avec le serveur en cours d’exécution."
   ],
-  "0065862878b3c490": [
+  "1fa510b938464df3": [
     "Un autre serveur Aterus (par exemple `aterus serve`, ou un serveur démarré via SSH) utilise ce home Aterus (PID ",
     ["pid"],
     ", port ",

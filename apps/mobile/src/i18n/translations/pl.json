@@ -4940,7 +4940,7 @@
   ],
   "ff6c7578d7672602": [["status", "select", { "completed": "Poproszono o sekret", "declined": "Odmówiono poproszenia o sekret", "failed": "Nie udało się poprosić o sekret", "inProgress": "Prośba o sekret", "other": "Prośba o sekret", "stopped": "Zatrzymano prośbę o sekret" }]],
   "ffa817c32df46333": [["status", "select", { "completed": "Utworzono wątki Aterus", "declined": "Odmówiono utworzenia wątków Aterus", "failed": "Nie udało się utworzyć wątków Aterus", "inProgress": "Tworzenie wątków Aterus", "other": "Tworzenie wątków Aterus", "stopped": "Zatrzymano tworzenie wątków Aterus" }]],
-  "eda599928aeddda2": [
+  "db6a98d651998b0c": [
     ["status", "select", { "completed": "Uruchomiono wątek Aterus", "declined": "Odmówiono uruchomienia wątku Aterus", "failed": "Nie udało się uruchomić wątku Aterus", "inProgress": "Uruchamianie wątku Aterus", "other": "Uruchamianie wątku Aterus", "stopped": "Zatrzymano uruchamianie wątku Aterus" }]
   ],
   "413a54b64bd5959c": [
@@ -4957,11 +4957,11 @@
       }
     ]
   ],
-  "3cf52c637539ad1e": [["status", "select", { "completed": "Przeczytano wątek Aterus", "declined": "Odmówiono przeczytania wątku Aterus", "failed": "Nie udało się przeczytać wątku Aterus", "inProgress": "Czytanie wątku Aterus", "other": "Czytanie wątku Aterus", "stopped": "Zatrzymano czytanie wątku Aterus" }]],
-  "ff049462cbe78fe1": [
+  "95f39a3739541b99": [["status", "select", { "completed": "Przeczytano wątek Aterus", "declined": "Odmówiono przeczytania wątku Aterus", "failed": "Nie udało się przeczytać wątku Aterus", "inProgress": "Czytanie wątku Aterus", "other": "Czytanie wątku Aterus", "stopped": "Zatrzymano czytanie wątku Aterus" }]],
+  "5c00ad938d05a38f": [
     ["status", "select", { "completed": "Wysłano do wątku Aterus", "declined": "Odmówiono wysłania do wątku Aterus", "failed": "Nie udało się wysłać do wątku Aterus", "inProgress": "Wysyłanie do wątku Aterus", "other": "Wysyłanie do wątku Aterus", "stopped": "Zatrzymano wysyłanie do wątku Aterus" }]
   ],
-  "faf5c9da9eb3f3c3": [
+  "cc8dcd873992c6ea": [
     ["status", "select", { "completed": "Oczekiwano na wątek Aterus", "declined": "Odmówiono oczekiwania na wątek Aterus", "failed": "Nie udało się doczekać na wątek Aterus", "inProgress": "Oczekiwanie na wątek Aterus", "other": "Oczekiwanie na wątek Aterus", "stopped": "Zatrzymano oczekiwanie na wątek Aterus" }]
   ],
   "f4dc2a76137673b2": [["status", "select", { "completed": "Zażądano zatrzymania workflowa", "declined": "Odmówiono zatrzymania workflowa", "failed": "Nie udało się zatrzymać workflowa", "inProgress": "Zatrzymywanie workflowa", "other": "Zatrzymywanie workflowa", "stopped": "Zatrzymano zatrzymywanie workflowa" }]],
@@ -4972,7 +4972,7 @@
       { "completed": "Zaktualizowano oczekiwania w tle", "declined": "Odmówiono zaktualizowania oczekiwań w tle", "failed": "Nie udało się zaktualizować oczekiwań w tle", "inProgress": "Aktualizowanie oczekiwań w tle", "other": "Aktualizowanie oczekiwań w tle", "stopped": "Zatrzymano aktualizowanie oczekiwań w tle" }
     ]
   ],
-  "7b32e4124d12e154": [
+  "49f50b3ab824071e": [
     ["status", "select", { "completed": "Zażądano przerwania wątku Aterus", "declined": "Odmówiono przerwania wątku Aterus", "failed": "Nie udało się przerwać wątku Aterus", "inProgress": "Przerywanie wątku Aterus", "other": "Przerywanie wątku Aterus", "stopped": "Zatrzymano przerywanie wątku Aterus" }]
   ],
   "71f02ff85485981b": [
@@ -5891,14 +5891,14 @@
   "0e50139ae52e8574": "Usuń zaplanowane zadanie",
   "426e688beafeafb5": "Poproś o sekret",
   "412b33763e5a58c1": "Utwórz wątki Aterus",
-  "6ec62eaf49ca3e20": "Uruchom wątek Aterus",
+  "cce128aa2c20335c": "Uruchom wątek Aterus",
   "989aefd4bf4b0c30": "Wyświetl listę wątków Aterus",
-  "c69daa1a9e6f0605": "Przeczytaj wątek Aterus",
-  "634b80b40671940c": "Wyślij do wątku Aterus",
-  "e9c7948da6583267": "Czekaj na wątek Aterus",
+  "093872d0a19fe1a8": "Przeczytaj wątek Aterus",
+  "1ce64cf34b132c92": "Wyślij do wątku Aterus",
+  "a7b67fb1cd08a220": "Czekaj na wątek Aterus",
   "6c0f36e93d8e8707": "Zatrzymaj workflowa",
   "ad9eee7524568002": "Zaktualizuj oczekiwania w tle",
-  "9ab6dabd034676f3": "Przerwij wątek Aterus",
+  "f98f06f3d4cf49f5": "Przerwij wątek Aterus",
   "c2df5bdda884d8bc": "Przekaż wątek do worktree gita",
   "d27ed5407327d529": "Pobierz status worktree wątku",
   "fc504215ae399b8d": "Pobierz status przeglądarki podglądu",

@@ -114,7 +114,7 @@ export class EnvironmentRegistry extends Context.Service<
     readonly start: Effect.Effect<void>;
     /**
      * Succeeds with `false` and changes nothing for a platform-managed environment. `adopt` is the
-     * `relayGeneration` of a Aterus Connect listing: it skips an environment saved or removed here, or a
+     * `relayGeneration` of an Aterus Connect listing: it skips an environment saved or removed here, or a
      * listing a later sign-out ended. `knownAddressOnly` fails like `assertKnownAddress`. Every
      * route takes the registration's label, the name its server reported.
      */

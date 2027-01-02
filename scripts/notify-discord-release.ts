@@ -397,7 +397,7 @@ export const notifyDiscordReleaseCommand = Command.make(
       }
       yield* Effect.logInfo("discord release announcement completed");
     }),
-).pipe(Command.withDescription("Post a Aterus release announcement to Discord."));
+).pipe(Command.withDescription("Post an Aterus release announcement to Discord."));
 
 if (import.meta.main) {
   Command.run(notifyDiscordReleaseCommand, { version: "0.0.0" }).pipe(

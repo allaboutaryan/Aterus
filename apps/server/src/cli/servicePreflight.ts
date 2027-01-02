@@ -25,7 +25,7 @@ import { hostShellWord } from "./invocation.ts";
 
 // Remote and local updates pass the same arguments, but only the server's own request runs here
 // with its launcher's context and directly under it. CLIs that clear the context for a local update
-// need no more; older ones pass it on, so there a thread id from a Aterus terminal or agent marks it.
+// need no more; older ones pass it on, so there a thread id from an Aterus terminal or agent marks it.
 // A server can inherit a thread id too, so finding its launcher comes first.
 export const trialUnderLauncher = Effect.fn("cli.service_preflight.trial")(function* (
   databasePath: string,

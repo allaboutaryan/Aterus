@@ -102,7 +102,7 @@ const deletionNoticeHtml = `<!doctype html>
                     </td>
                   </tr>
                   <tr>
-                    <td colspan="2" style="padding:6px 0 0;font-size:12px;line-height:1.6;color:#636368;">Sent because a Aterus account using this address was deleted.</td>
+                    <td colspan="2" style="padding:6px 0 0;font-size:12px;line-height:1.6;color:#636368;">Sent because an Aterus account using this address was deleted.</td>
                   </tr>
                 </table>
               </td>

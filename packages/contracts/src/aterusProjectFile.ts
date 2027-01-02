@@ -28,7 +28,7 @@ export const AterusProjectFileScript = Schema.Struct({
     description: "Display name for the script, shown in the Aterus scripts menu.",
   }),
   command: trimmedNonEmpty({
-    description: "Shell command executed in a Aterus terminal at the project root.",
+    description: "Shell command executed in an Aterus terminal at the project root.",
   }),
   icon: Schema.optionalKey(
     ProjectScriptIcon.annotate({

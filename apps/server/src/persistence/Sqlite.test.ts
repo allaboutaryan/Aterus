@@ -112,7 +112,7 @@ const latestRecordedMigrationId = Effect.gen(function* () {
 const layerAterusHome = ServerConfig.layerTest(process.cwd(), { prefix: "aterus-sqlite-cli-" });
 
 it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("layerCliConfig", (it) => {
-  it.effect("does not migrate a Aterus home a running server owns", () =>
+  it.effect("does not migrate an Aterus home a running server owns", () =>
     Effect.gen(function* () {
       const recorded = BUILD_MIGRATION_HEAD - 1;
       yield* migrateTo(recorded);

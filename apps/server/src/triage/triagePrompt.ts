@@ -186,7 +186,7 @@ export const buildTriageAppPrompt = (promptFilePath: string) =>
 export const buildTriageSeedPrompt = (input: {
   readonly contextFilePath: string;
   readonly entry: TriageEntry;
-}) => `A Aterus user is having a problem with their install and started this \
+}) => `An Aterus user is having a problem with their install and started this \
 session ${input.entry.kind === "cli" ? "with `aterus triage`" : "from the Aterus app"}.
 
 Machine facts (versions, OS, paths, server liveness) are in the triage context file:

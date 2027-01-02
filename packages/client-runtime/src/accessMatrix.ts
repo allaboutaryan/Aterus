@@ -232,7 +232,7 @@ function accessPlaceName(
   return session === undefined ? deviceName(approved, resolve) : clientSessionName(session);
 }
 
-/** What a Aterus Connect device calls itself. */
+/** What an Aterus Connect device calls itself. */
 const deviceName = (
   device: { readonly client?: AuthClientMetadata | undefined } | null | undefined,
   resolve: M,

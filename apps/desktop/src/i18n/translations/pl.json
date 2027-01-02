@@ -39,7 +39,7 @@
   ],
   "f280860b7bdec07d": ["Usługa w tle Aterus korzysta z tego katalogu domowego Aterus (PID ", ["pid"], ", port ", ["port"], ", wersja ", ["version"], "). Zatrzymaj ją poleceniem `", ["command"], "`, a następnie otwórz Aterus ponownie. Możesz też ustawić oddzielne ATERUS_HOME i sparować się z uruchomionym serwerem."],
   "ab0ef69884c08db8": ["Usługa w tle Aterus korzysta z tego katalogu domowego Aterus (PID ", ["pid"], ", port ", ["port"], "). Zatrzymaj ją poleceniem `", ["command"], "`, a następnie otwórz Aterus ponownie. Możesz też ustawić oddzielne ATERUS_HOME i sparować się z uruchomionym serwerem."],
-  "d2a9068dd08eb022": [
+  "fad4d9bfc2596a76": [
     "Inny serwer Aterus (na przykład `aterus serve` albo serwer uruchomiony przez SSH) korzysta z tego katalogu domowego Aterus (PID ",
     ["pid"],
     ", port ",
@@ -48,7 +48,7 @@
     ["version"],
     "). Jeśli aplikacja Aterus na innym komputerze uruchomiła go przez SSH, ta aplikacja zrestartuje go ponownie: usuń lub rozłącz tam to środowisko SSH albo zamknij tę aplikację. Następnie zatrzymaj serwer i otwórz Aterus ponownie. Możesz też ustawić oddzielne ATERUS_HOME i sparować się z uruchomionym serwerem."
   ],
-  "0065862878b3c490": [
+  "1fa510b938464df3": [
     "Inny serwer Aterus (na przykład `aterus serve` albo serwer uruchomiony przez SSH) korzysta z tego katalogu domowego Aterus (PID ",
     ["pid"],
     ", port ",

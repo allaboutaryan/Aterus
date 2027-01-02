@@ -53,7 +53,7 @@ function planLabel(link: RelayAterusChatLink): ReactNode {
   }
 }
 
-/** Links a Aterus Chat account so paid subscribers get more tunnels. */
+/** Links an Aterus Chat account so paid subscribers get more tunnels. */
 export function AterusChatUserProfilePage() {
   const {
     linkState,

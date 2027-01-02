@@ -30,7 +30,7 @@ consume the runtime. Keeping retry and session ownership here prevents competing
   only to relay registrations and must never discard directly paired environments.
 - The [connection layer](../../packages/client-runtime/src/connection/layer.ts) saves every
   compatible environment the Aterus Connect account lists, so clients connect to all of them without
-  a manual step. It never adds a Aterus Connect route to an environment saved over another route. The
+  a manual step. It never adds an Aterus Connect route to an environment saved over another route. The
   catalog records each removal so a removed environment is not saved again; registering it by hand
   or the sign-out cleanup forgets the record.
 

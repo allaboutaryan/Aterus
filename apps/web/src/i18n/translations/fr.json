@@ -1530,13 +1530,13 @@
   ],
   "ff6c7578d7672602": [["status", "select", { "completed": "Secret demandé", "declined": "Refus de demander un secret", "failed": "Impossible de demander un secret", "inProgress": "Demande d’un secret", "other": "Demande d’un secret", "stopped": "Arrêt de la demande d’un secret" }]],
   "ffa817c32df46333": [["status", "select", { "completed": "Fils Aterus créés", "declined": "Refus de créer des fils Aterus", "failed": "Impossible de créer des fils Aterus", "inProgress": "Création de fils Aterus", "other": "Création de fils Aterus", "stopped": "Arrêt de la création de fils Aterus" }]],
-  "eda599928aeddda2": [["status", "select", { "completed": "Fil Aterus démarré", "declined": "Refus de démarrer un fil Aterus", "failed": "Impossible de démarrer un fil Aterus", "inProgress": "Démarrage d’un fil Aterus", "other": "Démarrage d’un fil Aterus", "stopped": "Arrêt du démarrage d’un fil Aterus" }]],
+  "db6a98d651998b0c": [["status", "select", { "completed": "Fil Aterus démarré", "declined": "Refus de démarrer un fil Aterus", "failed": "Impossible de démarrer un fil Aterus", "inProgress": "Démarrage d’un fil Aterus", "other": "Démarrage d’un fil Aterus", "stopped": "Arrêt du démarrage d’un fil Aterus" }]],
   "413a54b64bd5959c": [["status", "select", { "completed": "Fils Aterus listés", "declined": "Refus de lister les fils Aterus", "failed": "Impossible de lister les fils Aterus", "inProgress": "Liste des fils Aterus", "other": "Liste des fils Aterus", "stopped": "Arrêt de la liste des fils Aterus" }]],
-  "3cf52c637539ad1e": [["status", "select", { "completed": "Fil Aterus lu", "declined": "Refus de lire un fil Aterus", "failed": "Impossible de lire un fil Aterus", "inProgress": "Lecture d’un fil Aterus", "other": "Lecture d’un fil Aterus", "stopped": "Arrêt de la lecture d’un fil Aterus" }]],
-  "ff049462cbe78fe1": [
+  "95f39a3739541b99": [["status", "select", { "completed": "Fil Aterus lu", "declined": "Refus de lire un fil Aterus", "failed": "Impossible de lire un fil Aterus", "inProgress": "Lecture d’un fil Aterus", "other": "Lecture d’un fil Aterus", "stopped": "Arrêt de la lecture d’un fil Aterus" }]],
+  "5c00ad938d05a38f": [
     ["status", "select", { "completed": "Envoyé vers un fil Aterus", "declined": "Refus d’envoyer vers un fil Aterus", "failed": "Impossible d’envoyer vers un fil Aterus", "inProgress": "Envoi vers un fil Aterus", "other": "Envoi vers un fil Aterus", "stopped": "Arrêt de l’envoi vers un fil Aterus" }]
   ],
-  "faf5c9da9eb3f3c3": [["status", "select", { "completed": "Fil Aterus attendu", "declined": "Refus d’attendre un fil Aterus", "failed": "Impossible d’attendre un fil Aterus", "inProgress": "Attente d’un fil Aterus", "other": "Attente d’un fil Aterus", "stopped": "Arrêt de l’attente d’un fil Aterus" }]],
+  "cc8dcd873992c6ea": [["status", "select", { "completed": "Fil Aterus attendu", "declined": "Refus d’attendre un fil Aterus", "failed": "Impossible d’attendre un fil Aterus", "inProgress": "Attente d’un fil Aterus", "other": "Attente d’un fil Aterus", "stopped": "Arrêt de l’attente d’un fil Aterus" }]],
   "f4dc2a76137673b2": [["status", "select", { "completed": "Arrêt d’un workflow demandé", "declined": "Refus d’arrêter un workflow", "failed": "Impossible d’arrêter un workflow", "inProgress": "Arrêt d’un workflow", "other": "Arrêt d’un workflow", "stopped": "Interruption de l’arrêt d’un workflow" }]],
   "9570b80e9d58c1e2": [
     [
@@ -1552,7 +1552,7 @@
       }
     ]
   ],
-  "7b32e4124d12e154": [
+  "49f50b3ab824071e": [
     [
       "status",
       "select",
@@ -2427,14 +2427,14 @@
   "0e50139ae52e8574": "Supprimer une tâche planifiée",
   "426e688beafeafb5": "Demander un secret",
   "412b33763e5a58c1": "Créer des fils Aterus",
-  "6ec62eaf49ca3e20": "Démarrer un fil Aterus",
+  "cce128aa2c20335c": "Démarrer un fil Aterus",
   "989aefd4bf4b0c30": "Lister les fils Aterus",
-  "c69daa1a9e6f0605": "Lire un fil Aterus",
-  "634b80b40671940c": "Envoyer vers un fil Aterus",
-  "e9c7948da6583267": "Attendre un fil Aterus",
+  "093872d0a19fe1a8": "Lire un fil Aterus",
+  "1ce64cf34b132c92": "Envoyer vers un fil Aterus",
+  "a7b67fb1cd08a220": "Attendre un fil Aterus",
   "6c0f36e93d8e8707": "Arrêter un workflow",
   "ad9eee7524568002": "Mettre à jour les attentes en arrière-plan",
-  "9ab6dabd034676f3": "Interrompre un fil Aterus",
+  "f98f06f3d4cf49f5": "Interrompre un fil Aterus",
   "c2df5bdda884d8bc": "Transférer le fil vers un worktree git",
   "d27ed5407327d529": "Récupérer le statut du worktree du fil",
   "fc504215ae399b8d": "Récupérer le statut du navigateur d’aperçu",
@@ -3082,7 +3082,7 @@
   "7ad1ff3a368cfe88": "Nouveau fil dans...",
   "571ffaa4bc0b1432": "Nouveau fil sans projet",
   "9a9813c9ac981d18": "Trier un ticket",
-  "dfd80a9c2e9a0e9f": "Un agent examine un problème de Aterus et vous aide à ouvrir un ticket",
+  "7175cced4562f9c2": "Un agent examine un problème de Aterus et vous aide à ouvrir un ticket",
   "f6386ab1adfc0f0a": "Rechercher dans le fil actuel",
   "0a11016604287688": "Rechercher dans la page du navigateur",
   "1e4799a24780496c": "Copier le lien du prompt",
@@ -9911,7 +9911,7 @@
   "9d9a2dbc8c0ad072": ["Mise à jour disponible : ", ["serverVersion"], " → ", ["clientVersion"]],
   "7f209eb6bb209579": "Routes",
   "079b2bbb90b80932": [["count", "plural", { "one": [["count"], " route"], "other": [["count"], " routes"] }]],
-  "5ed35807edb01634": ["serveur ", ["label"]],
+  "956f9f01134d8b10": ["serveur ", ["label"]],
   "7c16da895b8f6c2a": "Mettre à jour",
   "3d82e47755a19e14": ["Supprimer ", ["name"], " ?"],
   "3f98eba45c230647": "Cela supprime aussi ses options, son statut de favori et sa place dans la liste.",
@@ -10252,7 +10252,7 @@
   "44f0287ad13c4ac1": "Jamais",
   "176d728cf19e8e2f": "Les agents n'envoient aucun retour à l'équipe Aterus.",
   "ce0e98d82f19a174": "À votre demande, les agents vous présentent un court rapport sur Aterus et l'envoient à l'équipe Aterus si vous l'approuvez.",
-  "805c232013697281": "Les agents signalent aussi spontanément les problèmes qu'ils rencontrent dans Aterus, comme un outil Aterus qui échoue.",
+  "44e8c1ef4309f1b8": "Les agents signalent aussi spontanément les problèmes qu'ils rencontrent dans Aterus, comme un outil Aterus qui échoue.",
   "2fcaef7c15ea7ab2": "Impossible de confirmer la mise à jour",
   "a03f1edc7c67a30c": "La confirmation de la mise à jour a échoué.",
   "d37284be709c98cf": "Impossible d’installer la mise à jour",
@@ -12494,7 +12494,7 @@
   "16f1a3f1b6ae2035": "Ce fil n’existe plus.",
   "4963c6955bddfb92": "Chargement du fil…",
   "11dd359b78813cb2": "Fil d’Ariane des workflows",
-  "7aff374555445a63": "Environnement",
+  "0dc503013e5f0070": "Environnement",
   "1cc2901cea59419c": "Affichage des workflows",
   "5a91caa9e89d9378": "Définitions",
   "97c2f81dfd3f97c7": "Les workflows sont désactivés",
