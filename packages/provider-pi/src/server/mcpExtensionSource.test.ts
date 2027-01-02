@@ -823,7 +823,7 @@ describe("Pi background compaction", () => {
       ),
     );
     const handlers = new Map<string, Handler>();
-    NodeVM.runInNewContext(`${source}\nt3Compaction(pi)`, {
+    NodeVM.runInNewContext(`${source}\naterusCompaction(pi)`, {
       pi: { on: (name: string, handler: Handler) => handlers.set(name, handler) },
       Pi: {
         estimateTokens: (message: { content: { text: string }[] }) =>

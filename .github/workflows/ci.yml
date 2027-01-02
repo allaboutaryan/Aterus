@@ -922,30 +922,34 @@ jobs:
             /infra/relay/package.json
           sparse-checkout-cone-mode: false
 
-      # Runs in the background while Vite+ installs; the step before linting waits for it.
-      - name: Start installing mobile native static analysis tools
-        run: |
-          (
-            set +e
-            brew bundle install --file apps/mobile/Brewfile
-            echo "$?" > "$RUNNER_TEMP/brew-status"
-          ) > "$RUNNER_TEMP/brew.log" 2>&1 < /dev/null &
-
       - name: Setup Vite+
         uses: ./.github/actions/setup-ci-deps
         with:
           install-args: --filter=@aterus/scripts...
-          # The uncached install finishes while brew runs, so a save adds ~9s for nothing.
           save-pnpm-store: false
 
-      - name: Finish installing mobile native static analysis tools
-        timeout-minutes: 10
+      # The image ships swiftlint and a JDK. brew's ktlint and detekt pull in their own JDK, which
+      # the Intel image builds from source, so the two jars come straight from their releases
+      # (the same tools apps/mobile/Brewfile names for local setups).
+      - name: Install mobile native static analysis tools
+        env:
+          KTLINT_VERSION: "1.7.1"
+          DETEKT_VERSION: "1.23.8"
         run: |
-          # Give up before the step timeout so a stuck install still prints its log.
-          for _ in $(seq 540); do test -s "$RUNNER_TEMP/brew-status" && break; sleep 1; done
-          cat "$RUNNER_TEMP/brew.log"
-          test -s "$RUNNER_TEMP/brew-status" || { echo "::error::brew bundle install did not finish in 540s"; exit 1; }
-          exit "$(cat "$RUNNER_TEMP/brew-status")"
+          set -euo pipefail
+          command -v swiftlint > /dev/null || brew install swiftlint
+          tools="$RUNNER_TEMP/tools"
+          mkdir -p "$tools"
+          curl -fsSL --retry 3 -o "$tools/ktlint" \
+            "https://github.com/pinterest/ktlint/releases/download/$KTLINT_VERSION/ktlint"
+          chmod +x "$tools/ktlint"
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/detekt.zip" \
+            "https://github.com/detekt/detekt/releases/download/v$DETEKT_VERSION/detekt-cli-$DETEKT_VERSION.zip"
+          unzip -q "$RUNNER_TEMP/detekt.zip" -d "$RUNNER_TEMP"
+          ln -s "$RUNNER_TEMP/detekt-cli-$DETEKT_VERSION/bin/detekt" "$tools/detekt"
+          echo "$tools" >> "$GITHUB_PATH"
+          "$tools/ktlint" --version
+          "$tools/detekt" --version
 
       - name: Lint mobile native sources
         run: vp run lint:mobile
