@@ -51,7 +51,9 @@ class AterusNativeControlsModule : Module() {
 
     AsyncFunction("dpopKeyMatches", AterusDpopKeys::matches)
 
-    AsyncFunction("signDpop") { key: ByteArray, input: ByteArray -> AterusDpopKeys.sign(key, input) }
+    AsyncFunction("signDpop") { key: ByteArray, input: ByteArray ->
+      AterusDpopKeys.sign(key, input)
+    }
 
     AsyncFunction("compressText", ::compressText)
 

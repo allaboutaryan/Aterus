@@ -35,7 +35,9 @@ class AterusSecretInputModule : Module() {
       Prop("inputLabel") { view: AterusSecretInputView, value: String ->
         view.input.contentDescription = value
       }
-      Prop("textColor") { view: AterusSecretInputView, value: Int -> view.input.setTextColor(value) }
+      Prop("textColor") { view: AterusSecretInputView, value: Int ->
+        view.input.setTextColor(value)
+      }
       Prop("placeholderColor") { view: AterusSecretInputView, value: Int ->
         view.input.setHintTextColor(value)
       }
@@ -43,7 +45,9 @@ class AterusSecretInputModule : Module() {
       Prop("fontSize") { view: AterusSecretInputView, value: Float ->
         view.input.setTextSize(TypedValue.COMPLEX_UNIT_DIP, value)
       }
-      Prop("editable") { view: AterusSecretInputView, value: Boolean -> view.input.isEnabled = value }
+      Prop("editable") { view: AterusSecretInputView, value: Boolean ->
+        view.input.isEnabled = value
+      }
       Prop("revealed") { view: AterusSecretInputView, value: Boolean -> view.setRevealed(value) }
       Prop("returnKey") { view: AterusSecretInputView, value: String ->
         view.input.imeOptions =
@@ -61,7 +65,10 @@ class AterusSecretInputModule : Module() {
  * credential autofill, so password managers offer logins above the keyboard; this view owns the
  * EditText so it can.
  */
-class AterusSecretInputView(context: Context, appContext: AppContext) : ExpoView(context, appContext) {
+class AterusSecretInputView(
+  context: Context,
+  appContext: AppContext
+) : ExpoView(context, appContext) {
   // Yoga sizes this view; the EditText inside is laid out by Android.
   override val shouldUseAndroidLayout = true
 
