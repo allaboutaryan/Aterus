@@ -1035,7 +1035,7 @@ describe("AcpAdapter", () => {
 
         const cmd = yield* runTurn("/compact");
         assert.isTrue(cmd.prompt.startsWith("/compact"));
-        assert.notInclude(cmd.prompt, "<t3_code_instructions>");
+        assert.notInclude(cmd.prompt, "<aterus_code_instructions>");
         assert.equal(cmd.textBlockCount, 1);
 
         const wsCmd = yield* runTurn("  /repro-skill");
@@ -3349,7 +3349,10 @@ describe("AcpAdapter", () => {
         const delivered = yield* Effect.gen(function* () {
           const acp = yield* open();
           yield* acp.thread.turn("Say hi");
-          assert.include(promptText(acp.controller().prompts().at(-1)), "<t3_code_instructions>");
+          assert.include(
+            promptText(acp.controller().prompts().at(-1)),
+            "<aterus_code_instructions>",
+          );
           return acp.thread.currentProviderThread();
         }).pipe(Effect.scoped);
 
@@ -3366,7 +3369,7 @@ describe("AcpAdapter", () => {
         yield* reopened.harness.awaitEventOf("turn.terminal", (e) => e.runOrdinal === 2);
         const prompt = promptText(reopened.controller().prompts().at(-1));
         assert.include(prompt, "Say bye");
-        assert.notInclude(prompt, "<t3_code_instructions>");
+        assert.notInclude(prompt, "<aterus_code_instructions>");
         assert.notInclude(prompt, "<runtime_info>");
 
         // A compaction before the reopened session's first prompt must survive the next reopen too.
@@ -3387,7 +3390,7 @@ describe("AcpAdapter", () => {
         );
         yield* afterCompaction.harness.awaitEventOf("turn.terminal", (e) => e.runOrdinal === 3);
         const resent = promptText(afterCompaction.controller().prompts().at(-1));
-        assert.include(resent, "<t3_code_instructions>");
+        assert.include(resent, "<aterus_code_instructions>");
       }).pipe(Effect.provide(layerTest)),
   );
 

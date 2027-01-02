@@ -34,7 +34,7 @@ const client: McpInvocationContext.McpInvocationScope = {
 };
 
 const linksHint =
-  "Thread ids belong to one environment: for a thread on a linked one, find it with `t3_environment_links` and pass its `environmentId` to a tool that takes one.";
+  "Thread ids belong to one environment: for a thread on a linked one, find it with `aterus_environment_links` and pass its `environmentId` to a tool that takes one.";
 
 const makeThreadsLayer = () => {
   const layerDatabase = SqlitePersistence.layerMemory.pipe(Layer.provide(NodeServices.layer));
@@ -132,6 +132,6 @@ it.effect("tells callers when an environmentId was passed as threadId", () =>
     expect(error.code).toBe("thread_not_found");
     expect(error.message).toContain("this environment's id, not a thread id");
     expect(error.message).toContain("aterus-thread://v2/<environmentId>/<threadId>");
-    expect(error.message).not.toContain("t3_environment_links");
+    expect(error.message).not.toContain("aterus_environment_links");
   }),
 );

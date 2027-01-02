@@ -127,12 +127,12 @@ describe("Pi orchestration prompt section", () => {
         { ui: { notify: assert.fail } },
       );
     assert.isUndefined(await start());
-    assert.include(sections.t3_code_orchestration, aterusCodeOrchestrationSections(false)[0]!);
-    assert.include(sections.t3_code_orchestration, PULL_REQUEST_LINKING_INSTRUCTIONS);
+    assert.include(sections.aterus_code_orchestration, aterusCodeOrchestrationSections(false)[0]!);
+    assert.include(sections.aterus_code_orchestration, PULL_REQUEST_LINKING_INSTRUCTIONS);
 
     bridge.restoreActiveTools([...bridge.getActiveTools(), "subagent"]);
     await start();
-    assert.include(sections.t3_code_orchestration, aterusCodeOrchestrationSections(true)[0]!);
+    assert.include(sections.aterus_code_orchestration, aterusCodeOrchestrationSections(true)[0]!);
   });
 });
 

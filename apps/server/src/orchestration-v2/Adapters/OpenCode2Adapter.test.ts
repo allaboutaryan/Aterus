@@ -69,9 +69,9 @@ const instanceId = ProviderInstanceId.make("opencode");
 const threadId = ThreadId.make("thread:opencode2-adapter");
 const providerSessionId = ProviderSessionId.make("provider-session:opencode2-adapter");
 const STEER_MSG_ID = MessageId.make(`message:${threadId}:steer:1`);
-const STEER_ID = `msg_t3_steer_${SESSION}:${STEER_MSG_ID}`;
+const STEER_ID = `msg_aterus_steer_${SESSION}:${STEER_MSG_ID}`;
 const turnNativeId = (n: number, sentAt: DateTime.Utc) =>
-  `msg_t3_turn_${SESSION}:attempt:${threadId}:${n}:${DateTime.toEpochMillis(sentAt)}`;
+  `msg_aterus_turn_${SESSION}:attempt:${threadId}:${n}:${DateTime.toEpochMillis(sentAt)}`;
 const bigPickle: ModelSelection = { instanceId, model: "opencode/big-pickle" };
 const defaultModel = { id: "big-pickle", providerID: "opencode", variant: "default" };
 const testLayer = AdapterHarness.testLayer();
@@ -128,8 +128,8 @@ const ev = (
 
 const externalMcpRules = [
   rule("aterus-code-*", "*", "deny"),
-  rule("aterus-code-c26f2f1fb6fbbcc2_*", "*", "allow"),
-  rule("t3u-*", "*", "deny"),
+  rule("aterus-code-c26f2f1fb6fb_*", "*", "allow"),
+  rule("atu-*", "*", "deny"),
 ];
 const automationRules = [
   rule("automation_create", "*", "deny"),
@@ -2486,7 +2486,7 @@ it.layer(testLayer)("OpenCode2 adapter", (it) => {
     (delivery) =>
       Effect.gen(function* () {
         const nextId = MessageId.make(`message:${threadId}:steer:2`);
-        const nextInbox = `msg_t3_steer_${SESSION}:${nextId}`;
+        const nextInbox = `msg_aterus_steer_${SESSION}:${nextId}`;
         const reconnect = reconnected(
           {},
           "succeeded",
@@ -2739,10 +2739,10 @@ it.layer(testLayer)("OpenCode2 adapter", (it) => {
         [
           ...promptSeq("<any>", PROMPT_ID),
           execStart(),
-          ...steerSeq(`msg_t3_steer_${SESSION}:${firstMessage}`, "steered"),
+          ...steerSeq(`msg_aterus_steer_${SESSION}:${firstMessage}`, "steered"),
           execOk(),
           ...inbox,
-          ...steerSeq(`msg_t3_steer_${SESSION}:${secondMessage}`, "steered"),
+          ...steerSeq(`msg_aterus_steer_${SESSION}:${secondMessage}`, "steered"),
           ...history,
           ...inbox,
           ...history,
@@ -3451,7 +3451,7 @@ it.layer(testLayer)("OpenCode2 adapter", (it) => {
     }),
   );
 
-  it.effect.each(["html_preview", "mcp__acme__edit_document", "t3u-1a2b3c4d-github_search_issues"])(
+  it.effect.each(["html_preview", "mcp__acme__edit_document", "atu-1a2b3c4d-github_search_issues"])(
     "keeps MCP %s as a dynamic tool through its lifecycle",
     (toolName) =>
       Effect.gen(function* () {
@@ -3591,7 +3591,7 @@ it.layer(testLayer)("OpenCode2 adapter", (it) => {
       Effect.gen(function* () {
         const mcp = yield* McpProviderSessions.McpProviderSessions;
         yield* Effect.addFinalizer(() => mcp.clear(threadId));
-        const server = "aterus-code-c26f2f1fb6fbbcc2";
+        const server = "aterus-code-c26f2f1fb6fb";
         const pages = [
           { html: "<p>orbits</p>", title: "Orbits", height: 480 },
           { html: "<p>scale</p>", title: "Scale", height: 1490 },
@@ -3808,7 +3808,7 @@ it.layer(testLayer)("OpenCode2 adapter", (it) => {
         const mcp = yield* McpProviderSessions.McpProviderSessions;
         yield* Effect.addFinalizer(() => mcp.clear(threadId));
         yield* setMcpSession(mcp);
-        const server = "aterus-code-c26f2f1fb6fbbcc2";
+        const server = "aterus-code-c26f2f1fb6fb";
         const addT3 = out("mcp.add", {
           server,
           "location[directory]": WORK,
@@ -3856,11 +3856,11 @@ it.layer(testLayer)("OpenCode2 adapter", (it) => {
         ];
         const names = yield* Effect.forEach(ids, aterusMcpServerName);
         for (const name of names) {
-          assert.match(name, /^aterus-code-[0-9a-f]{16}$/);
+          assert.match(name, /^aterus-code-[0-9a-f]{12}$/);
           for (const tool of ATERUS_MCP_TOOL_NAMES) assert.isAtMost(`${name}_${tool}`.length, 64);
         }
         assert.equal(new Set(names).size, ids.length);
-        assert.equal(names[0], "aterus-code-63abb5df2b188bdd");
+        assert.equal(names[0], "aterus-code-63abb5df2b18");
         assert.equal(yield* aterusMcpServerName(threadId), server);
       }),
   );
@@ -3870,7 +3870,7 @@ it.layer(testLayer)("OpenCode2 adapter", (it) => {
       const mcp = yield* McpProviderSessions.McpProviderSessions;
       yield* Effect.addFinalizer(() => mcp.clear(threadId));
       yield* setMcpSession(mcp);
-      const target = { server: "aterus-code-c26f2f1fb6fbbcc2", "location[directory]": WORK };
+      const target = { server: "aterus-code-c26f2f1fb6fb", "location[directory]": WORK };
       const { thread } = yield* openResumed(
         [
           // OpenCode ignores an unchanged config, so the add succeeds and the server stays failed.
@@ -3907,7 +3907,7 @@ it.layer(testLayer)("OpenCode2 adapter", (it) => {
       const mcp = yield* McpProviderSessions.McpProviderSessions;
       yield* Effect.addFinalizer(() => mcp.clear(threadId));
       yield* setMcpSession(mcp);
-      const server = "aterus-code-c26f2f1fb6fbbcc2";
+      const server = "aterus-code-c26f2f1fb6fb";
       const moved = "/work/opencode2-moved";
       const addT3 = (directory: string) => [
         ...req("mcp.add", { server, "location[directory]": directory, config: "<any>" }),
@@ -3941,7 +3941,7 @@ it.layer(testLayer)("OpenCode2 adapter", (it) => {
       const mcp = yield* McpProviderSessions.McpProviderSessions;
       yield* Effect.addFinalizer(() => mcp.clear(threadId));
       yield* setMcpSession(mcp);
-      const server = "aterus-code-c26f2f1fb6fbbcc2";
+      const server = "aterus-code-c26f2f1fb6fb";
       const moved = "/work/opencode2-moved";
       const addT3 = (directory: string) => [
         ...req("mcp.add", { server, "location[directory]": directory, config: "<any>" }),
@@ -3994,7 +3994,7 @@ it.layer(testLayer)("OpenCode2 adapter", (it) => {
     Effect.gen(function* () {
       const mcp = yield* McpProviderSessions.McpProviderSessions;
       yield* Effect.addFinalizer(() => mcp.clear(threadId));
-      const uMcp = (s: string) => `t3u-c26f2f1f-${s}`;
+      const uMcp = (s: string) => `atu-c26f2f1f-${s}`;
       const setTools = (servers: ReadonlyArray<string>, disabledSkills: ReadonlyArray<string>) =>
         setMcpSession(mcp, {
           servers: servers.map((name) => ({
@@ -4098,7 +4098,7 @@ it.layer(testLayer)("OpenCode2 adapter", (it) => {
       Effect.gen(function* () {
         const mcp = yield* McpProviderSessions.McpProviderSessions;
         yield* Effect.addFinalizer(() => mcp.clear(threadId));
-        const uMcp = (s: string) => `t3u-c26f2f1f-${s}`;
+        const uMcp = (s: string) => `atu-c26f2f1f-${s}`;
         const servers = ["alpha", "beta", "gamma"];
         yield* setMcpSession(mcp, {
           servers: servers.map((name) => ({
@@ -4157,7 +4157,7 @@ it.layer(testLayer)("OpenCode2 adapter", (it) => {
           {
             external: true,
             beforeResponse: (path) =>
-              path.endsWith("/t3u-c26f2f1f-alpha") ? Deferred.await(addAlpha) : Effect.void,
+              path.endsWith("/atu-c26f2f1f-alpha") ? Deferred.await(addAlpha) : Effect.void,
           },
         );
         const thread = yield* harness.ensureThread({
@@ -4753,7 +4753,7 @@ it.layer(testLayer)("OpenCode2 adapter", (it) => {
     () =>
       Effect.gen(function* () {
         const now = yield* DateTime.now;
-        const dropped = "msg_t3_turn_run-attempt:dropped:1";
+        const dropped = "msg_aterus_turn_run-attempt:dropped:1";
         const rollbackHeld = yield* Deferred.make<void>();
         const releaseRollback = yield* Deferred.make<void>();
         let listCount = 0;
@@ -4860,8 +4860,8 @@ it.layer(testLayer)("OpenCode2 adapter", (it) => {
     Effect.gen(function* () {
       const now = yield* DateTime.now;
       const [tFirst, tSecond] = [
-        `msg_t3_turn_${SESSION}:attempt:first`,
-        `msg_t3_turn_${SESSION}:attempt:second`,
+        `msg_aterus_turn_${SESSION}:attempt:first`,
+        `msg_aterus_turn_${SESSION}:attempt:second`,
       ];
       const harness = yield* openHarness([
         ...opening,
@@ -5019,8 +5019,8 @@ it.layer(testLayer)("OpenCode2 adapter", (it) => {
             permissions: [
               rule("*", "*", "allow"),
               rule("aterus-code-*", "*", "deny"),
-              rule("aterus-code-7c81f4ba96860743_*", "*", "allow"),
-              rule("t3u-*", "*", "deny"),
+              rule("aterus-code-7c81f4ba9686_*", "*", "allow"),
+              rule("atu-*", "*", "deny"),
               browserRule,
               ...automationRules,
             ],
@@ -5092,7 +5092,7 @@ it.layer(testLayer)("OpenCode2 adapter", (it) => {
           sessionID: SESSION,
           item: { type: "user", payload: { text, files: [] }, delivery: "steer" },
         });
-      const late = `msg_t3_turn_${SESSION}:attempt:late`;
+      const late = `msg_aterus_turn_${SESSION}:attempt:late`;
       const { harness, thread } = yield* openResumed([
         inboxPrompt(late, "mine"),
         inboxPrompt("msg_external_a", "first?"),

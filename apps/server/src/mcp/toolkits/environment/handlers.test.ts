@@ -165,14 +165,14 @@ const layerEnvironment = (
   );
 };
 
-it.effect("t3_mcp_server_update saves a secretRef as a secret and never shows it back", () => {
+it.effect("aterus_mcp_server_update saves a secretRef as a secret and never shows it back", () => {
   const ref = SecretRef.make("secret-ref:linear");
   const clientRef = SecretRef.make("secret-ref:linear-client");
   return Effect.gen(function* () {
     const toolkit = yield* EnvironmentToolkit;
     const settings = yield* Settings.ServerSettingsService;
     const result = yield* toolkit
-      .handle("t3_mcp_server_update", {
+      .handle("aterus_mcp_server_update", {
         name: "linear",
         server: {
           url: "https://mcp.linear.app/mcp",
@@ -227,7 +227,7 @@ it.effect("t3_mcp_server_update saves a secretRef as a secret and never shows it
   );
 });
 
-it.effect("t3_mcp_server_update refuses to keep a secret across a change of transport", () => {
+it.effect("aterus_mcp_server_update refuses to keep a secret across a change of transport", () => {
   const existing = {
     enabled: true,
     transport: {
@@ -240,7 +240,7 @@ it.effect("t3_mcp_server_update refuses to keep a secret across a change of tran
     const toolkit = yield* EnvironmentToolkit;
     const settings = yield* Settings.ServerSettingsService;
     const result = yield* toolkit
-      .handle("t3_mcp_server_update", {
+      .handle("aterus_mcp_server_update", {
         name: "linear",
         server: { command: "linear-mcp", env: { Authorization: { stored: true } } },
       })
@@ -258,7 +258,7 @@ it.effect("t3_mcp_server_update refuses to keep a secret across a change of tran
   );
 });
 
-it.effect("t3_mcp_server_update with projectId switches the environment's server there", () => {
+it.effect("aterus_mcp_server_update with projectId switches the environment's server there", () => {
   const linear = {
     enabled: true,
     transport: {
@@ -271,7 +271,7 @@ it.effect("t3_mcp_server_update with projectId switches the environment's server
     const toolkit = yield* EnvironmentToolkit;
     const settings = yield* Settings.ServerSettingsService;
     const result = yield* toolkit
-      .handle("t3_mcp_server_update", { projectId, name: "docs", server: { enabled: false } })
+      .handle("aterus_mcp_server_update", { projectId, name: "docs", server: { enabled: false } })
       .pipe(Stream.unwrap, Stream.runCollect);
 
     const saved = yield* settings.getSettings;
@@ -308,7 +308,7 @@ it.effect("t3_mcp_server_update with projectId switches the environment's server
   );
 });
 
-it.effect("t3_mcp_server_update sets how a command server starts, in its own scope", () =>
+it.effect("aterus_mcp_server_update sets how a command server starts, in its own scope", () =>
   Effect.gen(function* () {
     const toolkit = yield* EnvironmentToolkit;
     const settings = yield* Settings.ServerSettingsService;
@@ -317,7 +317,7 @@ it.effect("t3_mcp_server_update sets how a command server starts, in its own sco
       readonly server: { readonly command: string; readonly eager?: boolean };
     }) {
       const result = yield* toolkit
-        .handle("t3_mcp_server_update", { name: "watcher", ...input })
+        .handle("aterus_mcp_server_update", { name: "watcher", ...input })
         .pipe(Stream.unwrap, Stream.runCollect);
       return result.at(-1)?.result;
     });

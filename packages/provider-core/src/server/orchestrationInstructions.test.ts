@@ -199,7 +199,7 @@ describe("Aterus device instructions", () => {
     });
     assert.equal(stripAterusPromptInstructions(wrappedOrch), "Run tests.");
 
-    const prose = "Why does <t3_code_instructions> show up in chat?";
+    const prose = "Why does <aterus_code_instructions> show up in chat?";
     assert.equal(stripAterusPromptInstructions(prose), prose);
   });
 });

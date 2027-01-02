@@ -365,7 +365,7 @@ export const User = {
       readonly endpoint?: {
         readonly httpBaseUrl: string;
         readonly wsBaseUrl: string;
-        readonly providerKind: "manual" | "cloudflare_tunnel" | "t3_relay";
+        readonly providerKind: "manual" | "cloudflare_tunnel" | "aterus_relay";
       };
       readonly registerResponder?: boolean;
     },
@@ -433,7 +433,7 @@ export const User = {
       readonly endpoint?: {
         readonly httpBaseUrl: string;
         readonly wsBaseUrl: string;
-        readonly providerKind: "manual" | "cloudflare_tunnel" | "t3_relay";
+        readonly providerKind: "manual" | "cloudflare_tunnel" | "aterus_relay";
       };
       readonly registerResponder?: boolean;
     },

@@ -18,7 +18,7 @@ import {
 import { resolveAterusMcpToolId } from "./aterusMcpToolPresentation.ts";
 
 export const SEND_TO_USER_TOOL_NAME = "send_to_user";
-const HOME_WIDGET_SET_TOOL_NAME = "t3_widget_set";
+const HOME_WIDGET_SET_TOOL_NAME = "aterus_widget_set";
 // 4,000 UTF-16 units stay inside MAX_PARSED_BYTES even as 3-byte characters.
 export const SEND_TO_USER_MAX_LENGTH = 4_000;
 
@@ -156,17 +156,17 @@ function readEntries<T>(
 
 /** Aterus tools whose call writes to, launches or stops one other thread. */
 export const THREAD_ACTION_TOOLS: ReadonlySet<string> = new Set([
-  "t3_thread_send",
-  "t3_thread_send_attachments",
-  "t3_thread_launch",
-  "t3_thread_interrupt",
+  "aterus_thread_send",
+  "aterus_thread_send_attachments",
+  "aterus_thread_launch",
+  "aterus_thread_interrupt",
 ]);
 
 export function compactDynamicToolOutput(
   value: unknown,
   toolName?: string | null,
 ): CompactToolOutput | undefined {
-  const readsThread = resolveAterusMcpToolId(toolName) === "t3_thread_read";
+  const readsThread = resolveAterusMcpToolId(toolName) === "aterus_thread_read";
   const budget: ResultReadBudget = {
     // Thread-read pages can exceed the generic envelope budget before JSON escaping.
     remainingBytes: readsThread ? 128 * 1024 : MAX_PARSED_BYTES,
@@ -486,7 +486,7 @@ export function omitToolOutputImageData(value: unknown): unknown {
   return omit(value);
 }
 
-/** The widget `t3_widget_set` saved, which clients show as a card the user can place. */
+/** The widget `aterus_widget_set` saved, which clients show as a card the user can place. */
 export function homeWidgetIdFromToolItem(item: {
   readonly toolName: string | null | undefined;
   readonly output?: unknown;

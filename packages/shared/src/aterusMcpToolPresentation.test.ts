@@ -35,17 +35,19 @@ describe("resolveAterusMcpToolPresentation", () => {
 
 describe("resolveAterusMcpSummaryAction", () => {
   it("summarizes an action tool by the action each call ran", () => {
-    expect(resolveAterusMcpSummaryAction("mcp__aterus-code__t3_queue", { action: "list" })).toBe(
-      "queue-list",
-    );
-    expect(resolveAterusMcpSummaryAction("t3_queue", { action: "edit" })).toBe("queue-edit");
-    expect(resolveAterusMcpSummaryAction("t3_thread_transfer", { action: "status" })).toBe(
+    expect(
+      resolveAterusMcpSummaryAction("mcp__aterus-code__aterus_queue", { action: "list" }),
+    ).toBe("queue-list");
+    expect(resolveAterusMcpSummaryAction("aterus_queue", { action: "edit" })).toBe("queue-edit");
+    expect(resolveAterusMcpSummaryAction("aterus_thread_transfer", { action: "status" })).toBe(
       "thread-transfers",
     );
-    expect(resolveAterusMcpSummaryAction("t3_thread_configure", {})).toBe("thread-configuration");
+    expect(resolveAterusMcpSummaryAction("aterus_thread_configure", {})).toBe(
+      "thread-configuration",
+    );
     expect(
-      resolveAterusMcpSummaryAction("t3_thread_configure", {
-        toolName: "t3_thread_configure",
+      resolveAterusMcpSummaryAction("aterus_thread_configure", {
+        toolName: "aterus_thread_configure",
         args: { modelSelection: { provider: "codex", model: "gpt-5" } },
       }),
     ).toBe("thread-configure");

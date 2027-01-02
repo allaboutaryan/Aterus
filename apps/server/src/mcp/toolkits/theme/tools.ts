@@ -23,10 +23,10 @@ const shared = {
   ],
 };
 
-const ThemeReadTool = Tool.make("t3_theme_read", {
+const ThemeReadTool = Tool.make("aterus_theme_read", {
   ...shared,
   description:
-    "Read Aterus's own themes, sidebar row layout, and the guide to change them: color roles, CSS selectors, row items. Call before `t3_theme_set`.",
+    "Read Aterus's own themes, sidebar row layout, and the guide to change them: color roles, CSS selectors, row items. Call before `aterus_theme_set`.",
   parameters: Schema.Struct({
     themeId: Schema.optionalKey(
       EnvironmentThemeId.annotate({ description: "Also return this published theme's file." }),
@@ -52,10 +52,10 @@ const ThemeReadTool = Tool.make("t3_theme_read", {
   .annotate(Tool.Readonly, true)
   .annotate(Tool.Destructive, false);
 
-const ThemeSetTool = Tool.make("t3_theme_set", {
+const ThemeSetTool = Tool.make("aterus_theme_set", {
   ...shared,
   description:
-    "Restyle Aterus itself, only when the user asks. With `theme`, publish it as `themeId` (same id updates it) and switch this server's web app and this machine's desktop app to it, not remote desktop apps. Without `theme`, switch to a built-in or published `themeId`. `appearance` sets light, dark, or system mode. `sidebarRowLayout` arranges thread rows in the sidebar and mobile list; see `t3_theme_read`'s guide. Live full-access or default caller thread only.",
+    "Restyle Aterus itself, only when the user asks. With `theme`, publish it as `themeId` (same id updates it) and switch this server's web app and this machine's desktop app to it, not remote desktop apps. Without `theme`, switch to a built-in or published `themeId`. `appearance` sets light, dark, or system mode. `sidebarRowLayout` arranges thread rows in the sidebar and mobile list; see `aterus_theme_read`'s guide. Live full-access or default caller thread only.",
   parameters: Schema.Struct({
     themeId: Schema.optionalKey(EnvironmentThemeId),
     theme: Schema.optionalKey(EnvironmentThemeFile),

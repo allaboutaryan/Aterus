@@ -1067,7 +1067,7 @@ export const buildCodexTurnStartParams = Effect.fn("CodexAdapter.buildCodexTurnS
     const workspaceContext =
       workspaceInstructions === ""
         ? undefined
-        : { t3_code_workspace: { kind: "application" as const, value: workspaceInstructions } };
+        : { aterus_code_workspace: { kind: "application" as const, value: workspaceInstructions } };
     const additionalContext =
       aterusContext === undefined &&
       workspaceContext === undefined &&

@@ -156,14 +156,14 @@ const movedBranch = (handoffId: string, index: number, from: string | null) => {
 // An older peer can omit the group or pin, but must not silently lose the branches.
 const refusesArgument = (failure: OrchestratorMcpFailure, name: string) =>
   failure.code === "invalid_request" &&
-  /^Invalid parameters for tool 't3_thread_import': Unknown arguments? (.+?)\. Accepted arguments: /
+  /^Invalid parameters for tool 'aterus_thread_import': Unknown arguments? (.+?)\. Accepted arguments: /
     .exec(failure.message)?.[1]
     ?.split(", ")
     .includes(`"${name}"`) === true;
 
 // Older peers returned invalid_request for conflicts that prove the thread already landed.
 const ALREADY_IMPORTED_REFUSAL = /^This handoff was already imported /;
-const NOT_PENDING = "The file must be a pending upload from t3_attachment_prepare_upload.";
+const NOT_PENDING = "The file must be a pending upload from aterus_attachment_prepare_upload.";
 
 const isLegacyWorkspaceRefusal = (message: string) =>
   message === "Only the caller that prepared a pending upload can import it." ||
@@ -383,7 +383,10 @@ const make = Effect.gen(function* () {
         >;
         readonly nextCursor: number | null;
       } = yield* forwarding
-        .call(scope, ProjectToolkit.tools.t3_project_list, environmentId, { limit: 100, cursor })
+        .call(scope, ProjectToolkit.tools.aterus_project_list, environmentId, {
+          limit: 100,
+          cursor,
+        })
         .pipe(Effect.mapError(fromRemote));
       for (const { id, title, workspaceRoot, repositoryIdentity } of page.projects) {
         if (repositoryIdentity?.canonicalKey === key) {
@@ -594,7 +597,7 @@ const make = Effect.gen(function* () {
     const mimeType =
       packed.snapshot === undefined ? "application/x-tar" : "application/x-git-bundle";
     const prepared = yield* forwarding
-      .call(scope, AttachmentToolkit.tools.t3_attachment_prepare_upload, environmentId, {
+      .call(scope, AttachmentToolkit.tools.aterus_attachment_prepare_upload, environmentId, {
         upload: {
           type: "file",
           name:
@@ -876,7 +879,7 @@ const make = Effect.gen(function* () {
         Effect.suspend(() =>
           forwarding.call(
             scope,
-            ProjectToolkit.tools.t3_thread_import,
+            ProjectToolkit.tools.aterus_thread_import,
             handoff.environmentId,
             scratch === undefined ? args : { ...args, scratch },
           ),
@@ -1000,7 +1003,7 @@ const make = Effect.gen(function* () {
         (reply.failure.code === "thread_not_found" || reply.failure.code === "invalid_request") &&
         (confirmOnly
           ? reply.failure.message ===
-            "The file must be a pending upload from t3_attachment_prepare_upload."
+            "The file must be a pending upload from aterus_attachment_prepare_upload."
           : reply.failure.message === UPLOAD_OWNER_REFUSAL ||
             reply.failure.message === "The upload was not found. Upload it again.")
       ) {
@@ -1054,7 +1057,7 @@ const make = Effect.gen(function* () {
     if (original && rebuilt && original !== rebuilt) {
       for (const attachmentId of result.success.created ? [original] : [original, rebuilt]) {
         yield* forwarding
-          .call(scope, AttachmentToolkit.tools.t3_attachment_discard, handoff.environmentId, {
+          .call(scope, AttachmentToolkit.tools.aterus_attachment_discard, handoff.environmentId, {
             attachmentId,
           })
           .pipe(Effect.ignore, Effect.forkIn(handoffs));

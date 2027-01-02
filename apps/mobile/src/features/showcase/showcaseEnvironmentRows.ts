@@ -34,7 +34,7 @@ const pocketPiId = EnvironmentId.make("showcase-pocket-pi");
 const pocketPiEndpoint = {
   httpBaseUrl: "https://pocket-pi.aterus.sh",
   wsBaseUrl: "wss://pocket-pi.aterus.sh",
-  providerKind: "t3_relay" as const,
+  providerKind: "aterus_relay" as const,
 };
 
 export const SHOWCASE_CONNECTED_CLOUD_ENVIRONMENTS: ReadonlyArray<ConnectedEnvironmentSummary> = [

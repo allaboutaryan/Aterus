@@ -643,7 +643,7 @@ const WATCHING_CLOSING_PLURAL =
 
 /** Only the agent knows whether its reply leaves something open once the thread can settle. */
 export const PULL_REQUEST_ENDED_CLOSING =
-  "A merged or closed PR can settle this thread when your turn ends. If you leave work unfinished or need the user's answer, first call t3_thread_organize with action unsettle to keep it open. A later wake clears that, so call it again if that turn also leaves something open.";
+  "A merged or closed PR can settle this thread when your turn ends. If you leave work unfinished or need the user's answer, first call aterus_thread_organize with action unsettle to keep it open. A later wake clears that, so call it again if that turn also leaves something open.";
 
 export interface PullRequestWatchWake {
   readonly text: string;

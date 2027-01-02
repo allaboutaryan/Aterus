@@ -27,10 +27,10 @@ describe("resolveFeedbackSubject", () => {
   );
 
   it("resolves an unlisted Aterus tool under single- or double-underscore prefixes", () => {
-    const tools = ["t3_feedback", "tool_search", "tool_call"];
+    const tools = ["aterus_feedback", "tool_search", "tool_call"];
     for (const [name, subject] of [
       ["mcp_aterus-code_tool_search", "tool_search"],
-      ["aterus-code_t3_feedback", "t3_feedback"],
+      ["aterus-code_aterus_feedback", "aterus_feedback"],
       ["aterus-code-direct.tool_call", "tool_call"],
       ["mcp_aterus-code_not_a_tool", "general"],
       ["aterus-code-thread_1_not_a_tool", "general"],

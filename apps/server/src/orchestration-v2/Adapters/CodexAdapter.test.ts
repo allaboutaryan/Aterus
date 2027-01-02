@@ -336,9 +336,11 @@ describe("CodexAdapter runtime policy", () => {
       assert.deepEqual((yield* build("approval-required")).sandboxPolicy, { type: "readOnly" });
       assert.deepEqual((yield* build("full-access")).sandboxPolicy, { type: "dangerFullAccess" });
       // The folder list reaches the model without Aterus's MCP tools.
-      assert.deepEqual(Object.keys(autoAcceptEdits.additionalContext ?? {}), ["t3_code_workspace"]);
+      assert.deepEqual(Object.keys(autoAcceptEdits.additionalContext ?? {}), [
+        "aterus_code_workspace",
+      ]);
       assert.include(
-        autoAcceptEdits.additionalContext?.["t3_code_workspace"]?.value,
+        autoAcceptEdits.additionalContext?.["aterus_code_workspace"]?.value,
         "- api (Git repository): /work/api",
       );
     }),
@@ -371,7 +373,7 @@ describe("CodexAdapter runtime policy", () => {
         kind: "untrusted",
         value: "Filtered to overdue",
       });
-      assert.isDefined(withT3.additionalContext?.["t3_code_runtime"]);
+      assert.isDefined(withT3.additionalContext?.["aterus_code_runtime"]);
     }),
   );
 });
@@ -1227,7 +1229,7 @@ describe("CodexAdapter model, approvals, MCP & steering", () => {
         { action: "accept", content: {} },
       ]);
 
-      toolName = "t3_thread_wait";
+      toolName = "aterus_thread_wait";
       const otherTool = yield* second.thread.startTurn("Wait for a thread.");
       const waitRequest = yield* otherTool.awaitRequest();
       yield* otherTool.respond({ requestId: waitRequest.id, decision: "cancel" });
@@ -2035,7 +2037,7 @@ describe("CodexAdapter model, approvals, MCP & steering", () => {
         url: "http://127.0.0.1:43123/mcp",
         tool_timeout_sec: 3_900,
         http_headers: { Authorization: "Bearer secret-codex-token" },
-        disabled_tools: ["t3_thread_wait", "delegate_task"],
+        disabled_tools: ["aterus_thread_wait", "delegate_task"],
       });
       assert.deepEqual(config["mcp_servers.aterus-code-direct"], {
         url: "http://127.0.0.1:43123/mcp",
@@ -2044,7 +2046,7 @@ describe("CodexAdapter model, approvals, MCP & steering", () => {
           Authorization: "Bearer secret-codex-token",
           "aterus-direct-tools": "1",
         },
-        enabled_tools: ["t3_thread_wait", "delegate_task"],
+        enabled_tools: ["aterus_thread_wait", "delegate_task"],
         omit_tools_from: ["code_mode", "deferred"],
       });
     }).pipe(Effect.scoped, Effect.provide(layerAdapterTest)),
@@ -6263,7 +6265,7 @@ describe("CodexAdapter background commands, Stop containment & MCP apps", () => 
                     type: "mcpToolCall",
                     id: "completed-wait",
                     server: "aterus-code",
-                    tool: "t3_thread_wait",
+                    tool: "aterus_thread_wait",
                     status: "inProgress",
                     arguments: { threadId: "t-done" },
                   },
@@ -6276,7 +6278,7 @@ describe("CodexAdapter background commands, Stop containment & MCP apps", () => 
                     type: "mcpToolCall",
                     id: "completed-wait",
                     server: "aterus-code",
-                    tool: "t3_thread_wait",
+                    tool: "aterus_thread_wait",
                     status: "completed",
                     arguments: { threadId: "t-done" },
                     result: { content: [{ type: "text", text: "idle" }] },
@@ -6290,7 +6292,7 @@ describe("CodexAdapter background commands, Stop containment & MCP apps", () => 
                     type: "mcpToolCall",
                     id: "orphan-wait",
                     server: "aterus-code",
-                    tool: "t3_thread_wait",
+                    tool: "aterus_thread_wait",
                     status: "inProgress",
                     arguments: { threadId: "t-orphan" },
                   },

@@ -859,7 +859,7 @@ export default async function aterusMcpExtension(pi: ExtensionAPI) {
       event.systemPromptOptions?.forceSystemPrompt === undefined
     ) {
       // A full prompt override bypasses Pi's later section rendering.
-      sections.t3_code_orchestration = instructions;
+      sections.aterus_code_orchestration = instructions;
       return undefined;
     }
     return { systemPrompt: event.systemPrompt + "\n\n" + instructions };

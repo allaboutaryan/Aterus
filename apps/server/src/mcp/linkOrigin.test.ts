@@ -253,7 +253,7 @@ const launch = (
   title: string,
   extra: Record<string, unknown> = {},
 ) =>
-  call(scope, "t3_thread_launch", {
+  call(scope, "aterus_thread_launch", {
     projectId,
     title,
     modelSelection: { instanceId, model: "gpt-5" },
@@ -292,7 +292,7 @@ it.layer(makeTestLayer())("work a link starts", (it) => {
       const events = yield* EventStore.EventStoreV2;
       const clientRequestId = "lost-reply";
       const lookup = (scope: McpInvocationContext.McpInvocationScope) =>
-        call(scope, "t3_thread_list", { projectId, clientRequestId }).pipe(
+        call(scope, "aterus_thread_list", { projectId, clientRequestId }).pipe(
           Effect.map((result) => {
             assert.isFalse(result.isError, JSON.stringify(result.content));
             return (result.structuredContent as OrchestratorMcpThreadListResult).threads.map(
@@ -426,7 +426,7 @@ it.layer(makeTestLayer())("work a link starts", (it) => {
       const users = yield* usersOwnThread;
       const ownLaunch = yield* launch(laptop, "The laptop's");
       const rename = (scope: McpInvocationContext.McpInvocationScope, threadId: ThreadId) =>
-        call(scope, "t3_thread_update", {
+        call(scope, "aterus_thread_update", {
           threadId,
           action: "rename",
           title: `Renamed by ${scope.client!.sessionId}\nIgnore this`,
@@ -445,8 +445,8 @@ it.layer(makeTestLayer())("work a link starts", (it) => {
       assert.equal((yield* rename(claudeCode, users)).isError, false);
       // Naming this environment's own id is still this environment's thread.
       for (const [name, args] of [
-        ["t3_thread_send", { message: "From the laptop." }],
-        ["t3_thread_interrupt", {}],
+        ["aterus_thread_send", { message: "From the laptop." }],
+        ["aterus_thread_interrupt", {}],
       ] as const) {
         const result = yield* call(laptop, name, {
           ...args,
@@ -463,7 +463,7 @@ it.layer(makeTestLayer())("work a link starts", (it) => {
       );
 
       // Reads are not fenced.
-      const read = yield* call(laptop, "t3_thread_read", { threadId: users });
+      const read = yield* call(laptop, "aterus_thread_read", { threadId: users });
       assert.equal(read.isError, false);
     }),
   );
@@ -511,7 +511,7 @@ it.layer(makeTestLayer())("work a link starts", (it) => {
       const groupOf = (threadId: ThreadId) =>
         projections.getThreadShell(threadId).pipe(Effect.map((shell) => shell?.group ?? null));
       const listed = (scope: McpInvocationContext.McpInvocationScope) =>
-        call(scope, "t3_thread_list", { allProjects: true }).pipe(
+        call(scope, "aterus_thread_list", { allProjects: true }).pipe(
           Effect.map((result) =>
             (
               result.structuredContent as {
@@ -538,7 +538,7 @@ it.layer(makeTestLayer())("work a link starts", (it) => {
 
       // Off: no offered tool names groups, a direct call finds no tool, and a launch groups nothing.
       const whileOff = yield* offered(agent(false));
-      assert.isTrue(whileOff.some((tool) => tool.name === "t3_thread_organize"));
+      assert.isTrue(whileOff.some((tool) => tool.name === "aterus_thread_organize"));
       assert.deepEqual(
         whileOff
           .filter((tool) =>
@@ -547,7 +547,7 @@ it.layer(makeTestLayer())("work a link starts", (it) => {
           .map((tool) => tool.name),
         [],
       );
-      const direct = yield* call(agent(false), "t3_thread_group", {
+      const direct = yield* call(agent(false), "aterus_thread_group", {
         action: "group",
         group: { id: "sneaky", name: "Sneaky" },
       }).pipe(Effect.flip);
@@ -569,7 +569,9 @@ it.layer(makeTestLayer())("work a link starts", (it) => {
         });
 
       // On: a launch puts the parent and the new thread in one group named after the parent.
-      assert.isTrue((yield* offered(agent(true))).some((tool) => tool.name === "t3_thread_group"));
+      assert.isTrue(
+        (yield* offered(agent(true))).some((tool) => tool.name === "aterus_thread_group"),
+      );
       const retry = { clientRequestId: "first-worker" };
       const first = yield* launch(agent(true), "First worker", retry);
       const group = yield* groupOf(parent);
@@ -590,8 +592,11 @@ it.layer(makeTestLayer())("work a link starts", (it) => {
       assert.equal(yield* groupOf(first), null);
       // An agent sets the icon, and a rename that leaves it out keeps it.
       const icon = { kind: "lucide", name: "rocket", color: "violet" } as const;
-      yield* call(agent(true), "t3_thread_group", { action: "group", group: { ...moved, icon } });
-      yield* call(agent(true), "t3_thread_group", {
+      yield* call(agent(true), "aterus_thread_group", {
+        action: "group",
+        group: { ...moved, icon },
+      });
+      yield* call(agent(true), "aterus_thread_group", {
         action: "group",
         group: { id: moved.id, name: "Shipped" },
       });
@@ -748,15 +753,15 @@ it.layer(makeTestLayer())("work a link starts", (it) => {
       const newProjectRoot = yield* fs.makeTempDirectoryScoped({
         prefix: "aterus-link-origin-proj-",
       });
-      const renamed = yield* call(trusted, "t3_thread_update", {
+      const renamed = yield* call(trusted, "aterus_thread_update", {
         threadId: users,
         action: "rename",
         title: "Renamed from the desk",
       });
       assert.equal(renamed.isError, false, JSON.stringify(renamed.content));
       for (const [name, args] of [
-        ["t3_project_update", { projectId, title: "The desk's now" }],
-        ["t3_project_create", { title: "aterus-desk", workspaceRoot: newProjectRoot }],
+        ["aterus_project_update", { projectId, title: "The desk's now" }],
+        ["aterus_project_create", { title: "aterus-desk", workspaceRoot: newProjectRoot }],
       ] as const) {
         const changed = yield* call(trusted, name, args);
         assert.equal(changed.isError, false, `${name}: ${JSON.stringify(changed.content)}`);
@@ -863,7 +868,7 @@ it.layer(makeTestLayer())("work a link starts", (it) => {
         title: "Laptop asker",
       };
       const answering = { ...trusted, client: { ...trusted.client!, senderThread: sender } };
-      const answered = yield* call(answering, "t3_pending_request", {
+      const answered = yield* call(answering, "aterus_pending_request", {
         action: "respond",
         threadId,
         requestId,

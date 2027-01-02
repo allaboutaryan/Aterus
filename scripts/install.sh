@@ -19,18 +19,18 @@ set -eu
 
 repo="allaboutaryan/Aterus"
 base_url="${ATERUS_RELEASE_BASE_URL:-https://github.com/${repo}/releases/download}"
-t3_home="${ATERUS_HOME:-$HOME/.aterus}"
-case "$t3_home" in
+aterus_home="${ATERUS_HOME:-$HOME/.aterus}"
+case "$aterus_home" in
   /*) ;;
   *)
     # Preserve cwd's trailing newlines; trim only pwd's newline and the sentinel.
-    t3_cwd="$(pwd -P && printf .)"
-    t3_home="${t3_cwd%??}/$t3_home"
+    aterus_cwd="$(pwd -P && printf .)"
+    aterus_home="${aterus_cwd%??}/$aterus_home"
     ;;
 esac
 bin_dir="${ATERUS_INSTALL_BIN_DIR:-$HOME/.local/bin}"
 # Trailing slashes would put `//` in the paths the aterus command guard compares.
-while [ "${t3_home%/}" != "$t3_home" ] && [ "$t3_home" != / ]; do t3_home="${t3_home%/}"; done
+while [ "${aterus_home%/}" != "$aterus_home" ] && [ "$aterus_home" != / ]; do aterus_home="${aterus_home%/}"; done
 while [ "${bin_dir%/}" != "$bin_dir" ] && [ "$bin_dir" != / ]; do bin_dir="${bin_dir%/}"; done
 # Absolute, so the PATH hint never adds a folder that changes with the working directory.
 case "$bin_dir" in /*) ;; *) bin_dir="$PWD/$bin_dir" ;; esac
@@ -223,7 +223,7 @@ esac
 
 stem="aterus-${version}-${platform}-${arch}"
 archive="${stem}.tar.gz"
-versions_dir="${t3_home}/runtime/versions"
+versions_dir="${aterus_home}/runtime/versions"
 target_dir="${versions_dir}/${version}"
 
 if [ -f "${target_dir}/aterus" ] && [ -x "${target_dir}/aterus" ] &&
@@ -319,7 +319,7 @@ if [ -e "${bin_dir}/aterus" ] || [ -L "${bin_dir}/aterus" ]; then
       */./* | */../* | */. | */..) ;;
       *)
         if version_t3 "$existing" "$versions_dir" || version_t3 "$existing" "$real_versions_dir" ||
-          [ "$existing" = "${t3_home}/bin/aterus" ]; then owned=true; fi
+          [ "$existing" = "${aterus_home}/bin/aterus" ]; then owned=true; fi
         ;;
     esac
     if [ -n "$existing_dir" ] && version_t3 "${existing_dir}/${existing##*/}" "$real_versions_dir"; then
@@ -346,7 +346,7 @@ rm -f "$launcher_tmp"
 trap - EXIT
 # Pruning keeps what this launcher points at; a background service cannot see bin_dir otherwise.
 launcher="$(CDPATH='' cd -P -- "$bin_dir" && pwd)/aterus"
-launchers="${t3_home}/runtime/launchers"
+launchers="${aterus_home}/runtime/launchers"
 grep -qxF "$launcher" "$launchers" 2>/dev/null || printf '%s\n' "$launcher" >> "$launchers"
 if "$interactive"; then printf '\r\033[2K' >&2; fi
 printf '  %sInstalled Aterus %s%s\n\n' "$green" "$version" "$reset" >&2

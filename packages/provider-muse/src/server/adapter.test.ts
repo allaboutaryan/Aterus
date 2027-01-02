@@ -164,7 +164,7 @@ describe("MuseAdapter", () => {
           agentFeedback: "auto",
         });
         const turnInputJson = JSON.stringify((yield* fake.takeCall("turn/start")).params.input);
-        assert.match(turnInputJson, /t3_feedback/);
+        assert.match(turnInputJson, /aterus_feedback/);
         assert.equal(turnInputJson.includes("## Aterus browser"), browser);
       }
     }).pipe(Effect.scoped, Effect.provide(MUSE_TEST_LAYER)),

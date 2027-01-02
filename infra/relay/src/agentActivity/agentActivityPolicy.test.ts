@@ -232,7 +232,7 @@ describe("shared agent activity policy", () => {
     );
     const data = fitFcmData({
       ...androidActivityData(fiveRows),
-      t3_kind: "agent_activity",
+      aterus_kind: "agent_activity",
       device_id: "d".repeat(128),
       user_id: "u".repeat(128),
       updated_at: "1788780000000",

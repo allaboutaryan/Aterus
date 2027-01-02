@@ -30,7 +30,10 @@ export function threadReadTarget(
   item: OrchestrationV2TurnItem | undefined,
   sourceEnvironmentId: EnvironmentId,
 ) {
-  if (item?.type !== "dynamic_tool" || resolveAterusMcpToolId(item.toolName) !== "t3_thread_read") {
+  if (
+    item?.type !== "dynamic_tool" ||
+    resolveAterusMcpToolId(item.toolName) !== "aterus_thread_read"
+  ) {
     return null;
   }
   const input = isRecord(item.input) ? item.input : undefined;
@@ -94,7 +97,7 @@ export function threadActionReference(
     !named &&
     output.link === undefined &&
     input?.truncated === true &&
-    tool !== "t3_thread_send_attachments"
+    tool !== "aterus_thread_send_attachments"
   ) {
     return null;
   }

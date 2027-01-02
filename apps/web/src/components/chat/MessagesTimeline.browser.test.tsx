@@ -434,7 +434,7 @@ describe("MessagesTimeline work rows", () => {
       });
       const projectedItem = v2Item("dynamic_tool", {
         runId: null,
-        toolName: "mcp__aterus-code__t3_thread_read",
+        toolName: "mcp__aterus-code__aterus_thread_read",
         input: { threadId: "older-thread" },
         output: {
           thread: {
