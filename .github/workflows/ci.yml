@@ -878,7 +878,9 @@ jobs:
     name: Mobile Native Static Analysis
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.mobile_native != 'false' }}
-    runs-on: macos-latest
+    # GitHub's arm64 macOS runners are capacity-constrained and give a queued job up after 15
+    # minutes; the Intel image starts within a minute. The lint does not run the native code.
+    runs-on: macos-15-intel
     timeout-minutes: 20
     steps:
       # The excluded paths hold no Swift or Kotlin that lint:mobile checks. Manifests and

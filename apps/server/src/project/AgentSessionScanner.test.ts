@@ -847,7 +847,7 @@ it.layer(NodeServices.layer)("AgentSessionScanner", (it) => {
           {
             path: repo,
             git: {
-              remoteKey: "github.com/allaboutaryan/Aterus",
+              remoteKey: "github.com/allaboutaryan/aterus",
               repository: "allaboutaryan/Aterus",
             },
             threadCount: 2,
