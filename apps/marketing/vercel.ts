@@ -11,6 +11,8 @@ export const config: VercelConfig = {
   outputDirectory: "dist",
   // One URL per page: `/download/` and `/download` both served 200 before, which splits ranking signals.
   trailingSlash: false,
+  // scripts/prepare-pages.mjs writes each page as `<path>.html` for Cloudflare Pages.
+  cleanUrls: true,
   // curl | sh requires plain, uncompressed scripts with no cache across deploys.
   headers: [
     {
