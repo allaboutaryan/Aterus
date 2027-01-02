@@ -1,0 +1,12 @@
+{
+  "environment": "bare",
+  "cxxNamespace": ["app", "t3markdown"],
+  "apple": {
+    "moduleName": "AterusMarkdown"
+  },
+  "android": {
+    "namespace": ["app", "t3markdown"],
+    "cxxLibName": "AterusMarkdown"
+  },
+  "ignorePaths": ["**/node_modules", "**/.build", "**/.swiftpm", "**/vendor"]
+}

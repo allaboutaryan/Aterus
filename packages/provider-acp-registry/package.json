@@ -1,0 +1,33 @@
+{
+  "name": "@aterus/provider-acp-registry",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./client": "./src/client.ts",
+    "./settings": "./src/settings.ts",
+    "./server": "./src/server.ts",
+    "./server/driver": "./src/server/driver.ts",
+    "./testing": "./src/testing.ts",
+    "./server/AcpRegistrySupport": "./src/server/AcpRegistrySupport.ts",
+    "./server/AcpRegistryRuntimeCoordinator": "./src/server/AcpRegistryRuntimeCoordinator.ts"
+  },
+  "scripts": {
+    "test": "vp test run --config ../../vite.config.ts --dir ."
+  },
+  "dependencies": {
+    "@aterus/contracts": "workspace:*",
+    "@aterus/provider-acp": "workspace:*",
+    "@aterus/provider-core": "workspace:*",
+    "@aterus/shared": "workspace:*",
+    "@noble/hashes": "catalog:",
+    "effect": "catalog:"
+  },
+  "devDependencies": {
+    "@aterus/provider-testing": "workspace:*",
+    "@effect/platform-node": "catalog:",
+    "@effect/vitest": "catalog:",
+    "@types/node": "catalog:",
+    "effect-acp": "workspace:*",
+    "vite-plus": "catalog:"
+  }
+}

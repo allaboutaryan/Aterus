@@ -1,0 +1,20 @@
+{
+  "$schema": "https://nitro.margelo.com/nitro.schema.json",
+  "cxxNamespace": ["t3highlights"],
+  "ios": {
+    "iosModuleName": "AterusHighlightsNative"
+  },
+  "android": {
+    "androidNamespace": ["t3highlights"],
+    "androidCxxLibName": "t3highlights"
+  },
+  "autolinking": {
+    "AterusHighlights": {
+      "all": {
+        "language": "c++",
+        "implementationClassName": "HybridAterusHighlights"
+      }
+    }
+  },
+  "ignorePaths": ["node_modules", "Vendor"]
+}

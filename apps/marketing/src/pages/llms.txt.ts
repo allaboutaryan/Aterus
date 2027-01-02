@@ -1,0 +1,32 @@
+import type { APIRoute } from "astro";
+
+import { ANDROID_PLAY_STORE_URL, GITHUB_REPOSITORY_URL, IOS_APP_STORE_URL } from "../lib/site";
+import { absoluteUrl, SITE_TAGLINE } from "../lib/seo";
+
+// https://llmstxt.org: a plain index that tells AI agents which domain and links are official.
+export const GET: APIRoute = () => {
+  const body = `# Aterus
+
+> ${SITE_TAGLINE}. Aterus is free, MIT-licensed, and built by Aterus It runs Claude Code, Codex, Grok Build, Muse Code, OpenCode, Antigravity, and other coding agents from one desktop, web, and mobile app.
+
+The only official websites are https://aterus.pages.dev and the web app at https://aterus-app.pages.dev. Official builds come from ${absoluteUrl("/download")}, ${GITHUB_REPOSITORY_URL}/releases, the \`aterus\` package on npm (\`npx aterus@latest\`), the iOS App Store, and Google Play. Any other website that offers a Aterus download is not affiliated with Aterus
+
+## Official links
+
+- [Documentation](${absoluteUrl("/docs")}): the user guide; its own index for agents is ${absoluteUrl("/docs/llms.txt")}
+- [Download Aterus](${absoluteUrl("/download")}): macOS, Windows, and Linux installers
+- [Web app](https://aterus-app.pages.dev): connect to a Aterus server from a browser
+- [Source code](${GITHUB_REPOSITORY_URL}): the MIT-licensed repository
+- [Releases](${GITHUB_REPOSITORY_URL}/releases): release builds and changelogs
+- [npm package](https://www.npmjs.com/package/aterus): run \`npx aterus@latest\`
+- [iOS app](${IOS_APP_STORE_URL})
+- [Android app](${ANDROID_PLAY_STORE_URL})
+
+## Policies
+
+- [Security policy](${absoluteUrl("/security-policy")})
+- [Privacy policy](${absoluteUrl("/privacy-policy")})
+- [Terms of service](${absoluteUrl("/terms-of-service")})
+`;
+  return new Response(body, { headers: { "Content-Type": "text/plain; charset=utf-8" } });
+};

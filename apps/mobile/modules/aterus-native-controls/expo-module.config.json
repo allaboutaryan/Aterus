@@ -1,0 +1,21 @@
+{
+  "platforms": ["apple", "android"],
+  "apple": {
+    "modules": ["AterusNativeControlsModule", "AterusKeyboardCommandsModule"],
+    "appDelegateSubscribers": [
+      "AterusWorkspaceOrientationSubscriber",
+      "AterusMenuDismissTouchGateSubscriber",
+      "AterusBackgroundGraceSubscriber"
+    ]
+  },
+  "android": {
+    "modules": [
+      "expo.modules.t3nativecontrols.AterusNativeControlsModule",
+      "expo.modules.t3nativecontrols.AterusWorkspaceNavigationModule",
+      "expo.modules.t3nativecontrols.AterusKeyboardCommandsModule",
+      "expo.modules.t3nativecontrols.AterusFoldPostureModule",
+      "expo.modules.t3nativecontrols.AterusSecretInputModule",
+      "expo.modules.t3nativecontrols.AterusStoreUpdateModule"
+    ]
+  }
+}

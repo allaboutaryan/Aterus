@@ -1,0 +1,24 @@
+{
+  "name": "@aterus/provider-kiro",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./client": "./src/client.ts",
+    "./settings": "./src/settings.ts",
+    "./server": "./src/server.ts",
+    "./testing": "./src/testing.ts"
+  },
+  "dependencies": {
+    "@aterus/contracts": "workspace:*",
+    "@aterus/provider-acp": "workspace:*",
+    "@aterus/provider-core": "workspace:*",
+    "@aterus/shared": "workspace:*",
+    "effect": "catalog:"
+  },
+  "devDependencies": {
+    "@effect/vitest": "catalog:",
+    "@types/node": "catalog:",
+    "effect-acp": "workspace:*",
+    "vite-plus": "catalog:"
+  }
+}

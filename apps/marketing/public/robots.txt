@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://aterus.pages.dev/sitemap.xml
+Sitemap: https://aterus.pages.dev/docs/sitemap.xml

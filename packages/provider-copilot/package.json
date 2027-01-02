@@ -1,0 +1,24 @@
+{
+  "name": "@aterus/provider-copilot",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./client": "./src/client.ts",
+    "./settings": "./src/settings.ts",
+    "./server": "./src/server.ts"
+  },
+  "dependencies": {
+    "@aterus/contracts": "workspace:*",
+    "@aterus/provider-acp": "workspace:*",
+    "@aterus/provider-core": "workspace:*",
+    "@aterus/shared": "workspace:*",
+    "@microsoft/copilot-sdk": "2.0.16",
+    "effect": "catalog:"
+  },
+  "devDependencies": {
+    "@aterus/provider-testing": "workspace:*",
+    "@effect/vitest": "catalog:",
+    "@types/node": "catalog:",
+    "vite-plus": "catalog:"
+  }
+}

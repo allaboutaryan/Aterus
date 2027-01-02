@@ -1,0 +1,20 @@
+{
+  "name": "@aterus/source-control-definitions",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./registry": "./src/registry.ts"
+  },
+  "dependencies": {
+    "@aterus/source-control-azure-devops": "workspace:*",
+    "@aterus/source-control-bitbucket": "workspace:*",
+    "@aterus/source-control-bitbucket-data-center": "workspace:*",
+    "@aterus/source-control-core": "workspace:*",
+    "@aterus/source-control-cursor-origin": "workspace:*",
+    "@aterus/source-control-forgejo": "workspace:*",
+    "@aterus/source-control-gitcafe": "workspace:*",
+    "@aterus/source-control-github": "workspace:*",
+    "@aterus/source-control-gitlab": "workspace:*",
+    "@aterus/source-control-tanstack-source": "workspace:*"
+  }
+}

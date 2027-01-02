@@ -1,0 +1,26 @@
+{
+  "name": "@aterus/provider-testing",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./adapterContract": "./src/adapterContract.ts",
+    "./adapterHarness": "./src/adapterHarness.ts",
+    "./fakeCli": "./src/fakeCli.ts",
+    "./replayGate": "./src/replayGate.ts",
+    "./replayTranscript": "./src/replayTranscript.ts",
+    "./replayWorkspace": "./src/replayWorkspace.ts",
+    "./TestProviderHost": "./src/TestProviderHost.ts"
+  },
+  "dependencies": {
+    "@aterus/contracts": "workspace:*",
+    "@aterus/provider-core": "workspace:*",
+    "@aterus/shared": "workspace:*",
+    "@effect/platform-node": "catalog:",
+    "effect": "catalog:"
+  },
+  "devDependencies": {
+    "@effect/vitest": "catalog:",
+    "@types/node": "catalog:",
+    "vite-plus": "catalog:"
+  }
+}

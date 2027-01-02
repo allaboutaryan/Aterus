@@ -1,0 +1,28 @@
+{
+  "name": "@aterus/provider-muse",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./client": "./src/client.ts",
+    "./settings": "./src/settings.ts",
+    "./server": "./src/server.ts",
+    "./server/driver": "./src/server/driver.ts",
+    "./server/MuseUsageHome": "./src/server/MuseUsageHome.ts",
+    "./server/usage": "./src/server/usage.ts",
+    "./testing": "./src/testing.ts"
+  },
+  "dependencies": {
+    "@aterus/contracts": "workspace:*",
+    "@aterus/provider-core": "workspace:*",
+    "@aterus/shared": "workspace:*",
+    "@muse-code/sdk": "1.4.6",
+    "effect": "catalog:"
+  },
+  "devDependencies": {
+    "@aterus/provider-testing": "workspace:*",
+    "@effect/platform-node": "catalog:",
+    "@effect/vitest": "catalog:",
+    "@types/node": "catalog:",
+    "vite-plus": "catalog:"
+  }
+}

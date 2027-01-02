@@ -1,0 +1,14 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": [
+          "ARK85ZXQ4Z.app.aterus.code",
+          "ARK85ZXQ4Z.app.aterus.code.preview",
+          "ARK85ZXQ4Z.app.aterus.code.dev"
+        ],
+        "components": [{ "/": "/threads/*" }]
+      }
+    ]
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "environment": "bare",
+  "cxxNamespace": ["app", "t3clerk"],
+  "apple": {
+    "moduleName": "AterusClerk"
+  },
+  "android": {
+    "namespace": ["app", "t3clerk"],
+    "cxxLibName": "AterusClerk"
+  },
+  "ignorePaths": ["**/node_modules", "**/.build", "**/.swiftpm"]
+}

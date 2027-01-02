@@ -1,0 +1,74 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: var(--aterus-font-sans);
+  --font-mono: var(--aterus-font-mono);
+  --color-background: var(--aterus-background);
+  --color-foreground: var(--aterus-foreground);
+  --color-popover: var(--aterus-popover);
+  --color-popover-foreground: var(--aterus-popover-foreground);
+  --color-primary: var(--aterus-primary);
+  --color-primary-foreground: var(--aterus-primary-foreground);
+  --color-muted: var(--aterus-muted);
+  --color-muted-foreground: var(--aterus-muted-foreground);
+  --color-accent: var(--aterus-accent);
+  --color-accent-foreground: var(--aterus-accent-foreground);
+  --color-border: var(--aterus-border);
+  --color-input: var(--aterus-input);
+  --color-ring: var(--aterus-ring);
+  --radius-sm: calc(var(--aterus-radius) - 4px);
+  --radius-md: calc(var(--aterus-radius) - 2px);
+  --radius-lg: var(--aterus-radius);
+  --radius-xl: calc(var(--aterus-radius) + 4px);
+  --radius-2xl: calc(var(--aterus-radius) + 8px);
+}
+
+:host {
+  --aterus-font-sans:
+    "DM Sans Variable", "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui,
+    sans-serif;
+  --aterus-font-mono:
+    "SF Mono", "SFMono-Regular", "JetBrains Mono", Consolas, "Liberation Mono", Menlo, monospace;
+  --aterus-radius: 0.625rem;
+  --aterus-background: white;
+  --aterus-foreground: oklch(0.269 0 0);
+  --aterus-popover: white;
+  --aterus-popover-foreground: oklch(0.269 0 0);
+  --aterus-primary: oklch(0.488 0.217 264);
+  --aterus-primary-foreground: white;
+  --aterus-destructive: oklch(0.577 0.245 27.325);
+  --aterus-muted: rgb(0 0 0 / 4%);
+  --aterus-muted-foreground: oklch(0.556 0 0);
+  --aterus-accent: rgb(0 0 0 / 4%);
+  --aterus-accent-foreground: oklch(0.269 0 0);
+  --aterus-border: rgb(0 0 0 / 8%);
+  --aterus-input: rgb(0 0 0 / 10%);
+  --aterus-ring: oklch(0.488 0.217 264);
+  color: var(--aterus-foreground);
+  font-family: var(--aterus-font-sans);
+}
+
+* {
+  box-sizing: border-box;
+  border-color: var(--aterus-border);
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--aterus-ring) 72%, transparent);
+  outline-offset: -2px;
+}
+
+/* Utility display classes must not override the native hidden state. */
+[hidden] {
+  display: none !important;
+}

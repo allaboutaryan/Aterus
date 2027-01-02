@@ -1,0 +1,4 @@
+interface:
+  display_name: "Aterus App Testing"
+  short_description: "Test web and desktop in Aterus's Browser panel"
+  default_prompt: "Use $test-aterus-app to verify the affected web or desktop flow through Aterus's Browser panel."

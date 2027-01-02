@@ -1,0 +1,9 @@
+src/
+pkg/
+*.AppImage
+*.pkg.tar.zst
+.SRCINFO
+aterus-bin-*.png
+aterus-bin-*-LICENSE
+aterus-nightly-bin-*.png
+aterus-nightly-bin-*-LICENSE

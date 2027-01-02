@@ -1,26 +1,53 @@
-.superdesign/
-.vercel/
-node_modules/
-.env
-.env.*
-!.env.example
+node_modules
+.bun
+.turbo
+.DS_Store
 *.log
-security-test-results.txt
-__pycache__/
+*.tsbuildinfo
+apps/*/dist
+apps/*/dist-exe
+infra/*/dist
+.astro
+packages/*/dist
+.env
+.env.local
+build/
+.logs/
+release/
+release-mock/
+.aterus
+.idea/
+apps/web/.playwright
+apps/web/playwright-report
+apps/web/src/components/__screenshots__
+.vitest-*
+__screenshots__/
+.tanstack
+squashfs-root/
 .vercel
+.gstack/
+.plans/
+/audits/
+dist-electron/
+.electron-runtime/
+.showcase/
+apps/mobile/.showcase/
+apps/mobile/.generated/
+apps/mobile/.android-cache/
+/.generated/
+artifacts/app-store/screenshots/
+artifacts/mobile-e2e/
+artifacts/mobile-behavior/
+scripts/.e2e/
+.github/pr-assets/
+native/**/target/
+node_modules/
+.alchemy/
+*.log
+.env*
+!.env.example
 
-# Local screenshots, axe output and other verification artifacts
-.artifacts/
+# pnpm content-addressable store; never belongs in the repo.
+.pnpm-store/
 
-# Playwright writes this beside whatever config it was given, and a run from outside the repo
-# lands it here. Nothing in the project reads it.
-test-results/
-
-# The connector the desktop build downloads (verified by hash, never committed)
-host/vendor/bin/cloudflared
-host/vendor/bin/cloudflared.exe
-
-# Build output, not source. The site serves no binary: downloads go to the GitHub release, and
-# backend/server.cjs redirects the old /Aterus-*.zip addresses there. A zip committed here would
-# be served by Render, which is how a development build once became the public download.
-dist/Aterus-*.zip
+/packages/ssh/.ssh-launcher-test-*/

@@ -1,0 +1,26 @@
+{
+  "name": "@aterus/marketing",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "stage:install-scripts": "node scripts/stage-install-scripts.mjs",
+    "dev": "node scripts/stage-install-scripts.mjs && astro dev",
+    "preview": "astro preview",
+    "test": "vp test run"
+  },
+  "dependencies": {
+    "@aterus/shared": "workspace:*",
+    "@fontsource-variable/inter": "^5.3.0",
+    "astro": "^7.3.5",
+    "matter-js": "^0.20.0",
+    "sharp": "0.35.5"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.10",
+    "@aterus/docs": "workspace:*",
+    "@types/matter-js": "^0.20.0",
+    "@vercel/config": "^0.3.0",
+    "typescript": "~6.0.3"
+  }
+}

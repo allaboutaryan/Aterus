@@ -1,0 +1,12 @@
+{
+  "environment": "bare",
+  "cxxNamespace": ["app", "t3highlights"],
+  "apple": {
+    "moduleName": "AterusHighlights"
+  },
+  "android": {
+    "namespace": ["app", "t3highlights"],
+    "cxxLibName": "AterusHighlights"
+  },
+  "ignorePaths": ["**/node_modules", "**/.build", "**/.swiftpm", "**/lexer"]
+}

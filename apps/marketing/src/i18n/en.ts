@@ -1,0 +1,98 @@
+// Source strings. Every other locale must provide the same shape (see `Messages`).
+// `{name}` placeholders are filled at render time and must survive translation.
+export const en = {
+  layout: {
+    defaultTitle: "Aterus",
+    defaultDescription: "Aterus. The best way to manage your agents.",
+    socialImageAlt:
+      "Aterus: the best way to manage your agents. Claude Code, Codex, OpenCode, Grok Build, Muse Code, Antigravity",
+    homeLabel: "Aterus home",
+    docs: "Docs",
+    webApp: "Web app",
+    download: "Download",
+    language: "Language",
+    mitLicensed: "MIT licensed",
+    iosApp: "iOS app",
+    androidApp: "Android app",
+    terms: "Terms",
+    privacy: "Privacy",
+    security: "Security",
+  },
+  home: {
+    title: "Aterus | The best way to manage your agents",
+    description: "Aterus. The best way to manage your agents.",
+    heroTitle: ["The best way to", "manage your", "agents."],
+    heroSub: "Built for your computers, your agents, and {subs}. Aterus works with everything.",
+    heroSubs: "your subscriptions",
+    downloadForMac: "Download for macOS",
+    downloadForWindows: "Download for Windows",
+    downloadForLinux: "Download for Linux",
+    downloadForIos: "Download for iOS",
+    downloadForAndroid: "Download for Android",
+    desktop: "Desktop",
+    heroSource: "Steal our code",
+    sourceLink: "Steal our code (legally)",
+    screenshotAlt: "Aterus running Claude, Codex, Muse, and Gemini subagents in one thread",
+    harnessTitle: ["Bring your", "own sub."],
+    googleSignIn: "Google sign-in",
+    browserSignIn: "Browser sign-in",
+    phoneAlt: "Aterus on a phone, listing agent threads from three machines",
+    phonesTitle: ["Our mobile app wins awards,", "theirs are still loading"],
+    phoneCaptions: {
+      threads: "Every agent, every machine, one inbox.",
+      thread: "Talk to the agent, not the laptop.",
+      review: "Read every line before it ships.",
+      terminal: "A real terminal, in your pocket.",
+    },
+    liveActivityAlt: "Lock Screen Live Activity: 3 active agents, 2 need attention",
+    relayTitle: ["Use all your agents and", "all your computers together"],
+    relayPrompt: "I like your proposal. Have {astra} review it and {neon} build it on {mac}",
+    relayMachines: { phone: "Your phone", linux: "Linux box" },
+    relaySteps: {
+      ask: "Asks Astra for a review",
+      review: "Finds a hole in the plan",
+      fix: "Fixes it, then sends it to Neon",
+      build: "Builds it",
+      done: "It's built and ready to try.",
+    },
+    relayDone: "Done",
+    openTitle: "If you don't like something, fork it.",
+    openLead: "Every line is open source.",
+    openPoints: [
+      { lead: "Change the UI.", rest: "Restyle every surface to match your taste." },
+      { lead: "Add an agent.", rest: "Wire in your own tools, models, and flows." },
+      { lead: "Ship your own build.", rest: "Self-host it, or ship it under your own name." },
+    ],
+    ctaTitle: ["Your agents deserve", "better than a terminal."],
+  },
+  download: {
+    title: "Download Aterus for macOS, Windows, and Linux | Aterus",
+    description:
+      "Download the official Aterus desktop app for macOS, Windows, or Linux, or get the iOS and Android apps. aterus.pages.dev is the only official download site.",
+    breadcrumb: "Download",
+    heading: "Download Aterus",
+    channelLabel: "Release channel",
+    stable: "Stable",
+    nightly: "Nightly",
+    intelNote: "On an Intel Mac? {link}.",
+    intelLink: "Download the x64 build",
+    linuxNote:
+      "For in-app updates, install the .deb or run the AppImage directly. Extracted copies cannot update themselves.",
+    mobile: "Mobile",
+    iphoneIpad: "iPhone & iPad",
+    terminal: "Terminal",
+    tryOnce: "Or try it once without installing:",
+    allBuilds: "All builds are on the {link}",
+    releasesPage: "GitHub releases page",
+    builtAgo: "Built {age}",
+    releasesFallback: "Releases",
+  },
+};
+
+type Widen<T> = T extends string
+  ? string
+  : T extends ReadonlyArray<infer Item>
+    ? ReadonlyArray<Widen<Item>>
+    : { readonly [Key in keyof T]: Widen<T[Key]> };
+
+export type Messages = Widen<typeof en>;

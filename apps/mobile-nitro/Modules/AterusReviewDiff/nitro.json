@@ -1,0 +1,12 @@
+{
+  "environment": "bare",
+  "cxxNamespace": ["app", "t3reviewdiff"],
+  "apple": {
+    "moduleName": "AterusReviewDiff"
+  },
+  "android": {
+    "namespace": ["app", "t3reviewdiff"],
+    "cxxLibName": "AterusReviewDiff"
+  },
+  "ignorePaths": ["**/node_modules", "**/.build", "**/.swiftpm"]
+}

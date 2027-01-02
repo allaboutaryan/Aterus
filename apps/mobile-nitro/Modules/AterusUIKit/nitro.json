@@ -1,0 +1,12 @@
+{
+  "environment": "bare",
+  "cxxNamespace": ["app", "t3uikit"],
+  "apple": {
+    "moduleName": "AterusUIKit"
+  },
+  "android": {
+    "namespace": ["app", "t3uikit"],
+    "cxxLibName": "AterusUIKit"
+  },
+  "ignorePaths": ["**/node_modules", "**/.build", "**/.swiftpm"]
+}
