@@ -192,7 +192,7 @@ describe("Antigravity Auto", () => {
         options: [{ optionId: "allow", name: "Allow", kind: "allow_once" }],
       });
       for (const aterusCall of [
-        request("Run mcp_aterus-code_t3_thread_list?"),
+        request("Run mcp_aterus-code_aterus_thread_list?"),
         request("Run mcp_aterus-code_tool_search?"),
         request("Run mcp_aterus-code_tool_call?", { name: "preview_status", arguments: {} }),
         request("MCP Tool delegate_task", { ServerName: "aterus-code", ToolName: "delegate_task" }),

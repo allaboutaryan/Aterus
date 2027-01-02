@@ -4663,7 +4663,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       }
       return plan.parentRun?.id;
     }
-    // task_status and t3_thread_read use distinct command IDs, so two
+    // task_status and aterus_thread_read use distinct command IDs, so two
     // valid observations can race after their read preflight. Re-emit the
     // existing task row so the second dispatch is a successful idempotent
     // no-op rather than "already acknowledged/disposed" or empty-events.
@@ -20610,7 +20610,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         commandId: CommandId.make(`server:dropped-steer:${key}`),
         threadId: senderThreadId,
         messageId: MessageId.make(`message:dropped-steer:${key}`),
-        text: `Your steer to thread ${threadId} may not have been delivered: Stop ended its turn before the agent confirmed reading it, though the agent may already have acted on it. Read that thread with t3_thread_read before you send it again with t3_thread_send: "${message.text}"`,
+        text: `Your steer to thread ${threadId} may not have been delivered: Stop ended its turn before the agent confirmed reading it, though the agent may already have acted on it. Read that thread with aterus_thread_read before you send it again with aterus_thread_send: "${message.text}"`,
         notification: {
           source: { kind: "system" },
           outcome: "unknown",

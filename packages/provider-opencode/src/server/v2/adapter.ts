@@ -429,18 +429,18 @@ interface PendingRequest {
 const rule = (action: string, effect: Rule["effect"]): Rule => ({ action, resource: "*", effect });
 
 /** OpenCode names tools `<server>_<tool>` and models reject names over 64 chars; a short hashed
- * server name leaves room for the longest Aterus tool name. */
+ * server name leaves room for the longest Aterus tool name (12 hex digits keep the longest under 64). */
 export const aterusMcpServerName = Effect.fn("aterusMcpServerName")(function* (threadId: string) {
   const crypto = yield* Digest.Digest;
   const digest = yield* crypto
     .digest(Digest.sha256, new TextEncoder().encode(threadId))
     .pipe(Effect.orDie);
-  return `aterus-code-${Hex.encode(digest).slice(0, 16)}`;
+  return `aterus-code-${Hex.encode(digest).slice(0, 12)}`;
 });
 
 /**
  * The user's servers are registered per directory like Aterus's own, so each
- * thread registers its own copies under `t3u-<thread digest>-<name>` (at most
+ * thread registers its own copies under `atu-<thread digest>-<name>` (at most
  * 61 characters, under OpenCode's 64) and its rules allow only those.
  */
 const userMcpServerPrefix = Effect.fn("userMcpServerPrefix")(function* (threadId: string) {
@@ -448,7 +448,7 @@ const userMcpServerPrefix = Effect.fn("userMcpServerPrefix")(function* (threadId
   const digest = yield* crypto
     .digest(Digest.sha256, new TextEncoder().encode(threadId))
     .pipe(Effect.orDie);
-  return `t3u-${Hex.encode(digest).slice(0, 8)}`;
+  return `atu-${Hex.encode(digest).slice(0, 8)}`;
 });
 
 /**
@@ -472,7 +472,7 @@ const mcpRules = (
   // are denied even when this thread has none of its own.
   ...(mcpServerName === null && userMcpServers.length === 0 && staleUserMcpServers.length === 0
     ? []
-    : [rule("t3u-*", "deny")]),
+    : [rule("atu-*", "deny")]),
   // Only the servers settings give the thread, so one Aterus failed to remove stays denied. Names may
   // hold "_", so `docs_*` also matches `docs_wiki`'s tools: the longer pattern goes last and wins.
   ...[
@@ -828,10 +828,12 @@ type ModelRef = ReturnType<typeof Model.Ref.make>;
 // A restored Aterus database repeats attempt IDs, and OpenCode runs nothing for an ID it already holds,
 // so the ID also carries the time the turn was sent.
 const turnPromptId = (sessionId: string, attemptId: string, sentAt: DateTime.Utc) =>
-  SessionMessage.ID.make(`msg_t3_turn_${sessionId}:${attemptId}:${DateTime.toEpochMillis(sentAt)}`);
+  SessionMessage.ID.make(
+    `msg_aterus_turn_${sessionId}:${attemptId}:${DateTime.toEpochMillis(sentAt)}`,
+  );
 const steerPromptId = (sessionId: string, messageId: string) =>
-  SessionMessage.ID.make(`msg_t3_steer_${sessionId}:${messageId}`);
-const isOwnPrompt = (inboxId: string) => inboxId.startsWith("msg_t3_");
+  SessionMessage.ID.make(`msg_aterus_steer_${sessionId}:${messageId}`);
+const isOwnPrompt = (inboxId: string) => inboxId.startsWith("msg_aterus_");
 
 const promptOf = (turn: OrchestrationV2ProviderTurn) => {
   const nativeId = turn.nativeTurnRef?.nativeId;
@@ -840,7 +842,7 @@ const promptOf = (turn: OrchestrationV2ProviderTurn) => {
 
 // A dropped prompt left nothing in history, but its turn may have joined a wake or a steer.
 const isAbsentFromHistory = (turn: OrchestrationV2ProviderTurn) =>
-  turn.promptDropped === true && promptOf(turn)?.startsWith("msg_t3_turn_") !== false;
+  turn.promptDropped === true && promptOf(turn)?.startsWith("msg_aterus_turn_") !== false;
 
 const COMMAND_CURSOR = "command-cursor:";
 
@@ -5854,7 +5856,7 @@ export const make = Effect.fn("OpenCode2Adapter.make")(function* (instanceId: Pr
           mcpSession?.capabilities?.has("preview") === true,
         ),
         mcpAvailable
-          ? 'To wait for a background shell you started (tests, a build), call `t3_background_wait` with `taskIds: ["<shellId>"]` before you end your turn. If it ends only after the user acts, such as approving a sign-in link you sent, also pass `needsUserAction: true`. Do not mark work you leave running, or PRs.'
+          ? 'To wait for a background shell you started (tests, a build), call `aterus_background_wait` with `taskIds: ["<shellId>"]` before you end your turn. If it ends only after the user acts, such as approving a sign-in link you sent, also pass `needsUserAction: true`. Do not mark work you leave running, or PRs.'
           : undefined,
       ]
         .filter((part) => part !== undefined && part.length > 0)

@@ -84,7 +84,7 @@ describe("AcpClientTerminals", () => {
             : {
                 env: [
                   { name: "ATERUS_TEST_OVERRIDE", value: "first" },
-                  { name: "t3_Test_Override", value: "second" },
+                  { name: "aterus_Test_Override", value: "second" },
                   { name: "ATERUS_TEST_OVERRIDE", value: "request" },
                 ],
               }),

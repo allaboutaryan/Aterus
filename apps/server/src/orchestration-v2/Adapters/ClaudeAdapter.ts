@@ -2982,11 +2982,11 @@ function splitClaudeSleepTimerSteps(tail: string): string[] | undefined {
 const LISTED_BACKGROUND_TASK_IDS_MAX = 256;
 
 // Claude Code defers most MCP tools behind ToolSearch, and the system prompt tells it when
-// to reach for t3_background_wait.
+// to reach for aterus_background_wait.
 const CLAUDE_BACKGROUND_WAIT_INSTRUCTIONS = `
 ### Waiting
 
-To wait for background work (not dev servers), call \`t3_background_wait\` before your turn ends. If only the user can end it (sign-in), add \`needsUserAction: true\`.
+To wait for background work (not dev servers), call \`aterus_background_wait\` before your turn ends. If only the user can end it (sign-in), add \`needsUserAction: true\`.
 `;
 
 // Claude Code words every `Query.backgroundTasks` move as the user's, and only Aterus calls it.
@@ -3313,24 +3313,24 @@ export const CLAUDE_T3_MCP_TOOL_WILDCARD = "mcp__aterus-code__*";
 export const CLAUDE_READ_ONLY_T3_MCP_ALLOWED_TOOLS: ReadonlyArray<string> = [
   "mcp__aterus-code__orchestrator_capabilities",
   "mcp__aterus-code__list_scheduled_tasks",
-  "mcp__aterus-code__t3_background_wait",
-  "mcp__aterus-code__t3_thread_list",
-  "mcp__aterus-code__t3_thread_wait",
-  "mcp__aterus-code__t3_worktree_status",
-  "mcp__aterus-code__t3_worktree_list",
-  "mcp__aterus-code__t3_project_list",
-  "mcp__aterus-code__t3_project_read",
-  "mcp__aterus-code__t3_thread_search",
-  "mcp__aterus-code__t3_preview_list",
-  "mcp__aterus-code__t3_environment_read",
-  "mcp__aterus-code__t3_environment_links",
-  "mcp__aterus-code__t3_mcp_servers_read",
-  "mcp__aterus-code__t3_theme_read",
-  "mcp__aterus-code__t3_widget_list",
+  "mcp__aterus-code__aterus_background_wait",
+  "mcp__aterus-code__aterus_thread_list",
+  "mcp__aterus-code__aterus_thread_wait",
+  "mcp__aterus-code__aterus_worktree_status",
+  "mcp__aterus-code__aterus_worktree_list",
+  "mcp__aterus-code__aterus_project_list",
+  "mcp__aterus-code__aterus_project_read",
+  "mcp__aterus-code__aterus_thread_search",
+  "mcp__aterus-code__aterus_preview_list",
+  "mcp__aterus-code__aterus_environment_read",
+  "mcp__aterus-code__aterus_environment_links",
+  "mcp__aterus-code__aterus_mcp_servers_read",
+  "mcp__aterus-code__aterus_theme_read",
+  "mcp__aterus-code__aterus_widget_list",
   "mcp__aterus-code__html_preview",
   "mcp__aterus-code__html_render",
   "mcp__aterus-code__send_to_user",
-  "mcp__aterus-code__t3_submit_output",
+  "mcp__aterus-code__aterus_submit_output",
 ];
 
 // The name this adapter registers Aterus's MCP server under, and so the one Claude gives for it.

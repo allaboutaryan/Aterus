@@ -52,7 +52,7 @@ const snapshot = Effect.fn("suggestions.snapshot")(function* (
       id: threadId,
       timestamp,
       cwd,
-      originator: "t3_eval",
+      originator: "aterus_eval",
       cli_version: "0.0.0",
       source: "cli",
       model_provider: "openai",

@@ -58,7 +58,7 @@ describe("compactDynamicToolOutput", () => {
 
   it("keeps a saved widget's id through the server's compaction and the client's", () => {
     const content = JSON.stringify({ widget: { id: "home-widget:1", title: "Game night" } });
-    const toolName = "mcp__aterus-code__t3_widget_set";
+    const toolName = "mcp__aterus-code__aterus_widget_set";
     const wire = compactDynamicToolOutput({ content }, toolName);
     expect(homeWidgetIdFromToolItem({ toolName, output: wire })).toBe("home-widget:1");
   });

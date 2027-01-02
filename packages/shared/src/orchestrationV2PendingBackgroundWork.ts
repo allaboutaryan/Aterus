@@ -63,7 +63,7 @@ export function deriveBlockedOnThreadWait(input: {
     if (item.type !== "dynamic_tool") return false;
     const tool = resolveAterusMcpToolId(item.toolName);
     if (
-      tool !== "t3_thread_wait" &&
+      tool !== "aterus_thread_wait" &&
       !(
         tool === "delegate_task" &&
         Predicate.isObject(item.input) &&

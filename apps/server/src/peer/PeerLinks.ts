@@ -235,7 +235,7 @@ const probeFailure = (
     );
   }
   return new PeerLinkError({
-    reason: "not_a_t3_environment",
+    reason: "not_an_aterus_environment",
     message: `${origin} answered, but not as an Aterus environment this version understands.`,
   });
 };
@@ -781,7 +781,7 @@ const make = Effect.gen(function* () {
       }
       const notLinked = new PeerLinkError({
         reason: "unknown_link",
-        message: `This environment is not linked to ${environmentId}. t3_environment_links lists the linked ones.`,
+        message: `This environment is not linked to ${environmentId}. aterus_environment_links lists the linked ones.`,
       });
       let row = yield* readRow(environmentId);
       if (Option.isNone(row)) return yield* notLinked;

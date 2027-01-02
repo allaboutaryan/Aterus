@@ -50,7 +50,7 @@ const config = {
 const input = {
   token: "device-token",
   packageName: "app.aterus.code.dev",
-  data: { t3_kind: "agent_activity", active: "true" },
+  data: { aterus_kind: "agent_activity", active: "true" },
   alert: false,
 };
 

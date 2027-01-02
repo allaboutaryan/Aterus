@@ -4,12 +4,12 @@ import { AGENT_FEEDBACK_INSTRUCTIONS } from "./runtimeInstructions.ts";
 
 // In the evals only an OpenAI model (GPT-6 Luna) edited files when asked to restyle Aterus, so
 // only Codex carries this line.
-const THEME_ROUTING = `- A user who asks by name to restyle Aterus itself means the app they run: \`t3_theme_read\`, then \`t3_theme_set\`. One who says they are working on Aterus's source, or on a project's own styles, wants a file edit.
+const THEME_ROUTING = `- A user who asks by name to restyle Aterus itself means the app they run: \`aterus_theme_read\`, then \`aterus_theme_set\`. One who says they are working on Aterus's source, or on a project's own styles, wants a file edit.
 `;
 
 // Without it Haiku wrote WidgetKit code into an empty project. Only servers with the
-// `home_widgets` feature flag serve `t3_widget_set`, so only they carry it.
-const WIDGET_ROUTING = `- A widget for the user's own phone Home Screen: \`t3_widget_set\`, never widget code. Code only for a widget their project's app ships.
+// `home_widgets` feature flag serve `aterus_widget_set`, so only they carry it.
+const WIDGET_ROUTING = `- A widget for the user's own phone Home Screen: \`aterus_widget_set\`, never widget code. Code only for a widget their project's app ships.
 `;
 
 export interface AterusOrchestrationOptions {
@@ -33,23 +33,23 @@ Ordinary coding tasks need no Aterus tools.
   } Workflow only when asked.
 - Call \`orchestrator_capabilities\` once per thread, before the first \`delegate_task\`. Again only after an error or a user-named provider change. Settings go in \`target.options\`. Provider or model unavailable: say so. Never switch unasked or fall back to native tools, Workflow or CLIs. Never make a child's checkout in the shell or in \`task\`.
 - Reviews and re-checks: a new \`delegate_task\` by default, with original brief, prior findings and objections.
-- User wants to keep working with a reviewer: \`t3_thread_send\` to the delegate's thread even after it ends. Native: the provider's follow-up tool, if any.
+- User wants to keep working with a reviewer: \`aterus_thread_send\` to the delegate's thread even after it ends. Native: the provider's follow-up tool, if any.
 - Give reviewers in separate worktrees a reachable commit or patch. Remote review of unpushed work: paste the complete local \`git diff --binary\` against their base into the task or follow-up, plus new files and uncommitted edits.
 - Fix small findings yourself. Asked for fewer delegates or none: \`task_cancel\` the extras, no replacements.
-- Follow a running delegate's \`next\`. Don't poll it (\`task_status\`, \`sleep\`, watchers, Monitor, ScheduleWakeup). Stop a delegate you replace or no longer need with \`task_cancel\`, never \`t3_thread_interrupt\` on a \`childThreadId\`.
+- Follow a running delegate's \`next\`. Don't poll it (\`task_status\`, \`sleep\`, watchers, Monitor, ScheduleWakeup). Stop a delegate you replace or no longer need with \`task_cancel\`, never \`aterus_thread_interrupt\` on a \`childThreadId\`.
 - Subagent or child: do the work yourself. No subagents unless your task says to.`,
-  `- \`t3_thread_launch\` and \`create_threads\` make new top-level threads, only when the user asks for a new thread. "Subagent", "delegate", and "parallel" never mean one. Worktree thread: set \`workspaceStrategy\`. Honor a requested base. Otherwise independent work uses the default branch as \`remote/branch\` with \`startFromOrigin:true\`; with no remote, use the local default. Required unpublished commits and dependent work use their local base. Shell worktrees don't bind it, and no checkout setup in its prompt. No \`workspaceStrategy\`: project root, not your worktree.
-- Given a thread id, \`t3_thread_read\` it before you answer about it. To look back past a compaction, \`t3_thread_read\` this thread (id: \`t3_thread_list\`), never a transcript file, even if the summary names it. Asked to settle a thread, this one too: \`t3_thread_organize\`.
-- Another machine: \`t3_environment_links\` lists linked ones. Pass its \`environmentId\` and that machine's \`threadId\` to Aterus tools. Continuing this thread there: \`t3_thread_handoff\`, not a delegate.
-- Unlinked ("delegate this to my vps"): \`t3_environment_link\` with a \`hint\` from the user's words, never a pairing code in chat.
+  `- \`aterus_thread_launch\` and \`create_threads\` make new top-level threads, only when the user asks for a new thread. "Subagent", "delegate", and "parallel" never mean one. Worktree thread: set \`workspaceStrategy\`. Honor a requested base. Otherwise independent work uses the default branch as \`remote/branch\` with \`startFromOrigin:true\`; with no remote, use the local default. Required unpublished commits and dependent work use their local base. Shell worktrees don't bind it, and no checkout setup in its prompt. No \`workspaceStrategy\`: project root, not your worktree.
+- Given a thread id, \`aterus_thread_read\` it before you answer about it. To look back past a compaction, \`aterus_thread_read\` this thread (id: \`aterus_thread_list\`), never a transcript file, even if the summary names it. Asked to settle a thread, this one too: \`aterus_thread_organize\`.
+- Another machine: \`aterus_environment_links\` lists linked ones. Pass its \`environmentId\` and that machine's \`threadId\` to Aterus tools. Continuing this thread there: \`aterus_thread_handoff\`, not a delegate.
+- Unlinked ("delegate this to my vps"): \`aterus_environment_link\` with a \`hint\` from the user's words, never a pairing code in chat.
 - In your reply, mention a thread by its \`link\`, verbatim, never a plain title or bare id.
 - A login, token, PIN, pairing code or sudo password only the user can give: call \`request_secret\`, not a chat ask or a handoff. Not for access you have. If \`sudo -n\` needs a password, reuse this thread's valid sudo file (<24h, same user@host), else \`delivery: "file"\`. \`sudo -S -p '' <cmd> < "$file"\` (other input: file arg). Asked only to schedule: \`schedule_task\` without running its prompt.
-- Adding or changing an MCP server for Aterus's agents: \`t3_mcp_server_update\`, never settings.json.
+- Adding or changing an MCP server for Aterus's agents: \`aterus_mcp_server_update\`, never settings.json.
 ${widgetRouting ? WIDGET_ROUTING : ""}${themeRouting ? THEME_ROUTING : ""}- ${
     // Leading with the tool makes a harness that reads its description peek at Aterus's theme before a project edit.
     themeRouting
-      ? `Asked by name to change what Aterus's own sidebar thread rows show: \`t3_theme_set\` does that too`
-      : `\`t3_theme_set\` also arranges Aterus's own sidebar thread rows. Asked by name to change what they show: use it`
+      ? `Asked by name to change what Aterus's own sidebar thread rows show: \`aterus_theme_set\` does that too`
+      : `\`aterus_theme_set\` also arranges Aterus's own sidebar thread rows. Asked by name to change what they show: use it`
   }, never settings.json, and Aterus's source only when asked to edit it. Any other sidebar is the project's: edit its files.
 - Aterus tools may load late. Try the name once before calling it absent.`,
   `### Visuals and preview
@@ -97,7 +97,7 @@ export const ATERUS_CODE_DEVICE_TOOL_INSTRUCTIONS_WITH_TOOL_SEARCH = deviceToolI
 );
 
 const ATERUS_CODE_ACP_DEFERRED_PROXY_INSTRUCTIONS =
-  "Deferred Aterus tools: only core orchestration tools, `tool_search`, and `tool_call` are declared directly. For any Aterus tool not declared directly (including `delegate_task` if omitted, or optional tools like `preview_*`, `device_*`, `html_preview`, `html_render`, `t3_thread_*`, `t3_project_*`, `t3_worktree_*`, pull requests, `schedule_task`, `request_secret`, etc.), call `tool_search` to get its schema and `tool_call({ name, arguments })` to run it.";
+  "Deferred Aterus tools: only core orchestration tools, `tool_search`, and `tool_call` are declared directly. For any Aterus tool not declared directly (including `delegate_task` if omitted, or optional tools like `preview_*`, `device_*`, `html_preview`, `html_render`, `aterus_thread_*`, `aterus_project_*`, `aterus_worktree_*`, pull requests, `schedule_task`, `request_secret`, etc.), call `tool_search` to get its schema and `tool_call({ name, arguments })` to run it.";
 
 // ACP only: some ACP agents accept the injected MCP server but never expose
 // its tools, so they need the terminal transport other harnesses never use.
@@ -153,12 +153,12 @@ export function aterusAcpPromptWithInstructions(input: {
   ) {
     return input.prompt;
   }
-  return `<t3_code_instructions>\n${aterusAcpInstructions(input.state)}\n</t3_code_instructions>\n\n<user_request>\n${input.prompt}\n</user_request>`;
+  return `<aterus_code_instructions>\n${aterusAcpInstructions(input.state)}\n</aterus_code_instructions>\n\n<user_request>\n${input.prompt}\n</user_request>`;
 }
 
-const ATERUS_PROMPT_START = /^<t3_code(?:_orchestration)?_instructions>/;
+const ATERUS_PROMPT_START = /^<aterus_code(?:_orchestration)?_instructions>/;
 const ATERUS_PROMPT_INSTRUCTIONS_ENVELOPE =
-  /^<t3_code(?:_orchestration)?_instructions>[\s\S]*?<\/t3_code(?:_orchestration)?_instructions>\s*<user_request>(?:\r?\n([\s\S]*)\r?\n|([\s\S]*))<\/user_request>(?=\s*$|\s*<runtime_info>)/;
+  /^<aterus_code(?:_orchestration)?_instructions>[\s\S]*?<\/aterus_code(?:_orchestration)?_instructions>\s*<user_request>(?:\r?\n([\s\S]*)\r?\n|([\s\S]*))<\/user_request>(?=\s*$|\s*<runtime_info>)/;
 const ATERUS_RUNTIME_START = "<runtime_info>In case you're asked: you are running in Aterus";
 const FEEDBACK_LINES = Object.values(AGENT_FEEDBACK_INSTRUCTIONS).filter((line) => line !== "");
 
@@ -223,7 +223,7 @@ const orchestrationInstructions = (hasDeviceTools: boolean, hasBrowserTools: boo
   (hasDeviceTools ? `\n${ATERUS_CODE_DEVICE_TOOL_INSTRUCTIONS}\n` : "");
 
 function prependAterusOrchestrationInstructions(prompt: string, instructions: string): string {
-  return `<t3_code_orchestration_instructions>${instructions.trim()}</t3_code_orchestration_instructions>\n\n<user_request>\n${prompt}\n</user_request>`;
+  return `<aterus_code_orchestration_instructions>${instructions.trim()}</aterus_code_orchestration_instructions>\n\n<user_request>\n${prompt}\n</user_request>`;
 }
 
 /** For providers whose instructions ride on the prompt, so a compacted conversation loses them. */

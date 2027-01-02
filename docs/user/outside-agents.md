@@ -35,11 +35,11 @@ The first time an outside agent connects, approve its sign-in page (via your Ate
 
 ## Available tools and limits
 
-Tools that act as a running Aterus thread (`delegate_task`, `create_threads`, `request_secret`, `html_render`, `preview_*`, `device_*`, `t3_worktree_handoff`) only work for agents running **inside** Aterus.
+Tools that act as a running Aterus thread (`delegate_task`, `create_threads`, `request_secret`, `html_render`, `preview_*`, `device_*`, `aterus_worktree_handoff`) only work for agents running **inside** Aterus.
 
-- Use `t3_thread_launch` + `t3_thread_wait` / `t3_thread_read` to run and follow work.
-- If a launch reply is lost, call `t3_thread_list` from the same session with the original `clientRequestId`, project and environment. Use `allProjects: true` for Scratch. An empty list can mean the launch is still in flight. Retrying `t3_thread_launch` can start work if the first request never arrived.
-- Pass `projectId` or `threadId` explicitly (or `allProjects: true` on `t3_thread_list`).
+- Use `aterus_thread_launch` + `aterus_thread_wait` / `aterus_thread_read` to run and follow work.
+- If a launch reply is lost, call `aterus_thread_list` from the same session with the original `clientRequestId`, project and environment. Use `allProjects: true` for Scratch. An empty list can mean the launch is still in flight. Retrying `aterus_thread_launch` can start work if the first request never arrived.
+- Pass `projectId` or `threadId` explicitly (or `allProjects: true` on `aterus_thread_list`).
 - **MCP Events (`io.modelcontextprotocol/events`)**: Bots can poll, stream, or subscribe via HTTPS webhooks (up to 1-hour leases; latest 1,000 milestones buffered in memory) for turn, approval, guest, PR watch, and workflow events. For local webhook testing, set `ATERUS_MCP_WEBHOOK_ALLOWED_HOSTS=localhost,127.0.0.1` on the server.
 
 ## Host scripts (`aterus thread`)
@@ -58,7 +58,7 @@ aterus thread list
 
 - Pass `--worktree <base-branch>`, `--title` / `--generate-title`, `--provider <id> --model <slug>`, `--option id=value` (e.g. `reasoningEffort=high` for Codex, `effort=high` for Claude), or `-` to read the prompt from stdin.
 - `--wait` prints the reply and exits `1` on failure/stop or `2` when waiting for user input. Add `--json` for structured output including the thread ID.
-- `aterus thread configure` prints a thread's provider and model. With `--provider` and `--model` (and `--option`), it saves them right away, as the `t3_thread_configure` tool does. A running turn keeps its model, and the next turn uses the new one. A running turn blocks a provider change.
+- `aterus thread configure` prints a thread's provider and model. With `--provider` and `--model` (and `--option`), it saves them right away, as the `aterus_thread_configure` tool does. A running turn keeps its model, and the next turn uses the new one. A running turn blocks a provider change.
 - To start a fresh provider session in the same thread, pass `--fresh` to `aterus thread send`. The composer's `/clear` does not work here: `aterus thread send` passes it to the provider as ordinary message text.
 - `aterus thread list` shows a thread that asked a question as `needs input`. `aterus thread send` answers that question instead of queuing a new turn. With `--fresh` it exits with an error until the question is answered.
 - `aterus thread settle` moves a finished thread out of the active list, as Settle does in the app. A new message brings it back, or run `aterus thread unsettle`.

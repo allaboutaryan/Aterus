@@ -488,7 +488,7 @@ ensure_remote_node_path() {
 }
 `;
 
-const REMOTE_LOCK_SCRIPT = `t3_claim_guard() {
+const REMOTE_LOCK_SCRIPT = `aterus_claim_guard() {
   if command -v flock >/dev/null 2>&1; then
     flock -n 9
   elif command -v perl >/dev/null 2>&1; then
@@ -503,7 +503,7 @@ const REMOTE_LOCK_SCRIPT = `t3_claim_guard() {
 }
 ATERUS_LOCK_HELD=0
 ATERUS_BREAK_HELD=0
-t3_release_lock() {
+aterus_release_lock() {
   if [ "$ATERUS_LOCK_HELD" = 1 ] && [ "$(cat "$1" 2>/dev/null || true)" = "$$" ]; then
     if [ "$ATERUS_GUARDED" = 1 ]; then
       rm -f "$1"
@@ -522,11 +522,11 @@ t3_release_lock() {
   fi
   exec 9>&-
 }
-t3_pid_alive() {
+aterus_pid_alive() {
   case "$1" in "" | 0* | *[!0-9]*) return 1 ;; esac
   kill -0 "$1" 2>/dev/null
 }
-t3_acquire_lock() {
+aterus_acquire_lock() {
   # Keep the guard inode in place. Even if the shell dies mid-release, its
   # rm inherits fd 9 and excludes the next owner until the unlink completes.
   exec 9>>"$1.guard"
@@ -537,7 +537,7 @@ t3_acquire_lock() {
   ATERUS_WRITE_FAILURES=0
   while true; do
     ATERUS_RC=0
-    t3_claim_guard "$1" || ATERUS_RC=$?
+    aterus_claim_guard "$1" || ATERUS_RC=$?
     if [ "$ATERUS_RC" -gt 1 ]; then exit 1; fi
     # Older launchers serialize stale removal only on .break. Claim it
     # before reading the PID, or leave an abandoned marker in place.
@@ -552,7 +552,7 @@ t3_acquire_lock() {
         if [ "$ATERUS_BREAK_UNOWNED" -lt 5 ]; then ATERUS_RC=1; fi
       else
         ATERUS_BREAK_UNOWNED=0
-        if t3_pid_alive "$ATERUS_BREAK_OWNER"; then ATERUS_RC=1; fi
+        if aterus_pid_alive "$ATERUS_BREAK_OWNER"; then ATERUS_RC=1; fi
       fi
     fi
     if [ "$ATERUS_RC" = 0 ]; then
@@ -570,7 +570,7 @@ t3_acquire_lock() {
         ATERUS_OWNER=
         ATERUS_STALE=0
         if [ -n "$ATERUS_ENTRY" ] && { [ ! -f "$1/$ATERUS_ENTRY" ] ||
-          ! ATERUS_OWNER="$(cat "$1/$ATERUS_ENTRY" 2>/dev/null)" || t3_pid_alive "$ATERUS_OWNER"; }; then
+          ! ATERUS_OWNER="$(cat "$1/$ATERUS_ENTRY" 2>/dev/null)" || aterus_pid_alive "$ATERUS_OWNER"; }; then
           ATERUS_LOCK_UNOWNED=0
         elif [ "$ATERUS_ENTRY" != pid ]; then
           ATERUS_LOCK_UNOWNED=$((ATERUS_LOCK_UNOWNED + 1))
@@ -589,7 +589,7 @@ t3_acquire_lock() {
               cd "$1" 2>/dev/null || exit 0
               if [ "$ATERUS_ENTRY" != pid ] && [ -e pid ]; then exit 0; fi
               if [ -f "$ATERUS_ENTRY" ] && ATERUS_CURRENT_OWNER="$(cat "$ATERUS_ENTRY" 2>/dev/null)" &&
-                [ "$ATERUS_CURRENT_OWNER" = "$ATERUS_OWNER" ] && ! t3_pid_alive "$ATERUS_CURRENT_OWNER"; then
+                [ "$ATERUS_CURRENT_OWNER" = "$ATERUS_OWNER" ] && ! aterus_pid_alive "$ATERUS_CURRENT_OWNER"; then
                 rm -f "$ATERUS_ENTRY"
               fi
               if [ . -ef "$1" ]; then rmdir "$1" 2>/dev/null || true; fi
@@ -602,7 +602,7 @@ t3_acquire_lock() {
         else
           ATERUS_LOCK_UNOWNED=0
         fi
-        if { [ -n "$ATERUS_OWNER" ] || [ "$ATERUS_LOCK_UNOWNED" -ge 5 ]; } && ! t3_pid_alive "$ATERUS_OWNER"; then
+        if { [ -n "$ATERUS_OWNER" ] || [ "$ATERUS_LOCK_UNOWNED" -ge 5 ]; } && ! aterus_pid_alive "$ATERUS_OWNER"; then
           if [ "$ATERUS_GUARDED" = 0 ] || [ -e "$1.releasing.$ATERUS_OWNER" ]; then ATERUS_UNSAFE=1; fi
           if ! ATERUS_CURRENT_OWNER="$(cat "$1" 2>/dev/null)" || [ "$ATERUS_CURRENT_OWNER" != "$ATERUS_OWNER" ]; then
             ATERUS_UNSAFE=0
@@ -695,22 +695,22 @@ fi
 ATERUS_RELEASE_BASE_URL=@@ATERUS_RELEASE_BASE_URL@@
 ATERUS_RELEASE_BASE_URL_SHOWN=@@ATERUS_RELEASE_BASE_URL_SHOWN@@
 ATERUS_RUNTIME_DIR="$HOME/.aterus/runtime/versions/$ATERUS_ARCHIVE_VERSION"
-t3_runtime_ready() {
+aterus_runtime_ready() {
   [ -x "$ATERUS_RUNTIME_DIR/aterus" ] && [ "$(cat "$ATERUS_RUNTIME_DIR/.install-complete" 2>/dev/null)" = "$ATERUS_ARCHIVE_VERSION" ]
 }
-if t3_runtime_ready; then exec "$ATERUS_RUNTIME_DIR/aterus" "$@"; fi
+if aterus_runtime_ready; then exec "$ATERUS_RUNTIME_DIR/aterus" "$@"; fi
 mkdir -p "$HOME/.aterus/runtime/versions"
 ATERUS_LOCK="$HOME/.aterus/runtime/versions/.$ATERUS_ARCHIVE_VERSION.install.lock"
 ATERUS_STAGING=
 ${REMOTE_LOCK_SCRIPT}
-t3_cleanup_install() {
+aterus_cleanup_install() {
   if [ -n "$ATERUS_STAGING" ]; then rm -rf "$ATERUS_STAGING"; fi
-  t3_release_lock "$ATERUS_LOCK"
+  aterus_release_lock "$ATERUS_LOCK"
 }
-trap t3_cleanup_install EXIT
+trap aterus_cleanup_install EXIT
 trap 'exit 1' HUP INT PIPE TERM
-t3_acquire_lock "$ATERUS_LOCK" @@ATERUS_ARCHIVE_LOCK_WAIT_SECONDS@@ "aterus $ATERUS_ARCHIVE_VERSION" installation
-if ! t3_runtime_ready; then
+aterus_acquire_lock "$ATERUS_LOCK" @@ATERUS_ARCHIVE_LOCK_WAIT_SECONDS@@ "aterus $ATERUS_ARCHIVE_VERSION" installation
+if ! aterus_runtime_ready; then
   # Keep aligned with CLI_ARCHIVE_PLATFORM_KEYS in packages/shared/src/cliRelease.ts.
   case "$(uname -s) $(uname -m)" in
     "Darwin arm64") ATERUS_PLATFORM_KEY="darwin-arm64" ;;
@@ -724,7 +724,7 @@ if ! t3_runtime_ready; then
     exit 1
   fi
   ATERUS_STAGING="$(mktemp -d "$HOME/.aterus/runtime/versions/.staging-XXXXXX")"
-  t3_fetch() {
+  aterus_fetch() {
     if command -v curl >/dev/null 2>&1; then curl -fsSL --connect-timeout 30 --max-time "$3" "$1" -o "$2"
     elif command -v wget >/dev/null 2>&1; then wget -q --timeout=30 --tries=1 "$1" -O "$2"
     else printf 'Remote host needs curl or wget to download %s.\\n' "$ATERUS_ARCHIVE" >&2; exit 1
@@ -733,8 +733,8 @@ if ! t3_runtime_ready; then
       exit 1
     }
   }
-  t3_fetch "$ATERUS_RELEASE_BASE_URL/v$ATERUS_ARCHIVE_VERSION/SHA256SUMS" "$ATERUS_STAGING/SHA256SUMS" @@ATERUS_ARCHIVE_CHECKSUMS_SECONDS@@
-  t3_fetch "$ATERUS_RELEASE_BASE_URL/v$ATERUS_ARCHIVE_VERSION/$ATERUS_ARCHIVE" "$ATERUS_STAGING/$ATERUS_ARCHIVE" @@ATERUS_ARCHIVE_DOWNLOAD_SECONDS@@
+  aterus_fetch "$ATERUS_RELEASE_BASE_URL/v$ATERUS_ARCHIVE_VERSION/SHA256SUMS" "$ATERUS_STAGING/SHA256SUMS" @@ATERUS_ARCHIVE_CHECKSUMS_SECONDS@@
+  aterus_fetch "$ATERUS_RELEASE_BASE_URL/v$ATERUS_ARCHIVE_VERSION/$ATERUS_ARCHIVE" "$ATERUS_STAGING/$ATERUS_ARCHIVE" @@ATERUS_ARCHIVE_DOWNLOAD_SECONDS@@
   ATERUS_EXPECTED="$(grep " \\*\\{0,1\\}$ATERUS_ARCHIVE$" "$ATERUS_STAGING/SHA256SUMS" | cut -d' ' -f1)"
   if command -v sha256sum >/dev/null 2>&1; then
     ATERUS_ACTUAL="$(sha256sum < "$ATERUS_STAGING/$ATERUS_ARCHIVE" | cut -d' ' -f1)"
@@ -761,7 +761,7 @@ if ! t3_runtime_ready; then
   rm -rf "$ATERUS_RUNTIME_DIR"
   mv "$ATERUS_STAGING" "$ATERUS_RUNTIME_DIR"
 fi
-t3_release_lock "$ATERUS_LOCK"
+aterus_release_lock "$ATERUS_LOCK"
 trap - EXIT HUP INT PIPE TERM
 exec "$ATERUS_RUNTIME_DIR/aterus" "$@"
 `;
@@ -833,7 +833,7 @@ mkdir -p "$STATE_DIR"
 chmod 700 "$STATE_DIR"
 cleanup_launch() {
   rm -f "$RUNNER_NEXT"
-  t3_release_lock "$LAUNCH_LOCK"
+  aterus_release_lock "$LAUNCH_LOCK"
 }
 trap cleanup_launch EXIT
 # A dropped SSH session signals the launch (PIPE on its next write); exit so
@@ -856,7 +856,7 @@ elif ! ensure_remote_node_path; then
   exit 1
 fi
 # Hold the home lock until the server is recorded and ready for other launches to reuse.
-t3_acquire_lock "$LAUNCH_LOCK" @@ATERUS_LAUNCH_LOCK_WAIT_SECONDS@@ "Aterus server" launch
+aterus_acquire_lock "$LAUNCH_LOCK" @@ATERUS_LAUNCH_LOCK_WAIT_SECONDS@@ "Aterus server" launch
 RUNNER_CHANGED=0
 if [ ! -f "$RUNNER_FILE" ] || ! cmp -s "$RUNNER_NEXT" "$RUNNER_FILE"; then
   RUNNER_CHANGED=1

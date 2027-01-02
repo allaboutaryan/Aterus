@@ -916,7 +916,7 @@ describe("ClaudeAdapter query policy, launch args, MCP config & redaction", () =
       .map((tool) => `mcp__aterus-code__${tool.name}`)
       .sort();
     // regression: #32022 Claude Plan mode asks before every non-read-only MCP call
-    assert.include(readOnlyToolNames, "mcp__aterus-code__t3_background_wait");
+    assert.include(readOnlyToolNames, "mcp__aterus-code__aterus_background_wait");
     assert.deepEqual(
       [...ClaudeAdapter.CLAUDE_READ_ONLY_T3_MCP_ALLOWED_TOOLS].sort(),
       readOnlyToolNames,
@@ -1061,7 +1061,7 @@ describe("ClaudeAdapter query policy, launch args, MCP config & redaction", () =
     assert.equal(systemPrompt.type, "preset");
     assert.equal(systemPrompt.preset, "claude_code");
     assert.include(systemPrompt.append ?? "", "Use `delegate_task`");
-    assert.include(systemPrompt.append ?? "", "call `t3_background_wait`");
+    assert.include(systemPrompt.append ?? "", "call `aterus_background_wait`");
     assert.notInclude(systemPrompt.append ?? "", "## Aterus devices");
 
     const logged = ClaudeAdapter.loggedClaudeQueryOptions(options);
@@ -1156,7 +1156,7 @@ describe("ClaudeAdapter query policy, launch args, MCP config & redaction", () =
       encodeJsonString(
         await subagentContext({ mcp: true, deviceToolsAvailable: true, agentFeedback: "auto" }),
       ),
-      "t3_feedback",
+      "aterus_feedback",
     );
   });
 
@@ -1845,7 +1845,7 @@ describe("ClaudeAdapter approvals, permissions, settings restrictions & plan mod
     ]);
 
     const wholeTool = ClaudeAdapter.permissionResultFromDecision({
-      toolName: "mcp__t3__custom_tool",
+      toolName: "mcp__aterus__custom_tool",
       decision: "acceptForSession",
       toolInput: {},
       toolUseID: "tool-3",
@@ -1853,7 +1853,7 @@ describe("ClaudeAdapter approvals, permissions, settings restrictions & plan mod
     assert.deepEqual(wholeTool.behavior === "allow" ? wholeTool.updatedPermissions : undefined, [
       {
         type: "addRules",
-        rules: [{ toolName: "mcp__t3__custom_tool" }],
+        rules: [{ toolName: "mcp__aterus__custom_tool" }],
         behavior: "allow",
         destination: "session",
       },

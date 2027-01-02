@@ -261,7 +261,7 @@ function setEnvironment(id: EnvironmentId, state: Partial<MockEnvState> = {}) {
         policy: "desktop-managed-local" as const,
         bootstrapMethods: ["desktop-bootstrap"] as const,
         sessionMethods: ["bearer-access-token"] as const,
-        sessionCookieName: "t3_session",
+        sessionCookieName: "aterus_session",
       },
       sessionMethod: "bearer-access-token" as const,
       scopes: next.scopes,

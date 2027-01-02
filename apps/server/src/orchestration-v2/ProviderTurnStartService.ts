@@ -620,7 +620,7 @@ export const layer: Layer.Layer<
                 (candidate.providerTurnId === null ||
                   candidate.providerTurnId === providerTurnId) &&
                 candidate.toolNonExecutionKind !== "declined" &&
-                resolveAterusMcpToolId(candidate.toolName) === "t3_worktree_handoff" &&
+                resolveAterusMcpToolId(candidate.toolName) === "aterus_worktree_handoff" &&
                 (!Predicate.hasProperty(candidate.input, "branch") ||
                   candidate.input.branch === thread.branch),
             );

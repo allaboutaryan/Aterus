@@ -58,7 +58,7 @@ const readOverMcp = Effect.fn("scenario.readOverMcp")(function* (
   return yield* send({
     id: 2,
     method: "tools/call",
-    params: { name: "t3_thread_read", arguments: { threadId } },
+    params: { name: "aterus_thread_read", arguments: { threadId } },
   });
 }, Effect.provide(FetchHttpClient.layer));
 

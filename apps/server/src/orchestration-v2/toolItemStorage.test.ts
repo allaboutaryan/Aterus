@@ -37,7 +37,7 @@ describe("capToolItemForStorage", () => {
     const item = tool({}, [{ type: "text", text }]);
     expect(capToolItemForStorage(item)).toBe(item);
     expect(
-      compactDynamicToolOutput([{ type: "text", text }], "t3_thread_read")?.thread?.title,
+      compactDynamicToolOutput([{ type: "text", text }], "aterus_thread_read")?.thread?.title,
     ).toBe("Read");
   });
 
