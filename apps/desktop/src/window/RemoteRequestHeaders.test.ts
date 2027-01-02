@@ -58,7 +58,7 @@ describe("RemoteRequestHeaders", () => {
   it("preserves headers for Clerk frontend API requests", () => {
     for (const url of [
       "https://aterus.clerk.accounts.dev/v1/client",
-      "https://CLERK.Aterus.CODES./v1/client",
+      "https://ATERUS.CLERK.ACCOUNTS.DEV./v1/client",
     ]) {
       const headers = stripDesktopOriginHeaders(packagedPolicy, {
         url,

@@ -97,7 +97,7 @@ describe("Azure DevOps repository keys", () => {
       "https://AterusTools@dev.azure.com/AterusTools/Platform/_git/Aterus",
     ]) {
       expect(registry.repositoryKeyFromRemote(remote), remote).toBe(
-        "dev.azure.com/aterus/platform/_git/aterus",
+        "dev.azure.com/aterustools/platform/_git/aterus",
       );
     }
   });

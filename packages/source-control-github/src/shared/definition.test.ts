@@ -9,7 +9,7 @@ describe("GitHub change request URLs", () => {
   it("reads a pull request on any host, lower-casing host and repository", () => {
     expect(parse("https://github.com/AterusTools/Aterus/pull/123/files?w=1#diff")).toEqual({
       host: "github.com",
-      repository: "aterus/aterus",
+      repository: "aterustools/aterus",
       number: 123,
       repositoryUrl: "https://github.com/AterusTools/Aterus",
     });
@@ -74,14 +74,14 @@ describe("GitHub commit URLs", () => {
 
   it("reads pull request changes commit URLs and rejects ranges or files paths", () => {
     const sha = "0123456789abcdef0123456789abcdef01234567";
-    expect(parseCommit(`https://github.com/aterus/aterus/pull/42/changes/${sha}`)).toEqual({
+    expect(parseCommit(`https://github.com/aterustools/aterus/pull/42/changes/${sha}`)).toEqual({
       host: "github.com",
-      repository: "aterus/aterus",
+      repository: "aterustools/aterus",
       sha,
     });
     for (const url of [
-      `https://github.com/aterus/aterus/pull/42/changes/${sha}..${sha}`,
-      `https://github.com/aterus/aterus/pull/42/files/${sha}`,
+      `https://github.com/aterustools/aterus/pull/42/changes/${sha}..${sha}`,
+      `https://github.com/aterustools/aterus/pull/42/files/${sha}`,
     ]) {
       expect(parseCommit(url), url).toBeNull();
     }

@@ -1150,7 +1150,7 @@ describe("extractMcpToolCallIdentity", () => {
 
   // regression: #61476 omp runs the deferred tool_call proxy as a bash command.
   it("unwraps the tool_call proxy when omp runs it as a shell command", () => {
-    const command = `mcp__t3_code_tool_call html_render --arguments '{"title":"GenUI test card","height":97,"html":"<div>hi</div>"}'`;
+    const command = `mcp__aterus_code_tool_call html_render --arguments '{"title":"GenUI test card","height":97,"html":"<div>hi</div>"}'`;
     const toolCall = toolCallFromUpdate({
       sessionUpdate: "tool_call",
       toolCallId: "toolu_omp_proxy",
@@ -1304,7 +1304,7 @@ describe("extractMcpToolCallIdentity", () => {
     for (const title of [
       "aterus-code___delegate_task",
       "aterus-code-delegate_task",
-      'mcp__t3_code__delegate_task: {"mode":"async"}',
+      'mcp__aterus_code__delegate_task: {"mode":"async"}',
       'aterus-code__delegate_task: {"mode":"async"}',
       "delegate_task_aterus-code",
       "aterus-code/delegate_task",
@@ -1394,7 +1394,7 @@ describe("extractMcpToolCallIdentity", () => {
       input: htmlArgs,
     });
 
-    // A bare non-Aterus `tool_call` title must not be misclassified as a Aterus proxy call.
+    // A bare non-Aterus `tool_call` title must not be misclassified as an Aterus proxy call.
     expect(
       extractMcpToolCallIdentity(
         toolCallFromUpdate({

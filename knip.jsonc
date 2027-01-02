@@ -133,6 +133,8 @@
       // `astro check` runs from the typecheck task in vite.config.ts, which knip does not read.
       // The build task in vite.config.ts depends on @aterus/docs#build and copies its output.
       "ignoreDependencies": ["@astrojs/check", "@aterus/docs"],
+      // Cloudflare Pages loads functions/* by path.
+      "entry": ["functions/*.ts"],
     },
     "apps/mobile-nitro": {
       // Nitro UI loads the bundler plugin by its path in app.json.

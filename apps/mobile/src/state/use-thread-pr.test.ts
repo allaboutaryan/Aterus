@@ -20,9 +20,9 @@ function linkedPr(
 ): ThreadPullRequestLink {
   return {
     host: "github.com",
-    repository: "aterus/aterus",
+    repository: "aterustools/aterus",
     number,
-    url: `https://github.com/aterus/aterus/pull/${number}`,
+    url: `https://github.com/aterustools/aterus/pull/${number}`,
     source: "manual",
     linkedAt: "2026-09-08T00:00:00.000Z",
     stack: null,
@@ -42,11 +42,15 @@ function linkedPr(
 describe("resolveThreadPrSource compatibility", () => {
   const legacyRef = {
     projectId: ProjectId.make("project"),
-    repository: "aterus/aterus",
+    repository: "aterustools/aterus",
     number: 1,
-    url: "https://github.com/aterus/aterus/pull/1",
+    url: "https://github.com/aterustools/aterus/pull/1",
   };
-  const branchRef = { ...legacyRef, number: 2, url: "https://github.com/aterus/aterus/pull/2" };
+  const branchRef = {
+    ...legacyRef,
+    number: 2,
+    url: "https://github.com/aterustools/aterus/pull/2",
+  };
 
   it("uses snapshots without polling once the server config loads", () => {
     expect(
@@ -108,7 +112,7 @@ describe("git menu linked pull requests", () => {
 
     const plan = selectInlineLinkedPullRequests(
       links,
-      "https://github.com/aterus/aterus/pull/10/",
+      "https://github.com/aterustools/aterus/pull/10/",
       "open_pr",
     );
     expect(plan.inline.map((line) => line.link.number)).toEqual([10, 11, 12]);
@@ -119,7 +123,7 @@ describe("git menu linked pull requests", () => {
 
     const dirtyPlan = selectInlineLinkedPullRequests(
       links,
-      "https://github.com/aterus/aterus/pull/10",
+      "https://github.com/aterustools/aterus/pull/10",
       "run_action",
     );
     expect(dirtyPlan.quickActionDuplicatesLinkedPr).toBe(false);
@@ -155,7 +159,7 @@ describe("git menu linked pull requests", () => {
     for (const url of [
       "https://github.example.com/aterus/aterus/pull/10",
       "https://github.com/other/repo/pull/10",
-      "https://github.com/aterus/aterus/pull/11",
+      "https://github.com/aterustools/aterus/pull/11",
     ]) {
       expect(
         selectInlineLinkedPullRequests(links, url, "open_pr").quickActionDuplicatesLinkedPr,

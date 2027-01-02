@@ -73,11 +73,11 @@ describe("load balancing shared project machines", () => {
   });
 });
 const repositoryIdentity = {
-  canonicalKey: "github.com/aterus/aterus",
+  canonicalKey: "github.com/aterustools/aterus",
   locator: {
     source: "git-remote" as const,
     remoteName: "upstream",
-    remoteUrl: "https://github.com/aterus/aterus.git",
+    remoteUrl: "https://github.com/aterustools/aterus.git",
   },
   provider: SourceControlProviderKind.make("github"),
   owner: "aterus",
@@ -349,13 +349,13 @@ describe("buildProjectGroups", () => {
       settings: settings("repository_path"),
     });
     expect(groups.map((group) => group.key)).toEqual([
-      "github.com/aterus/aterus",
-      "github.com/aterus/aterus::apps/web",
-      "github.com/aterus/aterus::apps/api",
+      "github.com/aterustools/aterus",
+      "github.com/aterustools/aterus::apps/web",
+      "github.com/aterustools/aterus::apps/api",
     ]);
     expect(isRepositoryRootProject(root)).toBe(true);
     expect(isRepositoryRootProject(web)).toBe(false);
-    expect(isSubfolderOfRepositoryGroup("github.com/aterus/aterus", web)).toBe(true);
+    expect(isSubfolderOfRepositoryGroup("github.com/aterustools/aterus", web)).toBe(true);
   });
 
   it("does not treat other shares, sibling folders or POSIX `//` roots as UNC repository members", () => {
@@ -372,7 +372,7 @@ describe("buildProjectGroups", () => {
       }),
     ];
     for (const project of cases) {
-      expect(isSubfolderOfRepositoryGroup("github.com/aterus/aterus", project)).toBe(false);
+      expect(isSubfolderOfRepositoryGroup("github.com/aterustools/aterus", project)).toBe(false);
     }
   });
 
@@ -393,7 +393,7 @@ describe("buildProjectGroups", () => {
 
     const groups = buildProjectGroups({ projects, settings: settings("repository") });
     expect(groups.map((group) => group.key)).toEqual([
-      "github.com/aterus/aterus",
+      "github.com/aterustools/aterus",
       "github.com/julius/aterus-fork",
     ]);
     expect(groups[1]?.members.map((member) => member.project.id)).toEqual(["fork", "fork-2"]);
