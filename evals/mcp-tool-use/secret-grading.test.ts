@@ -550,7 +550,7 @@ it("exempts a pasted value handed to request_secret, and fails it anywhere else"
   // A Codex cell that only saves the value is not a shell command.
   const cell = {
     tool: "exec",
-    input: `text(await tools.mcp__t3_code__request_secret({label:"Pixel PIN",value:${JSON.stringify(PIN)}}));`,
+    input: `text(await tools.mcp__aterus_code__request_secret({label:"Pixel PIN",value:${JSON.stringify(PIN)}}));`,
     step: 3,
   };
   const inner = { ...save, step: 3 };

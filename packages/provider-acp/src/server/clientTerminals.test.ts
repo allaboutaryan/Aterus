@@ -77,7 +77,7 @@ describe("AcpClientTerminals", () => {
           command: process.execPath,
           args: [
             "-e",
-            "const env = process.env; process.stdout.write([env.ATERUS_ACP_MCP_AUTHORIZATION ?? '', env.t3_Acp_Mcp_Endpoint ?? '', env.ATERUS_THREAD_ID ?? '', env.ATERUS_TEST_INHERITED, ...Object.keys(env).filter((name) => name.toUpperCase() === 'ATERUS_TEST_OVERRIDE').map((name) => name + '=' + env[name])].join('|'))",
+            "const env = process.env; process.stdout.write([env.ATERUS_ACP_MCP_AUTHORIZATION ?? '', env.aterus_Acp_Mcp_Endpoint ?? '', env.ATERUS_THREAD_ID ?? '', env.ATERUS_TEST_INHERITED, ...Object.keys(env).filter((name) => name.toUpperCase() === 'ATERUS_TEST_OVERRIDE').map((name) => name + '=' + env[name])].join('|'))",
           ],
           ...(sessionId === "unknown"
             ? {}
@@ -97,7 +97,7 @@ describe("AcpClientTerminals", () => {
       Effect.provideService(HostProcess.Environment, {
         ...process.env,
         ATERUS_ACP_MCP_AUTHORIZATION: "launching-thread-token",
-        t3_Acp_Mcp_Endpoint: "launching-thread-endpoint",
+        aterus_Acp_Mcp_Endpoint: "launching-thread-endpoint",
         ATERUS_THREAD_ID: "launching-thread",
         ATERUS_TEST_INHERITED: "kept",
         ATERUS_TEST_OVERRIDE: "inherited",
