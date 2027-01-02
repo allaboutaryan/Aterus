@@ -31,7 +31,7 @@ const bitbucketPullRequest = {
   updated_on: "2026-01-02T00:00:00.000Z",
   links: {
     html: {
-      href: "https://bitbucket.org/allaboutaryan/Aterus/pull-requests/42",
+      href: "https://bitbucket.org/allaboutaryan/aterus/pull-requests/42",
     },
   },
   source: {
@@ -44,19 +44,19 @@ const bitbucketPullRequest = {
   destination: {
     branch: { name: "main" },
     repository: {
-      full_name: "allaboutaryan/Aterus",
-      workspace: { slug: "pingdotgg" },
+      full_name: "allaboutaryan/aterus",
+      workspace: { slug: "allaboutaryan" },
     },
   },
 };
 
 const repositoryJson = {
-  full_name: "allaboutaryan/Aterus",
+  full_name: "allaboutaryan/aterus",
   links: {
-    html: { href: "https://bitbucket.org/allaboutaryan/Aterus" },
+    html: { href: "https://bitbucket.org/allaboutaryan/aterus" },
     clone: [
-      { name: "https", href: "https://bitbucket.org/allaboutaryan/Aterus.git" },
-      { name: "ssh", href: "git@bitbucket.org:allaboutaryan/Aterus.git" },
+      { name: "https", href: "https://bitbucket.org/allaboutaryan/aterus.git" },
+      { name: "ssh", href: "git@bitbucket.org:allaboutaryan/aterus.git" },
     ],
   },
   mainbranch: { name: "main" },
@@ -93,10 +93,10 @@ function makeLayer(input: {
   );
   const gitMock = {
     execute: vi.fn<HostGit["execute"]>(() =>
-      Effect.succeed(gitOutput("git@bitbucket.org:allaboutaryan/Aterus.git\n")),
+      Effect.succeed(gitOutput("git@bitbucket.org:allaboutaryan/aterus.git\n")),
     ),
     readConfigValue: vi.fn<HostGit["readConfigValue"]>(() =>
-      Effect.succeed<string | null>("git@bitbucket.org:allaboutaryan/Aterus.git"),
+      Effect.succeed<string | null>("git@bitbucket.org:allaboutaryan/aterus.git"),
     ),
     resolvePrimaryRemoteName: vi.fn<HostGit["resolvePrimaryRemoteName"]>(() =>
       Effect.succeed("origin"),
@@ -120,7 +120,7 @@ function makeLayer(input: {
       remotes: [
         {
           name: "origin",
-          url: input.remoteUrl ?? "git@bitbucket.org:allaboutaryan/Aterus.git",
+          url: input.remoteUrl ?? "git@bitbucket.org:allaboutaryan/aterus.git",
           pushUrl: Option.none(),
           isPrimary: true,
         },
@@ -180,7 +180,7 @@ it.effect("parses pull request responses from the Bitbucket REST API", () => {
     assert.deepStrictEqual(result, {
       number: 42,
       title: "Add Bitbucket provider",
-      url: "https://bitbucket.org/allaboutaryan/Aterus/pull-requests/42",
+      url: "https://bitbucket.org/allaboutaryan/aterus/pull-requests/42",
       baseRefName: "main\u00a0",
       headRefName: "feature/source-control",
       state: "open",
@@ -191,7 +191,7 @@ it.effect("parses pull request responses from the Bitbucket REST API", () => {
     });
     assert.strictEqual(
       execute.mock.calls[0]?.[0].url,
-      "https://api.test.local/2.0/repositories/allaboutaryan/Aterus/pullrequests/42",
+      "https://api.test.local/2.0/repositories/allaboutaryan/aterus/pullrequests/42",
     );
   }).pipe(Effect.provide(layer));
 });
@@ -230,7 +230,7 @@ it.effect.each([false, true])("honors PR URL repositories, context=%s", (withCon
                 baseUrl: "https://bitbucket.org",
               },
               remoteName: "origin",
-              remoteUrl: "git@bitbucket.org:allaboutaryan/Aterus.git",
+              remoteUrl: "git@bitbucket.org:allaboutaryan/aterus.git",
             },
           }
         : {}),
@@ -271,7 +271,7 @@ it.effect("adds a fork remote with the protocol of the URL origin fetches from",
       execute: () =>
         Effect.succeed(
           gitOutput(
-            "https://bitbucket.org/allaboutaryan/Aterus.git\ngit@bitbucket.org:allaboutaryan/Aterus.git\n",
+            "https://bitbucket.org/allaboutaryan/aterus.git\ngit@bitbucket.org:allaboutaryan/aterus.git\n",
           ),
         ),
     },
@@ -311,7 +311,7 @@ it.effect.each([false, true])(
           ...bitbucketPullRequest,
           source: {
             ...bitbucketPullRequest.source,
-            repository: { full_name: "allaboutaryan/Aterus" },
+            repository: { full_name: "allaboutaryan/aterus" },
           },
         }),
     });
@@ -329,7 +329,7 @@ it.effect.each([false, true])(
                   baseUrl: "https://bitbucket.org",
                 },
                 remoteName: "upstream",
-                remoteUrl: "git@bitbucket.org:PingDotGG/Aterus.git",
+                remoteUrl: "git@bitbucket.org:AllAboutAryan/Aterus.git",
               },
             }
           : {}),
@@ -356,7 +356,7 @@ it.effect("lists pull requests with Bitbucket state and source branch query para
             state: "MERGED",
             source: {
               branch: { name: "feature/merged" },
-              repository: { full_name: "allaboutaryan/Aterus" },
+              repository: { full_name: "allaboutaryan/aterus" },
             },
           },
         ],
@@ -376,7 +376,7 @@ it.effect("lists pull requests with Bitbucket state and source branch query para
     const request = execute.mock.calls[0]?.[0];
     assert.strictEqual(
       request?.url,
-      "https://api.test.local/2.0/repositories/allaboutaryan/Aterus/pullrequests",
+      "https://api.test.local/2.0/repositories/allaboutaryan/aterus/pullrequests",
     );
     assert.deepStrictEqual(request?.urlParams.params, [
       ["pagelen", "10"],
@@ -407,14 +407,14 @@ it.effect("reads repository clone URLs and default branch", () => {
     const bitbucket = yield* BitbucketApi.BitbucketApi;
     const cloneUrls = yield* bitbucket.getRepositoryCloneUrls({
       cwd: "/repo",
-      repository: "allaboutaryan/Aterus",
+      repository: "allaboutaryan/aterus",
     });
     const defaultBranch = yield* bitbucket.getDefaultBranch({ cwd: "/repo" });
 
     assert.deepStrictEqual(cloneUrls, {
-      nameWithOwner: "allaboutaryan/Aterus",
-      url: "https://bitbucket.org/allaboutaryan/Aterus.git",
-      sshUrl: "git@bitbucket.org:allaboutaryan/Aterus.git",
+      nameWithOwner: "allaboutaryan/aterus",
+      url: "https://bitbucket.org/allaboutaryan/aterus.git",
+      sshUrl: "git@bitbucket.org:allaboutaryan/aterus.git",
     });
     assert.strictEqual(defaultBranch, "main");
   }).pipe(Effect.provide(layer));
@@ -438,8 +438,8 @@ it.effect("prefers an explicit repository and uses context when the repository i
       remoteUrl: "alice+ci@bitbucket.org:another/context.git",
     };
     for (const repository of [
-      "allaboutaryan/Aterus",
-      "https://bitbucket.org/allaboutaryan/Aterus.git",
+      "allaboutaryan/aterus",
+      "https://bitbucket.org/allaboutaryan/aterus.git",
     ]) {
       yield* bitbucket.getRepositoryCloneUrls({ cwd: "/repo", context, repository });
     }
@@ -448,8 +448,8 @@ it.effect("prefers an explicit repository and uses context when the repository i
     assert.deepStrictEqual(
       execute.mock.calls.map(([request]) => request.url).toSorted(),
       [
-        "https://api.test.local/2.0/repositories/allaboutaryan/Aterus",
-        "https://api.test.local/2.0/repositories/allaboutaryan/Aterus",
+        "https://api.test.local/2.0/repositories/allaboutaryan/aterus",
+        "https://api.test.local/2.0/repositories/allaboutaryan/aterus",
         "https://api.test.local/2.0/repositories/another/context",
         "https://api.test.local/2.0/repositories/another/context/branching-model",
       ].toSorted(),
@@ -518,8 +518,8 @@ it.effect("sends a self-hosted Bitbucket remote nowhere unless an API base url i
     const cloud = makeLayer({ response, env: cloudEnv });
     yield* defaultBranch(cloud, false);
     assert.deepStrictEqual(requestedUrls(cloud), [
-      "https://api.bitbucket.org/2.0/repositories/allaboutaryan/Aterus",
-      "https://api.bitbucket.org/2.0/repositories/allaboutaryan/Aterus/branching-model",
+      "https://api.bitbucket.org/2.0/repositories/allaboutaryan/aterus",
+      "https://api.bitbucket.org/2.0/repositories/allaboutaryan/aterus/branching-model",
     ]);
 
     const configured = makeLayer({ response, remoteUrl });
@@ -557,8 +557,8 @@ it.effect(
       assert.deepStrictEqual(
         execute.mock.calls.map((call) => call[0].url).toSorted(),
         [
-          "https://api.test.local/2.0/repositories/allaboutaryan/Aterus",
-          "https://api.test.local/2.0/repositories/allaboutaryan/Aterus/branching-model",
+          "https://api.test.local/2.0/repositories/allaboutaryan/aterus",
+          "https://api.test.local/2.0/repositories/allaboutaryan/aterus/branching-model",
         ].toSorted(),
       );
     }).pipe(Effect.provide(layer));
@@ -630,7 +630,7 @@ it.effect("creates pull requests using the official REST payload shape", () => {
     const request = execute.mock.calls[0]?.[0];
     assert.strictEqual(
       request?.url,
-      "https://api.test.local/2.0/repositories/allaboutaryan/Aterus/pullrequests",
+      "https://api.test.local/2.0/repositories/allaboutaryan/aterus/pullrequests",
     );
     assert.strictEqual(request?.method, "POST");
     assert.ok(request);
