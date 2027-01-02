@@ -39,7 +39,7 @@
   ],
   "f280860b7bdec07d": ["Aterus 백그라운드 서비스가 이 Aterus 홈을 사용 중입니다(PID ", ["pid"], ", 포트 ", ["port"], ", 버전 ", ["version"], "). `", ["command"], "`로 중지한 후 Aterus를 다시 여세요. 별도의 ATERUS_HOME을 설정하고 실행 중인 서버와 페어링할 수도 있습니다."],
   "ab0ef69884c08db8": ["Aterus 백그라운드 서비스가 이 Aterus 홈을 사용 중입니다(PID ", ["pid"], ", 포트 ", ["port"], "). `", ["command"], "`로 중지한 후 Aterus를 다시 여세요. 별도의 ATERUS_HOME을 설정하고 실행 중인 서버와 페어링할 수도 있습니다."],
-  "d2a9068dd08eb022": [
+  "fad4d9bfc2596a76": [
     "다른 Aterus 서버(예: `aterus serve` 또는 SSH로 시작한 서버)가 이 Aterus 홈을 사용 중입니다(PID ",
     ["pid"],
     ", 포트 ",
@@ -48,7 +48,7 @@
     ["version"],
     "). 다른 머신의 Aterus 앱이 SSH로 시작했다면 그 앱이 서버를 다시 시작합니다. 그 앱에서 해당 SSH 환경을 제거하거나 연결을 끊거나, 앱을 종료하세요. 그런 다음 서버를 중지하고 Aterus를 다시 여세요. 별도의 ATERUS_HOME을 설정하고 실행 중인 서버와 페어링할 수도 있습니다."
   ],
-  "0065862878b3c490": [
+  "1fa510b938464df3": [
     "다른 Aterus 서버(예: `aterus serve` 또는 SSH로 시작한 서버)가 이 Aterus 홈을 사용 중입니다(PID ",
     ["pid"],
     ", 포트 ",

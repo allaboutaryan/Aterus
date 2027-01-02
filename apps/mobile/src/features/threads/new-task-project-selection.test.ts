@@ -47,7 +47,7 @@ function makeProject(
 
 function makeScope(projects: ReadonlyArray<EnvironmentProject>): HomeProjectScope {
   return {
-    key: "github.com/aterus/aterus",
+    key: "github.com/aterustools/aterus",
     title: "Aterus",
     representative: projects[0]!,
     projects,
@@ -108,10 +108,12 @@ describe("newTaskListEnvironmentId", () => {
 
 describe("resolveEnvironmentProjectMatch", () => {
   it("follows the same repository onto the target machine", () => {
-    const selected = makeProject("aterus", "mac", { repositoryKey: "github.com/aterus/aterus" });
+    const selected = makeProject("aterus", "mac", {
+      repositoryKey: "github.com/aterustools/aterus",
+    });
     const target = [
-      makeProject("other", "server", { repositoryKey: "github.com/aterus/other" }),
-      makeProject("aterus-clone", "server", { repositoryKey: "github.com/aterus/aterus" }),
+      makeProject("other", "server", { repositoryKey: "github.com/aterustools/other" }),
+      makeProject("aterus-clone", "server", { repositoryKey: "github.com/aterustools/aterus" }),
     ];
     expect(resolveEnvironmentProjectMatch(target, selected)).toBe(target[1]);
     expect(isSameRepository(target[1]!, selected)).toBe(true);

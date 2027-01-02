@@ -245,9 +245,9 @@ describe("chain selection and badge state", () => {
 describe("threadSearchPullRequests", () => {
   const branchPullRequest = {
     projectId: ProjectId.make("project"),
-    repository: "PingDotGG/Aterus",
+    repository: "AllAboutAryan/Aterus",
     number: 42,
-    url: "https://github.com/pingdotgg/t3code/pull/42",
+    url: "https://github.com/allaboutaryan/Aterus/pull/42",
   };
 
   it("drops a branch PR that duplicates a titled link", () => {
@@ -265,7 +265,7 @@ describe("threadSearchPullRequests", () => {
       {
         number: 42,
         title: "Fix login crash",
-        references: ["pingdotgg/t3code#42", "https://github.com/pingdotgg/t3code/pull/42"],
+        references: ["allaboutaryan/Aterus#42", "https://github.com/allaboutaryan/Aterus/pull/42"],
       },
     ]);
   });
@@ -293,7 +293,7 @@ describe("isBranchPullRequestLinkedElsewhere", () => {
     ...others: ReadonlyArray<ReturnType<typeof thread>>
   ) =>
     isBranchPullRequestLinkedElsewhere([target, ...others], target, {
-      url: "https://github.com/pingdotgg/t3code/pull/42",
+      url: "https://github.com/allaboutaryan/Aterus/pull/42",
       number: 42,
     });
 
@@ -320,8 +320,8 @@ describe("threadPullRequestSearchTerms", () => {
       ],
     });
     expect(terms).toContain("#12");
-    expect(terms).toContain("pingdotgg/t3code#12");
-    expect(terms).toContain("https://github.com/pingdotgg/t3code/pull/12");
+    expect(terms).toContain("allaboutaryan/Aterus#12");
+    expect(terms).toContain("https://github.com/allaboutaryan/Aterus/pull/12");
     expect(terms).toContain("Fix login");
     expect(terms).toContain("#34");
     expect(terms.join(" ")).not.toContain("56");
@@ -410,7 +410,7 @@ describe("selectInlineLinkedPullRequests", () => {
 
     const plan = selectInlineLinkedPullRequests(
       allLinks,
-      "https://github.com/pingdotgg/t3code/pull/11/",
+      "https://github.com/allaboutaryan/Aterus/pull/11/",
       "open_pr",
     );
     expect(plan.inline.map((line) => line.link.number)).toEqual([11, 10, 12]);
@@ -460,7 +460,7 @@ describe("selectInlineLinkedPullRequests", () => {
     for (const url of [
       "https://github.example.com/allaboutaryan/Aterus/pull/10",
       "https://github.com/other/repo/pull/10",
-      "https://github.com/pingdotgg/t3code/pull/11",
+      "https://github.com/allaboutaryan/Aterus/pull/11",
     ]) {
       expect(
         selectInlineLinkedPullRequests([suffixed], url, "open_pr").quickActionDuplicatesLinkedPr,

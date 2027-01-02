@@ -40,7 +40,7 @@ function makeProject(): OrchestrationProjectShell {
     defaultModelSelection: null,
     scripts: [],
     repositoryIdentity: {
-      canonicalKey: "github.com/aterus/aterus",
+      canonicalKey: "github.com/aterustools/aterus",
       locator: {
         source: "git-remote",
         remoteName: "origin",
@@ -100,9 +100,9 @@ function makeLink(
   const { headBranch, ...rest } = overrides;
   return {
     host: "github.com",
-    repository: "aterus/aterus",
+    repository: "aterustools/aterus",
     number,
-    url: `https://github.com/aterus/aterus/pull/${number}`,
+    url: `https://github.com/aterustools/aterus/pull/${number}`,
     source: "manual",
     linkedAt: "2026-08-10T00:00:00.000Z",
     snapshot:
@@ -237,7 +237,7 @@ describe("PullRequestWatchService", () => {
         for (const [options, checksPending] of cases) {
           const harness = yield* makeHarness(options);
           const result = yield* harness.setWatching(true, {
-            url: "https://github.com/aterus/aterus/pull/9",
+            url: "https://github.com/aterustools/aterus/pull/9",
           });
           expect(result).toMatchObject({ number: 9, wasWatching: false });
           const commands = yield* Ref.get(harness.commands);
@@ -246,7 +246,7 @@ describe("PullRequestWatchService", () => {
               type: "thread.pull-request.watch",
               number: 9,
               watching: true,
-              link: { url: "https://github.com/aterus/aterus/pull/9", source: "agent" },
+              link: { url: "https://github.com/aterustools/aterus/pull/9", source: "agent" },
             },
           ]);
           const [command] = commands;
@@ -267,7 +267,7 @@ describe("PullRequestWatchService", () => {
       Effect.gen(function* () {
         const harness = yield* makeHarness({ readChecksState: "passing" });
         const result = yield* harness.setWatching(true, {
-          url: "https://github.com/aterus/aterus/pull/9",
+          url: "https://github.com/aterustools/aterus/pull/9",
         });
         expect(result).toMatchObject({ wasWatching: false, checksState: "passing" });
       }),
@@ -280,12 +280,12 @@ describe("PullRequestWatchService", () => {
         const harness = yield* makeHarness();
         expect(yield* harness.setWatching(true, { number: 9 })).toMatchObject({
           host: "github.com",
-          repository: "aterus/aterus",
+          repository: "aterustools/aterus",
           number: 9,
           watching: true,
         });
         expect(yield* harness.setWatching(false, { number: 9 })).toMatchObject({
-          repository: "aterus/aterus",
+          repository: "aterustools/aterus",
           number: 9,
           wasWatching: true,
         });
@@ -301,9 +301,9 @@ describe("PullRequestWatchService", () => {
             branch: "feature",
             branchPullRequest: {
               projectId: PROJECT_ID,
-              repository: "aterus/aterus",
+              repository: "aterustools/aterus",
               number: 9,
-              url: "https://github.com/aterus/aterus/pull/9",
+              url: "https://github.com/aterustools/aterus/pull/9",
             },
           }),
         });
@@ -330,7 +330,7 @@ describe("PullRequestWatchService", () => {
       Effect.gen(function* () {
         const freshMerged = yield* makeHarness({ readState: "merged" });
         expect(
-          yield* freshMerged.setWatching(true, { repository: "aterus/aterus", number: 1 }),
+          yield* freshMerged.setWatching(true, { repository: "aterustools/aterus", number: 1 }),
         ).toMatchObject({ number: 1, watching: false, wasWatching: false, state: "merged" });
         expect(yield* Ref.get(freshMerged.commands)).toEqual([]);
 
@@ -360,13 +360,13 @@ describe("PullRequestWatchService", () => {
           ]),
         });
         expect(
-          yield* harness.setWatching(true, { repository: "aterus/aterus", number: 1 }),
+          yield* harness.setWatching(true, { repository: "aterustools/aterus", number: 1 }),
         ).toMatchObject({ number: 1, watching: false, state: "merged" });
         expect(
-          yield* harness.setWatching(true, { repository: "aterus/aterus", number: 3 }),
+          yield* harness.setWatching(true, { repository: "aterustools/aterus", number: 3 }),
         ).toMatchObject({ watching: true, wasWatching: true });
         expect(
-          yield* harness.setWatching(false, { repository: "aterus/aterus", number: 3 }),
+          yield* harness.setWatching(false, { repository: "aterustools/aterus", number: 3 }),
         ).toMatchObject({ wasWatching: true });
         expect(yield* Ref.get(harness.commands)).toMatchObject([
           { type: "thread.pull-request.watch", number: 3, watching: true },
@@ -384,12 +384,12 @@ describe("PullRequestWatchService", () => {
         // link_pull_request on the old name stores the old repository with the URL the host reports.
         const linked = makeLink(9, {
           repository: "aterus/old-name",
-          url: "https://github.com/aterus/new-name/pull/9",
+          url: "https://github.com/aterustools/new-name/pull/9",
           source: "agent",
           headBranch: "feature",
         });
         const harness = yield* makeHarness({ thread: makeThread([linked]) });
-        yield* harness.setWatching(true, { url: "https://github.com/aterus/new-name/pull/9" });
+        yield* harness.setWatching(true, { url: "https://github.com/aterustools/new-name/pull/9" });
         expect(yield* Ref.get(harness.commands)).toMatchObject([
           {
             type: "thread.pull-request.watch",
@@ -416,7 +416,7 @@ describe("PullRequestWatchService", () => {
           }),
         });
         const error = yield* harness
-          .setWatching(true, { repository: "aterus/aterus", number: 1 })
+          .setWatching(true, { repository: "aterustools/aterus", number: 1 })
           .pipe(Effect.flip);
         expect(error).toMatchObject({ _tag: "PullRequestWatchFromSubagentError" });
         expect(yield* Ref.get(harness.commands)).toEqual([]);
@@ -443,7 +443,7 @@ describe("PullRequestWatchService", () => {
           snoozedUntil: "9999-12-31T23:59:59.000Z",
         });
         const result = yield* harness.setWatching(false, {
-          repository: "aterus/aterus",
+          repository: "aterustools/aterus",
           number: 3,
         });
         expect(result).toMatchObject({ wasWatching: true });

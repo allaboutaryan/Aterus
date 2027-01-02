@@ -11,11 +11,11 @@ const parse = (url: string) => definition.parseChangeRequestUrl(new URL(url));
 
 describe("GitLab change request URLs", () => {
   it("reads a merge request on any host, nested groups and all", () => {
-    expect(parse("https://gitlab.com/aterus/platform/aterus/-/merge_requests/42")).toEqual({
+    expect(parse("https://gitlab.com/aterustools/platform/aterus/-/merge_requests/42")).toEqual({
       host: "gitlab.com",
-      repository: "aterus/platform/aterus",
+      repository: "aterustools/platform/aterus",
       number: 42,
-      repositoryUrl: "https://gitlab.com/aterus/platform/aterus",
+      repositoryUrl: "https://gitlab.com/aterustools/platform/aterus",
     });
     expect(parse("https://code.acme.test/team/project/-/merge_requests/9")).toMatchObject({
       host: "code.acme.test",

@@ -1534,15 +1534,15 @@
   ],
   "ff6c7578d7672602": [["status", "select", { "completed": "Pidió un secreto", "declined": "Se rechazó pedir un secreto", "failed": "No se pudo pedir un secreto", "inProgress": "Pidiendo un secreto", "other": "Pidiendo un secreto", "stopped": "Se dejó de pedir un secreto" }]],
   "ffa817c32df46333": [["status", "select", { "completed": "Creó hilos de Aterus", "declined": "Se rechazó crear hilos de Aterus", "failed": "No se pudo crear hilos de Aterus", "inProgress": "Creando hilos de Aterus", "other": "Creando hilos de Aterus", "stopped": "Se dejó de crear hilos de Aterus" }]],
-  "eda599928aeddda2": [
+  "db6a98d651998b0c": [
     ["status", "select", { "completed": "Inició un hilo de Aterus", "declined": "Se rechazó iniciar un hilo de Aterus", "failed": "No se pudo iniciar un hilo de Aterus", "inProgress": "Iniciando un hilo de Aterus", "other": "Iniciando un hilo de Aterus", "stopped": "Se dejó de iniciar un hilo de Aterus" }]
   ],
   "413a54b64bd5959c": [["status", "select", { "completed": "Listó hilos de Aterus", "declined": "Se rechazó listar hilos de Aterus", "failed": "No se pudo listar hilos de Aterus", "inProgress": "Listando hilos de Aterus", "other": "Listando hilos de Aterus", "stopped": "Se dejó de listar hilos de Aterus" }]],
-  "3cf52c637539ad1e": [["status", "select", { "completed": "Leyó un hilo de Aterus", "declined": "Se rechazó leer un hilo de Aterus", "failed": "No se pudo leer un hilo de Aterus", "inProgress": "Leyendo un hilo de Aterus", "other": "Leyendo un hilo de Aterus", "stopped": "Se dejó de leer un hilo de Aterus" }]],
-  "ff049462cbe78fe1": [
+  "95f39a3739541b99": [["status", "select", { "completed": "Leyó un hilo de Aterus", "declined": "Se rechazó leer un hilo de Aterus", "failed": "No se pudo leer un hilo de Aterus", "inProgress": "Leyendo un hilo de Aterus", "other": "Leyendo un hilo de Aterus", "stopped": "Se dejó de leer un hilo de Aterus" }]],
+  "5c00ad938d05a38f": [
     ["status", "select", { "completed": "Envió a un hilo de Aterus", "declined": "Se rechazó enviar a un hilo de Aterus", "failed": "No se pudo enviar a un hilo de Aterus", "inProgress": "Enviando a un hilo de Aterus", "other": "Enviando a un hilo de Aterus", "stopped": "Se dejó de enviar a un hilo de Aterus" }]
   ],
-  "faf5c9da9eb3f3c3": [
+  "cc8dcd873992c6ea": [
     ["status", "select", { "completed": "Esperó a un hilo de Aterus", "declined": "Se rechazó esperar a un hilo de Aterus", "failed": "No se pudo esperar a un hilo de Aterus", "inProgress": "Esperando a un hilo de Aterus", "other": "Esperando a un hilo de Aterus", "stopped": "Se dejó de esperar a un hilo de Aterus" }]
   ],
   "f4dc2a76137673b2": [
@@ -1566,7 +1566,7 @@
       }
     ]
   ],
-  "7b32e4124d12e154": [
+  "49f50b3ab824071e": [
     [
       "status",
       "select",
@@ -2427,14 +2427,14 @@
   "0e50139ae52e8574": "Eliminar una tarea programada",
   "426e688beafeafb5": "Pedir un secreto",
   "412b33763e5a58c1": "Crear hilos de Aterus",
-  "6ec62eaf49ca3e20": "Iniciar un hilo de Aterus",
+  "cce128aa2c20335c": "Iniciar un hilo de Aterus",
   "989aefd4bf4b0c30": "Listar hilos de Aterus",
-  "c69daa1a9e6f0605": "Leer un hilo de Aterus",
-  "634b80b40671940c": "Enviar a un hilo de Aterus",
-  "e9c7948da6583267": "Esperar a un hilo de Aterus",
+  "093872d0a19fe1a8": "Leer un hilo de Aterus",
+  "1ce64cf34b132c92": "Enviar a un hilo de Aterus",
+  "a7b67fb1cd08a220": "Esperar a un hilo de Aterus",
   "6c0f36e93d8e8707": "Detener un flujo de trabajo",
   "ad9eee7524568002": "Actualizar esperas en segundo plano",
-  "9ab6dabd034676f3": "Interrumpir un hilo de Aterus",
+  "f98f06f3d4cf49f5": "Interrumpir un hilo de Aterus",
   "c2df5bdda884d8bc": "Traspasar el hilo a un worktree de git",
   "d27ed5407327d529": "Obtener el estado del worktree del hilo",
   "fc504215ae399b8d": "Obtener el estado del navegador de vista previa",
@@ -3082,7 +3082,7 @@
   "7ad1ff3a368cfe88": "Nuevo hilo en...",
   "571ffaa4bc0b1432": "Nuevo hilo sin proyecto",
   "9a9813c9ac981d18": "Analizar un problema",
-  "dfd80a9c2e9a0e9f": "Un agente investiga un problema de Aterus y te ayuda a abrir una issue",
+  "7175cced4562f9c2": "Un agente investiga un problema de Aterus y te ayuda a abrir una issue",
   "f6386ab1adfc0f0a": "Buscar en el hilo actual",
   "0a11016604287688": "Buscar en la página del navegador",
   "1e4799a24780496c": "Copiar enlace del prompt",
@@ -9881,7 +9881,7 @@
   "9d9a2dbc8c0ad072": ["Actualización disponible: ", ["serverVersion"], " → ", ["clientVersion"]],
   "7f209eb6bb209579": "Rutas",
   "079b2bbb90b80932": [["count", "plural", { "one": [["count"], " ruta"], "other": [["count"], " rutas"] }]],
-  "5ed35807edb01634": ["servidor ", ["label"]],
+  "956f9f01134d8b10": ["servidor ", ["label"]],
   "7c16da895b8f6c2a": "Actualizar",
   "3d82e47755a19e14": ["¿Quitar ", ["name"], "?"],
   "3f98eba45c230647": "También se quitan sus opciones, su marca de favorito y su posición en la lista.",
@@ -10222,7 +10222,7 @@
   "44f0287ad13c4ac1": "Nunca",
   "176d728cf19e8e2f": "Los agentes no envían comentarios al equipo de Aterus.",
   "ce0e98d82f19a174": "Cuando lo pides, los agentes te muestran un breve informe sobre Aterus y lo envían al equipo de Aterus si lo apruebas.",
-  "805c232013697281": "Los agentes también informan por su cuenta de los problemas que encuentran en Aterus, como una herramienta de Aterus que falla.",
+  "44e8c1ef4309f1b8": "Los agentes también informan por su cuenta de los problemas que encuentran en Aterus, como una herramienta de Aterus que falla.",
   "2fcaef7c15ea7ab2": "No se pudo confirmar la actualización",
   "a03f1edc7c67a30c": "Falló la confirmación de la actualización.",
   "d37284be709c98cf": "No se pudo instalar la actualización",
@@ -12457,7 +12457,7 @@
   "16f1a3f1b6ae2035": "Este hilo ya no existe.",
   "4963c6955bddfb92": "Cargando el hilo…",
   "11dd359b78813cb2": "Ruta de navegación de flujos de trabajo",
-  "7aff374555445a63": "Entorno",
+  "0dc503013e5f0070": "Entorno",
   "1cc2901cea59419c": "Cómo mostrar los flujos de trabajo",
   "5a91caa9e89d9378": "Definiciones",
   "97c2f81dfd3f97c7": "Los flujos de trabajo están desactivados",

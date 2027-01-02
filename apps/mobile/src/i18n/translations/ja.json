@@ -4606,7 +4606,7 @@
       { "completed": "Aterus スレッドを作成しました", "declined": "Aterus スレッドの作成は拒否されました", "failed": "Aterus スレッドを作成できませんでした", "inProgress": "Aterus スレッドを作成しています", "other": "Aterus スレッドを作成しています", "stopped": "Aterus スレッドの作成を中止しました" }
     ]
   ],
-  "eda599928aeddda2": [
+  "db6a98d651998b0c": [
     [
       "status",
       "select",
@@ -4627,21 +4627,21 @@
       }
     ]
   ],
-  "3cf52c637539ad1e": [
+  "95f39a3739541b99": [
     [
       "status",
       "select",
       { "completed": "Aterus スレッドを読み取りました", "declined": "Aterus スレッドの読み取りは拒否されました", "failed": "Aterus スレッドを読み取れませんでした", "inProgress": "Aterus スレッドを読み取っています", "other": "Aterus スレッドを読み取っています", "stopped": "Aterus スレッドの読み取りを中止しました" }
     ]
   ],
-  "ff049462cbe78fe1": [
+  "5c00ad938d05a38f": [
     [
       "status",
       "select",
       { "completed": "Aterus スレッドに送信しました", "declined": "Aterus スレッドへの送信は拒否されました", "failed": "Aterus スレッドに送信できませんでした", "inProgress": "Aterus スレッドに送信しています", "other": "Aterus スレッドに送信しています", "stopped": "Aterus スレッドへの送信を中止しました" }
     ]
   ],
-  "faf5c9da9eb3f3c3": [
+  "cc8dcd873992c6ea": [
     ["status", "select", { "completed": "Aterus スレッドを待機しました", "declined": "Aterus スレッドの待機は拒否されました", "failed": "Aterus スレッドを待機できませんでした", "inProgress": "Aterus スレッドを待っています", "other": "Aterus スレッドを待っています", "stopped": "Aterus スレッドの待機を中止しました" }]
   ],
   "f4dc2a76137673b2": [
@@ -4661,7 +4661,7 @@
       }
     ]
   ],
-  "7b32e4124d12e154": [
+  "49f50b3ab824071e": [
     [
       "status",
       "select",
@@ -5577,14 +5577,14 @@
   "0e50139ae52e8574": "スケジュールタスクを削除",
   "426e688beafeafb5": "シークレットを求める",
   "412b33763e5a58c1": "Aterus スレッドを作成",
-  "6ec62eaf49ca3e20": "Aterus スレッドを開始",
+  "cce128aa2c20335c": "Aterus スレッドを開始",
   "989aefd4bf4b0c30": "Aterus スレッドを一覧表示",
-  "c69daa1a9e6f0605": "Aterus スレッドを読み取る",
-  "634b80b40671940c": "Aterus スレッドに送信",
-  "e9c7948da6583267": "Aterus スレッドを待機",
+  "093872d0a19fe1a8": "Aterus スレッドを読み取る",
+  "1ce64cf34b132c92": "Aterus スレッドに送信",
+  "a7b67fb1cd08a220": "Aterus スレッドを待機",
   "6c0f36e93d8e8707": "ワークフローを停止",
   "ad9eee7524568002": "バックグラウンドの待機を更新",
-  "9ab6dabd034676f3": "Aterus スレッドを中断",
+  "f98f06f3d4cf49f5": "Aterus スレッドを中断",
   "c2df5bdda884d8bc": "スレッドを Git ワークツリーに引き継ぐ",
   "d27ed5407327d529": "スレッドのワークツリーの状態を取得",
   "fc504215ae399b8d": "プレビューブラウザーの状態を取得",

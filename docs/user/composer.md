@@ -134,7 +134,7 @@ your environment isn't reachable over HTTPS or on this computer, OpenRouter show
 back into Aterus instead.
 
 **Local model** reads replies on your selected environment, so the text never leaves it.
-Download a model once from the same settings page. After a Aterus update, the first playback
+Download a model once from the same settings page. After an Aterus update, the first playback
 may need an internet connection to update the speech engine. It reuses your downloaded models.
 The list starts filtered to your language, so clear the filter to see every model.
 Kokoro (about 220 MB) is the default, with natural English voices plus Spanish, French, Hindi,

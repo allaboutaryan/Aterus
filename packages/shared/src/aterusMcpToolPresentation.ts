@@ -118,10 +118,10 @@ function tool(
 // Codex registers "aterus-code-direct" for Aterus tools kept out of Code Mode.
 const ATERUS_MCP_SERVER_ALIASES = new Set([
   "aterus-code",
-  "t3_code",
+  "aterus_code",
   "aterus",
   "aterus-code-direct",
-  "t3_code_direct",
+  "aterus_code_direct",
 ]);
 
 // `server: null` removes the server, so that call reads as a removal.
@@ -248,11 +248,11 @@ const ATERUS_MCP_TOOL_DEFINITIONS = {
   ),
   request_secret: tool(["Ask for", "Asking for", "Asked for", "a secret"], "secret-request"),
   create_threads: tool(["Create", "Creating", "Created", "Aterus threads"], "thread-create"),
-  t3_thread_start: tool(["Start", "Starting", "Started", "a Aterus thread"], "thread-create"),
+  t3_thread_start: tool(["Start", "Starting", "Started", "an Aterus thread"], "thread-create"),
   t3_thread_list: tool(["List", "Listing", "Listed", "Aterus threads"], "thread-list"),
-  t3_thread_read: tool(["Read", "Reading", "Read", "a Aterus thread"], "thread-read"),
-  t3_thread_send: tool(["Send", "Sending", "Sent", "to a Aterus thread"], "thread-send"),
-  t3_thread_wait: tool(["Wait", "Waiting", "Waited", "for a Aterus thread"], "thread-wait"),
+  t3_thread_read: tool(["Read", "Reading", "Read", "an Aterus thread"], "thread-read"),
+  t3_thread_send: tool(["Send", "Sending", "Sent", "to an Aterus thread"], "thread-send"),
+  t3_thread_wait: tool(["Wait", "Waiting", "Waited", "for an Aterus thread"], "thread-wait"),
   t3_workflow_stop: tool(
     ["Stop", "Stopping", "Requested a stop for", "a workflow"],
     "workflow-stop",
@@ -262,11 +262,11 @@ const ATERUS_MCP_TOOL_DEFINITIONS = {
     "background-wait",
   ),
   t3_thread_interrupt: tool(
-    ["Interrupt", "Interrupting", "Requested an interrupt of", "a Aterus thread"],
+    ["Interrupt", "Interrupting", "Requested an interrupt of", "an Aterus thread"],
     "thread-interrupt",
   ),
   t3_thread_force_stop: tool(
-    ["Interrupt", "Interrupting", "Requested an interrupt of", "a Aterus thread"],
+    ["Interrupt", "Interrupting", "Requested an interrupt of", "an Aterus thread"],
     "thread-interrupt",
   ),
   t3_worktree_handoff: tool(
@@ -535,14 +535,16 @@ function parseAterusMcpToolName(value: string): string | null {
   }
 
   const namespaceMatch =
-    /^(?<server>aterus[-_]code[-_]direct|aterus-code|t3_code|aterus)(?:[.:/]|\s*·\s*)(?<tool>.+)$/i.exec(
+    /^(?<server>aterus[-_]code[-_]direct|aterus[-_]code|aterus)(?:[.:/]|\s*·\s*)(?<tool>.+)$/i.exec(
       label,
     );
   if (namespaceMatch?.groups) {
     return namespaceMatch.groups.tool ?? null;
   }
 
-  const prefixed = /^(?:mcp[-_]{1,2})?aterus[-_ ]?code(?:__|[-_.:/ ])(?<tool>.+)$/i.exec(label);
+  const prefixed = /^(?:mcp[-_]{1,2})?aterus(?:[-_ ]?code)?(?:__|[-_.:/ ])(?<tool>.+)$/i.exec(
+    label,
+  );
   const candidate = prefixed?.groups?.tool ?? label;
   if (Object.hasOwn(ATERUS_MCP_TOOLS, candidate)) return candidate;
   // OpenCode 2 thread prefixes can contain underscores; choose the longest known tool-name suffix.

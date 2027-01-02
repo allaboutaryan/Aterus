@@ -1163,7 +1163,7 @@ export const OrchestratorMcpRequestSecretInput = Schema.Struct({
   }),
   placeholder: Schema.optional(TrimmedNonEmptyString),
   delivery: Schema.optional(Schema.Literals(["secretRef", "file"])).annotate({
-    description: "secretRef (default) for a Aterus tool; file for a command.",
+    description: "secretRef (default) for an Aterus tool; file for a command.",
   }),
   fields: Schema.optional(RequestSecretFields).annotate({
     description:

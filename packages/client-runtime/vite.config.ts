@@ -19,6 +19,9 @@ export default defineConfig({
   },
   test: {
     ...testWorkerLimit(),
+    // The routing benchmark runs on a virtual clock but is CPU-bound, and the
+    // 4-core GitHub runner needs about 5 seconds for it, which is Vitest's default ceiling.
+    testTimeout: 15_000,
     environment: "node",
     include: ["src/**/*.test.ts", "stories/**/*.story.ts", "benchmarks/**/*.test.ts"],
     setupFiles: [

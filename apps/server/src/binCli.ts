@@ -330,7 +330,7 @@ function makeSubcommandEntries(
     {
       name: "triage",
       description:
-        "Investigate a Aterus problem on this machine with Claude Code, Codex, or Antigravity, and help file a good issue.",
+        "Investigate an Aterus problem on this machine with Claude Code, Codex, or Antigravity, and help file a good issue.",
       load: () => import("./cli/triage.ts").then((m) => m.triageCommand),
     },
     cloudEnabled

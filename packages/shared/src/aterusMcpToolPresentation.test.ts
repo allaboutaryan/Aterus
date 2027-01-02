@@ -12,13 +12,13 @@ describe("resolveAterusMcpToolPresentation", () => {
       const presentation = resolveAterusMcpToolPresentation(tool);
       for (const prefix of [
         "mcp__aterus-code__",
-        "mcp__t3_code__",
+        "mcp__aterus_code__",
         "mcp__aterus__",
         "Aterus-code.",
         "aterus.",
         "aterus-code-direct.",
-        "mcp__t3_code_direct__",
-        "t3_code/",
+        "mcp__aterus_code_direct__",
+        "aterus_code/",
         "aterus:",
         "mcp_aterus-code_",
         "Aterus ",

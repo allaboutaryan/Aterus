@@ -55,7 +55,7 @@ export function requestOutlivesRun(
 }
 
 /**
- * What a Aterus subagent or side chat waits on the user for, keyed so each wait alerts once. The
+ * What an Aterus subagent or side chat waits on the user for, keyed so each wait alerts once. The
  * coordinator answers child questions, but not user-only cards. A wait only the user can end
  * has no card and outlives the run, so it skips the live-run gate; it is all a side chat sends.
  */

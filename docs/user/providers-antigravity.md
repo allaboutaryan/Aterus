@@ -1,6 +1,6 @@
 # Antigravity
 
-Aterus runs Google's official Antigravity ACP agent on your selected environment, with a Aterus-managed CLI installation and sign-in separate from your terminal or IDE.
+Aterus runs Google's official Antigravity ACP agent on your selected environment, with an Aterus-managed CLI installation and sign-in separate from your terminal or IDE.
 
 ## Set up Antigravity
 

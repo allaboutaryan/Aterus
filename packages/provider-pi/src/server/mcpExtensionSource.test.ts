@@ -247,10 +247,10 @@ describe("Pi MCP tool exposure", () => {
     assert.equal(bridge.servers.length, 0);
     assert.equal(bridge.tools.length, 8);
     const aliases = [
-      "mcp__t3_code__orchestrator_capabilities",
-      "mcp__t3_code__delegate_task",
-      "mcp__t3_code__task_status",
-      "mcp__t3_code__preview_snapshot",
+      "mcp__aterus_code__orchestrator_capabilities",
+      "mcp__aterus_code__delegate_task",
+      "mcp__aterus_code__task_status",
+      "mcp__aterus_code__preview_snapshot",
     ];
     const publicDirect = [
       "mcp__aterus-code__orchestrator_capabilities",
@@ -261,7 +261,7 @@ describe("Pi MCP tool exposure", () => {
       "read",
       "tool_search",
       ...publicDirect,
-      "mcp__t3_code__preview_snapshot",
+      "mcp__aterus_code__preview_snapshot",
     ]);
     assert.deepEqual(bridge.declaredTools(), publicDirect);
     assert.deepEqual(
@@ -277,7 +277,7 @@ describe("Pi MCP tool exposure", () => {
     );
     assert.deepEqual(
       bridge.tools
-        .filter((tool) => tool.name.startsWith("mcp__t3_code__"))
+        .filter((tool) => tool.name.startsWith("mcp__aterus_code__"))
         .map((tool) => [tool.name, tool.exposure]),
       aliases.map((name) => [name, "model-only"]),
     );
@@ -301,8 +301,8 @@ describe("Pi MCP tool exposure", () => {
     await bridge.handlers.get("model_select")!(event, discoveryContext);
     await bridge.handlers.get("before_agent_start")!(event, discoveryContext);
     assert.notInclude(bridge.declaredTools(), "mcp__aterus-code__preview_snapshot");
-    assert.notInclude(bridge.getActiveTools(), "mcp__t3_code__delegate_task");
-    const alias = "mcp__t3_code__preview_snapshot";
+    assert.notInclude(bridge.getActiveTools(), "mcp__aterus_code__delegate_task");
+    const alias = "mcp__aterus_code__preview_snapshot";
     assert.include(bridge.getActiveTools(), alias);
     await bridge.handlers.get("model_select")!(event, gatewayContext);
     assert.notInclude(bridge.getActiveTools(), alias);
@@ -334,10 +334,10 @@ describe("Pi MCP tool exposure", () => {
       activatesOnRegistration: true,
     });
     const canonicalNames = [
-      "mcp__t3_code__orchestrator_capabilities",
-      "mcp__t3_code__delegate_task",
-      "mcp__t3_code__task_status",
-      "mcp__t3_code__preview_snapshot",
+      "mcp__aterus_code__orchestrator_capabilities",
+      "mcp__aterus_code__delegate_task",
+      "mcp__aterus_code__task_status",
+      "mcp__aterus_code__preview_snapshot",
     ];
     const unreachableCanonicalNames = async () => {
       const unreachable: string[] = [];
@@ -348,7 +348,7 @@ describe("Pi MCP tool exposure", () => {
       return unreachable;
     };
     const declaredCanonicalNames = () =>
-      bridge.declaredTools().filter((name) => name.startsWith("mcp__t3_code__"));
+      bridge.declaredTools().filter((name) => name.startsWith("mcp__aterus_code__"));
     const event = { systemPrompt: "" };
 
     await bridge.handlers.get("session_start")!(event, discoveryContext);
@@ -374,7 +374,7 @@ describe("Pi MCP tool exposure", () => {
     );
     assert.deepEqual(declaredCanonicalNames(), [], "declared twice after an older tree loadout");
     assert.isFalse(
-      bridge.callableTools().some((name) => name.startsWith("mcp__t3_code__")),
+      bridge.callableTools().some((name) => name.startsWith("mcp__aterus_code__")),
       "aliases duplicate the codemode catalog",
     );
 
@@ -382,7 +382,7 @@ describe("Pi MCP tool exposure", () => {
     bridge.restoreActiveTools(
       bridge.getActiveTools().filter((name) => name !== "mcp__aterus-code__delegate_task"),
     );
-    const late = await bridge.callModelTool("mcp__t3_code__delegate_task", {});
+    const late = await bridge.callModelTool("mcp__aterus_code__delegate_task", {});
     assert.isTrue(late.isError, "an alias runs after its public tool was switched off");
     assert.equal(bridge.requests.length, requestCount);
 
@@ -390,7 +390,7 @@ describe("Pi MCP tool exposure", () => {
     await bridge.handlers.get("session_tree")!(event, discoveryContext);
     assert.deepEqual(
       await unreachableCanonicalNames(),
-      ["mcp__t3_code__orchestrator_capabilities", "mcp__t3_code__delegate_task"],
+      ["mcp__aterus_code__orchestrator_capabilities", "mcp__aterus_code__delegate_task"],
       "an alias stays callable while its direct public tool is off",
     );
   });
@@ -414,7 +414,7 @@ describe("Pi MCP tool exposure", () => {
       );
       assert.deepEqual(
         bridge.tools
-          .filter((tool) => tool.name.startsWith("mcp__t3_code__"))
+          .filter((tool) => tool.name.startsWith("mcp__aterus_code__"))
           .map((tool) => tool.exposure),
         mode === "legacy Pi" ? [] : ["model-only", "model-only", "model-only", "model-only"],
       );
@@ -465,16 +465,16 @@ describe("Pi MCP tool schemas", () => {
       { systemPrompt: "" },
       { model: { api: "openai-completions" }, ui: { notify: assert.fail } },
     );
-    const aliases = bridge.tools.filter((tool) => tool.name.startsWith("mcp__t3_code__"));
+    const aliases = bridge.tools.filter((tool) => tool.name.startsWith("mcp__aterus_code__"));
     assert.isAbove(aliases.length, 0);
     for (const alias of aliases) {
-      const label = alias.name.slice("mcp__t3_code__".length);
+      const label = alias.name.slice("mcp__aterus_code__".length);
       const publicTool = bridge.tools.find((tool) => tool.name === "mcp__aterus-code__" + label)!;
       assert.deepEqual(publicTool.parameters, inputSchema);
       assert.deepEqual(alias.parameters, { type: "object", properties: {} });
       assert.equal(alias.description, "Same as mcp__aterus-code__" + label + ".");
     }
-    await bridge.callModelTool("mcp__t3_code__preview_snapshot", { depth: 2 });
+    await bridge.callModelTool("mcp__aterus_code__preview_snapshot", { depth: 2 });
     assert.deepEqual(JSON.parse(JSON.stringify(bridge.requests.at(-1))).params, {
       name: "preview_snapshot",
       arguments: { depth: 2 },
@@ -557,7 +557,7 @@ describe("Pi tool discovery permissions", () => {
           },
         },
       };
-      for (const prefix of ["mcp__aterus-code__", "mcp__t3_code__"]) {
+      for (const prefix of ["mcp__aterus-code__", "mcp__aterus_code__"]) {
         assert.isUndefined(
           await hook({ toolName: prefix + "orchestrator_capabilities", input: {} }, ctx),
         );
@@ -823,7 +823,7 @@ describe("Pi background compaction", () => {
       ),
     );
     const handlers = new Map<string, Handler>();
-    NodeVM.runInNewContext(`${source}\nt3Compaction(pi)`, {
+    NodeVM.runInNewContext(`${source}\naterusCompaction(pi)`, {
       pi: { on: (name: string, handler: Handler) => handlers.set(name, handler) },
       Pi: {
         estimateTokens: (message: { content: { text: string }[] }) =>

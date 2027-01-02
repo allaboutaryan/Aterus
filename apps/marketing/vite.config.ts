@@ -6,7 +6,7 @@ export default defineConfig({
     tasks: {
       build: {
         command:
-          "node scripts/stage-install-scripts.mjs && astro build && node scripts/copy-docs.mjs",
+          "node scripts/stage-install-scripts.mjs && astro build && node scripts/copy-docs.mjs && node scripts/prepare-pages.mjs",
         dependsOn: ["@aterus/docs#build"],
         // Vite+ passes a cached task only the env it lists. stats.ts reads both.
         cache: { env: ["ATERUS_GITHUB_STARS"], untrackedEnv: ["GITHUB_TOKEN"] },

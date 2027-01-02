@@ -39,7 +39,7 @@
   ],
   "f280860b7bdec07d": ["Aterus 后台服务正在使用此 Aterus 主目录（PID ", ["pid"], "，端口 ", ["port"], "，版本 ", ["version"], "）。请使用 `", ["command"], "` 停止它，然后重新打开 Aterus。你也可以设置单独的 ATERUS_HOME 并与正在运行的服务器配对。"],
   "ab0ef69884c08db8": ["Aterus 后台服务正在使用此 Aterus 主目录（PID ", ["pid"], "，端口 ", ["port"], "）。请使用 `", ["command"], "` 停止它，然后重新打开 Aterus。你也可以设置单独的 ATERUS_HOME 并与正在运行的服务器配对。"],
-  "d2a9068dd08eb022": [
+  "fad4d9bfc2596a76": [
     "另一个 Aterus 服务器（例如 `aterus serve`，或通过 SSH 启动的服务器）正在使用此 Aterus 主目录（PID ",
     ["pid"],
     "，端口 ",
@@ -48,7 +48,7 @@
     ["version"],
     "）。如果是另一台机器上的 Aterus 应用通过 SSH 启动了它，该应用会重新启动它：请在那里移除或断开该 SSH 环境，或退出该应用。然后停止该服务器，并重新打开 Aterus。你也可以设置单独的 ATERUS_HOME 并与正在运行的服务器配对。"
   ],
-  "0065862878b3c490": [
+  "1fa510b938464df3": [
     "另一个 Aterus 服务器（例如 `aterus serve`，或通过 SSH 启动的服务器）正在使用此 Aterus 主目录（PID ",
     ["pid"],
     "，端口 ",

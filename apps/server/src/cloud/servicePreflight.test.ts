@@ -203,7 +203,7 @@ it.layer(NodeServices.layer)("service preflight database", (it) => {
       {},
     ],
     [
-      "`aterus update` in a Aterus terminal, after an older launcher timed out",
+      "`aterus update` in an Aterus terminal, after an older launcher timed out",
       "ready",
       { ...launcher, update: timedOut },
       { ATERUS_THREAD_ID: "thread-1" },

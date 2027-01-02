@@ -4585,15 +4585,15 @@
   ],
   "ff6c7578d7672602": [["status", "select", { "completed": "Pidió un secreto", "declined": "Se rechazó pedir un secreto", "failed": "No se pudo pedir un secreto", "inProgress": "Pidiendo un secreto", "other": "Pidiendo un secreto", "stopped": "Se dejó de pedir un secreto" }]],
   "ffa817c32df46333": [["status", "select", { "completed": "Creó hilos de Aterus", "declined": "Se rechazó crear hilos de Aterus", "failed": "No se pudo crear hilos de Aterus", "inProgress": "Creando hilos de Aterus", "other": "Creando hilos de Aterus", "stopped": "Se dejó de crear hilos de Aterus" }]],
-  "eda599928aeddda2": [
+  "db6a98d651998b0c": [
     ["status", "select", { "completed": "Inició un hilo de Aterus", "declined": "Se rechazó iniciar un hilo de Aterus", "failed": "No se pudo iniciar un hilo de Aterus", "inProgress": "Iniciando un hilo de Aterus", "other": "Iniciando un hilo de Aterus", "stopped": "Se dejó de iniciar un hilo de Aterus" }]
   ],
   "413a54b64bd5959c": [["status", "select", { "completed": "Listó hilos de Aterus", "declined": "Se rechazó listar hilos de Aterus", "failed": "No se pudo listar hilos de Aterus", "inProgress": "Listando hilos de Aterus", "other": "Listando hilos de Aterus", "stopped": "Se dejó de listar hilos de Aterus" }]],
-  "3cf52c637539ad1e": [["status", "select", { "completed": "Leyó un hilo de Aterus", "declined": "Se rechazó leer un hilo de Aterus", "failed": "No se pudo leer un hilo de Aterus", "inProgress": "Leyendo un hilo de Aterus", "other": "Leyendo un hilo de Aterus", "stopped": "Se dejó de leer un hilo de Aterus" }]],
-  "ff049462cbe78fe1": [
+  "95f39a3739541b99": [["status", "select", { "completed": "Leyó un hilo de Aterus", "declined": "Se rechazó leer un hilo de Aterus", "failed": "No se pudo leer un hilo de Aterus", "inProgress": "Leyendo un hilo de Aterus", "other": "Leyendo un hilo de Aterus", "stopped": "Se dejó de leer un hilo de Aterus" }]],
+  "5c00ad938d05a38f": [
     ["status", "select", { "completed": "Envió a un hilo de Aterus", "declined": "Se rechazó enviar a un hilo de Aterus", "failed": "No se pudo enviar a un hilo de Aterus", "inProgress": "Enviando a un hilo de Aterus", "other": "Enviando a un hilo de Aterus", "stopped": "Se dejó de enviar a un hilo de Aterus" }]
   ],
-  "faf5c9da9eb3f3c3": [
+  "cc8dcd873992c6ea": [
     ["status", "select", { "completed": "Esperó a un hilo de Aterus", "declined": "Se rechazó esperar a un hilo de Aterus", "failed": "No se pudo esperar a un hilo de Aterus", "inProgress": "Esperando a un hilo de Aterus", "other": "Esperando a un hilo de Aterus", "stopped": "Se dejó de esperar a un hilo de Aterus" }]
   ],
   "f4dc2a76137673b2": [
@@ -4617,7 +4617,7 @@
       }
     ]
   ],
-  "7b32e4124d12e154": [
+  "49f50b3ab824071e": [
     [
       "status",
       "select",
@@ -5517,14 +5517,14 @@
   "0e50139ae52e8574": "Eliminar una tarea programada",
   "426e688beafeafb5": "Pedir un secreto",
   "412b33763e5a58c1": "Crear hilos de Aterus",
-  "6ec62eaf49ca3e20": "Iniciar un hilo de Aterus",
+  "cce128aa2c20335c": "Iniciar un hilo de Aterus",
   "989aefd4bf4b0c30": "Listar hilos de Aterus",
-  "c69daa1a9e6f0605": "Leer un hilo de Aterus",
-  "634b80b40671940c": "Enviar a un hilo de Aterus",
-  "e9c7948da6583267": "Esperar a un hilo de Aterus",
+  "093872d0a19fe1a8": "Leer un hilo de Aterus",
+  "1ce64cf34b132c92": "Enviar a un hilo de Aterus",
+  "a7b67fb1cd08a220": "Esperar a un hilo de Aterus",
   "6c0f36e93d8e8707": "Detener un flujo de trabajo",
   "ad9eee7524568002": "Actualizar esperas en segundo plano",
-  "9ab6dabd034676f3": "Interrumpir un hilo de Aterus",
+  "f98f06f3d4cf49f5": "Interrumpir un hilo de Aterus",
   "c2df5bdda884d8bc": "Traspasar el hilo a un worktree de git",
   "d27ed5407327d529": "Obtener el estado del worktree del hilo",
   "fc504215ae399b8d": "Obtener el estado del navegador de vista previa",

@@ -90,7 +90,9 @@ class AterusWorkspaceNavigationModule : Module() {
       }
       Prop("rail") { view: AterusWorkspaceNavigationView, value: Boolean -> view.rail = value }
       Prop("dark") { view: AterusWorkspaceNavigationView, value: Boolean -> view.dark = value }
-      Prop("textScale") { view: AterusWorkspaceNavigationView, value: Float -> view.textScale = value }
+      Prop("textScale") { view: AterusWorkspaceNavigationView, value: Float ->
+        view.textScale = value
+      }
       Prop("newEnabled") { view: AterusWorkspaceNavigationView, value: Boolean ->
         view.newEnabled = value
       }

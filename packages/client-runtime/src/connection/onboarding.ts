@@ -101,7 +101,7 @@ export class ConnectionOnboarding extends Context.Service<
     /**
      * Pairs this device with an address Aterus Connect found, using a code the host mints over the
      * live Connect session and binds to this device's key. The host lists the new session like
-     * any paired device; a Aterus Connect sign-out removes it from this device.
+     * any paired device; an Aterus Connect sign-out removes it from this device.
      */
     readonly pairDirectly: (
       input: DirectPairingInput,

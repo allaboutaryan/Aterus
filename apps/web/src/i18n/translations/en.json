@@ -1407,20 +1407,22 @@
   ],
   "ff6c7578d7672602": [["status", "select", { "completed": "Asked for a secret", "declined": "Declined to ask for a secret", "failed": "Failed to ask for a secret", "inProgress": "Asking for a secret", "other": "Asking for a secret", "stopped": "Stopped asking for a secret" }]],
   "ffa817c32df46333": [["status", "select", { "completed": "Created Aterus threads", "declined": "Declined to create Aterus threads", "failed": "Failed to create Aterus threads", "inProgress": "Creating Aterus threads", "other": "Creating Aterus threads", "stopped": "Stopped creating Aterus threads" }]],
-  "eda599928aeddda2": [["status", "select", { "completed": "Started a Aterus thread", "declined": "Declined to start a Aterus thread", "failed": "Failed to start a Aterus thread", "inProgress": "Starting a Aterus thread", "other": "Starting a Aterus thread", "stopped": "Stopped starting a Aterus thread" }]],
+  "db6a98d651998b0c": [["status", "select", { "completed": "Started an Aterus thread", "declined": "Declined to start an Aterus thread", "failed": "Failed to start an Aterus thread", "inProgress": "Starting an Aterus thread", "other": "Starting an Aterus thread", "stopped": "Stopped starting an Aterus thread" }]],
   "413a54b64bd5959c": [["status", "select", { "completed": "Listed Aterus threads", "declined": "Declined to list Aterus threads", "failed": "Failed to list Aterus threads", "inProgress": "Listing Aterus threads", "other": "Listing Aterus threads", "stopped": "Stopped listing Aterus threads" }]],
-  "3cf52c637539ad1e": [["status", "select", { "completed": "Read a Aterus thread", "declined": "Declined to read a Aterus thread", "failed": "Failed to read a Aterus thread", "inProgress": "Reading a Aterus thread", "other": "Reading a Aterus thread", "stopped": "Stopped reading a Aterus thread" }]],
-  "ff049462cbe78fe1": [["status", "select", { "completed": "Sent to a Aterus thread", "declined": "Declined to send to a Aterus thread", "failed": "Failed to send to a Aterus thread", "inProgress": "Sending to a Aterus thread", "other": "Sending to a Aterus thread", "stopped": "Stopped sending to a Aterus thread" }]],
-  "faf5c9da9eb3f3c3": [
-    ["status", "select", { "completed": "Waited for a Aterus thread", "declined": "Declined to wait for a Aterus thread", "failed": "Failed to wait for a Aterus thread", "inProgress": "Waiting for a Aterus thread", "other": "Waiting for a Aterus thread", "stopped": "Stopped waiting for a Aterus thread" }]
+  "95f39a3739541b99": [["status", "select", { "completed": "Read an Aterus thread", "declined": "Declined to read an Aterus thread", "failed": "Failed to read an Aterus thread", "inProgress": "Reading an Aterus thread", "other": "Reading an Aterus thread", "stopped": "Stopped reading an Aterus thread" }]],
+  "5c00ad938d05a38f": [
+    ["status", "select", { "completed": "Sent to an Aterus thread", "declined": "Declined to send to an Aterus thread", "failed": "Failed to send to an Aterus thread", "inProgress": "Sending to an Aterus thread", "other": "Sending to an Aterus thread", "stopped": "Stopped sending to an Aterus thread" }]
+  ],
+  "cc8dcd873992c6ea": [
+    ["status", "select", { "completed": "Waited for an Aterus thread", "declined": "Declined to wait for an Aterus thread", "failed": "Failed to wait for an Aterus thread", "inProgress": "Waiting for an Aterus thread", "other": "Waiting for an Aterus thread", "stopped": "Stopped waiting for an Aterus thread" }]
   ],
   "f4dc2a76137673b2": [["status", "select", { "completed": "Requested a stop for a workflow", "declined": "Declined to stop a workflow", "failed": "Failed to stop a workflow", "inProgress": "Stopping a workflow", "other": "Stopping a workflow", "stopped": "Stopped stopping a workflow" }]],
   "9570b80e9d58c1e2": [["status", "select", { "completed": "Updated background waits", "declined": "Declined to update background waits", "failed": "Failed to update background waits", "inProgress": "Updating background waits", "other": "Updating background waits", "stopped": "Stopped updating background waits" }]],
-  "7b32e4124d12e154": [
+  "49f50b3ab824071e": [
     [
       "status",
       "select",
-      { "completed": "Requested an interrupt of a Aterus thread", "declined": "Declined to interrupt a Aterus thread", "failed": "Failed to interrupt a Aterus thread", "inProgress": "Interrupting a Aterus thread", "other": "Interrupting a Aterus thread", "stopped": "Stopped interrupting a Aterus thread" }
+      { "completed": "Requested an interrupt of an Aterus thread", "declined": "Declined to interrupt an Aterus thread", "failed": "Failed to interrupt an Aterus thread", "inProgress": "Interrupting an Aterus thread", "other": "Interrupting an Aterus thread", "stopped": "Stopped interrupting an Aterus thread" }
     ]
   ],
   "71f02ff85485981b": [
@@ -1927,14 +1929,14 @@
   "0e50139ae52e8574": "Delete a scheduled task",
   "426e688beafeafb5": "Ask for a secret",
   "412b33763e5a58c1": "Create Aterus threads",
-  "6ec62eaf49ca3e20": "Start a Aterus thread",
+  "cce128aa2c20335c": "Start an Aterus thread",
   "989aefd4bf4b0c30": "List Aterus threads",
-  "c69daa1a9e6f0605": "Read a Aterus thread",
-  "634b80b40671940c": "Send to a Aterus thread",
-  "e9c7948da6583267": "Wait for a Aterus thread",
+  "093872d0a19fe1a8": "Read an Aterus thread",
+  "1ce64cf34b132c92": "Send to an Aterus thread",
+  "a7b67fb1cd08a220": "Wait for an Aterus thread",
   "6c0f36e93d8e8707": "Stop a workflow",
   "ad9eee7524568002": "Update background waits",
-  "9ab6dabd034676f3": "Interrupt a Aterus thread",
+  "f98f06f3d4cf49f5": "Interrupt an Aterus thread",
   "c2df5bdda884d8bc": "Hand off thread to a git worktree",
   "d27ed5407327d529": "Get thread worktree status",
   "fc504215ae399b8d": "Get preview browser status",
@@ -2582,7 +2584,7 @@
   "7ad1ff3a368cfe88": "New thread in...",
   "571ffaa4bc0b1432": "New thread without a project",
   "9a9813c9ac981d18": "Triage an issue",
-  "dfd80a9c2e9a0e9f": "An agent investigates a Aterus problem and helps file an issue",
+  "7175cced4562f9c2": "An agent investigates an Aterus problem and helps file an issue",
   "f6386ab1adfc0f0a": "Find in current thread",
   "0a11016604287688": "Find on page in browser",
   "1e4799a24780496c": "Copy prompt link",
@@ -9332,7 +9334,7 @@
   "9d9a2dbc8c0ad072": ["Update available: ", ["serverVersion"], " → ", ["clientVersion"]],
   "7f209eb6bb209579": "Routes",
   "079b2bbb90b80932": [["count", "plural", { "one": [["count"], " route"], "other": [["count"], " routes"] }]],
-  "5ed35807edb01634": [["label"], " server"],
+  "956f9f01134d8b10": [["label"], " server"],
   "7c16da895b8f6c2a": "Update",
   "3d82e47755a19e14": ["Remove ", ["name"], "?"],
   "3f98eba45c230647": "This also removes its options, favorite and place in the list.",
@@ -9673,7 +9675,7 @@
   "44f0287ad13c4ac1": "Never",
   "176d728cf19e8e2f": "Agents send no feedback to the Aterus team.",
   "ce0e98d82f19a174": "When you ask, agents show you a short report about Aterus and send it to the Aterus team if you approve.",
-  "805c232013697281": "Agents also report Aterus problems they hit on their own, such as a Aterus tool that failed.",
+  "44e8c1ef4309f1b8": "Agents also report Aterus problems they hit on their own, such as an Aterus tool that failed.",
   "2fcaef7c15ea7ab2": "Could not confirm update",
   "a03f1edc7c67a30c": "Update confirmation failed.",
   "d37284be709c98cf": "Could not install update",
@@ -11909,7 +11911,7 @@
   "16f1a3f1b6ae2035": "This thread is no longer there.",
   "4963c6955bddfb92": "Loading the thread…",
   "11dd359b78813cb2": "Workflows breadcrumb",
-  "7aff374555445a63": "Environment",
+  "0dc503013e5f0070": "Environment",
   "1cc2901cea59419c": "How to show workflows",
   "5a91caa9e89d9378": "Definitions",
   "97c2f81dfd3f97c7": "Workflows are off",

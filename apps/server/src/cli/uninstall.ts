@@ -252,7 +252,7 @@ export const uninstallCommand = Command.make("uninstall", {
 const logLeftService = (plan: UninstallPlan) =>
   plan.unknownHomeService !== undefined
     ? Console.log(
-        `A Aterus service definition was found, but its Aterus home could not be determined, so it was not removed. Check ${plan.unknownHomeService}.`,
+        `An Aterus service definition was found, but its Aterus home could not be determined, so it was not removed. Check ${plan.unknownHomeService}.`,
       )
     : plan.otherHomeService === undefined
       ? Effect.void

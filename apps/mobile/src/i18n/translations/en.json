@@ -4458,20 +4458,22 @@
   ],
   "ff6c7578d7672602": [["status", "select", { "completed": "Asked for a secret", "declined": "Declined to ask for a secret", "failed": "Failed to ask for a secret", "inProgress": "Asking for a secret", "other": "Asking for a secret", "stopped": "Stopped asking for a secret" }]],
   "ffa817c32df46333": [["status", "select", { "completed": "Created Aterus threads", "declined": "Declined to create Aterus threads", "failed": "Failed to create Aterus threads", "inProgress": "Creating Aterus threads", "other": "Creating Aterus threads", "stopped": "Stopped creating Aterus threads" }]],
-  "eda599928aeddda2": [["status", "select", { "completed": "Started a Aterus thread", "declined": "Declined to start a Aterus thread", "failed": "Failed to start a Aterus thread", "inProgress": "Starting a Aterus thread", "other": "Starting a Aterus thread", "stopped": "Stopped starting a Aterus thread" }]],
+  "db6a98d651998b0c": [["status", "select", { "completed": "Started an Aterus thread", "declined": "Declined to start an Aterus thread", "failed": "Failed to start an Aterus thread", "inProgress": "Starting an Aterus thread", "other": "Starting an Aterus thread", "stopped": "Stopped starting an Aterus thread" }]],
   "413a54b64bd5959c": [["status", "select", { "completed": "Listed Aterus threads", "declined": "Declined to list Aterus threads", "failed": "Failed to list Aterus threads", "inProgress": "Listing Aterus threads", "other": "Listing Aterus threads", "stopped": "Stopped listing Aterus threads" }]],
-  "3cf52c637539ad1e": [["status", "select", { "completed": "Read a Aterus thread", "declined": "Declined to read a Aterus thread", "failed": "Failed to read a Aterus thread", "inProgress": "Reading a Aterus thread", "other": "Reading a Aterus thread", "stopped": "Stopped reading a Aterus thread" }]],
-  "ff049462cbe78fe1": [["status", "select", { "completed": "Sent to a Aterus thread", "declined": "Declined to send to a Aterus thread", "failed": "Failed to send to a Aterus thread", "inProgress": "Sending to a Aterus thread", "other": "Sending to a Aterus thread", "stopped": "Stopped sending to a Aterus thread" }]],
-  "faf5c9da9eb3f3c3": [
-    ["status", "select", { "completed": "Waited for a Aterus thread", "declined": "Declined to wait for a Aterus thread", "failed": "Failed to wait for a Aterus thread", "inProgress": "Waiting for a Aterus thread", "other": "Waiting for a Aterus thread", "stopped": "Stopped waiting for a Aterus thread" }]
+  "95f39a3739541b99": [["status", "select", { "completed": "Read an Aterus thread", "declined": "Declined to read an Aterus thread", "failed": "Failed to read an Aterus thread", "inProgress": "Reading an Aterus thread", "other": "Reading an Aterus thread", "stopped": "Stopped reading an Aterus thread" }]],
+  "5c00ad938d05a38f": [
+    ["status", "select", { "completed": "Sent to an Aterus thread", "declined": "Declined to send to an Aterus thread", "failed": "Failed to send to an Aterus thread", "inProgress": "Sending to an Aterus thread", "other": "Sending to an Aterus thread", "stopped": "Stopped sending to an Aterus thread" }]
+  ],
+  "cc8dcd873992c6ea": [
+    ["status", "select", { "completed": "Waited for an Aterus thread", "declined": "Declined to wait for an Aterus thread", "failed": "Failed to wait for an Aterus thread", "inProgress": "Waiting for an Aterus thread", "other": "Waiting for an Aterus thread", "stopped": "Stopped waiting for an Aterus thread" }]
   ],
   "f4dc2a76137673b2": [["status", "select", { "completed": "Requested a stop for a workflow", "declined": "Declined to stop a workflow", "failed": "Failed to stop a workflow", "inProgress": "Stopping a workflow", "other": "Stopping a workflow", "stopped": "Stopped stopping a workflow" }]],
   "9570b80e9d58c1e2": [["status", "select", { "completed": "Updated background waits", "declined": "Declined to update background waits", "failed": "Failed to update background waits", "inProgress": "Updating background waits", "other": "Updating background waits", "stopped": "Stopped updating background waits" }]],
-  "7b32e4124d12e154": [
+  "49f50b3ab824071e": [
     [
       "status",
       "select",
-      { "completed": "Requested an interrupt of a Aterus thread", "declined": "Declined to interrupt a Aterus thread", "failed": "Failed to interrupt a Aterus thread", "inProgress": "Interrupting a Aterus thread", "other": "Interrupting a Aterus thread", "stopped": "Stopped interrupting a Aterus thread" }
+      { "completed": "Requested an interrupt of an Aterus thread", "declined": "Declined to interrupt an Aterus thread", "failed": "Failed to interrupt an Aterus thread", "inProgress": "Interrupting an Aterus thread", "other": "Interrupting an Aterus thread", "stopped": "Stopped interrupting an Aterus thread" }
     ]
   ],
   "71f02ff85485981b": [
@@ -5017,14 +5019,14 @@
   "0e50139ae52e8574": "Delete a scheduled task",
   "426e688beafeafb5": "Ask for a secret",
   "412b33763e5a58c1": "Create Aterus threads",
-  "6ec62eaf49ca3e20": "Start a Aterus thread",
+  "cce128aa2c20335c": "Start an Aterus thread",
   "989aefd4bf4b0c30": "List Aterus threads",
-  "c69daa1a9e6f0605": "Read a Aterus thread",
-  "634b80b40671940c": "Send to a Aterus thread",
-  "e9c7948da6583267": "Wait for a Aterus thread",
+  "093872d0a19fe1a8": "Read an Aterus thread",
+  "1ce64cf34b132c92": "Send to an Aterus thread",
+  "a7b67fb1cd08a220": "Wait for an Aterus thread",
   "6c0f36e93d8e8707": "Stop a workflow",
   "ad9eee7524568002": "Update background waits",
-  "9ab6dabd034676f3": "Interrupt a Aterus thread",
+  "f98f06f3d4cf49f5": "Interrupt an Aterus thread",
   "c2df5bdda884d8bc": "Hand off thread to a git worktree",
   "d27ed5407327d529": "Get thread worktree status",
   "fc504215ae399b8d": "Get preview browser status",

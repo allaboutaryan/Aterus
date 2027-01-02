@@ -66,7 +66,7 @@ export class AcpRegistrySessions extends Context.Service<
       input: AcpRegistryDeleteSessionInput,
     ) => Effect.Effect<AcpRegistryDeleteSessionResult, AcpRegistryOperationError>;
     /**
-     * Binds a native ACP session to a Aterus thread and copies its history in. Importing a
+     * Binds a native ACP session to an Aterus thread and copies its history in. Importing a
      * session whose thread still lacks its history repairs that thread instead.
      */
     readonly importSession: (
@@ -284,7 +284,7 @@ const make = Effect.gen(function* () {
       if (racedOwner !== null) return { threadId: racedOwner, imported: false } as const;
       return yield* new AcpRegistryOperationError({
         reason: "session_import_failed",
-        message: "Could not create a Aterus thread for the ACP session.",
+        message: "Could not create an Aterus thread for the ACP session.",
         cause: launched.failure,
       });
     }

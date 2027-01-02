@@ -20,19 +20,19 @@ import {
 describe("normalizeGitRemoteUrl", () => {
   it("canonicalizes equivalent GitHub remotes across protocol variants", () => {
     expect(normalizeGitRemoteUrl("git@github.com:AterusTools/Aterus.git")).toBe(
-      "github.com/aterus/aterus",
+      "github.com/aterustools/aterus",
     );
     expect(normalizeGitRemoteUrl("https://github.com/AterusTools/Aterus.git")).toBe(
-      "github.com/aterus/aterus",
+      "github.com/aterustools/aterus",
     );
     expect(normalizeGitRemoteUrl("ssh://git@github.com/AterusTools/Aterus")).toBe(
-      "github.com/aterus/aterus",
+      "github.com/aterustools/aterus",
     );
     expect(normalizeGitRemoteUrl("https://github.com/AterusTools/Aterus.git?view=compact")).toBe(
-      "github.com/aterus/aterus",
+      "github.com/aterustools/aterus",
     );
     expect(normalizeGitRemoteUrl("https://github.com/AterusTools/Aterus.git#section")).toBe(
-      "github.com/aterus/aterus",
+      "github.com/aterustools/aterus",
     );
     expect(normalizeGitRemoteUrl("https://code.example.test/team/%C3%84pp.git")).toBe(
       normalizeGitRemoteUrl("git@code.example.test:team/Äpp.git"),
@@ -47,10 +47,10 @@ describe("normalizeGitRemoteUrl", () => {
 
   it("preserves nested group paths for providers like GitLab", () => {
     expect(normalizeGitRemoteUrl("git@gitlab.com:AterusTools/platform/Aterus.git")).toBe(
-      "gitlab.com/aterus/platform/aterus",
+      "gitlab.com/aterustools/platform/aterus",
     );
     expect(normalizeGitRemoteUrl("https://gitlab.com/AterusTools/platform/Aterus.git")).toBe(
-      "gitlab.com/aterus/platform/aterus",
+      "gitlab.com/aterustools/platform/aterus",
     );
   });
 

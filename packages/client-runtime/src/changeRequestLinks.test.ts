@@ -194,7 +194,7 @@ describe("pullRequestReferenceHostTarget", () => {
     });
     expect(pullRequestReferenceHostTarget(pr, github)).toEqual({
       provider: "github",
-      url: "https://github.com/pingdotgg/t3code/pull/49038",
+      url: "https://github.com/allaboutaryan/Aterus/pull/49038",
     });
     expect(pullRequestReferenceHostTarget({ ...pr, host: "github.com" }, github).provider).toBe(
       "github",

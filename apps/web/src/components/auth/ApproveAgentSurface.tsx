@@ -84,7 +84,7 @@ function connectTransport(
 }
 
 /**
- * The consent screen for an agent sign-in on a Aterus Connect environment: the owner signs in to
+ * The consent screen for an agent sign-in on an Aterus Connect environment: the owner signs in to
  * Aterus Connect here and approves with that session, so no sign-in code is needed.
  */
 export function ApproveAgentSurface() {

@@ -309,7 +309,7 @@ it.effect("keeps both settings unchanged when the relay refuses the hold change"
   ),
 );
 
-it.effect("mints a Aterus Connect credential under the host's device approval setting", () =>
+it.effect("mints an Aterus Connect credential under the host's device approval setting", () =>
   withService({}, ({ link, connectCredentialRequests, listSecretNames }) =>
     Effect.gen(function* () {
       const before = new Set(yield* listSecretNames());

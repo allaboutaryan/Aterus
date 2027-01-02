@@ -139,8 +139,8 @@ describe("parseNewThreadLink", () => {
     const aterus = { repository: github("allaboutaryan/Aterus"), number: 42 };
     for (const [pr, pullRequest] of [
       ["allaboutaryan/Aterus/42", aterus],
-      ["pingdotgg/t3code#42", aterus],
-      ["https://github.com/pingdotgg/t3code/pull/42/files", aterus],
+      ["allaboutaryan/Aterus#42", aterus],
+      ["https://github.com/allaboutaryan/Aterus/pull/42/files", aterus],
       [
         "https://bitbucket.org/atlassian/python-bitbucket/pull-requests/7/overview",
         {
@@ -219,7 +219,7 @@ describe("findPromptLinkProjects", () => {
         archivedAt: "2026-12-01T00:00:00.000Z",
         repositoryIdentity: identity("github.com/allaboutaryan/Aterus"),
       },
-      { id: "recent", repositoryIdentity: identity("github.com/PingDotGG/Aterus") },
+      { id: "recent", repositoryIdentity: identity("github.com/AllAboutAryan/Aterus") },
       { id: "older", repositoryIdentity: identity("github.com/allaboutaryan/Aterus") },
     ];
     const ids = (path: string) =>

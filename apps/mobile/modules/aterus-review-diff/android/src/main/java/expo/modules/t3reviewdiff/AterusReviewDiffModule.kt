@@ -34,8 +34,8 @@ class AterusReviewDiffModule : Module() {
       Prop("selectedRowIdsJson") { view: AterusReviewDiffView, selectedRowIdsJson: String ->
         view.setSelectedRowIdsJson(selectedRowIdsJson)
       }
-      Prop("collapsedCommentIdsJson") { view: AterusReviewDiffView, collapsedCommentIdsJson: String ->
-        view.setCollapsedCommentIdsJson(collapsedCommentIdsJson)
+      Prop("collapsedCommentIdsJson") { view: AterusReviewDiffView, json: String ->
+        view.setCollapsedCommentIdsJson(json)
       }
       Prop("appearanceScheme") { view: AterusReviewDiffView, appearanceScheme: String ->
         view.setAppearanceScheme(appearanceScheme)
@@ -66,15 +66,15 @@ class AterusReviewDiffModule : Module() {
 
       Events(REVIEW_DIFF_EVENTS)
 
-      AsyncFunction("scrollToFile") { view: AterusReviewDiffView, fileId: String, animated: Boolean ->
-        view.scrollToFile(fileId, animated)
+      AsyncFunction("scrollToFile") { view: AterusReviewDiffView, id: String, animated: Boolean ->
+        view.scrollToFile(id, animated)
       }
       AsyncFunction("scrollToTop") { view: AterusReviewDiffView, animated: Boolean ->
         view.scrollToTop(animated)
       }
-      AsyncFunction("setRowsJson") { view: AterusReviewDiffView, rowsJson: String, resetKey: String ->
-        view.setContentResetKey(resetKey)
-        view.setRowsJson(rowsJson)
+      AsyncFunction("setRowsJson") { view: AterusReviewDiffView, rows: String, key: String ->
+        view.setContentResetKey(key)
+        view.setRowsJson(rows)
       }
       AsyncFunction("setTokensJson") { view: AterusReviewDiffView, tokensJson: String ->
         view.setTokensJson(tokensJson)

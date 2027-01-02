@@ -44,7 +44,7 @@ const canReadWrapped = (session: Extract<SessionState, { readonly _tag: "Success
   sessionGrantsScope(session.value, AuthOrchestrationReadScope);
 
 /**
- * What a machine can add to Wrapped. `outdated` runs a Aterus from before Wrapped, and `denied`
+ * What a machine can add to Wrapped. `outdated` runs an Aterus from before Wrapped, and `denied`
  * is connected without permission to read its history.
  */
 export type WrappedMachineStatus =

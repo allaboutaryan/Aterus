@@ -73,7 +73,7 @@ const watchDiscoveredCompatibility = Effect.fn("connection.watchDiscoveredCompat
 );
 
 /**
- * Cuts a Aterus Connect environment's retry backoff short once a fresh discovery health check
+ * Cuts an Aterus Connect environment's retry backoff short once a fresh discovery health check
  * confirms the host is online again, such as when the user refocuses the app.
  */
 const wakeBackedOffDiscoveredEnvironments = Effect.fn(
@@ -218,7 +218,7 @@ export function layerWithOptions(options: ConnectionLayerOptions) {
       yield* registry.start;
       yield* wakeBackedOffDiscoveredEnvironments().pipe(Effect.forkScoped);
       // Platform environments are applied first, or this machine's own environment, which the
-      // account also lists, would be saved as a Aterus Connect one. An empty scan is a local backend
+      // account also lists, would be saved as an Aterus Connect one. An empty scan is a local backend
       // that has not answered yet. The wait is bounded so a dead one does not block the rest.
       const platformApplied = yield* Deferred.make<void>();
       const markPlatformApplied = Deferred.succeed(platformApplied, undefined);

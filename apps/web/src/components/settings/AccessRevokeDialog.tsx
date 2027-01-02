@@ -64,7 +64,7 @@ const revokeChecks = {
 };
 
 /**
- * Offers to require approval before a Aterus Connect device is revoked, on the one environment it
+ * Offers to require approval before an Aterus Connect device is revoked, on the one environment it
  * concerns. Older servers have no such setting.
  */
 export function offerApproval(

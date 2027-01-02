@@ -52,13 +52,13 @@ describe("add project shared logic", () => {
 
   it("clones the repository when given a page URL copied from the browser", () => {
     for (const [pageUrl, pageRoute, repository] of [
-      ["https://github.com/allaboutaryan/Aterus/tree/main", "/tree/", "aterus"],
+      ["https://github.com/allaboutaryan/Aterus/tree/main", "/tree/", "Aterus"],
       ["https://gitlab.com/gitlab-org/gitlab-runner/-/tree/main", "/-/", "gitlab-runner"],
-      ["https://git.cafe/allaboutaryan/Aterus/tree/main", "/tree/", "aterus"],
+      ["https://git.cafe/allaboutaryan/Aterus/tree/main", "/tree/", "Aterus"],
       ["https://gitlab.example.test/g/p/-/blob/main/src/branch/x", "/-/", "p"],
       ["https://code.company.test/g/p/-/tree/main", "/-/", "p"],
-      ["https://github.com/allaboutaryan/Aterus/tree/release.git", "/tree/", "aterus"],
-      ["https://github.com/pingdotgg/pull/pull/3/files", "/pull/pull", "pull"],
+      ["https://github.com/allaboutaryan/Aterus/tree/release.git", "/tree/", "Aterus"],
+      ["https://github.com/allaboutaryan/pull/pull/3/files", "/pull/pull", "pull"],
     ] as const) {
       const cloneUrl = normalizePastedCloneUrl(pageUrl);
       expect(cloneUrl).not.toContain(pageRoute);

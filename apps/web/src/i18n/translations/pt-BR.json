@@ -1517,7 +1517,7 @@
   ],
   "ff6c7578d7672602": [["status", "select", { "completed": "Pediu um segredo", "declined": "Recusou-se a pedir um segredo", "failed": "Falha ao pedir um segredo", "inProgress": "Pedindo um segredo", "other": "Pedindo um segredo", "stopped": "Parou de pedir um segredo" }]],
   "ffa817c32df46333": [["status", "select", { "completed": "Criou threads do Aterus", "declined": "Recusou-se a criar threads do Aterus", "failed": "Falha ao criar threads do Aterus", "inProgress": "Criando threads do Aterus", "other": "Criando threads do Aterus", "stopped": "Parou de criar threads do Aterus" }]],
-  "eda599928aeddda2": [
+  "db6a98d651998b0c": [
     [
       "status",
       "select",
@@ -1527,10 +1527,10 @@
   "413a54b64bd5959c": [
     ["status", "select", { "completed": "Listou threads do Aterus", "declined": "Recusou-se a listar threads do Aterus", "failed": "Falha ao listar threads do Aterus", "inProgress": "Listando threads do Aterus", "other": "Listando threads do Aterus", "stopped": "Parou de listar threads do Aterus" }]
   ],
-  "3cf52c637539ad1e": [
+  "95f39a3739541b99": [
     ["status", "select", { "completed": "Leu uma thread do Aterus", "declined": "Recusou-se a ler uma thread do Aterus", "failed": "Falha ao ler uma thread do Aterus", "inProgress": "Lendo uma thread do Aterus", "other": "Lendo uma thread do Aterus", "stopped": "Parou de ler uma thread do Aterus" }]
   ],
-  "ff049462cbe78fe1": [
+  "5c00ad938d05a38f": [
     [
       "status",
       "select",
@@ -1544,7 +1544,7 @@
       }
     ]
   ],
-  "faf5c9da9eb3f3c3": [
+  "cc8dcd873992c6ea": [
     [
       "status",
       "select",
@@ -1566,7 +1566,7 @@
       }
     ]
   ],
-  "7b32e4124d12e154": [
+  "49f50b3ab824071e": [
     [
       "status",
       "select",
@@ -2396,14 +2396,14 @@
   "0e50139ae52e8574": "Excluir uma tarefa agendada",
   "426e688beafeafb5": "Pedir um segredo",
   "412b33763e5a58c1": "Criar threads do Aterus",
-  "6ec62eaf49ca3e20": "Iniciar uma thread do Aterus",
+  "cce128aa2c20335c": "Iniciar uma thread do Aterus",
   "989aefd4bf4b0c30": "Listar threads do Aterus",
-  "c69daa1a9e6f0605": "Ler uma thread do Aterus",
-  "634b80b40671940c": "Enviar para uma thread do Aterus",
-  "e9c7948da6583267": "Aguardar uma thread do Aterus",
+  "093872d0a19fe1a8": "Ler uma thread do Aterus",
+  "1ce64cf34b132c92": "Enviar para uma thread do Aterus",
+  "a7b67fb1cd08a220": "Aguardar uma thread do Aterus",
   "6c0f36e93d8e8707": "Parar um workflow",
   "ad9eee7524568002": "Atualizar esperas em segundo plano",
-  "9ab6dabd034676f3": "Interromper uma thread do Aterus",
+  "f98f06f3d4cf49f5": "Interromper uma thread do Aterus",
   "c2df5bdda884d8bc": "Transferir a thread para um worktree do git",
   "d27ed5407327d529": "Obter o status do worktree da thread",
   "fc504215ae399b8d": "Obter o status do navegador de pré-visualização",
@@ -3051,7 +3051,7 @@
   "7ad1ff3a368cfe88": "Nova thread em...",
   "571ffaa4bc0b1432": "Nova thread sem projeto",
   "9a9813c9ac981d18": "Fazer a triagem de um problema",
-  "dfd80a9c2e9a0e9f": "Um agente investiga um problema do Aterus e ajuda a abrir uma issue",
+  "7175cced4562f9c2": "Um agente investiga um problema do Aterus e ajuda a abrir uma issue",
   "f6386ab1adfc0f0a": "Localizar na thread atual",
   "0a11016604287688": "Localizar na página do navegador",
   "1e4799a24780496c": "Copiar link do prompt",
@@ -9852,7 +9852,7 @@
   "9d9a2dbc8c0ad072": ["Atualização disponível: ", ["serverVersion"], " → ", ["clientVersion"]],
   "7f209eb6bb209579": "Rotas",
   "079b2bbb90b80932": [["count", "plural", { "one": [["count"], " rota"], "other": [["count"], " rotas"] }]],
-  "5ed35807edb01634": ["servidor ", ["label"]],
+  "956f9f01134d8b10": ["servidor ", ["label"]],
   "7c16da895b8f6c2a": "Atualizar",
   "3d82e47755a19e14": ["Remover ", ["name"], "?"],
   "3f98eba45c230647": "Isso também remove as opções, a marcação de favorito e a posição dele na lista.",
@@ -10193,7 +10193,7 @@
   "44f0287ad13c4ac1": "Nunca",
   "176d728cf19e8e2f": "Os agentes não enviam feedback para a equipe do Aterus.",
   "ce0e98d82f19a174": "Quando você pede, os agentes mostram um breve relatório sobre o Aterus e o enviam para a equipe do Aterus se você aprovar.",
-  "805c232013697281": "Os agentes também relatam por conta própria os problemas que encontram no Aterus, como uma ferramenta do Aterus que falhou.",
+  "44e8c1ef4309f1b8": "Os agentes também relatam por conta própria os problemas que encontram no Aterus, como uma ferramenta do Aterus que falhou.",
   "2fcaef7c15ea7ab2": "Não foi possível confirmar a atualização",
   "a03f1edc7c67a30c": "A confirmação da atualização falhou.",
   "d37284be709c98cf": "Não foi possível instalar a atualização",
@@ -12429,7 +12429,7 @@
   "16f1a3f1b6ae2035": "Esta thread não existe mais.",
   "4963c6955bddfb92": "Carregando a thread…",
   "11dd359b78813cb2": "Trilha de navegação de workflows",
-  "7aff374555445a63": "Ambiente",
+  "0dc503013e5f0070": "Ambiente",
   "1cc2901cea59419c": "Como mostrar workflows",
   "5a91caa9e89d9378": "Definições",
   "97c2f81dfd3f97c7": "Os workflows estão desativados",

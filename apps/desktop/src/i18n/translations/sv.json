@@ -39,7 +39,7 @@
   ],
   "f280860b7bdec07d": ["Ateruss bakgrundstjänst använder den här Aterus-hemkatalogen (PID ", ["pid"], ", port ", ["port"], ", version ", ["version"], "). Stoppa den med `", ["command"], "` och öppna Aterus igen. Du kan också ange en separat ATERUS_HOME och parkoppla med servern som körs."],
   "ab0ef69884c08db8": ["Ateruss bakgrundstjänst använder den här Aterus-hemkatalogen (PID ", ["pid"], ", port ", ["port"], "). Stoppa den med `", ["command"], "` och öppna Aterus igen. Du kan också ange en separat ATERUS_HOME och parkoppla med servern som körs."],
-  "d2a9068dd08eb022": [
+  "fad4d9bfc2596a76": [
     "En annan Aterus-server (till exempel `aterus serve` eller en som startats över SSH) använder den här Aterus-hemkatalogen (PID ",
     ["pid"],
     ", port ",
@@ -48,7 +48,7 @@
     ["version"],
     "). Om en Aterus-app på en annan dator startade den över SSH startar den appen om den: ta bort eller koppla från SSH-miljön där, eller avsluta appen. Stoppa sedan servern och öppna Aterus igen. Du kan också ange en separat ATERUS_HOME och parkoppla med servern som körs."
   ],
-  "0065862878b3c490": [
+  "1fa510b938464df3": [
     "En annan Aterus-server (till exempel `aterus serve` eller en som startats över SSH) använder den här Aterus-hemkatalogen (PID ",
     ["pid"],
     ", port ",

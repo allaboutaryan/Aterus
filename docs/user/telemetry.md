@@ -110,7 +110,7 @@ We use these IDs to find your usage events. Mobile crash reports, connection tra
 
 ## Agent feedback
 
-Ask your agent to report a Aterus bug or missing capability to the Aterus team. Choose how reports are sent in **Settings → Maintenance → Agent feedback**.
+Ask your agent to report an Aterus bug or missing capability to the Aterus team. Choose how reports are sent in **Settings → Maintenance → Agent feedback**.
 
 - **When I ask** (default) shows you a report when you ask for one. Nothing is sent until you approve it.
 - **Off** disables feedback tools and `aterus feedback`.

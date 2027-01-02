@@ -650,7 +650,7 @@ it.effect("scrubs the caller's private values and sends only the event contract"
           },
         ],
       ]);
-      // Not a Aterus tool or command, so filed under general: the agent's word for it is not sent.
+      // Not an Aterus tool or command, so filed under general: the agent's word for it is not sent.
       yield* feedback.submit({ ...input, subject: "agent-device" }, { source: "cli" });
       expect((yield* Ref.get(events))[1]).toEqual([
         "agent.feedback",
@@ -662,7 +662,7 @@ it.effect("scrubs the caller's private values and sends only the event contract"
           source: "cli",
         },
       ]);
-      yield* feedback.submit({ ...input, subject: "mcp__t3_code__t3_thread_read" }, fromThread);
+      yield* feedback.submit({ ...input, subject: "mcp__aterus_code__t3_thread_read" }, fromThread);
       // Codex's second server, for Aterus tools kept out of Code Mode, in both of its forms.
       for (const subject of [
         "aterus-code-direct.t3_thread_read",

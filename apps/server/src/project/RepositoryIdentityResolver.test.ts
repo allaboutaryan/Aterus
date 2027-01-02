@@ -43,7 +43,7 @@ it.layer(NodeServices.layer)("RepositoryIdentityResolverLive", (it) => {
       const resolvedCwd = NodeFS.realpathSync.native(cwd);
 
       expect(identity).not.toBeNull();
-      expect(identity?.canonicalKey).toBe("github.com/aterus/aterus");
+      expect(identity?.canonicalKey).toBe("github.com/aterustools/aterus");
       expect(normalizeResolvedPath(resolvedIdentityRoot)).toBe(normalizeResolvedPath(resolvedCwd));
       expect(identity?.displayName).toBe("AterusTools/aterus");
       expect(identity?.provider).toBe("github");
@@ -153,7 +153,7 @@ it.layer(NodeServices.layer)("RepositoryIdentityResolverLive", (it) => {
       expect(identity?.canonicalKey).toBe(
         fetchUrl.includes("/old-owner/")
           ? "github.com/old-owner/old-repo"
-          : "github.com/aterus/aterus",
+          : "github.com/aterustools/aterus",
       );
     }).pipe(Effect.provide(RepositoryIdentityResolver.layer)),
   );
@@ -179,7 +179,7 @@ it.layer(NodeServices.layer)("RepositoryIdentityResolverLive", (it) => {
       const resolvedRepoRoot = NodeFS.realpathSync.native(repoRoot);
 
       expect(identity).not.toBeNull();
-      expect(identity?.canonicalKey).toBe("github.com/aterus/aterus");
+      expect(identity?.canonicalKey).toBe("github.com/aterustools/aterus");
       expect(normalizeResolvedPath(resolvedIdentityRoot)).toBe(
         normalizeResolvedPath(resolvedRepoRoot),
       );
@@ -296,10 +296,10 @@ it.layer(NodeServices.layer)("RepositoryIdentityResolverLive", (it) => {
       ]);
       yield* TestClock.adjust("2 minutes");
       expect((yield* sweep).map((identity) => identity?.canonicalKey)).toEqual([
-        "github.com/aterus/local",
-        "github.com/aterus/worktree",
-        "github.com/aterus/included",
-        "github.com/aterus/included",
+        "github.com/aterustools/local",
+        "github.com/aterustools/worktree",
+        "github.com/aterustools/included",
+        "github.com/aterustools/included",
       ]);
     }).pipe(Effect.provide(ProcessRunner.layer)),
   );
@@ -335,7 +335,7 @@ it.layer(NodeServices.layer)("RepositoryIdentityResolverLive", (it) => {
         env: { ...process.env, ...env },
       });
       yield* TestClock.adjust("2 minutes");
-      expect((yield* resolver.resolve(cwd))?.canonicalKey).toBe("github.com/aterus/aterus");
+      expect((yield* resolver.resolve(cwd))?.canonicalKey).toBe("github.com/aterustools/aterus");
     }).pipe(Effect.provide(ProcessRunner.layer)),
   );
 
@@ -357,7 +357,7 @@ it.layer(NodeServices.layer)("RepositoryIdentityResolverLive", (it) => {
         const resolver = yield* RepositoryIdentityResolver.RepositoryIdentityResolver;
         const initialIdentity = yield* resolver.resolve(cwd);
         expect(initialIdentity?.canonicalKey).toBe(
-          change === "add" ? "github.com/julius/aterus" : "github.com/aterus/previous",
+          change === "add" ? "github.com/julius/aterus" : "github.com/aterustools/previous",
         );
 
         yield* git(cwd, [
@@ -371,7 +371,7 @@ it.layer(NodeServices.layer)("RepositoryIdentityResolverLive", (it) => {
 
         expect(identity).not.toBeNull();
         expect(identity?.locator.remoteName).toBe("upstream");
-        expect(identity?.canonicalKey).toBe("github.com/aterus/aterus");
+        expect(identity?.canonicalKey).toBe("github.com/aterustools/aterus");
         expect(identity?.displayName).toBe("AterusTools/aterus");
         expect(yield* resolver.resolve(cwd)).toEqual(identity);
       }).pipe(Effect.provide(RepositoryIdentityResolver.layer)),
@@ -391,7 +391,7 @@ it.layer(NodeServices.layer)("RepositoryIdentityResolverLive", (it) => {
       const resolver = yield* RepositoryIdentityResolver.RepositoryIdentityResolver;
       const identity = yield* resolver.resolve(cwd);
 
-      expect(identity?.canonicalKey).toBe("github.com/aterus/aterus");
+      expect(identity?.canonicalKey).toBe("github.com/aterustools/aterus");
       expect(identity?.displayName).toBe("AterusTools/aterus");
       expect(identity?.origin).toEqual({
         canonicalKey: "github.com/julius/aterus-fork",
@@ -440,7 +440,7 @@ it.layer(NodeServices.layer)("RepositoryIdentityResolverLive", (it) => {
       const identity = yield* resolver.resolve(cwd);
 
       expect(identity).not.toBeNull();
-      expect(identity?.canonicalKey).toBe("gitlab.com/aterus/platform/aterus");
+      expect(identity?.canonicalKey).toBe("gitlab.com/aterustools/platform/aterus");
       expect(identity?.displayName).toBe("AterusTools/platform/aterus");
       expect(identity?.owner).toBe("AterusTools");
       expect(identity?.name).toBe("aterus");
@@ -481,7 +481,7 @@ it.layer(NodeServices.layer)("RepositoryIdentityResolverLive", (it) => {
         );
 
         const resolved = yield* resolver.resolve(cwd);
-        expect(resolved?.canonicalKey).toBe("github.com/aterus/aterus");
+        expect(resolved?.canonicalKey).toBe("github.com/aterustools/aterus");
 
         stalled = true;
         const exit = yield* Effect.exit(resolver.resolve(cwd, { refresh: true }));
