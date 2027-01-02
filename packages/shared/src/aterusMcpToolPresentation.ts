@@ -118,10 +118,10 @@ function tool(
 // Codex registers "aterus-code-direct" for Aterus tools kept out of Code Mode.
 const ATERUS_MCP_SERVER_ALIASES = new Set([
   "aterus-code",
-  "t3_code",
+  "aterus_code",
   "aterus",
   "aterus-code-direct",
-  "t3_code_direct",
+  "aterus_code_direct",
 ]);
 
 // `server: null` removes the server, so that call reads as a removal.
@@ -535,14 +535,16 @@ function parseAterusMcpToolName(value: string): string | null {
   }
 
   const namespaceMatch =
-    /^(?<server>aterus[-_]code[-_]direct|aterus-code|t3_code|aterus)(?:[.:/]|\s*·\s*)(?<tool>.+)$/i.exec(
+    /^(?<server>aterus[-_]code[-_]direct|aterus[-_]code|aterus)(?:[.:/]|\s*·\s*)(?<tool>.+)$/i.exec(
       label,
     );
   if (namespaceMatch?.groups) {
     return namespaceMatch.groups.tool ?? null;
   }
 
-  const prefixed = /^(?:mcp[-_]{1,2})?aterus[-_ ]?code(?:__|[-_.:/ ])(?<tool>.+)$/i.exec(label);
+  const prefixed = /^(?:mcp[-_]{1,2})?aterus(?:[-_ ]?code)?(?:__|[-_.:/ ])(?<tool>.+)$/i.exec(
+    label,
+  );
   const candidate = prefixed?.groups?.tool ?? label;
   if (Object.hasOwn(ATERUS_MCP_TOOLS, candidate)) return candidate;
   // OpenCode 2 thread prefixes can contain underscores; choose the longest known tool-name suffix.

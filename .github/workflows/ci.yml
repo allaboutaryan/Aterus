@@ -939,12 +939,12 @@ jobs:
           save-pnpm-store: false
 
       - name: Finish installing mobile native static analysis tools
-        timeout-minutes: 5
+        timeout-minutes: 10
         run: |
           # Give up before the step timeout so a stuck install still prints its log.
-          for _ in $(seq 280); do test -s "$RUNNER_TEMP/brew-status" && break; sleep 1; done
+          for _ in $(seq 540); do test -s "$RUNNER_TEMP/brew-status" && break; sleep 1; done
           cat "$RUNNER_TEMP/brew.log"
-          test -s "$RUNNER_TEMP/brew-status" || { echo "::error::brew bundle install did not finish in 280s"; exit 1; }
+          test -s "$RUNNER_TEMP/brew-status" || { echo "::error::brew bundle install did not finish in 540s"; exit 1; }
           exit "$(cat "$RUNNER_TEMP/brew-status")"
 
       - name: Lint mobile native sources

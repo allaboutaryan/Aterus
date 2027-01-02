@@ -90,9 +90,9 @@ describe("resolveSpeechVocabulary", () => {
     const resolved = resolveSpeechVocabulary({
       personal,
       project: [{ term: "effect", aliases: ["a fact"] }],
-      hints: ["  Aterus   Code ", "word1", "", "x".repeat(51), "aterus code"],
+      hints: ["  Aterus   Mobile ", "word1", "", "x".repeat(51), "aterus mobile"],
     });
-    expect(resolved.speechHints).toEqual(["Aterus"]);
+    expect(resolved.speechHints).toEqual(["Aterus Mobile"]);
     expect(resolved.speechCustomWords).toHaveLength(100);
     expect(resolved.speechCustomWords.slice(0, 2)).toEqual([
       { term: "effect", aliases: ["a fact"] },

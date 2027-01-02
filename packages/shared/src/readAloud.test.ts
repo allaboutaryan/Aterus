@@ -76,9 +76,9 @@ it("reads file chips as they show, and bare addresses as a person would say them
   expect(
     readAloudText(
       [
-        "https://github.com/pingdotgg/t3code/pull/35910",
-        "https://github.com/pingdotgg/t3code/commit/7ff4ccb5231f9e0a8d6c4b2e1f0a9b8c7d6e5f4a",
-        "https://github.com/allaboutaryan/Aterus/blob/main/apps/web/src/index.css#L4",
+        "https://github.com/allaboutaryan/aterus/pull/35910",
+        "https://github.com/allaboutaryan/aterus/commit/7ff4ccb5231f9e0a8d6c4b2e1f0a9b8c7d6e5f4a",
+        "https://github.com/allaboutaryan/aterus/blob/main/apps/web/src/index.css#L4",
         "https://github.com/o/docs/blob/main/Release%20Notes.md",
         "https://gitlab.com/o/r/-/blob/main/a%0Ab.md",
         "https://gitlab.com/group/sub/proj/-/merge_requests/7",

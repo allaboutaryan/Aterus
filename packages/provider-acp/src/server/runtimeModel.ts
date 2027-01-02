@@ -1128,7 +1128,7 @@ export function extractMcpToolCallIdentity(
     if (
       qualified?.[1] &&
       qualified[2] &&
-      /^editor_t3_?code_[0-9a-f]{8}$/.test(qualified[1]) &&
+      /^editor_aterus_?code_[0-9a-f]{8}$/.test(qualified[1]) &&
       ATERUS_MCP_TOOL_NAMES.has(qualified[2])
     ) {
       return { server: "aterus-code", tool: qualified[2] };
